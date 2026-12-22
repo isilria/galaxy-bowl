@@ -88,7 +88,7 @@ GB.scenes.settle = (function () {
   function stars(v) { var n = Math.round(v / 20); return "★".repeat(n) + "☆".repeat(5 - n); }
 
   var scene = {
-    title: "지점장 보고",
+    title: "",
     assetGroup: "report",
     enter: function () { sum = compute(); apply(); rep = report(); view = { i: 0, shown: 0 }; this.panel(); },
     panel: function () {
@@ -116,7 +116,7 @@ GB.scenes.settle = (function () {
         revs.length ? ui.el("div", { class: "sec", text: "손님 한마디" }) : null,
         revs.length ? ui.el("div", { class: "list" }, revs) : null,
         ui.el("div", { class: "spacer" }),
-        done ? ui.button(sum.last ? "1장 결과 보기" : "다음 날로", function () {
+        ui.el("div", { class: "sticky-bottom" }, [done ? ui.button(sum.last ? "1장 결과 보기" : "다음 날로", function () {
           if (sum.last) {
             var ok = s.repaid >= R.debtTotal;
             ui.balloon({ title: ok ? "빚을 다 갚았어요!" : "빚을 다 못 갚았어요", text: ok ? "1장 '빚 갚기' 끝. 별 평가는 5단계에서 넣어요." : "남은 빚 " + ui.won(R.debtTotal - s.repaid) + ". 실패하면 마지막 주 첫날로 돌아가는 규칙은 나중에 넣어요.",
@@ -125,7 +125,7 @@ GB.scenes.settle = (function () {
           }
           GB.state.newDay(); GB.go("day");
         }, "primary") : ui.button("보고 계속 듣기 (" + (view.i + 1) + "/" + rep.length + ")", nextLine, "primary"),
-        done ? null : ui.button("보고 건너뛰기", function () { view.i = rep.length - 1; view.shown = 999; scene.panel(); }, "small"),
+        done ? null : ui.button("보고 건너뛰기", function () { view.i = rep.length - 1; view.shown = 999; scene.panel(); }, "small")]),
       ]);
       if (sum.late) GB.ui.toast("돈이 모자라 오늘 빚을 못 냈어요");
     },
@@ -154,7 +154,7 @@ GB.scenes.settle = (function () {
       ctx.closePath(); ctx.fill();
       var fs = Math.max(16, Math.min(22, bw * 0.045));
       ctx.fillStyle = "#8a4a14"; ctx.font = GB.font(Math.max(14, fs * 0.8));
-      ctx.textBaseline = "top"; ctx.fillText("지점장", bx + 18, by + 14);
+      ctx.textAlign = "left"; ctx.textBaseline = "top"; ctx.fillText("지점장 보고", bx + 18, by + 14);
       var line = rep ? rep[view.i].slice(0, Math.floor(view.shown)) : "";
       ctx.fillStyle = "#2a1606"; ctx.font = GB.font(fs, 700);
       wrap(ctx, line, bx + 18, by + 18 + fs * 1.4, bw - 36, fs * 1.45);

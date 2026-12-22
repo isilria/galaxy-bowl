@@ -133,6 +133,7 @@ GB.scenes.shop = (function () {
     var spanX = ((x1 - y0) - (x0 - y1)) / 2;
     var spanY = ((x1 + y1) - (x0 + y0)) / 4 + 2.2;
     cam.fitTw = Math.min(w * 0.98 / spanX, h * 0.98 / spanY);
+    if (h > w * 1.05) cam.fitTw *= 1.3;          // 세로 화면: 가게 쪽으로 조금 당겨 보기
     cam.tw = cam.fitTw * cam.zoom;
     var cx = ((x0 + x1) / 2 - (y0 + y1) / 2) / 2, cy = ((x0 + x1) / 2 + (y0 + y1) / 2) / 4 - 1.0;
     cam.ox = w / 2 - cx * cam.tw + cam.panX;
@@ -931,11 +932,11 @@ GB.scenes.shop = (function () {
         fillOrders(refs.list);
         nodes.push(refs.list);
         nodes.push(ui.el("div", { class: "spacer" }));
-        nodes.push(ui.button("영업 마치기", function () {
+        nodes.push(ui.el("div", { class: "sticky-bottom" }, [ui.button("영업 마치기", function () {
           var busy = rt.guests.filter(function (g) { return g.state !== "leaving" && !g.gone; }).length;
           if (busy) ui.confirm("영업을 마칠까요?", "아직 가게에 손님이 " + busy + "명 있어요. 지금 닫으면 그 손님들은 돈을 안 내고 가요.", "닫기", endService);
           else endService();
-        }, ""));
+        }, "")]));
       } else {
         nodes.push(ui.title(s.day + "일차 영업 끝"));
         nodes.push(ui.text("손님 " + s.today.served + "명 · 매출 " + ui.won(s.today.sales) + (s.today.tips ? " · 팁 " + ui.won(s.today.tips) : "")));
