@@ -228,3 +228,5 @@ body { -webkit-user-select: none; user-select: none; touch-action: manipulation;
 .choices.one { grid-template-columns: 1fr !important; }
 .balloon { width: min(400px, calc(100% - 28px)); }
 .balloon .b-text b { color: #ffd59e; }
+.sticky-bottom { position: sticky; bottom: -12px; margin: 0 -12px -12px; padding: 10px 12px 12px; display: flex; flex-direction: column;
+  background: linear-gradient(180deg, rgba(36,44,86,0), rgba(36,44,86,.96) 30%); }
