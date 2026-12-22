@@ -39,7 +39,10 @@ GB.assets = (function () {
              "dish_pebble_fry", "dish_geode_bread", "dish_lava_stew", "dish_salt_crab", "dish_moon_jelly", "dish_cloud_candy",
              "dish_crystal_tart", "dish_nebula_ice", "dish_king_crab_steam"],
     report: ["chr_owner_stand"],
-    cook:   ["dish_comet_dumpling", "ing_star_rice", "ing_meat", "ing_spore_mushroom", "chr_owner_cook"],
+    cook:   ["dish_star_riceball", "dish_float_friedrice", "dish_tube_soup", "dish_zero_g_omelet", "dish_nebula_toast", "dish_station_set",
+             "dish_gravity_noodle", "dish_moss_bibimbap", "dish_pebble_croquette", "dish_comet_dumpling", "dish_snail_butter", "dish_pipe_skewer",
+             "dish_pebble_fry", "dish_geode_bread", "dish_lava_stew", "dish_salt_crab", "dish_moon_jelly", "dish_cloud_candy",
+             "dish_crystal_tart", "dish_nebula_ice", "dish_king_crab_steam"],
     battle: ["bg_pipes", "chr_owner_attack", "chr_rock_attack", "chr_ciel_attack", "chr_nari_attack",
              "mon_pipe_rat", "mon_spore_puff", "mon_rust_snail", "cover_crate", "cover_pipe_big"],
     market: ["ing_star_rice", "ing_meat", "ing_oil", "ing_ice_crystal", "ing_nebula_honey", "ing_crystal_fruit", "ing_float_egg", "ing_tube_milk"],
@@ -102,6 +105,11 @@ GB.assets = (function () {
     var rec = load(id);
     var left = x - w / 2, top = opt.anchor === "bottom" ? y - h : y - h / 2;
     if (rec.ok) {
+      if (opt.fit || /^dish_/.test(id)) {   // 요리 그림은 비율 그대로 (넓이·높이 안에 맞춤)
+        var sc = Math.min(w / rec.img.width, h / rec.img.height), dw = rec.img.width * sc, dh = rec.img.height * sc;
+        left = x - dw / 2; top = opt.anchor === "bottom" ? y - dh : y - dh / 2; w = dw; h = dh;
+      }
+      if (opt.alpha != null) { ctx.save(); ctx.globalAlpha = opt.alpha; ctx.drawImage(rec.img, left, top, w, h); ctx.restore(); return; }
       if (opt.flip) { ctx.save(); ctx.translate(x, 0); ctx.scale(-1, 1); ctx.drawImage(rec.img, -w / 2, top, w, h); ctx.restore(); }
       else ctx.drawImage(rec.img, left, top, w, h);
       return;

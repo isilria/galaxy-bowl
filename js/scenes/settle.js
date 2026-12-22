@@ -11,6 +11,7 @@ GB.scenes.settle = (function () {
     if (s.today.ingredient) rows.push({ name: "식재료 산 돈", v: -s.today.ingredient });
     if (s.today.fuel) rows.push({ name: "원정 연료비", v: -s.today.fuel });
     if (s.today.ads) rows.push({ name: "입간판·광고", v: -s.today.ads });
+    if (s.today.facility) rows.push({ name: "시설 (화구)", v: -s.today.facility });
     var week = s.day % 7 === 0, last = s.day >= R.lastDay;
     var bills = [];
     if (week) {

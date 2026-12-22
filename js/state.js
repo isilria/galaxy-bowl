@@ -2,7 +2,9 @@
 GB.state = (function () {
   var RULES = {
     startCash: 200,
-    familiarAt: 3,             // 직접 ★3으로 이만큼 만들면 '익숙한 요리' (맡겨도 ★2 이상)
+    familiarAt: 3,
+    // 화구 레인지: 처음 2구, 사서 늘림 (기획서 '살 수 있는 시설' 값에 맞춘 임시 값)
+    burnerShop: [{ n: 4, cost: 350, name: "4구 화구 레인지" }, { n: 6, cost: 900, name: "6구 화구 레인지" }],             // 직접 ★3으로 이만큼 만들면 '익숙한 요리' (맡겨도 ★2 이상)
     debtTotal: 11000,
     dueDays: [7, 14, 21],      // 이날 ₵800씩, 28일에 나머지
     duePay: 800,
@@ -23,7 +25,7 @@ GB.state = (function () {
   };
 
   function freshToday() {
-    return { sales: 0, tips: 0, served: 0, angry: 0, missed: 0, noFood: 0, soldOut: [], ingredient: 0, fuel: 0, ads: 0,
+    return { sales: 0, tips: 0, served: 0, angry: 0, missed: 0, noFood: 0, soldOut: [], ingredient: 0, fuel: 0, ads: 0, facility: 0,
              dayAction: null, loot: [], reviews: [], repDelta: { terran: 0, krag: 0, lumina: 0 }, byRace: { terran: 0, krag: 0, lumina: 0 },
              dishCount: {}, passers: 0, entered: 0, lowStars: 0, newFamiliar: [] };
   }
@@ -44,6 +46,8 @@ GB.state = (function () {
       sign: "dish_float_friedrice",                 // 입간판에 적은 오늘의 메뉴
       fancySign: false,
       flyerFor: 0,           // 전단을 돌린 다음 날 (그날 손님 +2)
+      burners: 2,            // 화구 수 (2 → 4 → 6)
+      relaxedCook: false,    // 느긋한 조리 (동작 시간 1.5배)
       mastery: {},           // 요리별 직접 ★3 횟수 { dish: n }
       priceBook: {},         // 요리별 마지막 가격 반응 { dish: { rate, face } }
       today: freshToday(),

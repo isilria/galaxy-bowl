@@ -384,6 +384,9 @@ GB.scenes.shop = (function () {
   function floatText(g, text, color) { rt.floats.push({ gx: g.gx, gy: g.gy, text: text, color: color, t: 1.6 }); }
 
   // ── 일꾼(지점장·직원) 할 일 고르기 ─────────
+  // 화구: 동시에 올릴 수 있는 팬 수 = 산 화구 수. 한 사람이 같이 볼 수 있는 팬은 2구 1개, 4구 2개, 6구 3개
+  function burnersFree() { var n = GB.state.get().burners || 2; return n - rt.tickets.filter(function (t) { return t.st === "cook" && t.dish.st === "burner"; }).length; }
+  function burnerHands() { return 1 + Math.floor(((GB.state.get().burners || 2) - 2) / 2); }
   function canCook(wk, d) { return d.cook === "any" || wk.info.race === d.cook; }
   function stationFree(st, except) { return !rt.workers.some(function (w) { return w !== except && w.station === st; }); }
   function hasServer() { return rt.workers.some(function (w) { return w.role === "서빙" && w.key !== "owner"; }); }
@@ -400,12 +403,15 @@ GB.scenes.shop = (function () {
     // 2) 요리 (조리대에 선 사람. 지점장은 비어 있는 조리대도 씀)
     if (wk.station || isOwner) {
       var batch = wk.info.batch || 1, mine = [];
+      var burnFree = burnersFree(), hands = burnerHands();
       rt.tickets.forEach(function (t) {
-        if (mine.length >= batch || t.st !== "queue" || t.cancel || !canCook(wk, t.dish)) return;
+        if (mine.length >= Math.max(batch, hands) || t.st !== "queue" || t.cancel || !canCook(wk, t.dish)) return;
         var st = t.dish.st;
         if (st === "cold" && GB.state.get().shopStage < 2) return;
         if (wk.station ? st === wk.station : stationFree(st, wk)) {
           if (mine.length && mine[0].dish.st !== st) return;
+          if (st === "burner" && (mine.length >= Math.max(batch, hands) || mine.length >= burnFree)) return;   // 화구 수만큼만 동시에
+          if (st !== "burner" && mine.length >= batch) return;
           mine.push(t);
         }
       });
@@ -425,7 +431,7 @@ GB.scenes.shop = (function () {
   function cookPlan(wk, list) {
     var st = list[0].dish.st, spot = SPOT[st];
     list.forEach(function (t) { t.st = "cook"; t.by = wk; t.t = 0; });
-    var dur = Math.max.apply(null, list.map(function (t) { return t.dish.time; })) / wk.info.speed;
+    var dur = Math.max.apply(null, list.map(function (t) { return t.dish.time; })) / wk.info.speed * (1 + 0.12 * (list.length - 1));
     wk.plan = [
       { to: spot },
       { wait: dur, onTick: function (p) { list.forEach(function (t) { t.t = p; }); } },
@@ -614,6 +620,7 @@ GB.scenes.shop = (function () {
     poly(ctx, [top, R, B, L]); ctx.fillStyle = shade(base, 0.15); ctx.fill(); ctx.stroke();
     ctx.restore();
     if (GB.layout.settings().showIds !== false && cam.zoom >= 1.4 && !/stool|chair|bar_counter/.test(f.id)) A.label(ctx, f.id.replace(/^furn_/, ""), c.x, c.y - hgt - 2, 11, cam.tw * 1.3);
+    if (f.id === "furn_stove_burner") A.label(ctx, (GB.state.get().burners || 2) + "구 화구", c.x, c.y - hgt - (cam.zoom >= 1.4 ? 20 : 2), 11);
   }
   function furnColor(id) {
     if (/toilet|washbasin/.test(id)) return "#eef4f7";
@@ -803,6 +810,18 @@ GB.scenes.shop = (function () {
         GB.state.addCash(-R.flyerCost); s.flyerFor = s.day + 1; s.today.ads += R.flyerCost; ui.toast("내일 손님이 2명 더 와요"); render();
       }, "small"));
       if (adRow.length) body.appendChild(ui.row(adRow));
+      body.appendChild(ui.el("div", { class: "sec", text: "주방 화구" }));
+      var nb = s.burners || 2, next = R.burnerShop.filter(function (b) { return b.n > nb; })[0];
+      body.appendChild(ui.el("div", { class: "list-item" }, [
+        ui.el("span", { class: "grow", text: "지금 " + nb + "구 · 팬을 " + nb + "개까지 동시에 올려요" }),
+        next ? ui.button(next.name + " " + ui.won(next.cost), function () {
+          if (s.cash < next.cost) { ui.toast("돈이 모자라요"); return; }
+          ui.confirm(next.name + "를 살까요?", ui.won(next.cost) + "가 나가요. 화구가 " + next.n + "개가 돼서 지점장이 볶음·굽기 요리를 한 번에 " + (1 + Math.floor((next.n - 2) / 2)) + "접시까지 만들어요.", "사기", function () {
+            GB.state.addCash(-next.cost); s.burners = next.n; s.today.facility = (s.today.facility || 0) + next.cost; GB.state.save();
+            ui.toast(next.n + "구 화구를 들였어요!"); GB.layout.refreshHud(); render(); GB.stage.requestDraw();
+          });
+        }, "small") : ui.el("span", { class: "tag fam", text: "최대" }),
+      ]));
       body.appendChild(ui.el("div", { class: "sec", text: "지점장 · 직원 자리" }));
       staffRows().forEach(function (n) { body.appendChild(n); });
     }
@@ -899,6 +918,10 @@ GB.scenes.shop = (function () {
       var mn = GB.state.menu();
       if (mn.length && (!s.sign || !mn.some(function (m) { return m.dish === s.sign; }))) s.sign = mn[0].dish;   // 입간판은 알아서 하나 적어 둠
       else if (rt.phase === "prep") rt.workers = makeWorkers();
+      if (p && p.cancelCook) {
+        var tc = rt.tickets.filter(function (x) { return x.id === p.cancelCook; })[0];
+        if (tc && tc.st === "player") { tc.st = tc.cancel ? "done" : "queue"; rt.dirty = true; }
+      }
       if (p && p.cooked) {
         var t = rt.tickets.filter(function (x) { return x.id === p.cooked.uid; })[0];
         if (t) { t.st = t.cancel ? "done" : "ready"; t.stars = p.cooked.stars; t.readyBy = null; t.player = true; rt.dirty = true; }

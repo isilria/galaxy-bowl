@@ -9,15 +9,19 @@ GB.stage = (function () {
     // 탭 / 끌기(화면 옮기기) / 두 손가락·휠(확대) 을 나눠서 장면에 넘김
     var pts = {}, down = null, pinch0 = 0;
     function local(e) { var r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+    // 장면이 pointer(종류, x, y)를 가지면 (조리 화면) 손가락 움직임을 그대로 넘김
     canvas.addEventListener("pointerdown", function (e) {
       try { canvas.setPointerCapture(e.pointerId); } catch (er) {}
-      var p = local(e); pts[e.pointerId] = p;
+      var p = local(e);
+      if (scene && scene.pointer) { e.preventDefault(); scene.pointer("down", p.x, p.y); dirty = true; return; }
+      pts[e.pointerId] = p;
       var ids = Object.keys(pts);
       if (ids.length === 1) down = { x: p.x, y: p.y, lx: p.x, ly: p.y, moved: false };
       else if (ids.length === 2) { var a = pts[ids[0]], b = pts[ids[1]]; pinch0 = Math.hypot(a.x - b.x, a.y - b.y); if (down) down.moved = true; }
     });
     canvas.addEventListener("pointermove", function (e) {
       var p = local(e);
+      if (scene && scene.pointer) { if (e.buttons || e.pointerType === "touch") scene.pointer("move", p.x, p.y); return; }
       if (pts[e.pointerId]) {
         var ids = Object.keys(pts);
         pts[e.pointerId] = p;
@@ -34,12 +38,13 @@ GB.stage = (function () {
     });
     function end(e) {
       var p = local(e), was = pts[e.pointerId];
+      if (scene && scene.pointer) { scene.pointer("up", p.x, p.y); return; }
       delete pts[e.pointerId];
       if (was && down && !down.moved && !Object.keys(pts).length && scene && scene.tap) scene.tap(p.x, p.y);
       if (!Object.keys(pts).length) down = null;
     }
     canvas.addEventListener("pointerup", end);
-    canvas.addEventListener("pointercancel", function (e) { delete pts[e.pointerId]; down = null; });
+    canvas.addEventListener("pointercancel", function (e) { delete pts[e.pointerId]; down = null; if (scene && scene.pointer) scene.pointer("up", -999, -999); });
     canvas.addEventListener("wheel", function (e) {
       if (!scene || !scene.zoom) return;
       e.preventDefault();
