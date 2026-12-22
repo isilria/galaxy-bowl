@@ -51,7 +51,7 @@ GB.scenes.cook = (function () {
     grill: "재료를 팬으로 끌어다 놓고, 초록일 때 눌러 뒤집어요",
     fry: "재료를 기름으로 끌어다 놓고, 꾹 누르고 있다가 황금색일 때 떼요",
     oven: "다이얼을 돌려 초록에 맞추고 재료를 화덕으로 끌어다 넣어요. 종이 울리면 눌러 꺼내요",
-    boil: "재료를 냄비로 끌어다 놓고, 불이 약해지면 톡톡 눌러 초록 칸을 지켜요",
+    boil: "재료를 냄비나 찜통으로 끌어다 놓고, 불이 약해지면 톡톡 눌러 초록 칸을 지켜요",
     freeze: "재료를 냉각대로 끌어다 놓고, 좌우로 빠르게 흔들어 서리를 채워요",
     sprinkle: "점선 무늬를 따라 그려요. 그린 길 그대로 소스가 올라가요",
     plate: "재료를 접시 위 그림자 자리로 끌어다 놓아요",
@@ -726,7 +726,7 @@ GB.scenes.cook = (function () {
   }
 
   var scene = {
-    title: "조리",
+    title: "",
     assetGroup: "cook",
     enter: function (p) {
       p = p || {};
@@ -760,7 +760,6 @@ GB.scenes.cook = (function () {
         st.finished ? ui.text("다 됐어요! 접시에 담는 중…") : ui.el("div", { class: "boss-note" }, [ui.el("div", { class: "who", text: cur.name }), ui.el("div", { text: HINT[cur.kind] })]),
         ui.el("div", { class: "spacer" }),
         ui.el("div", { class: "sticky-bottom" }, [
-          ui.text("조리 빠르기"),
           ui.segmented([{ label: "보통", value: false }, { label: "느긋하게", value: true }], !!s.relaxedCook, function (v) { s.relaxedCook = v; GB.state.save(); }),
           st.finished ? null : ui.button(st.uid ? "지점장에게 맡기기" : "가게로 돌아가기", function () {
             if (st.uid) GB.go("shop", { cancelCook: st.uid }); else GB.go("shop", {});

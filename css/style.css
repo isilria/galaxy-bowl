@@ -230,7 +230,7 @@ body { -webkit-user-select: none; user-select: none; touch-action: manipulation;
 .balloon { width: min(400px, calc(100% - 28px)); }
 .balloon .b-text b { color: #ffd59e; }
 .sticky-bottom { position: sticky; bottom: -12px; margin: 0 -12px -12px; padding: 10px 12px 12px; display: flex; flex-direction: column;
-  background: linear-gradient(180deg, rgba(36,44,86,0), rgba(36,44,86,.96) 30%); }
+  background: linear-gradient(180deg, rgba(36,44,86,0), rgba(36,44,86,.97) 14%); }
 #panel > .list { flex: 0 0 auto; }
 .sticky-bottom { gap: 8px; }
 /* 지점장 한마디 상자 */
