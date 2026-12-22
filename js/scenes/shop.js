@@ -816,7 +816,7 @@ GB.scenes.shop = (function () {
         ui.el("span", { class: "grow", text: "지금 " + nb + "구 · 팬을 " + nb + "개까지 동시에 올려요" }),
         next ? ui.button(next.name + " " + ui.won(next.cost), function () {
           if (s.cash < next.cost) { ui.toast("돈이 모자라요"); return; }
-          ui.confirm(next.name + "를 살까요?", ui.won(next.cost) + "가 나가요. 화구가 " + next.n + "개가 돼서 지점장이 볶음·굽기 요리를 한 번에 " + (1 + Math.floor((next.n - 2) / 2)) + "접시까지 만들어요.", "사기", function () {
+          ui.confirm(next.name + "를 살까요?", "값은 " + ui.won(next.cost) + "이에요. 화구가 " + next.n + "개가 돼서 지점장이 볶음·굽기 요리를 한 번에 " + (1 + Math.floor((next.n - 2) / 2)) + "접시까지 만들어요.", "사기", function () {
             GB.state.addCash(-next.cost); s.burners = next.n; s.today.facility = (s.today.facility || 0) + next.cost; GB.state.save();
             ui.toast(next.n + "구 화구를 들였어요!"); GB.layout.refreshHud(); render(); GB.stage.requestDraw();
           });
