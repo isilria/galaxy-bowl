@@ -15,6 +15,9 @@ GB.state = (function () {
     fuelExpedition: 40,
     priceMin: 0.7, priceMax: 1.3,   // 기준가에서 위아래 30%
     tipRate: 0.2,              // 입맛이 맞을 때 팁 20%
+    comboMax: 10,              // 연속 서빙: 연속마다 팁 +5%, 10연속에 1.5배까지
+    cookFlow: 0.3,             // 직접 조리 중 가게 시간 (느긋하게면 cookFlowRelaxed)
+    cookFlowRelaxed: 0.2,
     baseGuests: 7, guestsPerDay: 0.35, repBonusMax: 6,
     walkInRate: 0.05,          // 지나가는 사람 중 들어오는 비율
     signBonus: 0.03,           // 입간판에 적은 요리를 좋아하는 종족 +3%p
@@ -27,7 +30,7 @@ GB.state = (function () {
   function freshToday() {
     return { sales: 0, tips: 0, served: 0, angry: 0, missed: 0, noFood: 0, soldOut: [], ingredient: 0, fuel: 0, ads: 0, facility: 0,
              dayAction: null, loot: [], reviews: [], repDelta: { terran: 0, krag: 0, lumina: 0 }, byRace: { terran: 0, krag: 0, lumina: 0 },
-             dishCount: {}, passers: 0, entered: 0, lowStars: 0, newFamiliar: [] };
+             dishCount: {}, passers: 0, entered: 0, lowStars: 0, newFamiliar: [], bestCombo: 0 };
   }
 
   function fresh() {

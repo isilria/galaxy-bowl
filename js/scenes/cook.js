@@ -280,21 +280,46 @@ GB.scenes.cook = (function () {
       else if (ty === "move" && c.held) { c.x = x; c.y = y; }
       else if (ty === "up" && c.held) {
         c.held = false;
-        if (dist(c.x, c.y, tgt.x, tgt.y) < tgt.r * 1.4) { m.placed = true; m.dropT = 0.35; }
+        if (dist(c.x, c.y, tgt.x, tgt.y) < tgt.r * 1.4) { m.placed = true; m.dropT = 0.35; GB.sfx.play("place"); }
         else m.back = 0.3;
       }
     };
     var K = KINDS[step.kind];
     K.init(m, o, L, slow);
+    m.cnt = 0; m.mv = 0; m.lp = null; m.sndT = 0;
     m.update = function (dt) {
       if (!m.placed) { if (m.back) { m.back = Math.max(0, m.back - dt); var c = m.carry; c.x = lerp(c.x, L.boardX, 0.3); c.y = lerp(c.y, L.boardY, 0.3); } return; }
       if (m.dropT) m.dropT = Math.max(0, m.dropT - dt);
       m.t += dt; K.update(m, dt, L);
       if (!m.done && m.t > m.limit) K.timeout(m, L);
+      motionSound(m, dt);
     };
-    m.ptr = function (ty, x, y) { if (m.done) return; if (!m.placed) return m.ptrCarry(ty, x, y); K.ptr(m, ty, x, y, L); };
+    m.ptr = function (ty, x, y) {
+      if (m.done) return; if (!m.placed) return m.ptrCarry(ty, x, y);
+      if (ty === "down") { m.lp = { x: x, y: y }; if (DOWN_SND[m.kind]) GB.sfx.play(DOWN_SND[m.kind]); }
+      else if (ty === "move" && m.lp) {   // 문지르고 젓는 동작은 손이 움직인 만큼 소리
+        m.mv += dist(x, y, m.lp.x, m.lp.y); m.lp = { x: x, y: y };
+        if (m.mv > L.s * 0.2) { m.mv = 0; if (MOVE_SND[m.kind]) GB.sfx.play(MOVE_SND[m.kind]); }
+      } else if (ty === "up") m.lp = null;
+      K.ptr(m, ty, x, y, L);
+    };
     m.draw = function (ctx, t) { K.draw(m, ctx, L, t); if (!m.placed) drawCarry(m, ctx, L, t); };
     return m;
+  }
+  // ── 소리: 동작이 한 번 맞을 때, 손이 움직일 때, 불 위에 있는 동안
+  var EVT_SND = { slice: "chop", mince: "chop", grill: "flip", press: "squish", squeeze: "squish", catch: "pop", pinch: "pop", flick: "pop",
+                  pop: "pop", crack: "crack", split: "crack", pull: "stretch", plate: "place", oven: "click", fry: "bubble", sprinkle: "pour", stir: "swish" };
+  var MOVE_SND = { stir: "swish", scrub: "scrub", paint: "swish", sprinkle: "pour", roll: "swish", twist: "swish", freeze: "shake", pull: "stretch" };
+  var DOWN_SND = { oven: "click", plate: "tap", catch: "tap" };
+  function motionSound(m, dt) {
+    var c = (m.qs ? m.qs.length : 0) + (m.k || 0) + (m.n || 0) + (m.f || 0) + (m.laps || 0);
+    if (c > m.cnt) { m.cnt = c; if (EVT_SND[m.kind]) GB.sfx.play(EVT_SND[m.kind]); }
+    if (m.done) return;
+    m.sndT -= dt;
+    if (m.sndT > 0) return;
+    if (m.kind === "grill" && !m.air) { GB.sfx.play("sizzle"); m.sndT = 0.35; }
+    else if (m.kind === "fry" && m.hold) { GB.sfx.play("bubble"); m.sndT = 0.13; }
+    else if (m.kind === "boil") { GB.sfx.play("bubble"); m.sndT = 0.45; }
   }
   function targetOf(m, L) {
     if (m.need === "cold") return { x: L.cx + L.s * 0.12, y: L.cy, r: L.s * 0.2 };
@@ -1299,13 +1324,23 @@ GB.scenes.cook = (function () {
     var e = b.t - b.dur;
     b.res = b.t < b.dur * 0.8 ? "아쉬움" : e < 0 ? "좋음" : e <= b.win * 0.5 ? "완벽" : e <= b.win ? "좋음" : "아쉬움";
     st.flash = { text: b.res, t: 1 };
+    GB.sfx.play(b.res === "완벽" ? "perfect" : b.res === "좋음" ? "good" : "miss");
+    if (b.res === "완벽") perfectFx();
     GB.ui.toast(b.t < b.dur * 0.8 ? b.name + "에서 너무 일찍 꺼냈어요" : b.name + "에서 꺼냈어요 (" + b.res + ")", 1000);
+  }
+  // 올려 둔 냄비·찜통·화덕은 다른 손질을 하는 동안에도, 다른 주문을 만드는 동안에도 익어요
+  function bgTick(x, dt, quiet) {
+    var b = x.bg; if (!b || b.res || x.finished) return;
+    b.t += dt;
+    if (b.t >= b.dur && !b.dinged) { b.dinged = true; GB.sfx.play("ding"); if (quiet) GB.ui.toast(x.name + ": " + b.name + "가 다 됐어요", 1300); }
+    if (b.t > b.dur + b.win + 3) { b.res = "아쉬움"; GB.ui.toast((quiet ? x.name + ": " : "") + b.name + "에 너무 오래 뒀어요", 1200); }
   }
 
   // ── 화면 배치 (무대 크기에 따라)
   function layout(w, h) {
-    var portrait = h > w * 0.9, top = portrait ? h * 0.18 : h * 0.15;
-    var L = { w: w, h: h, portrait: portrait, top: top };
+    var strip = st && st.uid ? 46 : 0;   // 영업 중 직접 조리면 맨 위에 주문 줄
+    var portrait = h > w * 0.9, top = (portrait ? h * 0.18 : h * 0.15) + strip;
+    var L = { w: w, h: h, portrait: portrait, top: top, strip: strip };
     L.s = Math.min(w * 0.92, (h - top) * 0.92);
     L.cx = w / 2; L.cy = top + (h - top) * 0.5;
     var wide = !portrait && w > h * 1.25;
@@ -1327,7 +1362,51 @@ GB.scenes.cook = (function () {
   }
 
   // ── 진행
-  var st = null, STEPS = [], L = null;
+  var st = null, STEPS = [], L = null, parked = {};
+  function api() { return GB.shopApi || null; }
+  function newSt(uid, dishId, name) {
+    var d = GB.data.DISH[dishId];
+    return { uid: uid || null, dish: dishId, name: name || (d ? d.name : "요리"), steps: stepsFor(dishId), results: [], finished: false, flash: null, i: 0, gap: 0, sparks: [], hit: 0 };
+  }
+  function useSt(x, fresh) {
+    st = x; STEPS = x.steps; scene._dish = x.dish;
+    var sz = GB.stage.size(); L = layout(sz.w, sz.h);
+    if (fresh || !x.m) startStep(x.i || 0);
+    else { if (!x.finished && x.m && !x.m.done && x.m.t < 0.05 && x.m.placed !== true) x.m = makeMotion(STEPS[x.i], L); scene.panel(); }
+  }
+  function park() { if (st && st.uid && !st.finished && !st.dead) parked[st.uid] = st; }
+  // 다음으로 만들 주문: 만들다 둔 것 먼저, 그다음 오래 기다린 손님
+  function nextId() {
+    var ids = Object.keys(parked).map(Number);
+    if (ids.length) return ids.sort(function (a, b) { return a - b; })[0];
+    var q = api() ? api().tickets().filter(function (t) { return t.st === "queue"; }).sort(function (a, b) { return a.ratio - b.ratio; }) : [];
+    return q.length ? q[0].id : null;
+  }
+  function switchTo(id) {
+    if (id == null || (st && st.uid === id && !st.finished)) return;
+    GB.ui.closeAll();
+    GB.sfx.play("tap");
+    if (parked[id]) { park(); var x = parked[id]; delete parked[id]; useSt(x); return; }
+    var t = api() && api().take(id); if (!t) return;
+    park(); useSt(newSt(id, t.dish.id, t.dish.name), true);
+  }
+  function goNextOrShop() { var n = nextId(); if (n != null) switchTo(n); else GB.go("shop", {}); }
+  function perfectFx() {
+    st.hit = 0.08;   // 맞는 순간 아주 잠깐 멈춤
+    for (var i = 0; i < 18; i++) { var an = Math.random() * Math.PI * 2, sp = 120 + Math.random() * 220; st.sparks.push({ x: L.cx, y: L.cy - L.s * 0.12, vx: Math.cos(an) * sp, vy: Math.sin(an) * sp - 60, t: 0.7 + Math.random() * 0.3, r: 4 + Math.random() * 5 }); }
+  }
+  // 만들다 둔 요리: 냄비는 익고, 손님이 가 버리면 정리
+  GB.cookPark = {
+    tick: function (dt) {
+      Object.keys(parked).forEach(function (k) {
+        var x = parked[k], t = api() && api().ticket(x.uid);
+        if (!t || t.cancel || t.st !== "player") { delete parked[k]; if (t) api().drop(x.uid); GB.ui.toast("손님이 가 버려서 만들다 둔 " + GB.ui.josa(x.name, "은/는") + " 정리했어요", 1500); return; }
+        bgTick(x, dt, true);
+      });
+    },
+    has: function (id) { return !!parked[id]; },
+    count: function () { return Object.keys(parked).length; },
+  };
 
   function stars(results) {
     var perfect = results.filter(function (r) { return r === "완벽"; }).length;
@@ -1345,8 +1424,14 @@ GB.scenes.cook = (function () {
     var r = st.m.res;
     st.results.push(r);
     if (r) st.flash = { text: r, t: 1 }; else GB.ui.toast("올려 뒀어요. 익는 동안 다음 손질을 해요", 1300);
-    if (r === "완벽" && navigator.vibrate) { try { navigator.vibrate(30); } catch (e) {} }
-    if (st.results.length >= STEPS.length) { st.finished = true; st.serve = 0; st.sc = stars(st.results); scene.panel(); finishDish(); return; }
+    if (r) GB.sfx.play(r === "완벽" ? "perfect" : r === "좋음" ? "good" : "miss");
+    if (r === "완벽") { perfectFx(); if (navigator.vibrate) { try { navigator.vibrate(30); } catch (e) {} } }
+    if (st.results.length >= STEPS.length) {
+      st.finished = true; st.serve = 0; st.sc = stars(st.results);
+      if (st.uid && api()) { api().deliver(st.uid, st.sc); st.delivered = true; }   // 다 되면 바로 배식구로
+      GB.sfx.play("ding");
+      scene.panel(); finishDish(); return;
+    }
     st.gap = 0.9;   // 잠깐 평가를 보여 주고 다음 동작
     scene.panel();
   }
@@ -1357,13 +1442,50 @@ GB.scenes.cook = (function () {
       var count = function (k) { return st.results.filter(function (x) { return x === k; }).length; };
       GB.ui.balloon({
         title: st.name + " 완성 " + "★".repeat(sc),
-        text: "완벽 " + count("완벽") + " · 좋음 " + count("좋음") + " · 아쉬움 " + count("아쉬움"),
+        text: "완벽 " + count("완벽") + " · 좋음 " + count("좋음") + " · 아쉬움 " + count("아쉬움") + (st.delivered ? " · 배식구에 올렸어요" : ""),
         closable: false,
-        buttons: [{ label: st.uid ? "손님에게 내기" : "가게로 가기", cls: "primary", onClick: function () {
-          GB.go("shop", st.uid ? { cooked: { uid: st.uid, stars: sc } } : {});
-        } }],
+        buttons: (function () {
+          if (!st.uid) return [{ label: "가게로 가기", cls: "primary", onClick: function () { GB.go("shop", {}); } }];
+          var n = nextId();
+          return n != null
+            ? [{ label: "다음 주문 만들기", cls: "primary", onClick: function () { switchTo(nextId()); } }, { label: "가게 보기", onClick: function () { GB.go("shop", {}); } }]
+            : [{ label: "가게 보기", cls: "primary", onClick: function () { GB.go("shop", {}); } }];
+        })(),
       });
     }, 1300);
+  }
+
+  function orderSig() { return api() && st && st.uid ? api().tickets().map(function (t) { return t.id + t.st; }).join(",") + "|" + Object.keys(parked).join(",") : ""; }
+  // 맨 위 주문 줄: 가게 시계 · 연속 · 주문 칩(인내심 막대). 누르면 그 주문으로 바꿔 만들어요
+  function drawStrip(ctx, w, t) {
+    var a = A(), A2 = api(); if (!A2) return;
+    ctx.save(); ctx.fillStyle = "rgba(10,12,30,.55)"; ctx.fillRect(0, 0, w, L.strip); ctx.restore();
+    var lw = w < 520 ? 92 : 116, cmb = A2.combo();
+    ctx.save(); ctx.fillStyle = "#fff"; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+    ctx.font = GB.font(13); ctx.fillText(A2.clock() + (A2.running() ? "" : " · 멈춤"), 10, 15);
+    ctx.fillStyle = cmb >= 5 ? "#ffd36b" : "#fff"; ctx.fillText(cmb ? "연속 " + cmb : "가게 " + (relaxed() ? GB.state.RULES.cookFlowRelaxed : GB.state.RULES.cookFlow) + "배", 10, 33);
+    ctx.restore();
+    var list = A2.tickets(), cur = list.filter(function (x) { return x.id === st.uid; });
+    var rest = list.filter(function (x) { return x.id !== st.uid; }).sort(function (p, q) { return (parked[q.id] ? 1 : 0) - (parked[p.id] ? 1 : 0) || p.ratio - q.ratio; });
+    list = cur.concat(rest);
+    var cw = w < 520 ? 84 : 104, gap = 6, x0 = lw, fit = Math.max(1, Math.floor((w - x0 - 6) / (cw + gap)));
+    st._chips = [];
+    list.slice(0, fit).forEach(function (c, i) {
+      var over = i === fit - 1 && list.length > fit, x = x0 + i * (cw + gap), y = 4, hh = 38;
+      ctx.save();
+      ctx.fillStyle = c.id === st.uid ? "rgba(255,211,107,.22)" : "rgba(255,255,255,.1)"; a.roundRect(ctx, x, y, cw, hh, 9); ctx.fill();
+      if (c.id === st.uid) { ctx.strokeStyle = "#ffd36b"; ctx.lineWidth = 2; ctx.stroke(); }
+      ctx.fillStyle = "#fff"; ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.font = GB.font(12);
+      var nm = over ? "+" + (list.length - fit + 1) + "개 더" : (parked[c.id] ? "⏸ " : "") + (c.name.length > 6 ? c.name.slice(0, 6) : c.name);
+      ctx.fillText(nm, x + 7, y + 13);
+      if (!over) {
+        ctx.fillStyle = "rgba(255,255,255,.2)"; ctx.fillRect(x + 7, y + 26, cw - 14, 5);
+        ctx.fillStyle = c.ratio > 0.5 ? "#8be8a8" : c.ratio > 0.25 ? "#ffd36b" : "#ff7a8a"; ctx.fillRect(x + 7, y + 26, (cw - 14) * c.ratio, 5);
+        if (c.ratio <= 0.25 && Math.sin(t * 10) > 0) { ctx.strokeStyle = "#ff7a8a"; ctx.lineWidth = 2; a.roundRect(ctx, x, y, cw, hh, 9); ctx.stroke(); }
+      }
+      ctx.restore();
+      st._chips.push({ x: x, y: y, w: cw, h: hh, id: over ? null : c.id });
+    });
   }
 
   var scene = {
@@ -1371,13 +1493,11 @@ GB.scenes.cook = (function () {
     assetGroup: "cook",
     enter: function (p) {
       p = p || {};
-      var dishId = p.dish || "dish_comet_dumpling", d = GB.data.DISH[dishId];
-      STEPS = stepsFor(dishId);
-      scene._dish = dishId;
-      st = { uid: p.uid || null, dish: dishId, name: p.name || (d ? d.name : "요리"), results: [], finished: false, flash: null, i: 0, gap: 0 };
-      var sz = GB.stage.size(); L = layout(sz.w, sz.h);
-      startStep(0);
+      st = null;
+      if (p.uid && parked[p.uid]) { var x = parked[p.uid]; delete parked[p.uid]; useSt(x); return; }
+      useSt(newSt(p.uid, p.dish || "dish_comet_dumpling", p.name), true);
     },
+    leave: function () { park(); },
     resize: function (w, h) {
       if (!st) return;
       L = layout(w, h);
@@ -1395,33 +1515,67 @@ GB.scenes.cook = (function () {
         ]));
       });
       var cur = STEPS[Math.min(st.i, STEPS.length - 1)];
+      var others = st.uid && api() ? api().tickets().filter(function (t) { return t.id !== st.uid; }) : [];
+      var olist = others.length ? ui.el("div", { class: "list" }, others.map(function (t) {
+        return ui.el("div", { class: "list-item" }, [
+          ui.el("span", { class: "grow", text: t.name + (parked[t.id] ? " · 만들다 둠" : "") }),
+          ui.button(parked[t.id] ? "이어서" : "만들기", function () { switchTo(t.id); }, "small"),
+        ]);
+      })) : null;
       ui.setPanel([
         ui.title(st.name),
         list,
+        olist ? ui.el("div", { class: "sec", text: "다른 주문 (누르면 바꿔 만들어요)" }) : null,
+        olist,
         st.finished ? ui.text("다 됐어요! 접시에 담는 중…") : ui.el("div", { class: "boss-note" }, [ui.el("div", { class: "who", text: cur.name }), ui.el("div", { text: hintOf(cur) })]),
         ui.el("div", { class: "spacer" }),
         ui.el("div", { class: "sticky-bottom" }, [
           ui.segmented([{ label: "보통", value: false }, { label: "느긋하게", value: true }], !!s.relaxedCook, function (v) { s.relaxedCook = v; GB.state.save(); }),
-          st.finished ? null : ui.button(st.uid ? "지점장에게 맡기기" : "가게로 돌아가기", function () {
-            if (st.uid) GB.go("shop", { cancelCook: st.uid }); else GB.go("shop", {});
-          }, "small"),
+          st.uid ? ui.row([
+            ui.button("가게 보기", function () { GB.go("shop", {}); }, "small"),
+            st.finished ? null : ui.button("지점장에게 맡기기", function () { st.dead = true; api() && api().giveBack(st.uid); goNextOrShop(); }, "small"),
+          ].filter(Boolean)) : (st.finished ? null : ui.button("가게로 돌아가기", function () { GB.go("shop", {}); }, "small")),
         ]),
       ]);
+      scene._sig = orderSig();
     },
     update: function (dt) {
       if (!st) return false;
-      if (st.flash) { st.flash.t -= dt; if (st.flash.t <= 0) st.flash = null; }
-      if (st.bg && !st.bg.res && !st.finished) {   // 올려 둔 냄비는 다른 손질을 하는 동안에도 익어요
-        st.bg.t += dt;
-        if (st.bg.t > st.bg.dur + st.bg.win + 3) { st.bg.res = "아쉬움"; GB.ui.toast(st.bg.name + "에 너무 오래 뒀어요", 1200); }
+      if (st.hit > 0) { st.hit -= dt; return true; }   // 완벽! 잠깐 멈춤
+      st.sparks.forEach(function (p) { p.t -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 420 * dt; });
+      st.sparks = st.sparks.filter(function (p) { return p.t > 0; });
+      // 영업 중이면 가게 시간도 느리게 흘러요 (재료를 끌어 옮기는 동안은 멈춤)
+      var A2 = api();
+      if (st.uid && A2 && A2.running()) {
+        var carrying = !st.finished && st.gap <= 0 && st.m && !st.m.placed;
+        if (!carrying) A2.tick(dt * (relaxed() ? GB.state.RULES.cookFlowRelaxed : GB.state.RULES.cookFlow));
+        GB.cookPark.tick(dt);
+        if (!st.finished && !st.dead) {
+          var tk = A2.ticket(st.uid);
+          if (!tk || tk.cancel || tk.st !== "player") {
+            st.dead = true; if (tk) A2.drop(st.uid);
+            GB.ui.toast("손님이 기다리다 가셔서 " + GB.ui.josa(st.name, "은/는") + " 그만 만들었어요", 1800);
+            goNextOrShop(); return true;
+          }
+        }
+        scene._sigT = (scene._sigT || 0) - dt;
+        if (scene._sigT <= 0) { scene._sigT = 0.5; if (orderSig() !== scene._sig) scene.panel(); }
       }
+      if (st.flash) { st.flash.t -= dt; if (st.flash.t <= 0) st.flash = null; }
+      bgTick(st, dt, false);
       if (st.finished) { st.serve = Math.min(1, (st.serve || 0) + dt * 1.6); return true; }
       if (st.gap > 0) { st.gap -= dt; if (st.gap <= 0) startStep(st.i + 1); return true; }
       if (st.m) { st.m.update(dt); if (st.m.done) afterStep(); }
       return true;
     },
     pointer: function (ty, x, y) {
-      if (!st || st.finished) return;
+      if (!st) return;
+      if (ty === "down" && L && L.strip && y < L.strip) {
+        var hitC = (st._chips || []).filter(function (c) { return x >= c.x && x <= c.x + c.w && y >= c.y && y <= c.y + c.h; })[0];
+        if (hitC && hitC.id != null) switchTo(hitC.id);
+        return;
+      }
+      if (st.finished) return;
       if (ty === "down" && st.bg && !st.bg.res && L && dist(x, y, L.bgX, L.bgY) < L.bgR * 1.3) { collectBg(); return; }   // 언제든 눌러 꺼내기
       if (st.gap <= 0 && st.m) st.m.ptr(ty, x, y);
     },
@@ -1432,12 +1586,14 @@ GB.scenes.cook = (function () {
       ctx.save(); var g = ctx.createLinearGradient(0, 0, 0, h); g.addColorStop(0, "#2a2f4a"); g.addColorStop(1, "#1a1d30"); ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
       ctx.fillStyle = "rgba(255,255,255,.05)"; ctx.fillRect(0, L.top - 2, w, 2); ctx.restore();
       // 위: 목표 요리 + 단계 점
-      var th = L.top * 0.8, tx = Math.max(th * 0.7, L.portrait ? w * 0.14 : w * 0.08);
-      a.draw(ctx, st.dish, tx, L.top * 0.5, th * 1.3, th, { shape: "round", fit: true, labelSize: 11 });
+      if (L.strip) drawStrip(ctx, w, t);
+      var H = L.top - L.strip, y0 = L.strip;
+      var th = H * 0.8, tx = Math.max(th * 0.7, L.portrait ? w * 0.14 : w * 0.08);
+      a.draw(ctx, st.dish, tx, y0 + H * 0.5, th * 1.3, th, { shape: "round", fit: true, labelSize: 11 });
       ctx.save(); ctx.fillStyle = "#fff"; ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.font = GB.font(Math.max(16, Math.min(24, w * 0.04)));
-      ctx.fillText(st.name, tx + th * 0.8, L.top * 0.34); ctx.restore();
+      ctx.fillText(st.name, tx + th * 0.8, y0 + H * 0.34); ctx.restore();
       STEPS.forEach(function (sp, k) {
-        var dx = tx + th * 0.8 + 9 + k * 30, dy = L.top * 0.7, r = st.results[k];
+        var dx = tx + th * 0.8 + 9 + k * 30, dy = y0 + H * 0.7, r = st.results[k];
         ctx.save(); ctx.fillStyle = r === "완벽" ? "#ffd36b" : r === "좋음" ? "#8be8a8" : r === "아쉬움" ? "#ff9aa6" : k === st.i ? "#fff" : "rgba(255,255,255,.3)";
         ctx.beginPath(); ctx.arc(dx, dy, k === st.i && !r ? 9 : 7, 0, Math.PI * 2); ctx.fill(); ctx.restore();
       });
@@ -1453,16 +1609,23 @@ GB.scenes.cook = (function () {
         if (st.m.placed && st.gap <= 0 && !st.m.done) hgauge(ctx, w * 0.2, L.top + 8, w * 0.6, 8, 1 - st.m.t / st.m.limit, []);   // 남은 시간
         a.label(ctx, (st.i + 1) + "단계 · " + STEPS[st.i].name, L.cx, L.top + 34, 15);
       }
+      st.sparks.forEach(function (p) {   // 완벽 반짝임
+        ctx.save(); ctx.globalAlpha = Math.min(1, p.t * 1.6); ctx.fillStyle = "#ffe08a"; ctx.translate(p.x, p.y); ctx.rotate(p.t * 6);
+        ctx.beginPath(); for (var q = 0; q < 8; q++) { var rr = q % 2 ? p.r * 0.4 : p.r; ctx.lineTo(Math.cos(q * Math.PI / 4) * rr, Math.sin(q * Math.PI / 4) * rr); }
+        ctx.closePath(); ctx.fill(); ctx.restore();
+      });
       if (st.flash) {
         ctx.save(); ctx.globalAlpha = Math.min(1, st.flash.t * 2); ctx.textAlign = "center"; ctx.textBaseline = "middle";
         ctx.fillStyle = st.flash.text === "완벽" ? "#ffd98a" : st.flash.text === "좋음" ? "#c4f5d3" : "#ffc2ca";
-        ctx.font = GB.font(Math.max(28, L.s * 0.1));
+        var big = st.flash.text === "완벽" ? 1.35 - 0.35 * Math.min(1, (1 - st.flash.t) * 4) : 1;   // 완벽은 크게 튀어나와요
+        ctx.font = GB.font(Math.max(28, L.s * 0.1) * big);
         ctx.fillText(st.flash.text + "!", L.cx, L.cy - L.s * 0.3 - (1 - st.flash.t) * 30);
         ctx.restore();
       }
     },
   };
   scene._kinds = KINDS; scene._recipes = R;
+  scene._parked = function () { return parked; }; scene._switchTo = switchTo;
   scene._layout = function () { return L; }; scene._st = function () { return st; }; scene._steps = function () { return STEPS; };
   return scene;
 })();

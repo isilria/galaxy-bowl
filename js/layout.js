@@ -2,7 +2,7 @@
    - 자동: 화면 비율(가로÷세로)이 config.portraitRatio보다 작으면 세로, 크면 가로
    - 설정에서 '세로'/'가로'를 고르면 PC 화면 안에 그 모양의 틀로 보여 줌 (폰 화면 미리 보기용) */
 GB.layout = (function () {
-  var settings = { layout: "auto", handMotion: false, showIds: true };
+  var settings = { layout: "auto", handMotion: false, showIds: true, sound: true, volume: 0.6 };
   var mode = "landscape";
   var listeners = [];
 
@@ -55,6 +55,12 @@ GB.layout = (function () {
       ui.segmented([
         { label: "자동", value: "auto" }, { label: "세로", value: "portrait" }, { label: "가로", value: "landscape" },
       ], settings.layout, function (v) { settings.layout = v; saveSettings(); apply(); }),
+      ui.el("div", { class: "panel-text", text: "소리" }),
+      ui.segmented([{ label: "끄기", value: false }, { label: "켜기", value: true }], settings.sound !== false,
+        function (v) { settings.sound = v; saveSettings(); if (v) GB.sfx.play("coin"); }),
+      ui.el("div", { class: "panel-text", text: "소리 크기" }),
+      ui.segmented([{ label: "작게", value: 0.3 }, { label: "보통", value: 0.6 }, { label: "크게", value: 1 }], settings.volume == null ? 0.6 : settings.volume,
+        function (v) { settings.volume = v; saveSettings(); GB.sfx.play("coin"); }),
       ui.el("div", { class: "panel-text", text: "전투 손 동작 (위력 조금 오르내림)" }),
       ui.segmented([{ label: "끄기", value: false }, { label: "켜기", value: true }], settings.handMotion,
         function (v) { settings.handMotion = v; saveSettings(); }),
