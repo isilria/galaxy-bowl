@@ -10,7 +10,12 @@ GB.scenes.title = {
       ui.text("하모니 정거장 복도 구석의 작은 식당 \"은하 한 그릇 하모니점\". 화면에 나오지 않는 주인인 당신이 지점장과 함께 4주 안에 빚 ₵11,000을 갚아야 해요."),
       ui.el("div", { class: "spacer" }),
       ui.stack([
-        has ? ui.button("이어 하기", function () { GB.state.load(); GB.go("day"); }, "primary") : null,
+        has ? ui.button("이어 하기", function () {
+          GB.state.load();
+          var s = GB.state.get();
+          if (s.settledDay === s.day) GB.state.newDay();     // 보고까지 끝난 날이면 다음 날 아침부터
+          GB.go("day");
+        }, "primary") : null,
         ui.button(has ? "새로 시작" : "시작하기", function () {
           if (has) ui.confirm("새로 시작할까요?", "저장된 진행이 지워지고 1일차부터 시작해요.", "새로 시작", function () { GB.state.reset(); GB.go("day"); });
           else { GB.state.reset(); GB.go("day"); }
