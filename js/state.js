@@ -66,7 +66,12 @@ GB.state = (function () {
         s.staff = Object.assign(fresh().staff, old.staff || {});
         s.rep = Object.assign({ terran: 50, krag: 50, lumina: 50 }, old.rep || {});
         s.seen = old.seen || {};
-        if (!Array.isArray(old.menu)) s.menu = fresh().menu;
+        if (!Array.isArray(old.menu)) {          // 0.0.1 저장: 새 메뉴판과 처음 창고를 채워 줌
+          s.menu = fresh().menu;
+          var st0 = fresh().stock;
+          Object.keys(st0).forEach(function (id) { s.stock[id] = Math.max(s.stock[id] || 0, st0[id]); });
+          if (old.stock) Object.keys(old.stock).forEach(function (id) { if (old.stock[id] > 0) s.seen[id] = true; });
+        }
         return true;
       }
     } catch (e) {}

@@ -32,8 +32,8 @@ GB.scenes.shop = (function () {
   var BUILDINGS = [
     { id: "bld_teahouse", name: "달빛 찻집", x0: 0, x1: 5, y0: 1, y1: 8, h: 1.7, wall: "#b9a6c9", side: "#9c88ae", roof: "#d6c6e2", stripe: "#a47fc4" },
     { id: "bld_workshop", name: "도크 공방", x0: 17, x1: 22, y0: 1, y1: 6, h: 1.9, wall: "#c9bb98", side: "#ab9d7c", roof: "#ddd2b6", stripe: "#c98a4a" },
-    { id: "bld_general_store", name: "잡화점", x0: 1, x1: 8, y0: 13, y1: 16, h: 1.3, wall: "#a9c7b4", side: "#8eab99", roof: "#c8dfd0", stripe: "#5fa27a" },
-    { id: "bld_miner_lounge", name: "광부 휴게소", x0: 12, x1: 19, y0: 13, y1: 16, h: 1.3, wall: "#cdbb98", side: "#b09f7e", roof: "#e2d6bc", stripe: "#d0604c" },
+    { id: "bld_general_store", name: "잡화점", x0: 0, x1: 4, y0: 14, y1: 16, h: 0.7, wall: "#a9c7b4", side: "#8eab99", roof: "#c8dfd0", stripe: "#5fa27a" },
+    { id: "bld_miner_lounge", name: "광부 휴게소", x0: 15, x1: 21, y0: 14, y1: 16, h: 0.7, wall: "#cdbb98", side: "#b09f7e", roof: "#e2d6bc", stripe: "#d0604c" },
   ];
   function inBuilding(gx, gy) {
     return BUILDINGS.some(function (b) { return gx >= b.x0 && gx < b.x1 && gy >= b.y0 && gy < b.y1; });
@@ -129,7 +129,7 @@ GB.scenes.shop = (function () {
   function fit(w, h) {
     cam.w = w; cam.h = h;
     // 가게 + 앞 거리(gx 3~19, gy 0~12)가 들어오게
-    var x0 = 3, x1 = 19, y0 = 0, y1 = 12.5;
+    var x0 = 4, x1 = 18.5, y0 = 0.5, y1 = 13.2;
     var spanX = ((x1 - y0) - (x0 - y1)) / 2;
     var spanY = ((x1 + y1) - (x0 + y0)) / 4 + 2.2;
     cam.fitTw = Math.min(w * 0.98 / spanX, h * 0.98 / spanY);
@@ -607,7 +607,7 @@ GB.scenes.shop = (function () {
     poly(ctx, [B, R, up(R, -hgt), up(B, -hgt)]); ctx.fillStyle = shade(base, -0.3); ctx.fill(); ctx.stroke();
     poly(ctx, [top, R, B, L]); ctx.fillStyle = shade(base, 0.15); ctx.fill(); ctx.stroke();
     ctx.restore();
-    if (GB.layout.settings().showIds !== false && cam.tw > 34 && !/stool|chair|bar_counter/.test(f.id)) A.label(ctx, f.id.replace(/^furn_/, ""), c.x, c.y - hgt - 2, 11, cam.tw * 1.3);
+    if (GB.layout.settings().showIds !== false && cam.tw > 70 && !/stool|chair|bar_counter/.test(f.id)) A.label(ctx, f.id.replace(/^furn_/, ""), c.x, c.y - hgt - 2, 11, cam.tw * 1.3);
   }
   function furnColor(id) {
     if (/toilet|washbasin/.test(id)) return "#eef4f7";
