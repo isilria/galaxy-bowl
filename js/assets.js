@@ -1,0 +1,136 @@
+/* 그림 자리 관리
+   - 모든 그림은 '에셋 주문서'의 ID로 부릅니다.
+   - assets/ 폴더에 ID와 같은 이름의 그림(png/webp/jpg)을 넣으면 네모 대신 그 그림이 나와요.
+   - 없으면 종류별 색 네모 + ID 글자로 자리만 그립니다. */
+GB.assets = (function () {
+  var cache = {};    // id -> { img, ok, tried }
+
+  // 종류(앞머리)별 자리 색
+  var KIND = {
+    chr:   { name: "직원",   fill: "#e98a6a" },
+    face:  { name: "표정",   fill: "#e9a06a" },
+    cus:   { name: "손님",   fill: "#6ac39a" },
+    dish:  { name: "요리",   fill: "#f2b84b" },
+    ing:   { name: "식재료", fill: "#d9c35a" },
+    furn:  { name: "가구",   fill: "#a9825f" },
+    mon:   { name: "몬스터", fill: "#d9667a" },
+    gear:  { name: "장비",   fill: "#5fb5d9" },
+    item:  { name: "물약",   fill: "#9b7fe0" },
+    cover: { name: "엄폐물", fill: "#8a90a8" },
+    bg:    { name: "배경",   fill: "#2f3a63" },
+    scr:   { name: "화면",   fill: "#2f3a63" },
+  };
+
+  // 0단계에서 화면에 자리를 잡아 둔 ID들 (주문서 이름 그대로)
+  var USED = {
+    title:  ["scr_title", "chr_owner_stand", "chr_nari_stand", "chr_rock_stand", "chr_ciel_stand"],
+    shop:   ["chr_owner_cook", "chr_nari_tray", "cus_terran_01", "cus_terran_02", "cus_krag_01", "cus_lumina_01",
+             "furn_stove_fire", "furn_prep_table", "furn_sink", "furn_pass_counter", "furn_shelf", "furn_fridge",
+             "furn_crate", "furn_table_round", "furn_chair", "furn_counter", "furn_menu_board", "furn_lantern", "furn_plant"],
+    cook:   ["dish_comet_dumpling", "ing_star_rice", "ing_meat", "ing_spore_mushroom", "chr_owner_cook"],
+    battle: ["bg_pipes", "chr_owner_attack", "chr_rock_attack", "chr_ciel_attack", "chr_nari_attack",
+             "mon_pipe_rat", "mon_spore_puff", "mon_rust_snail", "cover_crate", "cover_pipe_big"],
+    market: ["ing_star_rice", "ing_meat", "ing_float_egg", "ing_tube_milk", "ing_mineral_salt", "ing_oil"],
+    potion: ["item_moss_potion", "item_honey_potion", "item_crystal_potion"],
+  };
+
+  function kindOf(id) { var k = String(id).split("_")[0]; return KIND[k] || { name: "그림", fill: "#7a7f9a" }; }
+
+  // 그림 파일 불러오기 시도 (png → webp → jpg)
+  function load(id) {
+    if (cache[id]) return cache[id];
+    var rec = { img: null, ok: false, tried: 0 };
+    cache[id] = rec;
+    var exts = GB.config.assetExt;
+    (function next(i) {
+      if (i >= exts.length) return;
+      var img = new Image();
+      img.onload = function () { rec.img = img; rec.ok = true; GB.stage && GB.stage.requestDraw(); };
+      img.onerror = function () { next(i + 1); };
+      img.src = GB.config.assetDir + id + exts[i];
+    })(0);
+    return rec;
+  }
+
+  function preload(group) { (USED[group] || []).forEach(load); }
+
+  function roundRect(ctx, x, y, w, h, r) {
+    r = Math.max(0, Math.min(r, w / 2, h / 2));
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  // 흰 글씨 이름표 (작은 글씨도 흰색, 어두운 받침)
+  function label(ctx, text, cx, cy, size, maxW) {
+    size = Math.max(11, size);
+    ctx.save();
+    ctx.font = GB.font(size);
+    var w = Math.min(ctx.measureText(text).width, maxW || 9999);
+    var padX = 5, h = size + 6;
+    ctx.fillStyle = "rgba(10,12,30,.72)";
+    roundRect(ctx, cx - w / 2 - padX, cy - h / 2, w + padX * 2, h, h / 2);
+    ctx.fill();
+    ctx.fillStyle = "#fff";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText(text, cx, cy + 1, maxW || undefined);
+    ctx.restore();
+  }
+
+  /* 그림 하나 그리기
+     opt.anchor: "center"(기본) | "bottom"(발 밑 기준, 캐릭터·가구)
+     opt.shape: "rect" | "round"(동그라미) | "char"(사람 모양 자리)
+     opt.showId: 자리 상태일 때 ID 이름표 보이기 (기본 true) */
+  function draw(ctx, id, x, y, w, h, opt) {
+    opt = opt || {};
+    var rec = load(id);
+    var left = x - w / 2, top = opt.anchor === "bottom" ? y - h : y - h / 2;
+    if (rec.ok) {
+      ctx.drawImage(rec.img, left, top, w, h);
+      return;
+    }
+    var k = kindOf(id);
+    ctx.save();
+    ctx.globalAlpha = opt.alpha == null ? 1 : opt.alpha;
+    ctx.fillStyle = k.fill;
+    ctx.strokeStyle = "rgba(255,255,255,.75)";
+    ctx.lineWidth = Math.max(1.5, w * 0.03);
+    if (opt.shape === "round") {
+      ctx.beginPath(); ctx.ellipse(x, top + h / 2, w / 2, h / 2, 0, 0, Math.PI * 2);
+      ctx.fill(); ctx.stroke();
+    } else if (opt.shape === "char") {
+      // 머리 + 몸통 (전신 꼬마 캐릭터 자리)
+      var headR = Math.min(w * 0.34, h * 0.2);
+      ctx.beginPath(); ctx.arc(x, top + headR + 2, headR, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      roundRect(ctx, left + w * 0.14, top + headR * 2 + 4, w * 0.72, h - headR * 2 - 4, w * 0.22);
+      ctx.fill(); ctx.stroke();
+    } else if (/^(bg|scr)_/.test(id)) {
+      roundRect(ctx, left, top, w, h, 12);   // 배경 자리: 테두리 없이
+      ctx.fill();
+    } else {
+      roundRect(ctx, left, top, w, h, Math.min(w, h) * 0.14);
+      ctx.fill(); ctx.stroke();
+    }
+    ctx.restore();
+    if (opt.showId !== false) {
+      var fs = opt.labelSize || Math.max(11, Math.min(14, w * 0.16));
+      label(ctx, opt.text || id, x, top + h / 2, fs, Math.max(w * 1.6, 70));
+    }
+  }
+
+  // 주문서에 없는 임시 자리 (글자만 있는 네모)
+  function box(ctx, text, x, y, w, h, fill) {
+    ctx.save();
+    ctx.fillStyle = fill || "rgba(255,255,255,.08)";
+    ctx.strokeStyle = "rgba(255,255,255,.35)"; ctx.setLineDash([6, 5]); ctx.lineWidth = 1.5;
+    roundRect(ctx, x - w / 2, y - h / 2, w, h, 14); ctx.fill(); ctx.stroke();
+    ctx.restore();
+    if (text) label(ctx, text, x, y, 13, w - 10);
+  }
+
+  return { box: box, KIND: KIND, USED: USED, load: load, preload: preload, draw: draw, label: label, roundRect: roundRect, kindOf: kindOf };
+})();

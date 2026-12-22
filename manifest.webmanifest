@@ -1,0 +1,12 @@
+{
+  "name": "은하 한 그릇",
+  "short_name": "은하 한 그릇",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#151a33",
+  "theme_color": "#151a33",
+  "icons": [
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

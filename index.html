@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#151a33">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="은하 한 그릇">
+<title>은하 한 그릇</title>
+<meta name="claude:search" content="우주정거장 식당 경영 게임의 첫 뼈대 웹앱. 낮에 시장·원정·물약 중 하나를 고르고 저녁엔 마름모 시점 가게를 열어 손님을 받고, 만두를 직접 조리하고, 칸 위 턴제 전투를 하고, 하루 장부를 정산해요. 그림은 아직 색 네모 자리로만 있고, 화면 비율에 따라 세로·가로 배치가 바뀌어요.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon.svg">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="viewport">
+  <div id="app" class="layout-landscape">
+    <header id="hud">
+      <div class="hud-left">
+        <div id="hud-day" class="hud-chip">1일차 · 낮</div>
+        <div id="hud-cash" class="hud-chip cash">₵200</div>
+      </div>
+      <div class="hud-debt" id="hud-debt">
+        <div class="debt-label"><span>빚</span><span id="hud-debt-text">₵0 / ₵11,000</span></div>
+        <div class="debt-bar"><div class="debt-fill" id="hud-debt-fill"></div></div>
+      </div>
+      <div class="hud-right">
+        <button class="icon-btn" id="btn-settings" aria-label="설정">
+          <svg viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M12 8.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8Zm8.4 4.6.02-1.2-.02-1.2 2-1.6a.5.5 0 0 0 .12-.62l-1.9-3.3a.5.5 0 0 0-.6-.22l-2.4.96a7.7 7.7 0 0 0-2.06-1.2L15.2 2.4a.5.5 0 0 0-.5-.4h-3.8a.5.5 0 0 0-.5.4l-.36 2.52c-.74.3-1.43.7-2.06 1.2l-2.4-.96a.5.5 0 0 0-.6.22l-1.9 3.3a.5.5 0 0 0 .12.62l2 1.6L5.2 12l.02 1.2-2 1.6a.5.5 0 0 0-.12.62l1.9 3.3c.12.22.38.3.6.22l2.4-.96c.63.5 1.32.9 2.06 1.2l.36 2.52c.04.24.25.4.5.4h3.8c.25 0 .46-.16.5-.4l.36-2.52c.74-.3 1.43-.7 2.06-1.2l2.4.96c.22.08.48 0 .6-.22l1.9-3.3a.5.5 0 0 0-.12-.62l-2-1.6Z"/></svg>
+        </button>
+      </div>
+    </header>
+    <main id="body">
+      <section id="stage-wrap">
+        <canvas id="stage"></canvas>
+        <div id="stage-title"></div>
+      </section>
+      <aside id="panel"></aside>
+    </main>
+    <div id="balloon-layer"></div>
+  </div>
+</div>
+<script src="js/config.js"></script>
+<script src="js/assets.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/state.js"></script>
+<script src="js/layout.js"></script>
+<script src="js/stage.js"></script>
+<script src="js/scenes/title.js"></script>
+<script src="js/scenes/day.js"></script>
+<script src="js/scenes/market.js"></script>
+<script src="js/scenes/potion.js"></script>
+<script src="js/scenes/shop.js"></script>
+<script src="js/scenes/cook.js"></script>
+<script src="js/scenes/battle.js"></script>
+<script src="js/scenes/settle.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

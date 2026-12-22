@@ -1,0 +1,25 @@
+/* 은하 한 그릇 — 기본 설정 */
+var GB = window.GB || {};
+window.GB = GB;
+GB.scenes = GB.scenes || {};   // 화면들 (js/scenes/*.js 가 여기에 등록)
+
+GB.config = {
+  name: "은하 한 그릇",
+  version: "0.0.1",          // 0단계 뼈대
+  // 화면 가로/세로 비율이 이 값보다 작으면 '세로 배치'(접은 폰·일반 폰 세로)
+  // 크면 '가로 배치'(펼친 폰·폰 가로·PC). 기기에서 어색하면 이 숫자만 바꾸면 돼요.
+  portraitRatio: 0.8,
+  // 설정에서 배치를 강제로 고를 때 PC 화면 안에 보여 줄 틀 비율 (가로/세로)
+  framePortrait: 9 / 16,
+  frameLandscape: 16 / 10,
+  saveKey: "galaxyBowl.save.v0",
+  settingsKey: "galaxyBowl.settings.v0",
+  // 그림 파일을 찾을 폴더. 파일 이름 = 에셋 주문서의 ID (예: assets/chr_owner_stand.png)
+  assetDir: "assets/",
+  assetExt: [".png", ".webp", ".jpg"],
+};
+
+// 캔버스 글꼴 (CSS의 --font-body / --font-title 과 같은 순서)
+GB.FONT_BODY = '"SebangGothic", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif';
+GB.FONT_TITLE = '"DancingPeople", ' + GB.FONT_BODY;
+GB.font = function (size, weight, title) { return (weight || 700) + " " + Math.round(size) + "px " + (title ? GB.FONT_TITLE : GB.FONT_BODY); };

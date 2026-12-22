@@ -1,0 +1,46 @@
+/* 화면 이동과 시작 */
+GB.scenes = GB.scenes || {};
+
+GB.go = function (name, params) {
+  var app = document.getElementById("app");
+  var next = GB.scenes[name];
+  if (!next) { console.warn("없는 화면:", name); return; }
+  GB.ui.closeAll();
+  app.classList.add("fading");
+  setTimeout(function () {
+    if (GB.current && GB.current.leave) GB.current.leave();
+    GB.current = next;
+    GB.currentName = name;
+    GB.assets.preload(next.assetGroup);
+    document.getElementById("stage-title").textContent = next.title || "";
+    next.enter && next.enter(params || {});
+    GB.stage.setScene(next);
+    GB.layout.refreshHud();
+    app.classList.remove("fading");
+  }, 200);
+};
+
+// 공용 그리기: 무대 배경에 별 몇 개
+GB.drawStars = function (ctx, w, h, t, seed) {
+  ctx.save();
+  for (var i = 0; i < 40; i++) {
+    var x = (Math.sin(i * 91.7 + (seed || 0)) * 0.5 + 0.5) * w;
+    var y = (Math.sin(i * 47.3 + 3 + (seed || 0)) * 0.5 + 0.5) * h;
+    var a = 0.35 + 0.35 * Math.sin(t * 1.5 + i);
+    ctx.fillStyle = "rgba(255,255,255," + a.toFixed(2) + ")";
+    ctx.fillRect(x, y, i % 5 === 0 ? 2 : 1.3, i % 5 === 0 ? 2 : 1.3);
+  }
+  ctx.restore();
+};
+
+window.addEventListener("DOMContentLoaded", function () {
+  GB.state.load();
+  GB.stage.init();
+  GB.layout.init();
+  GB.layout.onChange(function () {
+    // 배치가 바뀌면 현재 화면의 조작 판을 그 배치에 맞게 다시 그림
+    if (GB.current && GB.current.panel) GB.current.panel();
+    GB.stage.requestDraw();
+  });
+  GB.go("title");
+});
