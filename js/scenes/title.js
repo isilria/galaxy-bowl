@@ -7,7 +7,7 @@ GB.scenes.title = {
     var ui = GB.ui, has = GB.state.hasSave();
     ui.setPanel([
       ui.title(GB.config.name),
-      ui.text("하모니 정거장 복도 구석의 작은 식당. 4주 안에 빚 ₵11,000을 갚아야 해요."),
+      ui.text("하모니 정거장 복도 구석의 작은 식당 \"은하 한 그릇 하모니점\". 화면에 나오지 않는 주인인 당신이 지점장과 함께 4주 안에 빚 ₵11,000을 갚아야 해요."),
       ui.el("div", { class: "spacer" }),
       ui.stack([
         has ? ui.button("이어 하기", function () { GB.state.load(); GB.go("day"); }, "primary") : null,

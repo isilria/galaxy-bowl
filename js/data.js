@@ -1,0 +1,94 @@
+/* 1장 데이터 — 기획서 '수치 표 (1장 빚 갚기)'와 '종족' 표 기준
+   그림 ID는 에셋 주문서 이름 그대로 */
+GB.data = (function () {
+  // 종족: 입맛, 오는 비율, 인내심(초, 게임 시간), 성격 비율
+  var RACES = {
+    terran: { name: "테란", share: 0.55, patience: 70, color: "#f0b27a", likes: "고루 좋아함 · 따뜻한 국물",
+              persona: { calm: 0.5, hasty: 0.35, rude: 0.15 }, cus: ["cus_terran_01", "cus_terran_02", "cus_terran_03", "cus_terran_04"] },
+    krag:   { name: "크라그", share: 0.30, patience: 85, color: "#9fb0a0", likes: "아주 짜고 바삭함",
+              persona: { calm: 0.4, hasty: 0.3, rude: 0.3 }, cus: ["cus_krag_01", "cus_krag_02", "cus_krag_03"] },
+    lumina: { name: "루미나", share: 0.15, patience: 60, color: "#8fe3f0", likes: "달고 차가운 맛",
+              persona: { calm: 0.7, hasty: 0.25, rude: 0.05 }, cus: ["cus_lumina_01", "cus_lumina_02", "cus_lumina_03"] },
+  };
+  var PERSONA = { calm: { name: "온순", icon: "🙂", patience: 1.15 }, hasty: { name: "급함", icon: "⏱", patience: 0.65 }, rude: { name: "시비", icon: "💢", patience: 0.9 } };
+
+  // 식재료 17개 (시장 8개는 살 수 있음, 나머지는 사냥 재료 — 원가는 비교용)
+  var ING = {
+    ing_star_rice:      { name: "별쌀", price: 4, market: true },
+    ing_meat:           { name: "가축 고기", price: 8, market: true },
+    ing_oil:            { name: "기름", price: 3, market: true },
+    ing_ice_crystal:    { name: "얼음 결정", price: 5, market: true },
+    ing_nebula_honey:   { name: "성운꿀", price: 12, market: true },
+    ing_crystal_fruit:  { name: "결정 과일", price: 14, market: true },
+    ing_float_egg:      { name: "부유 달걀", price: 3, market: true },
+    ing_tube_milk:      { name: "튜브 우유", price: 4, market: true },
+    ing_pipe_moss:      { name: "배관 이끼", price: 4, where: "배관구역" },
+    ing_spore_mushroom: { name: "포자 버섯", price: 6, where: "배관구역" },
+    ing_rust_snail:     { name: "녹슨 달팽이", price: 7, where: "배관구역" },
+    ing_pipe_rat_meat:  { name: "배관쥐 고기", price: 9, where: "배관구역" },
+    ing_gravel_potato:  { name: "자갈 감자", price: 4, where: "소행성대" },
+    ing_mineral_salt:   { name: "광물 소금", price: 5, where: "소행성대" },
+    ing_lava_pepper:    { name: "용암 고추", price: 6, where: "소행성대" },
+    ing_meteor_crab:    { name: "운석 갑각 살", price: 12, where: "소행성대" },
+    ing_king_crab:      { name: "철갑 대왕게 살", price: 40, where: "소행성대 보스" },
+  };
+
+  /* 요리 21가지
+     need: 재료 {id: 개수}, st: 조리대(burner 화구 / oven 화덕 / cold 냉각대), cook: 누가(any / krag / lumina)
+     taste: 종족별 입맛 0 안 맞음 · 1 보통 · 2 딱 맞음 (기획서 종족 입맛에서 정한 1단계 기준값)
+     unlock: { day } 그날부터 / { ing } 그 재료를 처음 얻으면 / { cook } 그 종족 요리사가 있으면 / { stage2 } 냉각대(2단계 확장) */
+  var D = function (id, name, tier, need, st, cook, cost, price, taste, unlock, time) {
+    return { id: id, name: name, tier: tier, need: need, st: st, cook: cook, cost: cost, price: price, taste: taste, unlock: unlock, time: time };
+  };
+  var DISHES = [
+    D("dish_star_riceball", "별쌀 주먹밥", 1, { ing_star_rice: 2 }, "burner", "any", 8, 24, { terran: 1, krag: 0, lumina: 0 }, { day: 1 }, 9),
+    D("dish_float_friedrice", "둥실 달걀 볶음밥", 1, { ing_star_rice: 1, ing_float_egg: 1, ing_oil: 1 }, "burner", "any", 10, 34, { terran: 2, krag: 1, lumina: 0 }, { day: 1 }, 11),
+    D("dish_tube_soup", "튜브 우유 수프", 1, { ing_tube_milk: 2, ing_star_rice: 1 }, "burner", "any", 12, 32, { terran: 2, krag: 0, lumina: 1 }, { day: 1 }, 11),
+    D("dish_zero_g_omelet", "무중력 오믈렛", 1, { ing_float_egg: 2, ing_tube_milk: 1 }, "burner", "any", 10, 38, { terran: 1, krag: 0, lumina: 1 }, { day: 2 }, 12),
+    D("dish_nebula_toast", "성운꿀 토스트", 1, { ing_star_rice: 1, ing_nebula_honey: 1 }, "burner", "any", 16, 42, { terran: 1, krag: 0, lumina: 2 }, { day: 3 }, 12),
+    D("dish_station_set", "정거장 정식", 1, { ing_star_rice: 1, ing_meat: 1, ing_oil: 1 }, "burner", "any", 15, 40, { terran: 2, krag: 1, lumina: 0 }, { day: 4 }, 13),
+
+    D("dish_gravity_noodle", "무중력 국수", 2, { ing_star_rice: 1, ing_pipe_moss: 1, ing_meat: 1 }, "burner", "any", 16, 45, { terran: 2, krag: 1, lumina: 0 }, { ing: "ing_pipe_moss" }, 14),
+    D("dish_moss_bibimbap", "매운 이끼 비빔밥", 2, { ing_star_rice: 1, ing_pipe_moss: 1, ing_lava_pepper: 1 }, "burner", "any", 14, 42, { terran: 1, krag: 1, lumina: 0 }, { ing: "ing_lava_pepper" }, 13),
+    D("dish_pebble_croquette", "자갈 감자 크로켓", 2, { ing_gravel_potato: 2, ing_float_egg: 1, ing_oil: 1 }, "burner", "any", 14, 44, { terran: 1, krag: 2, lumina: 0 }, { ing: "ing_gravel_potato" }, 14),
+    D("dish_comet_dumpling", "별똥별 만두", 2, { ing_star_rice: 1, ing_meat: 1, ing_spore_mushroom: 1 }, "burner", "any", 18, 50, { terran: 2, krag: 1, lumina: 1 }, { ing: "ing_spore_mushroom" }, 15),
+    D("dish_snail_butter", "녹슨 달팽이 버터구이", 2, { ing_rust_snail: 2, ing_tube_milk: 1 }, "burner", "any", 18, 52, { terran: 1, krag: 1, lumina: 0 }, { ing: "ing_rust_snail" }, 15),
+    D("dish_pipe_skewer", "배관쥐 나선 꼬치", 2, { ing_pipe_rat_meat: 2, ing_oil: 1 }, "oven", "any", 21, 55, { terran: 1, krag: 2, lumina: 0 }, { ing: "ing_pipe_rat_meat" }, 16),
+
+    D("dish_pebble_fry", "자갈 튀김", 3, { ing_gravel_potato: 2, ing_oil: 1 }, "burner", "krag", 11, 40, { terran: 1, krag: 2, lumina: 0 }, { cook: "krag" }, 12),
+    D("dish_geode_bread", "정동석 빵", 3, { ing_star_rice: 2, ing_mineral_salt: 1, ing_oil: 1 }, "oven", "krag", 16, 50, { terran: 1, krag: 2, lumina: 0 }, { cook: "krag" }, 15),
+    D("dish_lava_stew", "용암 스튜", 3, { ing_gravel_potato: 1, ing_lava_pepper: 1, ing_meat: 1 }, "oven", "krag", 18, 60, { terran: 1, krag: 2, lumina: 0 }, { cook: "krag" }, 16),
+    D("dish_salt_crab", "운석 갑각 소금구이", 3, { ing_meteor_crab: 2, ing_mineral_salt: 1 }, "oven", "krag", 29, 90, { terran: 1, krag: 2, lumina: 0 }, { cook: "krag" }, 18),
+    D("dish_moon_jelly", "달빛 젤리 푸딩", 3, { ing_nebula_honey: 1, ing_ice_crystal: 1 }, "cold", "lumina", 17, 55, { terran: 1, krag: 0, lumina: 2 }, { cook: "lumina", stage2: true }, 13),
+    D("dish_cloud_candy", "구름 솜사탕", 3, { ing_ice_crystal: 1, ing_nebula_honey: 1, ing_spore_mushroom: 1 }, "cold", "lumina", 23, 60, { terran: 1, krag: 0, lumina: 2 }, { cook: "lumina", stage2: true }, 14),
+    D("dish_crystal_tart", "결정 과일 타르트", 3, { ing_crystal_fruit: 1, ing_star_rice: 1, ing_oil: 1 }, "oven", "lumina", 21, 65, { terran: 1, krag: 0, lumina: 2 }, { cook: "lumina" }, 15),
+    D("dish_nebula_ice", "성운꿀 결정 빙수", 3, { ing_ice_crystal: 1, ing_nebula_honey: 1, ing_crystal_fruit: 1 }, "cold", "lumina", 31, 85, { terran: 1, krag: 0, lumina: 2 }, { cook: "lumina", stage2: true }, 15),
+
+    D("dish_king_crab_steam", "철갑 대왕게 통찜", 4, { ing_king_crab: 2, ing_mineral_salt: 1, ing_lava_pepper: 1 }, "oven", "krag", 91, 220, { terran: 2, krag: 2, lumina: 1 }, { ing: "ing_king_crab", cook: "krag" }, 22),
+  ];
+  var DISH = {}; DISHES.forEach(function (d) { DISH[d.id] = d; });
+  var STATION = { burner: "화구", oven: "화덕", cold: "냉각대" };
+
+  // 직원 (고용은 4단계 고용 게시판에서. 지금은 설정의 '시험용 직원 데려오기'로 확인)
+  var STAFF = {
+    owner: { name: "지점장", race: "terran", cookId: "chr_owner_cook", walkId: "chr_owner_tray", speed: 1.0, skill: 0.5, wage: 0 },
+    nari:  { name: "나리", race: "terran", cookId: "chr_nari_tray", walkId: "chr_nari_tray", speed: 1.35, skill: 0.35, wage: 320, role: "서빙" },
+    rock:  { name: "바위돌", race: "krag", cookId: "chr_rock_cook", walkId: "chr_rock_stand", speed: 0.8, skill: 0.75, wage: 450, role: "요리사", batch: 2 },
+    ciel:  { name: "시엘", race: "lumina", cookId: "chr_ciel_cook", walkId: "chr_ciel_stand", speed: 1.0, skill: 0.7, wage: 450, role: "요리사" },
+  };
+
+  // 손님 한 줄 리뷰 (만족도 구간별)
+  var REVIEW = {
+    terran: { good: ["국물이 몸을 녹여 주네요. 또 올게요!", "고향 식당 생각나는 맛이에요.", "지점장님 손이 빠르네요, 좋아요."],
+              ok: ["무난하게 잘 먹었어요.", "배는 든든해요."],
+              bad: ["너무 오래 기다렸어요…", "제 입엔 좀 별로였어요."] },
+    krag:   { good: ["바삭함이 딱이야!", "소금 간 제대로다. 크하하!"],
+              ok: ["먹을 만은 하군.", "조금 더 짰으면 좋겠어."],
+              bad: ["싱거워서 혀가 잠들었다.", "크라그는 이렇게 오래 안 기다린다."] },
+    lumina: { good: ["달콤해서 머리칼이 반짝여요 ✨", "차갑고 고와요. 행복해요."],
+              ok: ["예쁘게 나왔네요.", "조금만 더 달면 좋겠어요."],
+              bad: ["뜨겁고 짜서 힘들었어요…", "기다리다 빛이 꺼질 뻔했어요."] },
+  };
+
+  return { RACES: RACES, PERSONA: PERSONA, ING: ING, DISHES: DISHES, DISH: DISH, STATION: STATION, STAFF: STAFF, REVIEW: REVIEW };
+})();

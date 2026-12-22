@@ -1,316 +1,1151 @@
-/* 저녁 영업 — 마름모(아이소) 가게
-   전체 자리 11×9칸 중 1단계는 5×4칸만 열림 (나머지 점선 = 빈 점포)
-   홀 / 주방(왼쪽 뒤) / 식자재 창고(왼쪽 앞)를 낮은 벽으로 나눔 */
+/* 저녁 영업 — 단면 가게 + 정거장 거리
+   - 건물 안 전체(홀·다찌·2인/4인 테이블·주방·식자재 창고·화장실)가 보이는 단면, 앞벽은 낮은 턱만
+   - 바깥 정거장 거리에 지나가는 사람과 이웃 가게 외관. 지나가는 사람 일부가 들어와요(입간판·호객으로 늘림)
+   - 가구는 바닥 칸 위 하나하나의 물건. 사람은 가구와 벽을 피해 걷고, 앞뒤로 겹쳐 보여요
+   - 손님: 입장 → 자리 → 메뉴 보기(가격 반응) → 주문 → 기다리기(인내심) → 식사 → 계산(팁) → 한 줄 리뷰
+   - 주방: 화구·화덕에 선 사람이 주문표를 집어 요리, 서빙이 날라요. 지점장 혼자면 다 해요
+   그림은 모두 에셋 주문서 ID 자리 (assets/ 에 같은 이름 파일을 넣으면 바뀜) */
 GB.scenes.shop = (function () {
-  var FULL = { cols: 11, rows: 9 };
-  var OPEN = { cols: 5, rows: 4 };                 // 1단계
-  var ZONES = function (gx, gy) {
-    if (gx <= 1 && gy <= 1) return "kitchen";
-    if (gx <= 1 && gy >= 2) return "storage";
-    return "hall";
+  var D = GB.data;
+  // ── 세계 칸 ─────────────────────────────
+  var WORLD = { cols: 22, rows: 16 };
+  var SX = 5, SY = 1;                         // 가게 왼쪽 뒤 모서리 (세계 칸)
+  var SHOP = { cols: 12, rows: 8 };
+  function W(x, y) { return { gx: x + SX, gy: y + SY }; }
+  // 가게 안 구역 (지역 칸 x 0~11, y 0~7)
+  var ZMAP = [
+    "KKKKKKKSSSSS",
+    "KKKKKKKSSSSS",
+    "KKKKKKKSSSSS",
+    "HHHHHHHHHWWW",
+    "HHHHHHHHHWWW",
+    "HHHHHHHHHWWW",
+    "HHHHHHHHHHHH",
+    "HHHHHHHHHHHH",
+  ];
+  function zoneAt(gx, gy) {
+    var x = gx - SX, y = gy - SY;
+    if (x < 0 || y < 0 || x >= SHOP.cols || y >= SHOP.rows) return null;
+    return { K: "kitchen", S: "storage", W: "toilet", H: "hall" }[ZMAP[y][x]];
+  }
+  // 이웃 건물 (칸 범위 [x0,x1) [y0,y1), 높이는 칸 너비 배수)
+  var BUILDINGS = [
+    { id: "bld_teahouse", name: "달빛 찻집", x0: 0, x1: 5, y0: 1, y1: 8, h: 1.7, wall: "#b9a6c9", side: "#9c88ae", roof: "#d6c6e2", stripe: "#a47fc4" },
+    { id: "bld_workshop", name: "도크 공방", x0: 17, x1: 22, y0: 1, y1: 6, h: 1.9, wall: "#c9bb98", side: "#ab9d7c", roof: "#ddd2b6", stripe: "#c98a4a" },
+    { id: "bld_general_store", name: "잡화점", x0: 1, x1: 8, y0: 13, y1: 16, h: 1.3, wall: "#a9c7b4", side: "#8eab99", roof: "#c8dfd0", stripe: "#5fa27a" },
+    { id: "bld_miner_lounge", name: "광부 휴게소", x0: 12, x1: 19, y0: 13, y1: 16, h: 1.3, wall: "#cdbb98", side: "#b09f7e", roof: "#e2d6bc", stripe: "#d0604c" },
+  ];
+  function inBuilding(gx, gy) {
+    return BUILDINGS.some(function (b) { return gx >= b.x0 && gx < b.x1 && gy >= b.y0 && gy < b.y1; });
+  }
+
+  // 가구 (지역 칸). 모두 못 지나감 (의자·다찌 의자는 손님이 앉는 끝 칸으로만)
+  var FURN_LOCAL = [
+    ["furn_stove_fire", 0, 0, 1.0], ["furn_stove_burner", 1, 0, 0.9], ["furn_prep_table", 2, 0, 0.8], ["furn_sink", 3, 0, 0.85],
+    ["furn_dish_rack", 4, 0, 1.1], ["furn_lantern", 6, 0, 1.2],
+    ["furn_bar_counter", 0, 2, 0.8], ["furn_bar_counter", 1, 2, 0.8], ["furn_bar_counter", 2, 2, 0.8], ["furn_bar_counter", 3, 2, 0.8],
+    ["furn_bar_counter", 4, 2, 0.8], ["furn_pass_counter", 5, 2, 0.85],
+    ["furn_bar_stool", 0, 3, 0.45], ["furn_bar_stool", 1, 3, 0.45], ["furn_bar_stool", 2, 3, 0.45], ["furn_bar_stool", 3, 3, 0.45],
+    ["furn_bar_stool", 4, 3, 0.45], ["furn_bar_stool", 5, 3, 0.45],
+    ["furn_table_round", 2, 6, 0.6], ["furn_chair", 1, 6, 0.5], ["furn_chair", 3, 6, 0.5],
+    ["furn_table_long", 6, 6, 0.6], ["furn_chair", 5, 6, 0.5], ["furn_chair", 7, 6, 0.5], ["furn_chair", 6, 5, 0.5], ["furn_chair", 6, 7, 0.5],
+    ["furn_menu_board", 8, 3, 1.3], ["furn_plant", 0, 7, 0.9], ["furn_plant", 11, 7, 0.9],
+    ["furn_shelf", 8, 0, 1.5], ["furn_shelf", 9, 0, 1.5], ["furn_fridge", 11, 0, 1.6], ["furn_crate", 11, 2, 0.6], ["furn_crate", 8, 2, 0.6],
+    ["furn_toilet", 10, 3, 0.7], ["furn_toilet", 11, 3, 0.7], ["furn_washbasin", 11, 5, 0.9],
+  ];
+  var FURN = FURN_LOCAL.map(function (f) { var c = W(f[1], f[2]); return { id: f[0], gx: c.gx, gy: c.gy, h: f[3] }; });
+  var SIGN = { gx: 11, gy: 9, h: 0.9 };       // 입간판 (거리, 문 오른쪽)
+  // 손님 자리
+  var SEATS = [];
+  for (var bx = 0; bx < 6; bx++) SEATS.push({ c: W(bx, 3), kind: "bar", hall: W(bx, 4), kitchen: W(bx, 1) });
+  [[1, 6, 1, 5], [3, 6, 3, 5], [5, 6, 5, 5], [7, 6, 7, 5], [6, 5, 6, 4], [6, 7, 5, 7]].forEach(function (a) {
+    SEATS.push({ c: W(a[0], a[1]), kind: "table", hall: W(a[2], a[3]) });
+  });
+  SEATS.forEach(function (s, i) { s.i = i; });
+  var SPOT = {
+    burner: W(1, 1), oven: W(0, 1), cold: W(2, 1),
+    ownerIdle: W(3, 1), passKitchen: W(5, 1), passHall: W(6, 3), serverIdle: W(7, 4),
+    doorIn: W(4, 7), doorOut: { gx: 9, gy: 9 }, caller: { gx: 8, gy: 9 }, toilet: W(10, 4),
   };
-  // 가구 (칸 좌표 gx, gy). 이 칸은 못 지나감
-  var FURN = [
-    { id: "furn_stove_fire", gx: 0, gy: 0, h: 1.0 },
-    { id: "furn_prep_table", gx: 1, gy: 0, h: 0.8 },
-    { id: "furn_sink", gx: 0, gy: 1, h: 0.8 },
-    { id: "furn_shelf", gx: 0, gy: 2, h: 1.5 },
-    { id: "furn_fridge", gx: 0, gy: 3, h: 1.4 },
-    { id: "furn_crate", gx: 1, gy: 3, h: 0.6 },
-    { id: "furn_pass_counter", gx: 2, gy: 0, h: 0.9 },
-    { id: "furn_menu_board", gx: 3, gy: 0, h: 1.3 },
-    { id: "furn_counter", gx: 4, gy: 0, h: 0.9 },
-    { id: "furn_table_round", gx: 3, gy: 1, h: 0.7 },
-    { id: "furn_table_round", gx: 3, gy: 3, h: 0.7 },
-  ];
-  // 손님 자리 (의자 칸) — 의자 칸은 지나갈 수 있고, 손님이 앉음
-  var SEATS = [
-    { gx: 4, gy: 1, table: [3, 1] },
-    { gx: 2, gy: 3, table: [3, 3] },
-    { gx: 2, gy: 1, table: [3, 1] },
-  ];
-  var ENTRY = { gx: 4, gy: 3 }, OUTSIDE = { gx: 4, gy: 4.6 };
-  var CUSTOMER_IDS = ["cus_terran_01", "cus_krag_01", "cus_terran_02", "cus_lumina_01"];
-  var MENU = [{ dish: "dish_comet_dumpling", name: "별똥별 만두", price: 40 }];
-  var MAX_GUESTS = 6;
+  var LANES = [10, 11, 12];
 
-  var geo = { tw: 40, th: 20, ox: 0, oy: 0 };
-  var rt = null;     // 영업 중 상태 (조리 화면에 다녀와도 유지)
-
-  function freshRuntime() {
-    return { open: false, done: false, guests: [], spawned: 0, spawnTimer: 1.2, nextId: 1, sales: 0, served: 0,
-             nari: { gx: 2.3, gy: 2.0, path: [], task: null } };
+  // 벽 (칸 사이 경계). key "x,y|x2,y2"
+  var WALLS = {}, WALL_SEGS = [];
+  function addWall(a, b, h, kind) {
+    WALLS[a.gx + "," + a.gy + "|" + b.gx + "," + b.gy] = 1; WALLS[b.gx + "," + b.gy + "|" + a.gx + "," + a.gy] = 1;
+    WALL_SEGS.push({ a: a, b: b, h: h, kind: kind });
   }
+  (function buildWalls() {
+    var y, x;
+    // 바깥: 왼쪽(gx=5 선)·뒤(gy=1 선)는 높은 벽(따로 그림), 오른쪽은 반 높이, 앞은 낮은 턱(문 자리 비움)
+    for (y = 0; y < SHOP.rows; y++) { addWall(W(-1, y), W(0, y), 0, "outerL"); addWall(W(11, y), W(12, y), 0.55, "side"); }
+    for (x = 0; x < SHOP.cols; x++) { addWall(W(x, -1), W(x, 0), 0, "outerB"); if (x !== 4) addWall(W(x, 7), W(x, 8), 0.14, "lip"); }
+    // 안쪽 칸막이 (낮은 벽)
+    for (y = 0; y < 3; y++) if (y !== 1) addWall(W(6, y), W(7, y), 0.6, "inner");      // 주방 | 창고 (y=1 문)
+    for (x = 8; x < 12; x++) addWall(W(x, 2), W(x, 3), 0.6, "inner");                    // 창고 | 홀 (x=7 문)
+    for (y = 3; y < 6; y++) if (y !== 4) addWall(W(8, y), W(9, y), 0.6, "glass");        // 홀 | 화장실 (y=4 문)
+    for (x = 9; x < 12; x++) addWall(W(x, 5), W(x, 6), 0.6, "glass");
+  })();
 
-  function blocked(gx, gy) {
-    if (gx < 0 || gy < 0 || gx >= OPEN.cols || gy >= OPEN.rows) return true;
-    if (ZONES(gx, gy) !== "hall") return true;
-    return FURN.some(function (f) { return f.gx === gx && f.gy === gy; });
+  function furnAt(gx, gy) { for (var i = 0; i < FURN.length; i++) if (FURN[i].gx === gx && FURN[i].gy === gy) return FURN[i]; return null; }
+  function walkable(gx, gy) {
+    if (gx < 0 || gy < 0 || gx >= WORLD.cols || gy >= WORLD.rows) return false;
+    if (gy === 0) return false;
+    if (inBuilding(gx, gy)) return false;
+    if (furnAt(gx, gy)) return false;
+    if (gx === SIGN.gx && gy === SIGN.gy) return false;
+    return true;
   }
-
-  // 칸 길찾기 (홀 안)
+  // 칸 길찾기 (BFS, 벽·가구 피함). 끝 칸은 가구여도 됨(의자에 앉기)
   function path(from, to) {
+    var sx = Math.round(from.gx), sy = Math.round(from.gy);
     var key = function (x, y) { return x + "," + y; };
-    var start = [Math.round(from.gx), Math.round(from.gy)];
-    var q = [start], prev = {}; prev[key(start[0], start[1])] = null;
-    while (q.length) {
+    var q = [[sx, sy]], prev = {}; prev[key(sx, sy)] = null;
+    var found = sx === to.gx && sy === to.gy;
+    while (q.length && !found) {
       var c = q.shift();
-      if (c[0] === to.gx && c[1] === to.gy) break;
-      [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) {
-        var nx = c[0] + d[0], ny = c[1] + d[1], k = key(nx, ny);
-        if (k in prev) return;
-        if (blocked(nx, ny) && !(nx === to.gx && ny === to.gy)) return;
+      var dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+      for (var i = 0; i < 4; i++) {
+        var nx = c[0] + dirs[i][0], ny = c[1] + dirs[i][1], k = key(nx, ny);
+        if (k in prev) continue;
+        if (WALLS[c[0] + "," + c[1] + "|" + nx + "," + ny]) continue;
+        var isEnd = nx === to.gx && ny === to.gy;
+        if (!isEnd && !walkable(nx, ny)) continue;
+        if (isEnd && (nx < 0 || ny < 0 || nx >= WORLD.cols || ny >= WORLD.rows)) continue;
         prev[k] = c; q.push([nx, ny]);
-      });
+        if (isEnd) { found = true; break; }
+      }
     }
+    if (!found) return [];
     var out = [], cur = [to.gx, to.gy];
-    if (!(key(cur[0], cur[1]) in prev)) return [];
     while (cur) { out.unshift({ gx: cur[0], gy: cur[1] }); cur = prev[key(cur[0], cur[1])]; }
     return out.slice(1);
   }
 
-  function iso(gx, gy) { return { x: geo.ox + (gx - gy) * geo.tw / 2, y: geo.oy + (gx + gy) * geo.th / 2 }; }
-  function cellCenter(gx, gy) { var p = iso(gx, gy); return { x: p.x, y: p.y + geo.th / 2 }; }
-
+  // ── 화면 (카메라) ─────────────────────────
+  var cam = { tw: 40, ox: 0, oy: 0, zoom: 1, fitTw: 40, w: 0, h: 0, panX: 0, panY: 0 };
+  function iso(gx, gy) { return { x: cam.ox + (gx - gy) * cam.tw / 2, y: cam.oy + (gx + gy) * cam.tw / 4 }; }
+  function cellCenter(gx, gy) { return iso(gx + 0.5, gy + 0.5); }
   function fit(w, h) {
-    // 열린 칸이 가운데 오도록, 둘레 1칸(빈 점포)이 살짝 보이게 맞춤
-    var vc = OPEN.cols + 1, vr = OPEN.rows + 1, span = vc + vr;
-    var tw = Math.min(w * 0.96 / (span / 2), (h * 0.9) / (span / 4 + 0.75));
-    geo.tw = tw; geo.th = tw / 2;
-    var wallH = tw * 0.75;
-    var openH = (OPEN.cols + OPEN.rows) * geo.th / 2;
-    geo.ox = w / 2 - (OPEN.cols - OPEN.rows) * tw / 4;
-    geo.oy = (h - openH - wallH) / 2 + wallH;
+    cam.w = w; cam.h = h;
+    // 가게 + 앞 거리(gx 3~19, gy 0~12)가 들어오게
+    var x0 = 3, x1 = 19, y0 = 0, y1 = 12.5;
+    var spanX = ((x1 - y0) - (x0 - y1)) / 2;
+    var spanY = ((x1 + y1) - (x0 + y0)) / 4 + 2.2;
+    cam.fitTw = Math.min(w * 0.98 / spanX, h * 0.98 / spanY);
+    cam.tw = cam.fitTw * cam.zoom;
+    var cx = ((x0 + x1) / 2 - (y0 + y1) / 2) / 2, cy = ((x0 + x1) / 2 + (y0 + y1) / 2) / 4 - 1.0;
+    cam.ox = w / 2 - cx * cam.tw + cam.panX;
+    cam.oy = h / 2 - cy * cam.tw + cam.panY;
   }
 
+  // ── 영업 상태 ─────────────────────────────
+  var EVENING = 180;               // 저녁 영업 길이 (게임 초, 1배속 3분) = 오후 6시~10시
+  var rt = null;
+
+  function stationOf(role) { return { "화구": "burner", "화덕": "oven", "냉각대": "cold" }[role] || null; }
+
+  function makeWorkers() {
+    var s = GB.state.get(), list = [];
+    list.push(worker("owner", s.ownerRole || "화구"));
+    GB.state.hiredList().forEach(function (k) { if (s.staff[k].role !== "쉬기") list.push(worker(k, s.staff[k].role)); });
+    return list;
+  }
+  function worker(key, role) {
+    var st = stationOf(role), home = st ? SPOT[st] : role === "서빙" ? (key === "owner" ? SPOT.passHall : SPOT.serverIdle) : role === "호객" ? SPOT.caller : SPOT.ownerIdle;
+    return { key: key, info: D.STAFF[key], role: role, station: st, gx: home.gx, gy: home.gy, home: home, path: [], plan: [], carry: null, cooking: null, facing: 1 };
+  }
+
+  function forecast() {
+    var s = GB.state.get(), R = GB.state.RULES;
+    var avg = (s.rep.terran * 0.55 + s.rep.krag * 0.3 + s.rep.lumina * 0.15);
+    var repBonus = Math.round(Math.max(0, Math.min(1, (avg - 50) / 40)) * R.repBonusMax);
+    var base = R.baseGuests + R.guestsPerDay * (s.day - 1) + repBonus;
+    var F = Math.round(base / R.walkInRate);
+    var mix = raceMix();
+    var rate = 0;
+    Object.keys(mix).forEach(function (r) { rate += mix[r] * walkRate(r, false); });
+    var flyer = s.flyerFor === s.day ? R.flyerGuests : 0;
+    return { passers: F, expect: Math.round(F * rate + flyer), mix: mix, rate: rate, flyer: flyer, repBonus: repBonus };
+  }
+  function raceMix() {
+    var s = GB.state.get(), m = {}, tot = 0;
+    Object.keys(D.RACES).forEach(function (r) { m[r] = D.RACES[r].share * (0.7 + 0.6 * s.rep[r] / 100); tot += m[r]; });
+    Object.keys(m).forEach(function (r) { m[r] /= tot; });
+    return m;
+  }
+  function walkRate(race, isCalling) {
+    var s = GB.state.get(), R = GB.state.RULES, r = R.walkInRate;
+    if (s.fancySign) r += R.fancySignBonus;
+    var sd = s.sign && D.DISH[s.sign];
+    if (sd && sd.taste[race] >= 2 && s.menu.some(function (m) { return m.dish === s.sign; })) r += R.signBonus;
+    if (isCalling) r += R.callBonus;
+    return r;
+  }
+  function calling() {
+    if (!rt) return false;
+    if (rt.callT > 0) return true;
+    return rt.workers.some(function (w) { return w.role === "호객" && Math.abs(w.gx - SPOT.caller.gx) < 0.6 && Math.abs(w.gy - SPOT.caller.gy) < 0.6; });
+  }
+
+  function freshRuntime() {
+    var s = GB.state.get();
+    return { day: s.day, phase: "prep", t: 0, speed: 1, guests: [], walkers: [], tickets: [], floats: [], nextId: 1,
+             workers: makeWorkers(), spawnList: [], callT: 0, callCd: 0, panelT: 0, dirty: true, ambientT: 0,
+             dirtySeats: {}, stats: null, soldOutSeen: {} };
+  }
+
+  function pickRace(mix) {
+    var x = Math.random(), acc = 0, ks = Object.keys(mix);
+    for (var i = 0; i < ks.length; i++) { acc += mix[ks[i]]; if (x < acc) return ks[i]; }
+    return ks[0];
+  }
+  function pickPersona(race) {
+    var p = D.RACES[race].persona, x = Math.random();
+    return x < p.calm ? "calm" : x < p.calm + p.hasty ? "hasty" : "rude";
+  }
+  function walkerId(race) {
+    if (race === "krag") return "walker_miner";
+    if (race === "lumina") return D.RACES.lumina.cus[Math.floor(Math.random() * 3)];
+    return Math.random() < 0.5 ? "walker_tourist" : "walker_resident";
+  }
+  function cusId(race) { var a = D.RACES[race].cus; return a[Math.floor(Math.random() * a.length)]; }
+
+  function openShop() {
+    var s = GB.state.get(), f = forecast();
+    rt.phase = "open"; rt.t = 0;
+    rt.fc = f;
+    var V = Math.max(25, Math.min(60, Math.round(f.passers / 3.5)));
+    rt.k = f.passers / V;
+    rt.spawnList = [];
+    for (var i = 0; i < V; i++) {
+      var u = (i + Math.random()) / V;
+      var tt = EVENING * 0.86 * (0.5 - Math.cos(Math.PI * u) / 2 * 0.9 + 0.05 * (u - 0.5));   // 가운데(7~8시)가 조금 붐빔
+      rt.spawnList.push({ t: Math.max(1, tt), direct: false });
+    }
+    for (var j = 0; j < f.flyer; j++) rt.spawnList.push({ t: 10 + Math.random() * EVENING * 0.6, direct: true });
+    rt.spawnList.sort(function (a, b) { return a.t - b.t; });
+    rt.stats = { passers: f.passers, entered: 0 };
+    s.today.passers = f.passers;
+    s.phase = "저녁 영업";
+    GB.layout.refreshHud();
+    GB.ui.toast("가게 문을 열었어요! 오후 6시", 1400);
+    scene.panel();
+  }
+
+  function spawnWalker(direct, closedWalker) {
+    var race = pickRace(raceMix());
+    var lane = LANES[Math.floor(Math.random() * LANES.length)];
+    var fromLeft = Math.random() < 0.5;
+    var w = { uid: rt.nextId++, race: race, persona: pickPersona(race), id: walkerId(race), gx: fromLeft ? -1 : WORLD.cols, gy: lane,
+              lane: lane, dir: fromLeft ? 1 : -1, state: "pass", path: [], direct: direct, checked: !!closedWalker,
+              speed: 1.2 + Math.random() * 0.5, phase: Math.random() * 6, facing: fromLeft ? 1 : -1 };
+    if (direct) { w.state = "toDoor"; w.id = cusId(race); w.path = [{ gx: SPOT.doorOut.gx, gy: lane }].concat(path({ gx: SPOT.doorOut.gx, gy: lane }, SPOT.doorOut)); rt.stats.entered++; }
+    else w.path = [{ gx: fromLeft ? WORLD.cols + 1 : -2, gy: lane }];
+    rt.walkers.push(w);
+    return w;
+  }
+
+  function freeSeat() {
+    var taken = {};
+    rt.guests.forEach(function (x) { if (x.seat && !x.seatFree) taken[x.seat.i] = true; });
+    var free = SEATS.filter(function (s) { return !taken[s.i] && !rt.dirtySeats[s.i]; });
+    if (!free.length) return null;
+    var bar = free.filter(function (s) { return s.kind === "bar"; });
+    var pool = bar.length && Math.random() < 0.7 ? bar : free;     // 혼자 온 손님은 다찌를 조금 더 좋아함
+    return pool[Math.floor(Math.random() * pool.length)];
+  }
+
+  // 지나가는 사람이 문 앞을 지날 때 들어올지 정함
+  function considerEnter(w) {
+    w.checked = true;
+    if (rt.phase !== "open" || rt.t > EVENING) return;
+    var p = Math.min(0.95, walkRate(w.race, calling()) * rt.k);
+    if (Math.random() >= p) return;
+    rt.stats.entered++;
+    w.id = cusId(w.race);                  // 들어오는 사람은 손님 그림으로 바뀜
+    w.state = "toDoor";
+    w.path = path({ gx: Math.round(w.gx), gy: w.lane }, SPOT.doorOut);
+  }
+  function arriveDoor(w) {
+    var seat = freeSeat();
+    var s = GB.state.get();
+    if (!seat) {
+      s.today.missed++;
+      w.state = "pass"; w.checked = true; w.bubble = { text: "💦 자리가 없네", t: 2.2 };
+      w.path = [{ gx: SPOT.doorOut.gx, gy: w.lane }, { gx: w.dir > 0 ? WORLD.cols + 1 : -2, gy: w.lane }];
+      GB.ui.toast(D.RACES[w.race].name + " 손님이 자리가 없어서 돌아갔어요", 1300);
+      return;
+    }
+    rt.walkers = rt.walkers.filter(function (x) { return x !== w; });
+    var R = D.RACES[w.race], P = D.PERSONA[w.persona];
+    var pat = R.patience * P.patience * (0.9 + Math.random() * 0.2);
+    var g = { uid: w.uid, race: w.race, persona: w.persona, id: w.id, gx: w.gx, gy: w.gy, seat: seat, state: "toSeat",
+              path: [SPOT.doorIn].concat(path(SPOT.doorIn, seat.c)), patience: pat, patienceMax: pat, timer: 0, bubble: null, phase: w.phase, facing: 1 };
+    rt.guests.push(g);
+    rt.dirty = true;
+  }
+
+  // 메뉴 보고 고르기 (가격 반응: 싸다 / 적당하다 / 비싸지만 산다 / 안 산다)
+  function faceFor(rate, taste, persona) {
+    var tol = 1.05 + 0.08 * taste + (persona === "calm" ? 0.04 : persona === "hasty" ? -0.03 : 0);
+    if (rate <= 0.9) return { k: "cheap", icon: "😋", text: "싸다!" };
+    if (rate <= tol - 0.08) return { k: "fair", icon: "🙂", text: "적당해" };
+    if (rate <= tol + 0.1) return { k: "pricey", icon: "😅", text: "비싸지만 먹자" };
+    return { k: "no", icon: "😤", text: "너무 비싸" };
+  }
+  function chooseDish(g) {
+    var s = GB.state.get(), best = null, sawPrice = false;
+    s.menu.forEach(function (m) {
+      var d = D.DISH[m.dish];
+      if (GB.state.servings(d) <= 0) return;
+      var taste = d.taste[g.race], face = faceFor(m.rate, taste, g.persona);
+      s.priceBook[m.dish] = { rate: m.rate, face: face.k, icon: face.icon };
+      if (face.k === "no") { sawPrice = true; return; }
+      var score = taste * 2 + { cheap: 0.6, fair: 0.4, pricey: 0 }[face.k] + Math.random() * 0.5;
+      if (!best || score > best.score) best = { m: m, d: d, score: score, taste: taste, face: face };
+    });
+    return { best: best, sawPrice: sawPrice };
+  }
+
+  function placeOrder(g) {
+    var s = GB.state.get(), pick = chooseDish(g);
+    if (!pick.best || (pick.best.taste === 0 && Math.random() < 0.45)) {
+      var why = !pick.best && pick.sawPrice ? "😤 너무 비싸" : "😕 먹을 게 없네";
+      s.today.noFood++;
+      rep(g.race, -1);
+      leave(g, why);
+      return;
+    }
+    var d = pick.best.d;
+    Object.keys(d.need).forEach(function (id) { s.stock[id] -= d.need[id]; });
+    var t = { id: rt.nextId++, guest: g, dish: d, price: GB.state.price(pick.best.m), rate: pick.best.m.rate, taste: pick.best.taste,
+              st: "queue", by: null, t: 0, stars: 0, claimed: null };
+    rt.tickets.push(t);
+    g.ticket = t; g.state = "waiting"; g.bubble = { text: pick.best.face.icon + " " + short(d.name), t: 1.8 };
+    markSoldOut();
+    rt.dirty = true;
+  }
+  function markSoldOut() {
+    var s = GB.state.get();
+    s.menu.forEach(function (m) {
+      var d = D.DISH[m.dish];
+      if (GB.state.servings(d) <= 0 && !rt.soldOutSeen[m.dish]) {
+        rt.soldOutSeen[m.dish] = true;
+        if (s.today.soldOut.indexOf(d.name) < 0) s.today.soldOut.push(d.name);
+        GB.ui.toast(d.name + " 품절이에요", 1400);
+      }
+    });
+  }
+  function short(name) { return name.length > 6 ? name.slice(0, 6) : name; }
+
+  function rep(race, n) { var s = GB.state.get(); s.today.repDelta[race] = (s.today.repDelta[race] || 0) + n; }
+
+  function leave(g, bubbleText) {
+    if (bubbleText) g.bubble = { text: bubbleText, t: 2.4 };
+    if (g.ticket && g.ticket.st !== "served" && g.ticket.st !== "done") g.ticket.cancel = true;
+    g.state = "leaving"; g.seatFree = true;
+    var lane = LANES[Math.floor(Math.random() * LANES.length)], dir = Math.random() < 0.5 ? -1 : 1;
+    g.path = path({ gx: Math.round(g.gx), gy: Math.round(g.gy) }, SPOT.doorIn)
+      .concat([SPOT.doorOut, { gx: SPOT.doorOut.gx, gy: lane }, { gx: dir > 0 ? WORLD.cols + 1 : -2, gy: lane }]);
+    rt.dirty = true;
+  }
+
+  function finishMeal(g) {
+    var s = GB.state.get(), R = GB.state.RULES, t = g.ticket;
+    var tasteF = [0.55, 0.85, 1.1][t.taste], qualF = { 1: 0.8, 2: 1.0, 3: 1.3 }[t.stars] || 1;
+    var priceF = t.rate <= 0.9 ? 1.08 : t.rate <= 1.05 ? 1.0 : t.rate <= 1.15 ? 0.92 : 0.82;
+    var waitF = 1 - 0.35 * (1 - Math.max(0, g.patience) / g.patienceMax);
+    var sat = tasteF * qualF * priceF * waitF;
+    var tip = t.taste === 2 && sat >= 0.95 ? Math.round(t.price * R.tipRate) : 0;
+    GB.state.addCash(t.price + tip);
+    s.today.sales += t.price; s.today.tips += tip; s.today.served++;
+    s.today.byRace[g.race] = (s.today.byRace[g.race] || 0) + 1;
+    s.today.dishCount[t.dish.id] = (s.today.dishCount[t.dish.id] || 0) + 1;
+    var band = sat >= 1.0 ? "good" : sat >= 0.75 ? "ok" : "bad";
+    rep(g.race, band === "good" ? 2 : band === "ok" ? 0.5 : -1.5);
+    var lines = D.REVIEW[g.race][band];
+    s.today.reviews.push({ race: g.race, band: band, text: lines[Math.floor(Math.random() * lines.length)], dish: t.dish.name, stars: t.stars, sat: sat });
+    g.sat = sat; g.ate = true;
+    t.st = "done";
+    floatText(g, "+" + GB.ui.won(t.price) + (tip ? "  팁 +" + GB.ui.won(tip) : ""), tip ? "#ffe08a" : "#c4f5d3");
+    rt.dirtySeats[g.seat.i] = true;
+    var bub = band === "good" ? "😊 잘 먹었다" : band === "ok" ? "🙂" : "😞";
+    if (Math.random() < 0.15) {        // 가끔 화장실에 들렀다 가요
+      g.state = "toilet"; g.seatFree = true; g.bubble = { text: bub, t: 1.6 };
+      g.path = path({ gx: g.seat.c.gx, gy: g.seat.c.gy }, SPOT.toilet); g.timer = 3;
+    } else leave(g, bub);
+  }
+
+  function floatText(g, text, color) { rt.floats.push({ gx: g.gx, gy: g.gy, text: text, color: color, t: 1.6 }); }
+
+  // ── 일꾼(지점장·직원) 할 일 고르기 ─────────
+  function canCook(wk, d) { return d.cook === "any" || wk.info.race === d.cook; }
+  function stationFree(st, except) { return !rt.workers.some(function (w) { return w !== except && w.station === st; }); }
+  function hasServer() { return rt.workers.some(function (w) { return w.role === "서빙" && w.key !== "owner"; }); }
+
+  function chooseJob(wk) {
+    if (wk.role === "호객") { if (!near(wk, SPOT.caller)) goTo(wk, SPOT.caller); return; }
+    var isOwner = wk.key === "owner";
+    var serves = wk.role === "서빙" || (isOwner && !hasServer());
+    // 1) 다 된 요리 나르기
+    if (serves) {
+      var ready = rt.tickets.filter(function (t) { return t.st === "ready" && !t.claimed && !t.cancel; })[0];
+      if (ready) { deliverPlan(wk, ready); return; }
+    }
+    // 2) 요리 (조리대에 선 사람. 지점장은 비어 있는 조리대도 씀)
+    if (wk.station || isOwner) {
+      var batch = wk.info.batch || 1, mine = [];
+      rt.tickets.forEach(function (t) {
+        if (mine.length >= batch || t.st !== "queue" || t.cancel || !canCook(wk, t.dish)) return;
+        var st = t.dish.st;
+        if (st === "cold" && GB.state.get().shopStage < 2) return;
+        if (wk.station ? st === wk.station : stationFree(st, wk)) {
+          if (mine.length && mine[0].dish.st !== st) return;
+          mine.push(t);
+        }
+      });
+      if (mine.length) { cookPlan(wk, mine); return; }
+    }
+    // 3) 그릇 치우기
+    if (serves) {
+      var seatI = Object.keys(rt.dirtySeats).filter(function (i) { return rt.dirtySeats[i] === true; })[0];
+      if (seatI != null) { clearPlan(wk, SEATS[seatI]); return; }
+    }
+    if (!near(wk, wk.home)) goTo(wk, wk.home);     // 할 일 없으면 제자리
+  }
+  function near(a, b) { return Math.abs(a.gx - b.gx) < 0.05 && Math.abs(a.gy - b.gy) < 0.05; }
+  function goTo(wk, cell) { wk.path = path({ gx: Math.round(wk.gx), gy: Math.round(wk.gy) }, cell); if (!wk.path.length) { wk.gx = cell.gx; wk.gy = cell.gy; } }
+  function inKitchen(wk) { var z = zoneAt(Math.round(wk.gx), Math.round(wk.gy)); return z === "kitchen" || z === "storage"; }
+
+  function cookPlan(wk, list) {
+    var st = list[0].dish.st, spot = SPOT[st];
+    list.forEach(function (t) { t.st = "cook"; t.by = wk; t.t = 0; });
+    var dur = Math.max.apply(null, list.map(function (t) { return t.dish.time; })) / wk.info.speed;
+    wk.plan = [
+      { to: spot },
+      { wait: dur, onTick: function (p) { list.forEach(function (t) { t.t = p; }); } },
+      { fn: function () {
+        list.forEach(function (t) {
+          if (t.cancel) { GB.ui.toast("손님이 가 버려서 " + t.dish.name + "는 버렸어요", 1400); t.st = "done"; return; }
+          t.st = "ready"; t.stars = roll(wk.info.skill); t.readyBy = wk;
+        });
+        wk.cooking = null;
+        rt.dirty = true;
+      } },
+    ];
+    wk.cooking = list;
+    rt.dirty = true;
+  }
+  function roll(skill) {
+    var x = Math.random(), p3 = 0.08 + skill * 0.35, p1 = Math.max(0.03, 0.3 - skill * 0.3);
+    return x < p3 ? 3 : x > 1 - p1 ? 1 : 2;
+  }
+  function deliverPlan(wk, t) {
+    t.claimed = wk;
+    var g = t.guest, seat = g.seat;
+    var fromKitchen = inKitchen(wk);
+    var pickup = fromKitchen ? (t.readyBy === wk ? null : SPOT.passKitchen) : SPOT.passHall;
+    var serveAt = seat.kind === "bar" && fromKitchen ? seat.kitchen : seat.hall;    // 다찌 손님은 주방에서 카운터 너머로 바로
+    wk.plan = [];
+    if (pickup) wk.plan.push({ to: pickup });
+    wk.plan.push({ fn: function () { wk.carry = t.dish.id; t.st = "carry"; rt.dirty = true; } });
+    wk.plan.push({ to: serveAt });
+    wk.plan.push({ wait: 0.4 });
+    wk.plan.push({ fn: function () {
+      wk.carry = null;
+      if (t.cancel || g.state !== "waiting") { t.st = "done"; return; }
+      t.st = "served"; g.state = "eating"; g.timer = 6 + Math.random() * 3; g.bubble = { text: "★".repeat(t.stars), t: 1.6 };
+      rt.dirty = true;
+    } });
+  }
+  function clearPlan(wk, seat) {
+    rt.dirtySeats[seat.i] = wk;
+    var kitchenSide = seat.kind === "bar" && inKitchen(wk);
+    wk.plan = [{ to: kitchenSide ? seat.kitchen : seat.hall }, { wait: 0.8 },
+               { fn: function () { delete rt.dirtySeats[seat.i]; wk.carry = "dirty"; } },
+               { to: inKitchen(wk) || !kitchenSide && wk.key === "owner" ? SPOT.passKitchen : SPOT.passHall }, { fn: function () { wk.carry = null; } }];
+  }
+
+  function stepMove(ent, dt, speed) {
+    if (!ent.path.length) return true;
+    var tgt = ent.path[0];
+    var dx = tgt.gx - ent.gx, dy = tgt.gy - ent.gy, d = Math.hypot(dx, dy), v = speed * dt;
+    if (Math.abs(dx - dy) > 0.01) ent.facing = dx - dy > 0 ? 1 : -1;
+    if (d <= v) { ent.gx = tgt.gx; ent.gy = tgt.gy; ent.path.shift(); return !ent.path.length; }
+    ent.gx += dx / d * v; ent.gy += dy / d * v;
+    return false;
+  }
+
+  function updateWorker(wk, dt) {
+    if (wk.path.length) { stepMove(wk, dt, 2.2 * wk.info.speed); return; }
+    if (!wk.plan.length) { chooseJob(wk); return; }
+    var p = wk.plan[0];
+    if (p.to) { wk.plan.shift(); goTo(wk, p.to); return; }
+    if (p.wait != null) {
+      p.el = (p.el || 0) + dt;
+      if (p.onTick) p.onTick(Math.min(1, p.el / p.wait));
+      if (p.el >= p.wait) wk.plan.shift();
+      return;
+    }
+    if (p.fn) { wk.plan.shift(); p.fn(); }
+  }
+
+  function updateGuest(g, dt) {
+    if (g.bubble) { g.bubble.t -= dt; if (g.bubble.t <= 0) g.bubble = null; }
+    switch (g.state) {
+      case "toSeat":
+        if (stepMove(g, dt, 1.6)) { g.state = "reading"; g.timer = 1.6; }
+        break;
+      case "reading":
+        g.timer -= dt; if (g.timer <= 0) placeOrder(g);
+        break;
+      case "waiting":
+        g.patience -= dt;
+        if (g.patience < g.patienceMax * 0.3 && !g.warned) { g.warned = true; g.bubble = { text: "😠 아직이야?", t: 2 }; }
+        if (g.patience <= 0) {
+          var s = GB.state.get(); s.today.angry++; rep(g.race, -3);
+          s.today.reviews.push({ race: g.race, band: "bad", angry: true, text: D.REVIEW[g.race].bad[1] || D.REVIEW[g.race].bad[0], dish: g.ticket ? g.ticket.dish.name : "" });
+          leave(g, "💢 안 기다려!");
+          GB.ui.toast(D.RACES[g.race].name + " 손님이 기다리다 화나서 나갔어요", 1500);
+        }
+        break;
+      case "eating":
+        g.timer -= dt; if (g.timer <= 0) finishMeal(g);
+        break;
+      case "toilet":
+        if (stepMove(g, dt, 1.6)) { g.timer -= dt; if (g.timer <= 0) leave(g, null); }
+        break;
+      case "leaving":
+        if (stepMove(g, dt, 1.8)) g.gone = true;
+        break;
+    }
+  }
+
+  function updateWalker(w, dt) {
+    if (w.bubble) { w.bubble.t -= dt; if (w.bubble.t <= 0) w.bubble = null; }
+    if (w.state === "pass") {
+      if (!w.checked && Math.abs(w.gx - SPOT.doorOut.gx) < 0.5) considerEnter(w);
+      if (w.state === "pass" && stepMove(w, dt, w.speed)) w.gone = true;
+    } else if (w.state === "toDoor") {
+      if (stepMove(w, dt, 1.5)) arriveDoor(w);
+    }
+  }
+
+  function endService() {
+    var s = GB.state.get();
+    rt.guests.forEach(function (g) { if (g.state !== "leaving" && !g.gone) leave(g, "🚪"); });   // 남은 손님은 돈 안 내고 감
+    Object.keys(s.today.repDelta).forEach(function (r) {
+      s.rep[r] = Math.max(0, Math.min(100, Math.round((s.rep[r] + s.today.repDelta[r]) * 10) / 10));
+    });
+    s.today.entered = rt.stats ? rt.stats.entered : 0;
+    rt.phase = "done";
+    s.phase = "영업 끝";
+    GB.layout.refreshHud();
+    scene.panel();
+  }
+
+  // ── 그리기 도우미 ─────────────────────────
   function poly(ctx, pts) { ctx.beginPath(); ctx.moveTo(pts[0].x, pts[0].y); for (var i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y); ctx.closePath(); }
-  function tile(ctx, gx, gy, fill, stroke, dash) {
-    var t = iso(gx, gy), hw = geo.tw / 2, hh = geo.th / 2;
-    poly(ctx, [t, { x: t.x + hw, y: t.y + hh }, { x: t.x, y: t.y + geo.th }, { x: t.x - hw, y: t.y + hh }]);
-    if (fill) { ctx.fillStyle = fill; ctx.fill(); }
-    if (stroke) { ctx.save(); if (dash) ctx.setLineDash(dash); ctx.strokeStyle = stroke; ctx.lineWidth = 1; ctx.stroke(); ctx.restore(); }
-  }
-  function wall(ctx, a, b, hgt, fill) {
-    poly(ctx, [a, b, { x: b.x, y: b.y - hgt }, { x: a.x, y: a.y - hgt }]);
+  function up(p, h) { return { x: p.x, y: p.y - h }; }
+  function tile(ctx, gx, gy, fill, stroke) {
+    poly(ctx, [iso(gx, gy), iso(gx + 1, gy), iso(gx + 1, gy + 1), iso(gx, gy + 1)]);
     ctx.fillStyle = fill; ctx.fill();
-    ctx.strokeStyle = "rgba(255,255,255,.35)"; ctx.lineWidth = 1; ctx.stroke();
-  }
-  // 가구: 그림이 있으면 그림, 없으면 칸 크기에 맞춘 마름모 상자 + ID
-  function furniture(ctx, f) {
-    var A = GB.assets, rec = A.load(f.id), c = cellCenter(f.gx, f.gy);
-    var hgt = geo.tw * 0.42 * f.h;
-    if (rec.ok) { A.draw(ctx, f.id, c.x, c.y + geo.th * 0.5, geo.tw, geo.tw * rec.img.height / rec.img.width, { anchor: "bottom" }); return; }
-    var k = 0.78, hw = geo.tw / 2 * k, hh = geo.th / 2 * k;
-    var top = { x: c.x, y: c.y - hh - hgt }, R = { x: c.x + hw, y: c.y - hgt }, B = { x: c.x, y: c.y + hh - hgt }, L = { x: c.x - hw, y: c.y - hgt };
-    var base = A.kindOf(f.id).fill;
-    ctx.save();
-    ctx.strokeStyle = "rgba(255,255,255,.55)"; ctx.lineWidth = 1;
-    poly(ctx, [L, B, { x: B.x, y: B.y + hgt }, { x: L.x, y: L.y + hgt }]); ctx.fillStyle = shade(base, -0.18); ctx.fill(); ctx.stroke();
-    poly(ctx, [B, R, { x: R.x, y: R.y + hgt }, { x: B.x, y: B.y + hgt }]); ctx.fillStyle = shade(base, -0.32); ctx.fill(); ctx.stroke();
-    poly(ctx, [top, R, B, L]); ctx.fillStyle = shade(base, 0.12); ctx.fill(); ctx.stroke();
-    ctx.restore();
-    if (GB.layout.settings().showIds !== false) A.label(ctx, f.id.replace(/^furn_/, ""), c.x, c.y - hgt + 2, 11, geo.tw * 1.1);
+    if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 1; ctx.stroke(); }
   }
   function shade(hex, amt) {
     var n = parseInt(hex.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255;
     var f = function (v) { return Math.max(0, Math.min(255, Math.round(amt < 0 ? v * (1 + amt) : v + (255 - v) * amt))); };
     return "rgb(" + f(r) + "," + f(g) + "," + f(b) + ")";
   }
+  function wallFace(ctx, a, b, hgt, fill, alpha) {
+    var A = iso(a.gx, a.gy), B = iso(b.gx, b.gy);
+    poly(ctx, [A, B, up(B, hgt), up(A, hgt)]);
+    ctx.save(); if (alpha) ctx.globalAlpha = alpha;
+    ctx.fillStyle = fill; ctx.fill();
+    ctx.strokeStyle = "rgba(255,255,255,.35)"; ctx.lineWidth = 1; ctx.stroke(); ctx.restore();
+  }
+  // 칸 사이 벽 하나를 그 경계선 위에 그림
+  function edgeWall(ctx, seg) {
+    var a = seg.a, b = seg.b, hgt = seg.h * cam.tw, p1, p2;
+    if (a.gx !== b.gx) { var x = Math.max(a.gx, b.gx); p1 = { gx: x, gy: a.gy }; p2 = { gx: x, gy: a.gy + 1 }; }
+    else { var y = Math.max(a.gy, b.gy); p1 = { gx: a.gx, gy: y }; p2 = { gx: a.gx + 1, gy: y }; }
+    var col = seg.kind === "glass" ? "#bfe6f2" : seg.kind === "lip" ? "#b38a5f" : seg.kind === "side" ? "#c8b28f" : "#d9c6a2";
+    wallFace(ctx, p1, p2, hgt, col, seg.kind === "glass" ? 0.55 : 1);
+    var A = up(iso(p1.gx, p1.gy), hgt), B = up(iso(p2.gx, p2.gy), hgt);
+    ctx.save(); ctx.strokeStyle = shade(col, 0.4); ctx.lineWidth = Math.max(2, cam.tw * 0.05);
+    ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.lineTo(B.x, B.y); ctx.stroke(); ctx.restore();
+  }
+
   function floorColor(zone, gx, gy) {
     var odd = (gx + gy) % 2;
-    if (zone === "kitchen") return odd ? "#8d93a6" : "#9aa0b3";
-    if (zone === "storage") return odd ? "#7a6450" : "#856d58";
-    return odd ? "#c49a6c" : "#cfa676";
+    if (zone === "kitchen") return odd ? "#c9cbcf" : "#d8d9dc";
+    if (zone === "storage") return odd ? "#8d7a62" : "#98856c";
+    if (zone === "toilet") return odd ? "#bfe0ea" : "#cde8f0";
+    return odd ? "#c9915e" : "#d39d6a";
   }
 
-  function spawnGuest() {
-    var free = SEATS.filter(function (s) { return !rt.guests.some(function (g) { return g.seat === s && g.state !== "leaving"; }); });
-    if (!free.length) return false;
-    var seat = free[Math.floor(Math.random() * free.length)];
-    var g = { uid: rt.nextId++, id: CUSTOMER_IDS[(rt.spawned) % CUSTOMER_IDS.length], gx: OUTSIDE.gx, gy: OUTSIDE.gy,
-              seat: seat, path: [ENTRY].concat(path(ENTRY, seat)), state: "walking", timer: 0, order: MENU[0], stars: 0 };
-    rt.guests.push(g); rt.spawned++;
-    return true;
+  function shadow(ctx, c, k) {
+    ctx.save(); ctx.fillStyle = "rgba(0,0,0,.22)";
+    ctx.beginPath(); ctx.ellipse(c.x, c.y, cam.tw * 0.2 * (k || 1), cam.tw * 0.09 * (k || 1), 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
   }
 
-  function step(ent, dt, speed) {
-    if (!ent.path.length) return true;
-    var tgt = ent.path[0];
-    var dx = tgt.gx - ent.gx, dy = tgt.gy - ent.gy, d = Math.hypot(dx, dy), v = speed * dt;
-    if (d <= v) { ent.gx = tgt.gx; ent.gy = tgt.gy; ent.path.shift(); return !ent.path.length; }
-    ent.gx += dx / d * v; ent.gy += dy / d * v;
+  // 가구: 그림이 있으면 그림(맨 아래 점을 칸 앞 꼭짓점에), 없으면 칸에 맞춘 마름모 상자
+  function furniture(ctx, f) {
+    var A = GB.assets, rec = A.load(f.id), c = cellCenter(f.gx, f.gy), front = iso(f.gx + 1, f.gy + 1);
+    var hgt = cam.tw * 0.42 * f.h;
+    ctx.save(); ctx.fillStyle = "rgba(0,0,0,.16)";
+    poly(ctx, [iso(f.gx + 0.1, f.gy + 0.1), iso(f.gx + 0.95, f.gy + 0.1), iso(f.gx + 0.95, f.gy + 0.95), iso(f.gx + 0.1, f.gy + 0.95)]); ctx.fill(); ctx.restore();
+    if (rec.ok) { A.draw(ctx, f.id, front.x, front.y, cam.tw, cam.tw * rec.img.height / rec.img.width, { anchor: "bottom" }); return; }
+    var k = /stool|chair/.test(f.id) ? 0.5 : /plant/.test(f.id) ? 0.55 : 0.82;
+    var hw = cam.tw / 2 * k, hh = cam.tw / 4 * k;
+    var top = { x: c.x, y: c.y - hh - hgt }, R = { x: c.x + hw, y: c.y - hgt }, B = { x: c.x, y: c.y + hh - hgt }, L = { x: c.x - hw, y: c.y - hgt };
+    var base = furnColor(f.id);
+    ctx.save();
+    ctx.strokeStyle = "rgba(255,255,255,.5)"; ctx.lineWidth = 1;
+    poly(ctx, [L, B, up(B, -hgt), up(L, -hgt)]); ctx.fillStyle = shade(base, -0.15); ctx.fill(); ctx.stroke();
+    poly(ctx, [B, R, up(R, -hgt), up(B, -hgt)]); ctx.fillStyle = shade(base, -0.3); ctx.fill(); ctx.stroke();
+    poly(ctx, [top, R, B, L]); ctx.fillStyle = shade(base, 0.15); ctx.fill(); ctx.stroke();
+    ctx.restore();
+    if (GB.layout.settings().showIds !== false && cam.tw > 34 && !/stool|chair|bar_counter/.test(f.id)) A.label(ctx, f.id.replace(/^furn_/, ""), c.x, c.y - hgt - 2, 11, cam.tw * 1.3);
+  }
+  function furnColor(id) {
+    if (/toilet|washbasin/.test(id)) return "#eef4f7";
+    if (/stove|sink|fridge|dish_rack/.test(id)) return "#8e99ab";
+    if (/plant/.test(id)) return "#5fa36a";
+    if (/menu_board|signboard/.test(id)) return "#5a4434";
+    if (/lantern/.test(id)) return "#f2c86b";
+    return "#a9825f";
+  }
+
+  function building(ctx, b) {
+    var A = GB.assets, rec = A.load(b.id), hgt = b.h * cam.tw;
+    var p00 = iso(b.x0, b.y0), p10 = iso(b.x1, b.y0), p11 = iso(b.x1, b.y1), p01 = iso(b.x0, b.y1);
+    if (rec.ok) {
+      var wpx = p10.x - p01.x;
+      A.draw(ctx, b.id, (p01.x + p10.x) / 2, p11.y, wpx, wpx * rec.img.height / rec.img.width, { anchor: "bottom" });
+      return;
+    }
+    ctx.save(); ctx.strokeStyle = "rgba(0,0,0,.25)"; ctx.lineWidth = 1;
+    poly(ctx, [p01, p11, up(p11, hgt), up(p01, hgt)]); ctx.fillStyle = b.wall; ctx.fill(); ctx.stroke();   // 거리 쪽 앞면
+    poly(ctx, [p11, p10, up(p10, hgt), up(p11, hgt)]); ctx.fillStyle = b.side; ctx.fill(); ctx.stroke();   // 옆면
+    poly(ctx, [up(p00, hgt), up(p10, hgt), up(p11, hgt), up(p01, hgt)]); ctx.fillStyle = b.roof; ctx.fill(); ctx.stroke();
+    var L = function (u, v) { return { x: p01.x + (p11.x - p01.x) * u, y: p01.y + (p11.y - p01.y) * u - hgt * v }; };
+    poly(ctx, [L(0.12, 0.9), L(0.88, 0.9), L(0.88, 0.72), L(0.12, 0.72)]); ctx.fillStyle = "#3a2e3a"; ctx.fill();
+    for (var i = 0; i < 8; i++) { poly(ctx, [L(0.1 + i * 0.1, 0.68), L(0.2 + i * 0.1, 0.68), L(0.2 + i * 0.1, 0.6), L(0.1 + i * 0.1, 0.6)]); ctx.fillStyle = i % 2 ? "#fff6e6" : b.stripe; ctx.fill(); }
+    poly(ctx, [L(0.5, 0.5), L(0.85, 0.5), L(0.85, 0.12), L(0.5, 0.12)]); ctx.fillStyle = "#ffe19a"; ctx.fill();
+    poly(ctx, [L(0.18, 0.5), L(0.36, 0.5), L(0.36, 0), L(0.18, 0)]); ctx.fillStyle = "#5a4636"; ctx.fill();
+    ctx.restore();
+    var m = L(0.5, 0.81);
+    ctx.save(); ctx.font = GB.font(Math.max(11, cam.tw * 0.26)); ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText(b.name, m.x, m.y); ctx.restore();
+  }
+
+  function stationWall(ctx) {
+    // 뒤쪽 큰 정거장 벽 (gy=0 선, gx=0 선) — 배관·창. bg_street 그림이 있으면 거리 전체를 그 그림으로
+    var A = GB.assets, rec = A.load("bg_street");
+    var H = cam.tw * 3.2;
+    if (rec.ok) {
+      var a = iso(0, WORLD.rows), b = iso(WORLD.cols, 0), top = iso(0, 0).y - H, bot = iso(WORLD.cols, WORLD.rows).y;
+      ctx.drawImage(rec.img, a.x, top, b.x - a.x, bot - top);
+      return true;
+    }
+    wallFace(ctx, { gx: 0, gy: 0 }, { gx: WORLD.cols, gy: 0 }, H, "#3d4566");
+    wallFace(ctx, { gx: 0, gy: WORLD.rows }, { gx: 0, gy: 0 }, H, "#323a58");
+    ctx.save();
+    [0.35, 0.42].forEach(function (k, i) {
+      var p = up(iso(0, 0), H * k), q = up(iso(WORLD.cols, 0), H * k);
+      ctx.strokeStyle = i ? "#7d6a5a" : "#9a826a"; ctx.lineWidth = Math.max(3, cam.tw * 0.09);
+      ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(q.x, q.y); ctx.stroke();
+    });
+    for (var i = 2; i < WORLD.cols - 2; i += 4) {
+      var c1 = up(iso(i, 0), H * 0.92), c2 = up(iso(i + 2.4, 0), H * 0.92), c3 = up(iso(i + 2.4, 0), H * 0.6), c4 = up(iso(i, 0), H * 0.6);
+      poly(ctx, [c1, c2, c3, c4]); ctx.fillStyle = "#121a3e"; ctx.fill(); ctx.strokeStyle = "#8a93b8"; ctx.lineWidth = 2; ctx.stroke();
+      ctx.fillStyle = "rgba(255,255,255,.8)";
+      for (var k = 0; k < 4; k++) { var u = (Math.sin(i * 7 + k * 3.1) * 0.5 + 0.5), v = (Math.sin(i * 3 + k * 5.7) * 0.5 + 0.5); ctx.fillRect(c4.x + (c3.x - c4.x) * u, c1.y + (c4.y - c1.y) * v + (c2.y - c1.y) * u, 2, 2); }
+    }
+    ctx.restore();
     return false;
   }
 
+  function streetFloor(ctx, gx, gy) {
+    var c = (gx + gy) % 2 ? "#6b7394" : "#737b9c";
+    if (gy >= 10 && gy <= 12) c = (gx + gy) % 2 ? "#7a83a6" : "#838cad";
+    tile(ctx, gx, gy, c, "rgba(0,0,0,.12)");
+    if (((gy === 9 || gy === 13) && gx % 3 === 0) || (gy === 11 && gx % 4 === 1)) {
+      ctx.save(); ctx.fillStyle = "rgba(255,214,110,.55)";
+      poly(ctx, [iso(gx + 0.3, gy + 0.3), iso(gx + 0.7, gy + 0.3), iso(gx + 0.7, gy + 0.7), iso(gx + 0.3, gy + 0.7)]); ctx.fill(); ctx.restore();
+    }
+  }
+
+  function person(ctx, ent, id, opt) {
+    opt = opt || {};
+    var A = GB.assets, c = cellCenter(ent.gx, ent.gy);
+    var seated = opt.seated, bob = opt.bob || 0;
+    shadow(ctx, c, seated ? 0.8 : 1);
+    var w = cam.tw * 0.42, h = cam.tw * 0.82;
+    A.draw(ctx, id, c.x, c.y + cam.tw * 0.08 - (seated ? cam.tw * 0.14 : 0) + bob, w, h,
+      { anchor: "bottom", shape: "char", fill: opt.fill, labelSize: 11, flip: ent.facing < 0,
+        showId: GB.layout.settings().showIds !== false && cam.tw > 30, text: opt.label || id.replace(/^(chr|cus|walker)_/, "") });
+    if (opt.carry) {
+      if (opt.carry === "dirty") {
+        ctx.save(); ctx.fillStyle = "#f3efe6"; ctx.strokeStyle = "#8a7d6a"; ctx.beginPath();
+        ctx.ellipse(c.x + w * 0.45, c.y - h * 0.5, w * 0.25, w * 0.12, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.restore();
+      } else A.draw(ctx, opt.carry, c.x + w * 0.45, c.y - h * 0.55, w * 0.6, w * 0.42, { shape: "round", showId: false });
+    }
+  }
+
+  function bubble(ctx, ent, text, opt) {
+    opt = opt || {};
+    var c = cellCenter(ent.gx, ent.gy), y = c.y - cam.tw * (opt.seated ? 1.0 : 1.12);
+    var size = Math.max(12, Math.min(16, cam.tw * 0.24));
+    ctx.save();
+    ctx.font = GB.font(size);
+    var tw = ctx.measureText(text).width, bw = tw + 14, bh = size + 10;
+    ctx.fillStyle = "#fffaf0"; ctx.strokeStyle = "rgba(60,40,20,.5)"; ctx.lineWidth = 1;
+    GB.assets.roundRect(ctx, c.x - bw / 2, y - bh, bw, bh, bh / 2); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(c.x - 5, y - 1); ctx.lineTo(c.x + 5, y - 1); ctx.lineTo(c.x, y + 6); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "#2a1606"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText(text, c.x, y - bh / 2 + 1);
+    if (opt.bar != null) {
+      var bw2 = Math.max(bw, cam.tw * 0.7), bx = c.x - bw2 / 2, by = y - bh - 9;
+      ctx.fillStyle = "rgba(20,20,40,.75)"; GB.assets.roundRect(ctx, bx, by, bw2, 7, 3.5); ctx.fill();
+      ctx.fillStyle = opt.bar > 0.5 ? "#7fe39a" : opt.bar > 0.25 ? "#ffc56b" : "#ff7a8a";
+      GB.assets.roundRect(ctx, bx, by, Math.max(5, bw2 * opt.bar), 7, 3.5); ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  // ── 조작 판 ─────────────────────────────
+  function stepper(slot, onChange) {
+    var ui = GB.ui, R = GB.state.RULES;
+    var txt = function () { return GB.ui.won(GB.state.price(slot)) + " (" + Math.round(slot.rate * 100) + "%)"; };
+    var lbl = ui.el("span", { class: "step-val", text: txt() });
+    var change = function (d) {
+      slot.rate = Math.max(R.priceMin, Math.min(R.priceMax, Math.round((slot.rate + d) * 10) / 10));
+      lbl.textContent = txt();
+      onChange && onChange();
+    };
+    return ui.el("span", { class: "stepper" }, [ui.button("−", function () { change(-0.1); }, "small"), lbl, ui.button("+", function () { change(0.1); }, "small")]);
+  }
+  function tasteDots(d) {
+    var ui = GB.ui;
+    return ui.el("span", { class: "dots" }, Object.keys(D.RACES).map(function (r) {
+      var t = d.taste[r];
+      return ui.el("span", { class: "dot t" + t, text: D.RACES[r].name + (t === 2 ? " ♥" : t === 1 ? " ○" : " ✕") });
+    }));
+  }
+
+  function menuEditor() {
+    var ui = GB.ui, s = GB.state.get(), R = GB.state.RULES;
+    var wrap = ui.el("div", { class: "menu-ed" });
+    function render() {
+      wrap.innerHTML = "";
+      s.menu.forEach(function (m, i) {
+        var d = D.DISH[m.dish], n = GB.state.servings(d), pb = s.priceBook[m.dish];
+        wrap.appendChild(ui.el("div", { class: "menu-row" + (n <= 0 ? " out" : "") }, [
+          ui.el("div", { class: "menu-top" }, [
+            ui.el("span", { class: "grow name", text: d.name }),
+            ui.el("span", { class: "tag" + (n <= 0 ? " red" : ""), text: n > 0 ? n + "접시" : "품절" }),
+            ui.button("✕", function () { s.menu.splice(i, 1); if (s.sign === m.dish) s.sign = s.menu[0] ? s.menu[0].dish : null; render(); changed(); }, "small"),
+          ]),
+          ui.el("div", { class: "menu-bot" }, [
+            tasteDots(d),
+            ui.el("span", { class: "grow" }),
+            pb ? ui.el("span", { class: "face", title: "지난 손님 얼굴", text: pb.icon }) : null,
+            stepper(m, changed),
+          ]),
+        ]));
+      });
+      if (s.menu.length < R.menuSlots) wrap.appendChild(ui.button("+ 요리 넣기 (" + s.menu.length + "/" + R.menuSlots + ")", function () { addDishBalloon(function () { render(); changed(); }); }, "small blue"));
+    }
+    function changed() { GB.stage.requestDraw(); if (rt) rt.dirty = true; }
+    render();
+    return wrap;
+  }
+
+  function addDishBalloon(after) {
+    var ui = GB.ui, s = GB.state.get();
+    var list = ui.el("div", { class: "list tall" });
+    var box;
+    D.DISHES.forEach(function (d) {
+      if (s.menu.some(function (m) { return m.dish === d.id; })) return;
+      var ok = GB.state.unlocked(d), n = GB.state.servings(d);
+      var need = Object.keys(d.need).map(function (id) { return D.ING[id].name + (d.need[id] > 1 ? " " + d.need[id] : ""); }).join(", ");
+      var row = ui.el("div", { class: "list-item col" + (ok ? " pick" : " locked") }, [
+        ui.el("div", { class: "menu-top" }, [ui.el("span", { class: "grow name", text: d.name }), ui.el("span", { class: "tag", text: ok ? (n + "접시 · " + ui.won(d.price)) : "잠김" })]),
+        ui.el("div", { class: "small-text", text: ok ? need + " · " + D.STATION[d.st] + (d.cook !== "any" ? " · " + D.RACES[d.cook].name + " 요리사" : "") : "🔒 " + GB.state.lockReason(d) }),
+        ok ? tasteDots(d) : null,
+      ]);
+      if (ok) row.addEventListener("click", function () { s.menu.push({ dish: d.id, rate: 1 }); if (!s.sign) s.sign = d.id; box.close(); after(); });
+      list.appendChild(row);
+    });
+    box = ui.balloon({ title: "메뉴판에 넣을 요리", content: ui.el("div", { class: "b-col" }, [ui.text("요리를 누르면 메뉴판에 들어가요. ♥ 딱 좋아함 · ○ 보통 · ✕ 안 맞음"), list]), buttons: [] });
+  }
+
+  function signBalloon() {
+    var ui = GB.ui, s = GB.state.get();
+    if (!s.menu.length) { ui.toast("메뉴판에 요리를 먼저 넣어 주세요"); return; }
+    var box;
+    var items = s.menu.map(function (m) {
+      var d = D.DISH[m.dish], fans = Object.keys(D.RACES).filter(function (r) { return d.taste[r] >= 2; }).map(function (r) { return D.RACES[r].name; });
+      return ui.choice("🪧", d.name, fans.length ? fans.join("·") + " 손님 +3%p" : "딱 좋아하는 종족이 없어요", function () { s.sign = m.dish; box.close(); scene.panel(); GB.stage.requestDraw(); });
+    });
+    box = ui.balloon({ title: "입간판에 적을 오늘의 메뉴", content: ui.el("div", { class: "choices one" }, items), buttons: [] });
+  }
+
+  function staffRows() {
+    var ui = GB.ui, s = GB.state.get();
+    var rows = [];
+    rows.push(ui.el("div", { class: "staff-row" }, [ui.el("span", { class: "name", text: "지점장" }),
+      ui.segmented(["화구", "화덕", "서빙"].map(function (r) { return { label: r, value: r }; }), s.ownerRole || "화구", function (v) { setRole("owner", v); })]));
+    GB.state.hiredList().forEach(function (k) {
+      var opts = k === "nari" ? ["서빙", "호객", "화구", "쉬기"] : ["화구", "화덕", "서빙", "쉬기"];
+      rows.push(ui.el("div", { class: "staff-row" }, [ui.el("span", { class: "name", text: D.STAFF[k].name }),
+        ui.segmented(opts.map(function (r) { return { label: r, value: r }; }), s.staff[k].role, function (v) { setRole(k, v); })]));
+    });
+    if (!GB.state.hiredList().length) rows.push(ui.text("직원은 4단계 고용 게시판에서 들여요. 지금은 지점장 혼자 요리·서빙·치우기를 다 해요. 설정의 '시험용 직원 데려오기'로 미리 볼 수 있어요."));
+    return rows;
+  }
+  function setRole(key, v) {
+    var s = GB.state.get();
+    var cur = function (k) { return k === "owner" ? (s.ownerRole || "화구") : s.staff[k].role; };
+    var set = function (k, r) { if (k === "owner") s.ownerRole = r; else s.staff[k].role = r; };
+    if (v === "화구" || v === "화덕") {       // 조리대는 한 사람만: 겹치면 원래 있던 사람이 비켜 줌
+      ["owner"].concat(GB.state.hiredList()).forEach(function (k) { if (k !== key && cur(k) === v) set(k, k === "owner" ? "서빙" : "쉬기"); });
+    }
+    set(key, v);
+    rt.workers = makeWorkers();
+    scene.panel(); GB.stage.requestDraw();
+  }
+
+  function clockText() {
+    var m = Math.min(240, Math.floor(rt.t / EVENING * 240)), hh = 6 + Math.floor(m / 60), mm = m % 60;
+    return "오후 " + hh + ":" + (mm < 10 ? "0" : "") + mm;
+  }
+  function statsText() {
+    var s = GB.state.get();
+    return "손님 " + s.today.served + "명 · 매출 " + GB.ui.won(s.today.sales) + (s.today.tips ? " · 팁 " + GB.ui.won(s.today.tips) : "") +
+      (s.today.angry ? " · 화나서 감 " + s.today.angry : "") + (s.today.missed ? " · 자리 없어 감 " + s.today.missed : "");
+  }
+
+  var refs = {};
   var scene = {
-    title: "저녁 영업",
+    title: "",
     assetGroup: "shop",
     enter: function (p) {
       var s = GB.state.get();
-      s.phase = "저녁";
-      if (!rt || rt.day !== s.day) { rt = freshRuntime(); rt.day = s.day; }
-      // 조리 화면에서 돌아옴
+      if (!rt || rt.day !== s.day) { rt = freshRuntime(); s.phase = "영업 준비"; }
+      else if (rt.phase === "prep") rt.workers = makeWorkers();
       if (p && p.cooked) {
-        var g = rt.guests.filter(function (x) { return x.uid === p.cooked.uid; })[0];
-        if (g) { g.state = "served"; g.stars = p.cooked.stars; deliver(g); }
+        var t = rt.tickets.filter(function (x) { return x.id === p.cooked.uid; })[0];
+        if (t) { t.st = t.cancel ? "done" : "ready"; t.stars = p.cooked.stars; t.readyBy = null; t.player = true; rt.dirty = true; }
       }
+      GB.layout.refreshHud();
       this.panel();
     },
     panel: function () {
-      var ui = GB.ui, s = GB.state.get();
-      var nodes = [ui.title(s.day + "일차 저녁 영업")];
-      if (!rt.open && !rt.done) {
-        nodes.push(ui.text("가게는 1단계 노점이에요. 홀·주방·창고가 낮은 벽으로 나뉘어 있어요. 점선 칸은 빈 점포(넓히기 ₵2,000)예요."));
+      var ui = GB.ui, s = GB.state.get(), R = GB.state.RULES;
+      refs = {};
+      if (!rt) return;
+      var nodes = [];
+      if (rt.phase === "prep") {
+        var f = forecast();
+        nodes.push(ui.title(s.day + "일차 저녁 영업 준비"));
+        nodes.push(ui.text("손님 예보: 약 " + f.expect + "명 · " + Object.keys(f.mix).map(function (r) { return D.RACES[r].name + " " + Math.round(f.mix[r] * 100) + "%"; }).join(" · ") +
+          (f.flyer ? " · 전단 손님 +" + f.flyer : "")));
+        nodes.push(ui.el("div", { class: "sec", text: "메뉴판" }));
+        nodes.push(menuEditor());
+        nodes.push(ui.el("div", { class: "sec", text: "입간판 · 광고" }));
+        var sd = s.sign && D.DISH[s.sign];
+        nodes.push(ui.el("div", { class: "list-item" }, [ui.el("span", { class: "grow", text: "🪧 " + (sd ? sd.name : "비어 있음") }), ui.button("바꾸기", signBalloon, "small")]));
+        var adRow = [];
+        if (!s.fancySign) adRow.push(ui.button("예쁜 입간판 " + ui.won(R.fancySignCost), function () {
+          ui.confirm("예쁜 입간판을 살까요?", "한 번 사면 계속 써요. 지나가는 사람이 들어오는 비율이 3%p 올라요.", "사기", function () {
+            if (s.cash < R.fancySignCost) { ui.toast("돈이 모자라요"); return; }
+            GB.state.addCash(-R.fancySignCost); s.fancySign = true; s.today.ads += R.fancySignCost; scene.panel(); GB.stage.requestDraw();
+          });
+        }, "small"));
+        if (s.flyerFor !== s.day + 1) adRow.push(ui.button("전단 돌리기 " + ui.won(R.flyerCost), function () {
+          if (s.cash < R.flyerCost) { ui.toast("돈이 모자라요"); return; }
+          GB.state.addCash(-R.flyerCost); s.flyerFor = s.day + 1; s.today.ads += R.flyerCost; ui.toast("내일 손님이 2명 더 와요"); scene.panel();
+        }, "small"));
+        if (adRow.length) nodes.push(ui.row(adRow));
+        nodes.push(ui.el("div", { class: "sec", text: "직원 배치" }));
+        staffRows().forEach(function (n) { nodes.push(n); });
         nodes.push(ui.el("div", { class: "spacer" }));
-        nodes.push(ui.button("가게 문 열기", function () { rt.open = true; scene.panel(); }, "primary"));
-      } else {
-        nodes.push(ui.text("손님 " + rt.spawned + "/" + MAX_GUESTS + " · 오늘 매출 " + ui.won(rt.sales)));
-        var waiting = rt.guests.filter(function (g) { return g.state === "ordered"; });
+        nodes.push(ui.button("가게 문 열기", function () {
+          if (!s.menu.length) { ui.toast("메뉴판에 요리를 하나 이상 넣어 주세요"); return; }
+          if (!s.menu.some(function (m) { return GB.state.servings(D.DISH[m.dish]) > 0; })) {
+            ui.confirm("재료가 하나도 없어요", "지금 메뉴판 요리는 모두 품절이에요. 그래도 문을 열까요?", "열기", openShop); return;
+          }
+          openShop();
+        }, "primary"));
+      } else if (rt.phase === "open") {
+        nodes.push(ui.el("div", { class: "panel-title row-between" }, [ui.el("span", { text: s.day + "일차 저녁 영업" }), refs.clock = ui.el("span", { class: "clock", text: clockText() })]));
+        nodes.push(ui.segmented([{ label: "멈춤", value: 0 }, { label: "1배", value: 1 }, { label: "2배", value: 2 }, { label: "3배", value: 3 }], rt.speed, function (v) { rt.speed = v; }));
+        nodes.push(refs.stats = ui.text(statsText()));
+        var callBtn = ui.button(rt.callCd > 0 ? "손 흔들기 (잠깐 쉬는 중)" : "👋 가게 앞에서 손 흔들기", function () {
+          if (rt.callCd > 0) return;
+          rt.callT = 15; rt.callCd = 30; ui.toast("지점장이 가게 앞에서 손을 흔들어요! 잠깐 동안 들어오는 사람 +6%p", 1500); rt.dirty = true;
+        }, rt.callCd > 0 ? "small" : "small blue");
+        if (rt.callCd > 0) callBtn.setAttribute("disabled", "");
+        refs.call = callBtn;
+        nodes.push(ui.row([callBtn, ui.button("메뉴판 고치기", function () {
+          ui.balloon({ title: "메뉴판 고치기", content: menuEditor(), buttons: [{ label: "다 했어요", cls: "primary" }] });
+        }, "small")]));
+        nodes.push(ui.el("div", { class: "sec", text: "주문" }));
         var list = ui.el("div", { class: "list" });
-        if (!waiting.length) list.appendChild(ui.el("div", { class: "list-item", text: rt.done ? "오늘 손님은 다 왔어요" : "주문을 기다리는 중…" }));
-        waiting.forEach(function (g) {
-          list.appendChild(ui.el("div", { class: "list-item" }, [
-            ui.el("span", { text: g.order.name + " · " + g.id }),
-            ui.el("span", { style: "display:flex;gap:6px" }, [
-              ui.button("직접", function () { g.state = "cooking"; GB.go("cook", { uid: g.uid, dish: g.order.dish, name: g.order.name }); }, "small primary"),
-              ui.button("맡기기", function () {
-                // 직원에게 맡기면 품질은 운 (★1~3) — 섞는 방식의 자리
-                g.state = "served"; g.stars = 1 + Math.floor(Math.random() * 3); deliver(g); scene.panel();
-              }, "small"),
+        var live = rt.tickets.filter(function (t) { return t.st !== "done" && t.st !== "served" && !t.cancel; });
+        if (!live.length) list.appendChild(ui.el("div", { class: "list-item", text: rt.t > EVENING ? "마감 시간이에요. 남은 손님이 다 먹으면 끝나요." : "주문을 기다리는 중…" }));
+        live.forEach(function (t) {
+          var g = t.guest, bar = ui.el("div", { class: "pbar-fill" });
+          refs["p" + t.id] = { el: bar, t: t };
+          var who = t.st === "queue" ? "주문 대기" : t.st === "cook" ? (t.by ? t.by.info.name : "") + " 조리 중" : t.st === "player" ? "직접 만드는 중" : t.st === "ready" ? "다 됐어요" : "가져가는 중";
+          list.appendChild(ui.el("div", { class: "list-item col" }, [
+            ui.el("div", { class: "menu-top" }, [
+              ui.el("span", { class: "grow name", text: t.dish.name }),
+              ui.el("span", { class: "tag", text: D.RACES[g.race].name + " " + D.PERSONA[g.persona].icon }),
+              t.st === "queue" ? ui.button("직접", function () {
+                t.st = "player";
+                GB.go("cook", { uid: t.id, dish: t.dish.id, name: t.dish.name });
+              }, "small primary") : null,
             ]),
+            ui.el("div", { class: "menu-bot" }, [ui.el("span", { class: "small-text", text: who }), ui.el("div", { class: "pbar" }, [bar])]),
           ]));
         });
         nodes.push(list);
         nodes.push(ui.el("div", { class: "spacer" }));
         nodes.push(ui.button("영업 마치기", function () {
-          var busy = rt.guests.filter(function (g) { return g.state !== "leaving"; }).length;
-          var finish = function () { var s = GB.state.get(); s.today.sales += rt.sales; s.today.served += rt.served; rt = null; GB.go("settle"); };
-          if (busy) ui.confirm("영업을 마칠까요?", "아직 가게에 손님이 " + busy + "명 있어요. 지금 닫으면 그 손님들은 돈을 안 내고 가요.", "닫기", finish);
-          else finish();
-        }, rt.done && !rt.guests.length ? "primary" : ""));
+          var busy = rt.guests.filter(function (g) { return g.state !== "leaving" && !g.gone; }).length;
+          if (busy) ui.confirm("영업을 마칠까요?", "아직 가게에 손님이 " + busy + "명 있어요. 지금 닫으면 그 손님들은 돈을 안 내고 가요.", "닫기", endService);
+          else endService();
+        }, ""));
+      } else {
+        nodes.push(ui.title(s.day + "일차 영업 끝"));
+        nodes.push(ui.text("손님 " + s.today.served + "명 · 매출 " + ui.won(s.today.sales) + (s.today.tips ? " · 팁 " + ui.won(s.today.tips) : "")));
+        nodes.push(ui.text("지점장이 오늘 보고를 준비했어요."));
+        nodes.push(ui.el("div", { class: "spacer" }));
+        nodes.push(ui.button("지점장 보고 듣기", function () { rt = null; GB.go("settle"); }, "primary"));
       }
       ui.setPanel(nodes);
+      rt.dirty = false;
     },
     resize: function (w, h) { fit(w, h); },
+    zoom: function (k, x, y) {
+      var z0 = cam.zoom; cam.zoom = Math.max(0.7, Math.min(2.6, cam.zoom * k));
+      var r = cam.zoom / z0;
+      cam.panX = (cam.panX - (x - cam.w / 2)) * r + (x - cam.w / 2);
+      cam.panY = (cam.panY - (y - cam.h / 2)) * r + (y - cam.h / 2);
+      fit(cam.w, cam.h);
+    },
+    drag: function (dx, dy) {
+      cam.panX = Math.max(-cam.w * cam.zoom, Math.min(cam.w * cam.zoom, cam.panX + dx));
+      cam.panY = Math.max(-cam.h * cam.zoom, Math.min(cam.h * cam.zoom, cam.panY + dy));
+      fit(cam.w, cam.h);
+    },
     update: function (dt) {
       if (!rt) return false;
-      if (rt.open && !rt.done) {
-        rt.spawnTimer -= dt;
-        if (rt.spawnTimer <= 0) {
-          if (spawnGuest()) rt.spawnTimer = 5 + Math.random() * 3; else rt.spawnTimer = 1.5;
-          if (rt.spawned >= MAX_GUESTS) rt.done = true;
-          scene.panel();
+      var sp = rt.phase === "open" ? rt.speed : 1;
+      var sdt = dt * sp;
+      if (rt.phase !== "open") {                 // 문 열기 전·후에도 거리에는 사람이 지나다님
+        rt.ambientT -= dt;
+        if (rt.ambientT <= 0) { spawnWalker(false, true); rt.ambientT = 2.5 + Math.random() * 3; }
+      } else if (sdt > 0) {
+        rt.t += sdt;
+        while (rt.spawnList.length && rt.spawnList[0].t <= rt.t) { var sp0 = rt.spawnList.shift(); spawnWalker(sp0.direct, false); }
+        if (rt.t > EVENING) {
+          rt.ambientT -= sdt;
+          if (rt.ambientT <= 0) { spawnWalker(false, true); rt.ambientT = 3 + Math.random() * 3; }
         }
+        if (rt.callT > 0) rt.callT -= sdt;
+        if (rt.callCd > 0) { rt.callCd -= sdt; if (rt.callCd <= 0) rt.dirty = true; }
+        if (rt.t > EVENING && !rt.closingNote) { rt.closingNote = true; GB.ui.toast("오후 10시, 새 손님은 그만 받아요", 1500); rt.dirty = true; }
+        if (rt.t > EVENING && !rt.guests.length && !rt.walkers.some(function (w) { return w.state === "toDoor"; })) endService();
       }
-      var changed = false;
-      rt.guests.forEach(function (g) {
-        if (g.state === "walking") { if (step(g, dt, 1.6)) { g.state = "ordered"; changed = true; } }
-        else if (g.state === "eating") { g.timer -= dt; if (g.timer <= 0) { pay(g); g.state = "leaving"; g.path = path(g.seat, ENTRY).concat([OUTSIDE]); changed = true; } }
-        else if (g.state === "leaving") { if (step(g, dt, 1.8)) g.gone = true; }
+      if (sdt > 0) {
+        rt.walkers.forEach(function (w) { updateWalker(w, sdt); });
+        rt.walkers = rt.walkers.filter(function (w) { return !w.gone; });
+        if (rt.phase !== "prep") {
+          rt.guests.forEach(function (g) { updateGuest(g, sdt); });
+          var before = rt.guests.length;
+          rt.guests = rt.guests.filter(function (g) { return !g.gone; });
+          if (before !== rt.guests.length) rt.dirty = true;
+          rt.workers.forEach(function (wk) { updateWorker(wk, sdt); });
+          rt.tickets = rt.tickets.filter(function (t) { return !(t.st === "done" || (t.st === "served" && t.guest.state !== "eating")); });
+        }
+        rt.floats.forEach(function (f) { f.t -= sdt; });
+        rt.floats = rt.floats.filter(function (f) { return f.t > 0; });
+      }
+      // 조작 판: 바뀐 게 있으면 0.4초마다 다시. 시계·인내심 막대는 그때그때
+      rt.panelT -= dt;
+      if (rt.dirty && rt.panelT <= 0 && rt.phase === "open") { rt.panelT = 0.4; this.panel(); }
+      if (refs.clock) refs.clock.textContent = clockText();
+      if (refs.stats && rt.phase === "open") refs.stats.textContent = statsText();
+      Object.keys(refs).forEach(function (k) {
+        if (k[0] !== "p" || !refs[k].t) return;
+        var g = refs[k].t.guest, r = Math.max(0, g.patience / g.patienceMax);
+        refs[k].el.style.width = Math.min(100, r * 100) + "%";
+        refs[k].el.className = "pbar-fill " + (r > 0.5 ? "ok" : r > 0.25 ? "mid" : "low");
       });
-      var before = rt.guests.length;
-      rt.guests = rt.guests.filter(function (g) { return !g.gone; });
-      if (before !== rt.guests.length) changed = true;
-      // 서빙 직원 나리
-      var n = rt.nari;
-      if (n.path.length) { if (step(n, dt, 2.4) && n.task) { var t = n.task; n.task = null; t(); } }
-      if (changed) scene.panel();
       return true;
     },
     draw: function (ctx, w, h, t) {
       if (!rt) return;
-      var A = GB.assets;
-      GB.drawStars(ctx, w, h, t, 5);
-      // 1) 바닥: 잠긴 칸(점선) → 열린 칸
-      for (var gy = 0; gy < FULL.rows; gy++) for (var gx = 0; gx < FULL.cols; gx++) {
-        var open = gx < OPEN.cols && gy < OPEN.rows;
-        if (open) tile(ctx, gx, gy, floorColor(ZONES(gx, gy), gx, gy), "rgba(0,0,0,.18)");
-        else tile(ctx, gx, gy, "rgba(255,255,255,.03)", "rgba(255,255,255,.28)", [4, 4]);
+      var A = GB.assets, s = GB.state.get(), gx, gy;
+      ctx.fillStyle = "#2a3050"; ctx.fillRect(0, 0, w, h);
+      var hasBg = stationWall(ctx);
+      // 1) 거리 바닥 (가게·건물 자리 빼고)
+      if (!hasBg) for (gy = 1; gy < WORLD.rows; gy++) for (gx = 0; gx < WORLD.cols; gx++) {
+        if (zoneAt(gx, gy) || inBuilding(gx, gy)) continue;
+        streetFloor(ctx, gx, gy);
       }
-      var lockC = cellCenter(OPEN.cols + 1, OPEN.rows - 1);
-      A.label(ctx, "빈 점포 · 넓히기 ₵2,000", lockC.x, lockC.y, Math.max(12, geo.tw * 0.24), geo.tw * 4);
-      // 2) 뒷벽 두 면
-      var wallH = geo.tw * 0.75;
-      wall(ctx, iso(0, 0), iso(0, OPEN.rows), wallH, "#5a4a6e");
-      wall(ctx, iso(0, 0), iso(OPEN.cols, 0), wallH, "#6b5a80");
-      // 창문 (코드로 그리는 부분)
-      var wa = iso(3, 0), wb = iso(4, 0);
-      ctx.save(); poly(ctx, [{ x: wa.x + 4, y: wa.y - wallH * 0.75 }, { x: wb.x - 4, y: wb.y - wallH * 0.75 }, { x: wb.x - 4, y: wb.y - wallH * 0.3 }, { x: wa.x + 4, y: wa.y - wallH * 0.3 }]);
-      ctx.fillStyle = "#1a2250"; ctx.fill(); ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.5; ctx.stroke(); ctx.restore();
-      // 4) 깊이 순서대로: 낮은 칸막이, 가구, 사람
-      var items = [];
-      items.push({ d: 2.0 + 0.5, f: function () { wall(ctx, iso(2, 0), iso(2, 2), wallH * 0.28, "#7d6b91"); } });
-      items.push({ d: 2 + 2 + 0.5, f: function () { wall(ctx, iso(2, 2), iso(2, 4), wallH * 0.28, "#7d6b91"); } });
-      items.push({ d: 0 + 2 + 0.4, f: function () { wall(ctx, iso(0, 2), iso(1, 2), wallH * 0.28, "#7d6b91"); } });
-      FURN.forEach(function (f) {
-        items.push({ d: f.gx + f.gy + 1, f: function () {
-          furniture(ctx, f);
+      // 2) 가게 바닥 (bg_shop_room 그림이 있으면 그 그림)
+      var room = A.load("bg_shop_room");
+      if (room.ok) {
+        var ra = iso(SX, SY + SHOP.rows), rb = iso(SX + SHOP.cols, SY), rtop = iso(SX, SY).y - cam.tw * 1.7, rbot = iso(SX + SHOP.cols, SY + SHOP.rows).y;
+        ctx.drawImage(room.img, ra.x, rtop, rb.x - ra.x, rbot - rtop);
+      } else for (gy = SY; gy < SY + SHOP.rows; gy++) for (gx = SX; gx < SX + SHOP.cols; gx++) tile(ctx, gx, gy, floorColor(zoneAt(gx, gy), gx, gy), "rgba(0,0,0,.12)");
+      // 3) 가게 뒤 이웃 건물 + 가게 바깥 높은 벽 두 면
+      building(ctx, BUILDINGS[0]);
+      var wallH = cam.tw * 1.7;
+      if (!room.ok) {
+        wallFace(ctx, { gx: SX, gy: SY + SHOP.rows }, { gx: SX, gy: SY }, wallH, "#e6d6b6");
+        wallFace(ctx, { gx: SX, gy: SY }, { gx: SX + SHOP.cols, gy: SY }, wallH, "#f0e2c4");
+        [2.2, 9.2].forEach(function (x) {
+          var c = up(iso(SX + x + 0.5, SY), wallH * 0.62);
+          ctx.save(); ctx.fillStyle = "#16204a"; ctx.strokeStyle = "#a88b62"; ctx.lineWidth = Math.max(2, cam.tw * 0.06);
+          ctx.beginPath(); ctx.ellipse(c.x, c.y, cam.tw * 0.32, cam.tw * 0.32, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = "#fff"; ctx.fillRect(c.x - 4, c.y - 6, 2, 2); ctx.fillRect(c.x + 6, c.y + 3, 2, 2); ctx.restore();
+        });
+      }
+      var nm = up(iso(SX + 5.5, SY), wallH * 0.85);
+      A.label(ctx, "은하 한 그릇 · 하모니점", nm.x, nm.y, Math.max(12, cam.tw * 0.24));
+      // 4) 깊이 순서로: 가게 안(칸막이·가구·사람) → 오른쪽 이웃 → 거리(사람·입간판) → 길 건너 건물
+      var inner = [], outer = [];
+      var push = function (gx0, gy0, d, f) { (gy0 < SY + SHOP.rows - 0.3 && gx0 > SX - 0.6 && gx0 < SX + SHOP.cols && gy0 > SY - 0.6 ? inner : outer).push({ d: d, f: f }); };
+      WALL_SEGS.forEach(function (seg) {
+        if (seg.h <= 0) return;
+        var d = seg.a.gx !== seg.b.gx ? Math.max(seg.a.gx, seg.b.gx) + seg.a.gy : seg.a.gx + Math.max(seg.a.gy, seg.b.gy);
+        inner.push({ d: d + 0.02, f: function () { edgeWall(ctx, seg); } });
+      });
+      FURN.forEach(function (f) { inner.push({ d: f.gx + f.gy + 0.5, f: function () { furniture(ctx, f); } }); });
+      Object.keys(rt.dirtySeats).forEach(function (i) {          // 손님이 먹고 간 그릇
+        var seat = SEATS[i], c = cellCenter(seat.c.gx, seat.c.gy);
+        inner.push({ d: seat.c.gx + seat.c.gy + 0.55, f: function () {
+          ctx.save(); ctx.fillStyle = "#f3efe6"; ctx.strokeStyle = "#8a7d6a";
+          ctx.beginPath(); ctx.ellipse(c.x, c.y - cam.tw * 0.3, cam.tw * 0.12, cam.tw * 0.06, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.restore();
         } });
       });
-      var person = function (id, gx, gy, bob) {
-        items.push({ d: gx + gy + 1.2, f: function () {
-          var c = cellCenter(gx, gy);
-          A.draw(ctx, id, c.x, c.y + geo.th * 0.2 + bob, geo.tw * 0.42, geo.tw * 0.8, { anchor: "bottom", shape: "char", labelSize: 11,
-            showId: GB.layout.settings().showIds !== false, text: id.replace(/^(chr|cus)_/, "") });
+      rt.workers.forEach(function (wk) {
+        push(wk.gx, wk.gy, wk.gx + wk.gy + 0.6, function () {
+          var walking = wk.path.length > 0;
+          var id = walking || wk.carry ? wk.info.walkId : wk.info.cookId;
+          person(ctx, wk, id, { bob: walking ? -Math.abs(Math.sin(t * 10)) * 2 : 0, carry: wk.carry, label: wk.info.name, fill: "#e98a6a" });
+          if (wk.cooking && !walking) {
+            var c = cellCenter(wk.gx, wk.gy), p = wk.cooking[0].t || 0;
+            ctx.save(); ctx.globalAlpha = 0.6; ctx.fillStyle = "#fff";
+            for (var i = 0; i < 3; i++) { ctx.beginPath(); ctx.arc(c.x - cam.tw * 0.5 + i * 6, c.y - cam.tw * 0.5 - ((t * 20 + i * 9) % 18), 3, 0, Math.PI * 2); ctx.fill(); }
+            ctx.restore();
+            ctx.save(); ctx.fillStyle = "rgba(20,20,40,.75)"; A.roundRect(ctx, c.x - cam.tw * 0.3, c.y - cam.tw * 1.0, cam.tw * 0.6, 7, 3.5); ctx.fill();
+            ctx.fillStyle = "#ffd08a"; A.roundRect(ctx, c.x - cam.tw * 0.3, c.y - cam.tw * 1.0, Math.max(5, cam.tw * 0.6 * p), 7, 3.5); ctx.fill(); ctx.restore();
+          }
+          if (wk.role === "호객" && !walking) {
+            var cc = cellCenter(wk.gx, wk.gy);
+            ctx.save(); ctx.font = GB.font(Math.max(14, cam.tw * 0.34)); ctx.textAlign = "center"; ctx.fillText(Math.sin(t * 10) > 0 ? "👋" : "🙌", cc.x + cam.tw * 0.3, cc.y - cam.tw * 0.8); ctx.restore();
+          }
+        });
+      });
+      if (rt.callT > 0) {
+        var cs = SPOT.caller;
+        outer.push({ d: cs.gx + cs.gy + 0.7, f: function () {
+          var c = cellCenter(cs.gx, cs.gy);
+          ctx.save(); ctx.font = GB.font(Math.max(16, cam.tw * 0.4)); ctx.textAlign = "center";
+          ctx.fillText(Math.sin(t * 12) > 0 ? "👋" : "🙌", c.x, c.y - cam.tw * 0.9); ctx.restore();
+          A.label(ctx, "어서 오세요!", c.x, c.y - cam.tw * 1.4, 12);
         } });
-      };
-      person("chr_owner_cook", 1, 1, Math.sin(t * 6) * 1.5);
-      person("chr_nari_tray", rt.nari.gx, rt.nari.gy, 0);
+      }
       rt.guests.forEach(function (g) {
-        var bob = g.state === "walking" || g.state === "leaving" ? Math.abs(Math.sin(t * 10 + g.uid)) * -3 : 0;
-        person(g.id, g.gx, g.gy, bob);
-        // 말풍선 기분 아이콘 (코드로 그림)
-        if (g.state === "ordered" || g.state === "eating") {
-          items.push({ d: g.gx + g.gy + 1.3, f: function () {
-            var c = cellCenter(g.gx, g.gy), y = c.y - geo.tw * 1.05;
-            ctx.save(); ctx.fillStyle = "#fff";
-            ctx.beginPath(); ctx.ellipse(c.x, y, geo.tw * 0.26, geo.tw * 0.18, 0, 0, Math.PI * 2); ctx.fill();
-            ctx.fillStyle = "#2a1606"; ctx.font = "700 " + Math.max(11, geo.tw * 0.2) + "px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-            ctx.fillText(g.state === "ordered" ? "🍜" : "★" + g.stars, c.x, y + 1); ctx.restore();
-          } });
-        }
+        var seated = (g.state === "reading" || g.state === "waiting" || g.state === "eating") && !g.path.length;
+        push(g.gx, g.gy, g.gx + g.gy + 0.62, function () {
+          var bob = g.path.length ? -Math.abs(Math.sin(t * 10 + g.uid)) * 3 : g.state === "eating" ? Math.sin(t * 8 + g.uid) * 1.5 : 0;
+          person(ctx, g, g.id, { seated: seated, bob: bob, fill: D.RACES[g.race].color, label: D.RACES[g.race].name });
+        });
       });
-      items.sort(function (a, b) { return a.d - b.d; });
-      items.forEach(function (it) { it.f(); });
-      // 구역 이름 (벽에 붙은 이름표)
-      [["주방", 0, 1], ["창고", 0, 3], ["홀", 4.55, 0]].forEach(function (z) {
-        var p = iso(z[1], z[2]); A.label(ctx, z[0], p.x, p.y - wallH * 0.62, 13);
+      rt.walkers.forEach(function (wk) {
+        outer.push({ d: wk.gx + wk.gy + 0.6, f: function () {
+          person(ctx, wk, wk.id, { bob: -Math.abs(Math.sin(t * 9 + wk.phase)) * 3, fill: shade(D.RACES[wk.race].color, wk.state === "toDoor" ? 0 : -0.3), label: D.RACES[wk.race].name });
+        } });
       });
-      if (!rt.open) A.label(ctx, "문 열기 전", w / 2, h - 20, 14);
+      outer.push({ d: SIGN.gx + SIGN.gy + 0.5, f: function () {           // 입간판
+        furniture(ctx, { id: s.fancySign ? "furn_signboard_fancy" : "furn_signboard", gx: SIGN.gx, gy: SIGN.gy, h: 1.1 });
+        var sd = s.sign && D.DISH[s.sign], c = cellCenter(SIGN.gx, SIGN.gy);
+        if (sd) A.label(ctx, "🪧 " + sd.name, c.x, c.y - cam.tw * 0.78, Math.max(11, cam.tw * 0.2));
+      } });
+      inner.sort(function (a, b) { return a.d - b.d; });
+      inner.forEach(function (it) { it.f(); });
+      building(ctx, BUILDINGS[1]);
+      outer.sort(function (a, b) { return a.d - b.d; });
+      outer.forEach(function (it) { it.f(); });
+      building(ctx, BUILDINGS[2]); building(ctx, BUILDINGS[3]);
+      // 5) 머리 위 말풍선 (맨 위)
+      rt.guests.forEach(function (g) {
+        var seated = !g.path.length;
+        if (g.bubble) bubble(ctx, g, g.bubble.text, { seated: seated });
+        else if (g.state === "waiting" && g.ticket) bubble(ctx, g, short(g.ticket.dish.name), { seated: true, bar: Math.max(0, g.patience / g.patienceMax) });
+        else if (g.state === "reading") bubble(ctx, g, "📖 메뉴", { seated: true });
+      });
+      rt.walkers.forEach(function (wk) { if (wk.bubble) bubble(ctx, wk, wk.bubble.text); });
+      rt.floats.forEach(function (f) {
+        var c = cellCenter(f.gx, f.gy);
+        ctx.save(); ctx.globalAlpha = Math.min(1, f.t); ctx.font = GB.font(Math.max(13, cam.tw * 0.26)); ctx.textAlign = "center";
+        ctx.lineWidth = 3; ctx.strokeStyle = "rgba(20,20,40,.85)"; ctx.fillStyle = f.color;
+        var y = c.y - cam.tw * 1.4 - (1.6 - f.t) * 24;
+        ctx.strokeText(f.text, c.x, y); ctx.fillText(f.text, c.x, y); ctx.restore();
+      });
+      // 구역 이름표
+      [["주방", 3, 0.3], ["창고", 9.5, 0.6], ["화장실", 10.5, 4.5], ["홀", 2.5, 4.5]].forEach(function (z) {
+        var p = iso(SX + z[1], SY + z[2]); A.label(ctx, z[0], p.x, p.y, 13);
+      });
+      var st = cellCenter(1, 10.4); A.label(ctx, "정거장 거리", st.x, st.y, 13);
+      if (rt.phase === "prep") A.label(ctx, "영업 준비 중 · 끌어서 옮기고 휠·두 손가락으로 확대", w / 2, h - 18, 13, w - 20);
+      if (rt.phase === "open") A.label(ctx, clockText() + (rt.speed === 0 ? " · 멈춤" : rt.speed > 1 ? " · " + rt.speed + "배" : ""), w - 74, 22, 14);
     },
     tap: function (x, y) {
       if (!rt) return;
-      var hit = rt.guests.filter(function (g) {
-        var c = cellCenter(g.gx, g.gy);
-        return Math.abs(x - c.x) < geo.tw * 0.35 && y < c.y + geo.th * 0.3 && y > c.y - geo.tw;
-      })[0];
-      if (hit) {
-        var msg = { walking: "자리로 가는 중", ordered: hit.order.name + " 주문을 기다려요", cooking: "요리를 기다려요", served: "음식이 가는 중", eating: "맛있게 먹는 중 ★" + hit.stars, leaving: "돌아가는 중" }[hit.state];
-        GB.ui.toast(hit.id + " · " + msg);
+      var all = rt.guests.map(function (g) { return { e: g, kind: "guest" }; })
+        .concat(rt.workers.map(function (wk) { return { e: wk, kind: "worker" }; }))
+        .concat(rt.walkers.map(function (wk) { return { e: wk, kind: "walker" }; }));
+      var hit = null, bestD = 1e9;
+      all.forEach(function (o) {
+        var c = cellCenter(o.e.gx, o.e.gy);
+        if (Math.abs(x - c.x) < cam.tw * 0.3 && y < c.y + cam.tw * 0.15 && y > c.y - cam.tw * 0.95) {
+          var d = Math.abs(x - c.x) + Math.abs(y - (c.y - cam.tw * 0.4));
+          if (d < bestD) { bestD = d; hit = o; }
+        }
+      });
+      var ui = GB.ui;
+      if (!hit) {
+        var sc = cellCenter(SIGN.gx, SIGN.gy);
+        if (rt.phase === "prep" && Math.abs(x - sc.x) < cam.tw * 0.4 && Math.abs(y - (sc.y - cam.tw * 0.3)) < cam.tw * 0.5) signBalloon();
+        return;
       }
+      if (hit.kind === "worker") {
+        var wk = hit.e, doing = wk.cooking ? wk.cooking.map(function (t) { return t.dish.name; }).join(", ") + " 만드는 중" : wk.carry ? "나르는 중" : wk.path.length ? "가는 중" : "쉬는 중";
+        ui.toast(wk.info.name + " (" + wk.role + ") · " + doing); return;
+      }
+      if (hit.kind === "walker") { ui.toast("지나가는 " + D.RACES[hit.e.race].name + " · " + D.RACES[hit.e.race].likes); return; }
+      var g = hit.e, R0 = D.RACES[g.race], P0 = D.PERSONA[g.persona];
+      var st = { toSeat: "자리로 가는 중", reading: "메뉴 보는 중", waiting: "주문한 요리를 기다려요", eating: "맛있게 먹는 중", toilet: "화장실에 들렀어요", leaving: "돌아가는 중" }[g.state];
+      ui.balloon({ title: R0.name + " 손님 " + P0.icon, dim: false,
+        html: "<b>성격</b> " + P0.name + " · <b>입맛</b> " + R0.likes + "<br><b>지금</b> " + st +
+          (g.ticket ? "<br><b>주문</b> " + g.ticket.dish.name + " " + GB.ui.won(g.ticket.price) : "") +
+          (g.state === "waiting" ? "<br><b>인내심</b> " + Math.round(Math.max(0, g.patience) / g.patienceMax * 100) + "%" : ""),
+        buttons: [{ label: "닫기" }] });
     },
   };
 
-  function deliver(g) {
-    // 나리가 배식구에서 받아 손님에게 가져다 줌
-    var n = rt.nari;
-    var near = { gx: Math.max(2, g.seat.gx - (g.seat.gx > 2 ? 1 : 0)), gy: g.seat.gy === 3 ? 2 : g.seat.gy + 1 };
-    if (blocked(near.gx, near.gy)) near = { gx: 2, gy: 2 };
-    n.path = path({ gx: Math.round(n.gx), gy: Math.round(n.gy) }, near);
-    n.task = function () {
-      g.state = "eating"; g.timer = 4;
-      n.path = path(near, { gx: 2, gy: 2 });
-    };
-    if (!n.path.length) n.task();
-  }
-
-  function pay(g) {
-    var mult = { 1: 0.8, 2: 1, 3: 1.25 }[g.stars] || 1;
-    var amount = Math.round(g.order.price * mult);
-    rt.sales += amount; rt.served++;
-    GB.state.addCash(amount);
-    GB.ui.toast(g.order.name + " ★" + g.stars + " · " + GB.ui.won(amount) + " 받았어요", 1200);
-  }
-
+  // 자동 점검용 (화면에는 안 쓰임)
+  scene._debug = { rt: function () { return rt; }, open: function () { openShop(); }, forecast: forecast, SEATS: SEATS, path: path, EVENING: EVENING, SPOT: SPOT };
   return scene;
 })();

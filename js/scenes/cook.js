@@ -1,13 +1,27 @@
 /* 직접 조리 — 0단계: 5단계 흐름과 타이밍 막대 자리
    (2단계에서 문지르기·그리기·길게 누르기 같은 손 동작 11가지로 바꿀 자리) */
 GB.scenes.cook = (function () {
-  var STEPS = [
+  var DUMPLING = [
     { name: "반죽 밀기", hint: "막대가 가운데 올 때 누르기", ing: "ing_star_rice" },
     { name: "소 넣기", hint: "고기와 버섯을 한 숟갈", ing: "ing_meat" },
     { name: "별 모양 빚기", hint: "다섯 귀퉁이를 꼭꼭", ing: "ing_spore_mushroom" },
     { name: "찜통에 찌기", hint: "김이 오를 때까지", ing: null },
     { name: "혜성 소스 뿌리기", hint: "꼬리처럼 길게", ing: null },
   ];
+  var STEPS = DUMPLING;
+  // 요리마다 조리 단계 만들기 (2단계에서 손 동작 11가지로 바꿀 자리). 기본 요리는 2~3동작
+  function stepsFor(dishId) {
+    if (dishId === "dish_comet_dumpling") return DUMPLING;
+    var d = GB.data && GB.data.DISH[dishId];
+    if (!d) return DUMPLING;
+    var ids = Object.keys(d.need), out = [];
+    var prepN = d.tier === 1 ? Math.min(2, ids.length) : Math.min(3, ids.length);
+    for (var i = 0; i < prepN; i++) out.push({ name: GB.data.ING[ids[i]].name + " 손질", hint: "막대가 가운데 올 때 누르기", ing: ids[i] });
+    var act = { burner: "화구에서 볶기", oven: "화덕에 굽기", cold: "냉각대에서 식히기" }[d.st];
+    out.push({ name: act, hint: "알맞게 익었을 때", ing: null });
+    if (d.tier > 1) out.push({ name: "예쁘게 담기", hint: "접시 가운데에", ing: null });
+    return out;
+  }
   var st = null;
 
   function judge(pos) {
@@ -54,6 +68,7 @@ GB.scenes.cook = (function () {
     title: "조리",
     assetGroup: "cook",
     enter: function (p) {
+      STEPS = stepsFor(p.dish || "dish_comet_dumpling");
       st = { uid: p.uid || null, dish: p.dish || "dish_comet_dumpling", name: p.name || "별똥별 만두",
              results: [], pos: 0, dir: 1, speed: 0.9, finished: false, flash: null };
       this.panel();
@@ -92,7 +107,8 @@ GB.scenes.cook = (function () {
       var top = h * 0.2, s = Math.min(w, h);
       A.draw(ctx, st.dish, w * (portrait ? 0.25 : 0.18), top, s * 0.22, s * 0.22, { shape: "round" });
       A.label(ctx, "목표: " + st.name, w * (portrait ? 0.25 : 0.18), top + s * 0.15, 13);
-      ["ing_star_rice", "ing_meat", "ing_spore_mushroom"].forEach(function (id, k) {
+      var ingIds = GB.data && GB.data.DISH[st.dish] ? Object.keys(GB.data.DISH[st.dish].need) : ["ing_star_rice", "ing_meat", "ing_spore_mushroom"];
+      ingIds.forEach(function (id, k) {
         A.draw(ctx, id, w * (portrait ? 0.55 : 0.5) + k * s * 0.16, top, s * 0.13, s * 0.13, { labelSize: 11 });
       });
       // 가운데: 조리대 (코드로 그릴 자리)

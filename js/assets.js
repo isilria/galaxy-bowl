@@ -17,6 +17,8 @@ GB.assets = (function () {
     gear:  { name: "장비",   fill: "#5fb5d9" },
     item:  { name: "물약",   fill: "#9b7fe0" },
     cover: { name: "엄폐물", fill: "#8a90a8" },
+    walker:{ name: "행인",   fill: "#8f98c0" },
+    bld:   { name: "이웃 가게", fill: "#b9a6c9" },
     bg:    { name: "배경",   fill: "#2f3a63" },
     scr:   { name: "화면",   fill: "#2f3a63" },
   };
@@ -24,13 +26,23 @@ GB.assets = (function () {
   // 0단계에서 화면에 자리를 잡아 둔 ID들 (주문서 이름 그대로)
   var USED = {
     title:  ["scr_title", "chr_owner_stand", "chr_nari_stand", "chr_rock_stand", "chr_ciel_stand"],
-    shop:   ["chr_owner_cook", "chr_nari_tray", "cus_terran_01", "cus_terran_02", "cus_krag_01", "cus_lumina_01",
-             "furn_stove_fire", "furn_prep_table", "furn_sink", "furn_pass_counter", "furn_shelf", "furn_fridge",
-             "furn_crate", "furn_table_round", "furn_chair", "furn_counter", "furn_menu_board", "furn_lantern", "furn_plant"],
+    shop:   ["chr_owner_cook", "chr_owner_tray", "chr_nari_tray", "chr_rock_cook", "chr_rock_stand", "chr_ciel_cook", "chr_ciel_stand",
+             "cus_terran_01", "cus_terran_02", "cus_terran_03", "cus_terran_04", "cus_krag_01", "cus_krag_02", "cus_krag_03",
+             "cus_lumina_01", "cus_lumina_02", "cus_lumina_03", "walker_tourist", "walker_resident", "walker_miner",
+             "furn_stove_fire", "furn_stove_burner", "furn_prep_table", "furn_sink", "furn_dish_rack", "furn_pass_counter",
+             "furn_bar_counter", "furn_bar_stool", "furn_shelf", "furn_fridge", "furn_crate", "furn_table_round", "furn_table_long",
+             "furn_chair", "furn_menu_board", "furn_lantern", "furn_plant", "furn_toilet", "furn_washbasin",
+             "furn_signboard", "furn_signboard_fancy", "bg_shop_room", "bg_street",
+             "bld_teahouse", "bld_workshop", "bld_general_store", "bld_miner_lounge",
+             "dish_star_riceball", "dish_float_friedrice", "dish_tube_soup", "dish_zero_g_omelet", "dish_nebula_toast", "dish_station_set",
+             "dish_gravity_noodle", "dish_moss_bibimbap", "dish_pebble_croquette", "dish_comet_dumpling", "dish_snail_butter", "dish_pipe_skewer",
+             "dish_pebble_fry", "dish_geode_bread", "dish_lava_stew", "dish_salt_crab", "dish_moon_jelly", "dish_cloud_candy",
+             "dish_crystal_tart", "dish_nebula_ice", "dish_king_crab_steam"],
+    report: ["chr_owner_stand"],
     cook:   ["dish_comet_dumpling", "ing_star_rice", "ing_meat", "ing_spore_mushroom", "chr_owner_cook"],
     battle: ["bg_pipes", "chr_owner_attack", "chr_rock_attack", "chr_ciel_attack", "chr_nari_attack",
              "mon_pipe_rat", "mon_spore_puff", "mon_rust_snail", "cover_crate", "cover_pipe_big"],
-    market: ["ing_star_rice", "ing_meat", "ing_float_egg", "ing_tube_milk", "ing_mineral_salt", "ing_oil"],
+    market: ["ing_star_rice", "ing_meat", "ing_oil", "ing_ice_crystal", "ing_nebula_honey", "ing_crystal_fruit", "ing_float_egg", "ing_tube_milk"],
     potion: ["item_moss_potion", "item_honey_potion", "item_crystal_potion"],
   };
 
@@ -90,13 +102,14 @@ GB.assets = (function () {
     var rec = load(id);
     var left = x - w / 2, top = opt.anchor === "bottom" ? y - h : y - h / 2;
     if (rec.ok) {
-      ctx.drawImage(rec.img, left, top, w, h);
+      if (opt.flip) { ctx.save(); ctx.translate(x, 0); ctx.scale(-1, 1); ctx.drawImage(rec.img, -w / 2, top, w, h); ctx.restore(); }
+      else ctx.drawImage(rec.img, left, top, w, h);
       return;
     }
     var k = kindOf(id);
     ctx.save();
     ctx.globalAlpha = opt.alpha == null ? 1 : opt.alpha;
-    ctx.fillStyle = k.fill;
+    ctx.fillStyle = opt.fill || k.fill;
     ctx.strokeStyle = "rgba(255,255,255,.75)";
     ctx.lineWidth = Math.max(1.5, w * 0.03);
     if (opt.shape === "round") {

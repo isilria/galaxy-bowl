@@ -6,14 +6,45 @@ GB.stage = (function () {
     canvas = document.getElementById("stage");
     ctx = canvas.getContext("2d");
     if (window.ResizeObserver) new ResizeObserver(resize).observe(document.getElementById("stage-wrap"));
-    canvas.addEventListener("pointerup", function (e) {
-      var r = canvas.getBoundingClientRect();
-      if (scene && scene.tap) scene.tap(e.clientX - r.left, e.clientY - r.top);
+    // 탭 / 끌기(화면 옮기기) / 두 손가락·휠(확대) 을 나눠서 장면에 넘김
+    var pts = {}, down = null, pinch0 = 0;
+    function local(e) { var r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+    canvas.addEventListener("pointerdown", function (e) {
+      try { canvas.setPointerCapture(e.pointerId); } catch (er) {}
+      var p = local(e); pts[e.pointerId] = p;
+      var ids = Object.keys(pts);
+      if (ids.length === 1) down = { x: p.x, y: p.y, lx: p.x, ly: p.y, moved: false };
+      else if (ids.length === 2) { var a = pts[ids[0]], b = pts[ids[1]]; pinch0 = Math.hypot(a.x - b.x, a.y - b.y); if (down) down.moved = true; }
     });
     canvas.addEventListener("pointermove", function (e) {
-      var r = canvas.getBoundingClientRect();
-      if (scene && scene.hover) scene.hover(e.clientX - r.left, e.clientY - r.top);
+      var p = local(e);
+      if (pts[e.pointerId]) {
+        var ids = Object.keys(pts);
+        pts[e.pointerId] = p;
+        if (ids.length === 2 && scene && scene.zoom) {
+          var a = pts[ids[0]], b = pts[ids[1]], d = Math.hypot(a.x - b.x, a.y - b.y);
+          if (pinch0 > 0 && d > 0) { scene.zoom(d / pinch0, (a.x + b.x) / 2, (a.y + b.y) / 2); pinch0 = d; dirty = true; }
+        } else if (down) {
+          if (Math.hypot(p.x - down.x, p.y - down.y) > 8) down.moved = true;
+          if (down.moved && scene && scene.drag) { scene.drag(p.x - down.lx, p.y - down.ly); dirty = true; }
+          down.lx = p.x; down.ly = p.y;
+        }
+      }
+      if (scene && scene.hover) scene.hover(p.x, p.y);
     });
+    function end(e) {
+      var p = local(e), was = pts[e.pointerId];
+      delete pts[e.pointerId];
+      if (was && down && !down.moved && !Object.keys(pts).length && scene && scene.tap) scene.tap(p.x, p.y);
+      if (!Object.keys(pts).length) down = null;
+    }
+    canvas.addEventListener("pointerup", end);
+    canvas.addEventListener("pointercancel", function (e) { delete pts[e.pointerId]; down = null; });
+    canvas.addEventListener("wheel", function (e) {
+      if (!scene || !scene.zoom) return;
+      e.preventDefault();
+      var p = local(e); scene.zoom(e.deltaY < 0 ? 1.1 : 1 / 1.1, p.x, p.y); dirty = true;
+    }, { passive: false });
     resize();
     requestAnimationFrame(loop);
   }

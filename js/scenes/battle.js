@@ -13,7 +13,7 @@ GB.scenes.battle = (function () {
   ];
   function makeUnits() {
     return [
-      { id: "chr_owner_attack", name: "사장님", team: "us", x: 0, y: 2, hp: 80, max: 80, atk: 10, def: 3, move: 3, range: 1, gun: false },
+      { id: "chr_owner_attack", name: "지점장", team: "us", x: 0, y: 2, hp: 80, max: 80, atk: 10, def: 3, move: 3, range: 1, gun: false },
       { id: "chr_rock_attack", name: "바위돌", team: "us", x: 0, y: 3, hp: 120, max: 120, atk: 14, def: 6, move: 2, range: 1, gun: false },
       { id: "chr_ciel_attack", name: "시엘", team: "us", x: 1, y: 4, hp: 60, max: 60, atk: 7, def: 2, move: 4, range: 4, gun: true },
       { id: "chr_nari_attack", name: "나리", team: "us", x: 1, y: 1, hp: 70, max: 70, atk: 9, def: 3, move: 4, range: 3, gun: true },
@@ -122,7 +122,7 @@ GB.scenes.battle = (function () {
           buttons: [{ label: "가게로", cls: "primary", onClick: function () { keepLoot(99); GB.go("shop"); } }] });
       }
     }, 700);
-    function keepLoot(n) { b.loot.slice(0, n).forEach(function (id) { s.stock[id] = (s.stock[id] || 0) + 1; s.today.loot.push(id); }); }
+    function keepLoot(n) { b.loot.slice(0, n).forEach(function (id) { GB.state.addStock(id, 1); s.today.loot.push(id); }); }
   }
 
   function enemyTurn() {
@@ -184,7 +184,7 @@ GB.scenes.battle = (function () {
         ui.button("차례 끝", function () { if (!b.busy && !b.over) enemyTurn(); }, "blue"),
         ui.button("후퇴", function () {
           ui.confirm("후퇴할까요?", "지금까지 얻은 재료는 챙겨서 돌아가요.", "후퇴", function () {
-            var s = GB.state.get(); b.loot.forEach(function (id) { s.stock[id] = (s.stock[id] || 0) + 1; s.today.loot.push(id); });
+            var s = GB.state.get(); b.loot.forEach(function (id) { GB.state.addStock(id, 1); s.today.loot.push(id); });
             GB.go("shop");
           });
         }, "small"),
