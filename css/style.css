@@ -232,3 +232,14 @@ body { -webkit-user-select: none; user-select: none; touch-action: manipulation;
   background: linear-gradient(180deg, rgba(36,44,86,0), rgba(36,44,86,.96) 30%); }
 #panel > .list { flex: 0 0 auto; }
 .sticky-bottom { gap: 8px; }
+/* 지점장 한마디 상자 */
+.boss-note { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border-radius: 14px; background: #fff6e4; color: #2a1606; font-size: 15px; line-height: 1.5; font-weight: 700; }
+.boss-note .who { font-size: 13px; color: #8a4a14; }
+.boss-note.warn { background: #ffe7d6; box-shadow: inset 0 0 0 2px #f39a4c; }
+.boss-note .btn { align-self: flex-start; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { font-size: 14px; padding: 6px 10px; border-radius: 999px; background: rgba(255,255,255,.12); }
+.chip b { color: #ffd59e; }
+.chip.out { background: rgba(255,122,138,.22); }
+.chip.out b { color: #ffc2ca; }
+.b-scroll { display: flex; flex-direction: column; gap: 8px; overflow-y: auto; max-height: min(60vh, 520px); padding-right: 4px; }

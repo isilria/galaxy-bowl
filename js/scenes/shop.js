@@ -179,7 +179,7 @@ GB.scenes.shop = (function () {
     var s = GB.state.get(), R = GB.state.RULES, r = R.walkInRate;
     if (s.fancySign) r += R.fancySignBonus;
     var sd = s.sign && D.DISH[s.sign];
-    if (sd && sd.taste[race] >= 2 && s.menu.some(function (m) { return m.dish === s.sign; })) r += R.signBonus;
+    if (sd && sd.taste[race] >= 2 && GB.state.unlocked(sd)) r += R.signBonus;
     if (isCalling) r += R.callBonus;
     return r;
   }
@@ -216,6 +216,8 @@ GB.scenes.shop = (function () {
     var s = GB.state.get(), f = forecast();
     rt.phase = "open"; rt.t = 0;
     rt.fc = f;
+    rt.hadStock = {};          // 문 열 때 재료가 있던 요리만 '중간에 품절'로 셈
+    GB.state.menu().forEach(function (m) { if (GB.state.servings(D.DISH[m.dish]) > 0) rt.hadStock[m.dish] = true; });
     var V = Math.max(25, Math.min(60, Math.round(f.passers / 3.5)));
     rt.k = f.passers / V;
     rt.spawnList = [];
@@ -297,7 +299,7 @@ GB.scenes.shop = (function () {
   }
   function chooseDish(g) {
     var s = GB.state.get(), best = null, sawPrice = false;
-    s.menu.forEach(function (m) {
+    GB.state.menu().forEach(function (m) {
       var d = D.DISH[m.dish];
       if (GB.state.servings(d) <= 0) return;
       var taste = d.taste[g.race], face = faceFor(m.rate, taste, g.persona);
@@ -329,9 +331,9 @@ GB.scenes.shop = (function () {
   }
   function markSoldOut() {
     var s = GB.state.get();
-    s.menu.forEach(function (m) {
+    GB.state.menu().forEach(function (m) {
       var d = D.DISH[m.dish];
-      if (GB.state.servings(d) <= 0 && !rt.soldOutSeen[m.dish]) {
+      if (rt.hadStock && rt.hadStock[m.dish] && GB.state.servings(d) <= 0 && !rt.soldOutSeen[m.dish]) {
         rt.soldOutSeen[m.dish] = true;
         if (s.today.soldOut.indexOf(d.name) < 0) s.today.soldOut.push(d.name);
         GB.ui.toast(d.name + " 품절이에요", 1400);
@@ -724,6 +726,7 @@ GB.scenes.shop = (function () {
     var lbl = ui.el("span", { class: "step-val", text: txt() });
     var change = function (d) {
       slot.rate = Math.max(R.priceMin, Math.min(R.priceMax, Math.round((slot.rate + d) * 10) / 10));
+      GB.state.setRate(slot.dish, slot.rate);
       lbl.textContent = txt();
       onChange && onChange();
     };
@@ -737,60 +740,72 @@ GB.scenes.shop = (function () {
     }));
   }
 
-  function menuEditor() {
-    var ui = GB.ui, s = GB.state.get(), R = GB.state.RULES;
+  // 가격 정하기: 배운 요리 전부. 한 번 정하면 계속 그 값 (매일 고르지 않음)
+  function priceEditor() {
+    var ui = GB.ui, s = GB.state.get();
     var wrap = ui.el("div", { class: "menu-ed" });
-    function render() {
-      wrap.innerHTML = "";
-      s.menu.forEach(function (m, i) {
-        var d = D.DISH[m.dish], n = GB.state.servings(d), pb = s.priceBook[m.dish];
-        wrap.appendChild(ui.el("div", { class: "menu-row" + (n <= 0 ? " out" : "") }, [
-          ui.el("div", { class: "menu-top" }, [
-            ui.el("span", { class: "grow name", text: d.name }),
-            ui.el("span", { class: "tag" + (n <= 0 ? " red" : ""), text: n > 0 ? n + "접시" : "품절" }),
-            ui.button("✕", function () { s.menu.splice(i, 1); if (s.sign === m.dish) s.sign = s.menu[0] ? s.menu[0].dish : null; render(); changed(); }, "small"),
-          ]),
-          ui.el("div", { class: "menu-bot" }, [
-            tasteDots(d),
-            ui.el("span", { class: "grow" }),
-            pb ? ui.el("span", { class: "face", title: "지난 손님 얼굴", text: pb.icon }) : null,
-            stepper(m, changed),
-          ]),
-        ]));
-      });
-      if (s.menu.length < R.menuSlots) wrap.appendChild(ui.button("+ 요리 넣기 (" + s.menu.length + "/" + R.menuSlots + ")", function () { addDishBalloon(function () { render(); changed(); }); }, "small blue"));
-    }
-    function changed() { GB.stage.requestDraw(); if (rt) rt.dirty = true; }
-    render();
+    GB.state.menu().forEach(function (m) {
+      var d = D.DISH[m.dish], n = GB.state.servings(d), pb = s.priceBook[m.dish];
+      wrap.appendChild(ui.el("div", { class: "menu-row" + (n <= 0 ? " out" : "") }, [
+        ui.el("div", { class: "menu-top" }, [
+          ui.el("span", { class: "grow name", text: d.name }),
+          ui.el("span", { class: "tag" + (n <= 0 ? " red" : ""), text: n > 0 ? n + "접시" : "재료 없음" }),
+        ]),
+        ui.el("div", { class: "menu-bot" }, [
+          tasteDots(d),
+          ui.el("span", { class: "grow" }),
+          pb ? ui.el("span", { class: "face", title: "지난 손님 얼굴", text: pb.icon }) : null,
+          stepper(m, function () { GB.stage.requestDraw(); }),
+        ]),
+      ]));
+    });
     return wrap;
   }
 
-  function addDishBalloon(after) {
-    var ui = GB.ui, s = GB.state.get();
-    var list = ui.el("div", { class: "list tall" });
-    var box;
-    D.DISHES.forEach(function (d) {
-      if (s.menu.some(function (m) { return m.dish === d.id; })) return;
-      var ok = GB.state.unlocked(d), n = GB.state.servings(d);
-      var need = Object.keys(d.need).map(function (id) { return D.ING[id].name + (d.need[id] > 1 ? " " + d.need[id] : ""); }).join(", ");
-      var row = ui.el("div", { class: "list-item col" + (ok ? " pick" : " locked") }, [
-        ui.el("div", { class: "menu-top" }, [ui.el("span", { class: "grow name", text: d.name }), ui.el("span", { class: "tag", text: ok ? (n + "접시 · " + ui.won(d.price)) : "잠김" })]),
-        ui.el("div", { class: "small-text", text: ok ? need + " · " + D.STATION[d.st] + (d.cook !== "any" ? " · " + D.RACES[d.cook].name + " 요리사" : "") : "🔒 " + GB.state.lockReason(d) }),
-        ok ? tasteDots(d) : null,
-      ]);
-      if (ok) row.addEventListener("click", function () { s.menu.push({ dish: d.id, rate: 1 }); if (!s.sign) s.sign = d.id; box.close(); after(); });
-      list.appendChild(row);
-    });
-    box = ui.balloon({ title: "메뉴판에 넣을 요리", content: ui.el("div", { class: "b-col" }, [ui.text("요리를 누르면 메뉴판에 들어가요. ♥ 딱 좋아함 · ○ 보통 · ✕ 안 맞음"), list]), buttons: [] });
+  // 오늘 낼 수 있는 요리 (보기만)
+  function menuChips() {
+    var ui = GB.ui;
+    return ui.el("div", { class: "chips" }, GB.state.menu().map(function (m) {
+      var d = D.DISH[m.dish], n = GB.state.servings(d);
+      return ui.el("span", { class: "chip" + (n <= 0 ? " out" : "") }, [d.name + " ", ui.el("b", { text: n > 0 ? String(n) : "품절" })]);
+    }));
   }
 
-  function signBalloon() {
+  // 준비 바꾸기 (가격 · 입간판 · 광고 · 지점장과 직원 자리) — 평소엔 접어 둠
+  function setupBalloon() {
+    var ui = GB.ui, s = GB.state.get(), R = GB.state.RULES, box;
+    var body = ui.el("div", { class: "b-scroll" });
+    function render() {
+      body.innerHTML = "";
+      body.appendChild(ui.el("div", { class: "sec", text: "가격 (한 번 정하면 계속 이 값)" }));
+      body.appendChild(priceEditor());
+      body.appendChild(ui.el("div", { class: "sec", text: "입간판 · 광고" }));
+      var sd = s.sign && D.DISH[s.sign];
+      body.appendChild(ui.el("div", { class: "list-item" }, [ui.el("span", { class: "grow", text: "🪧 " + (sd ? sd.name : "비어 있음") }), ui.button("바꾸기", function () { signBalloon(render); }, "small")]));
+      var adRow = [];
+      if (!s.fancySign) adRow.push(ui.button("예쁜 입간판 " + ui.won(R.fancySignCost), function () {
+        if (s.cash < R.fancySignCost) { ui.toast("돈이 모자라요"); return; }
+        GB.state.addCash(-R.fancySignCost); s.fancySign = true; s.today.ads += R.fancySignCost; ui.toast("예쁜 입간판을 세웠어요 (들어오는 비율 +3%p)"); render(); GB.stage.requestDraw();
+      }, "small"));
+      if (s.flyerFor !== s.day + 1) adRow.push(ui.button("전단 돌리기 " + ui.won(R.flyerCost), function () {
+        if (s.cash < R.flyerCost) { ui.toast("돈이 모자라요"); return; }
+        GB.state.addCash(-R.flyerCost); s.flyerFor = s.day + 1; s.today.ads += R.flyerCost; ui.toast("내일 손님이 2명 더 와요"); render();
+      }, "small"));
+      if (adRow.length) body.appendChild(ui.row(adRow));
+      body.appendChild(ui.el("div", { class: "sec", text: "지점장 · 직원 자리" }));
+      staffRows().forEach(function (n) { body.appendChild(n); });
+    }
+    render();
+    box = ui.balloon({ title: "준비 바꾸기", content: body, buttons: [{ label: "다 했어요", cls: "primary", onClick: function () { scene.panel(); GB.stage.requestDraw(); } }],
+      onClose: function () { scene.panel(); } });
+  }
+
+  function signBalloon(after) {
     var ui = GB.ui, s = GB.state.get();
-    if (!s.menu.length) { ui.toast("메뉴판에 요리를 먼저 넣어 주세요"); return; }
     var box;
-    var items = s.menu.map(function (m) {
+    var items = GB.state.menu().map(function (m) {
       var d = D.DISH[m.dish], fans = Object.keys(D.RACES).filter(function (r) { return d.taste[r] >= 2; }).map(function (r) { return D.RACES[r].name; });
-      return ui.choice("🪧", d.name, fans.length ? fans.join("·") + " 손님 +3%p" : "딱 좋아하는 종족이 없어요", function () { s.sign = m.dish; box.close(); scene.panel(); GB.stage.requestDraw(); });
+      return ui.choice("🪧", d.name, fans.length ? fans.join("·") + " 손님 +3%p" : "딱 좋아하는 종족이 없어요", function () { s.sign = m.dish; box.close(); if (after) after(); else scene.panel(); GB.stage.requestDraw(); });
     });
     box = ui.balloon({ title: "입간판에 적을 오늘의 메뉴", content: ui.el("div", { class: "choices one" }, items), buttons: [] });
   }
@@ -869,6 +884,8 @@ GB.scenes.shop = (function () {
     enter: function (p) {
       var s = GB.state.get();
       if (!rt || rt.day !== s.day) { rt = freshRuntime(); s.phase = "영업 준비"; }
+      var mn = GB.state.menu();
+      if (mn.length && (!s.sign || !mn.some(function (m) { return m.dish === s.sign; }))) s.sign = mn[0].dish;   // 입간판은 알아서 하나 적어 둠
       else if (rt.phase === "prep") rt.workers = makeWorkers();
       if (p && p.cooked) {
         var t = rt.tickets.filter(function (x) { return x.id === p.cooked.uid; })[0];
@@ -883,37 +900,29 @@ GB.scenes.shop = (function () {
       if (!rt) return;
       var nodes = [];
       if (rt.phase === "prep") {
-        var f = forecast();
-        nodes.push(ui.title(s.day + "일차 저녁 영업 준비"));
-        nodes.push(ui.text("손님 예보: 약 " + f.expect + "명 · " + Object.keys(f.mix).map(function (r) { return D.RACES[r].name + " " + Math.round(f.mix[r] * 100) + "%"; }).join(" · ") +
-          (f.flyer ? " · 전단 손님 +" + f.flyer : "")));
-        nodes.push(ui.el("div", { class: "sec", text: "메뉴판" }));
-        nodes.push(menuEditor());
-        nodes.push(ui.el("div", { class: "sec", text: "입간판 · 광고" }));
+        var f = forecast(), have = GB.state.plates(), shop = GB.state.shopping(f.expect);
+        var ownerRole = s.ownerRole || "화구", staffN = GB.state.hiredList().length;
+        nodes.push(ui.title(s.day + "일차 저녁 영업"));
+        nodes.push(ui.el("div", { class: "boss-note" + (have < f.expect ? " warn" : "") }, [
+          ui.el("div", { class: "who", text: "지점장" }),
+          ui.el("div", { text: have < f.expect
+            ? "주인님, 오늘 손님은 " + f.expect + "명쯤 올 것 같은데 지금 재료로는 " + have + "접시밖에 못 만들어요." + (shop.items.length ? " " + shop.items.map(function (i) { return i.name + " " + i.n + "개"; }).join(", ") + "가 더 있으면 돼요." : "")
+            : "주인님, 오늘 손님은 " + f.expect + "명쯤 올 것 같아요. 재료는 " + have + "접시 만들 만큼 있어요. 준비됐어요!" }),
+        ]));
+        nodes.push(ui.el("div", { class: "sec", text: "오늘 낼 수 있는 요리 (손님이 고르면 그때 만들어요)" }));
+        nodes.push(menuChips());
         var sd = s.sign && D.DISH[s.sign];
-        nodes.push(ui.el("div", { class: "list-item" }, [ui.el("span", { class: "grow", text: "🪧 " + (sd ? sd.name : "비어 있음") }), ui.button("바꾸기", signBalloon, "small")]));
-        var adRow = [];
-        if (!s.fancySign) adRow.push(ui.button("예쁜 입간판 " + ui.won(R.fancySignCost), function () {
-          ui.confirm("예쁜 입간판을 살까요?", "한 번 사면 계속 써요. 지나가는 사람이 들어오는 비율이 3%p 올라요.", "사기", function () {
-            if (s.cash < R.fancySignCost) { ui.toast("돈이 모자라요"); return; }
-            GB.state.addCash(-R.fancySignCost); s.fancySign = true; s.today.ads += R.fancySignCost; scene.panel(); GB.stage.requestDraw();
-          });
-        }, "small"));
-        if (s.flyerFor !== s.day + 1) adRow.push(ui.button("전단 돌리기 " + ui.won(R.flyerCost), function () {
-          if (s.cash < R.flyerCost) { ui.toast("돈이 모자라요"); return; }
-          GB.state.addCash(-R.flyerCost); s.flyerFor = s.day + 1; s.today.ads += R.flyerCost; ui.toast("내일 손님이 2명 더 와요"); scene.panel();
-        }, "small"));
-        if (adRow.length) nodes.push(ui.row(adRow));
-        nodes.push(ui.el("div", { class: "sec", text: "직원 배치" }));
-        staffRows().forEach(function (n) { nodes.push(n); });
+        nodes.push(ui.text("🪧 입간판: " + (sd ? sd.name : "없음") + " · 지점장: " + ownerRole + (staffN ? " · 직원 " + staffN + "명" : "") + (s.fancySign ? " · 예쁜 입간판" : "")));
         nodes.push(ui.el("div", { class: "spacer" }));
-        nodes.push(ui.el("div", { class: "sticky-bottom" }, [ui.button("가게 문 열기", function () {
-          if (!s.menu.length) { ui.toast("메뉴판에 요리를 하나 이상 넣어 주세요"); return; }
-          if (!s.menu.some(function (m) { return GB.state.servings(D.DISH[m.dish]) > 0; })) {
-            ui.confirm("재료가 하나도 없어요", "지금 메뉴판 요리는 모두 품절이에요. 그래도 문을 열까요?", "열기", openShop); return;
-          }
-          openShop();
-        }, "primary")]));
+        nodes.push(ui.el("div", { class: "sticky-bottom" }, [
+          ui.button("영업 시작", function () {
+            if (!GB.state.menu().some(function (m) { return GB.state.servings(D.DISH[m.dish]) > 0; })) {
+              ui.confirm("재료가 하나도 없어요", "지점장: 지금은 만들 수 있는 요리가 없어요. 그래도 문을 열까요? 손님이 그냥 돌아가실 거예요.", "그래도 열기", openShop); return;
+            }
+            openShop();
+          }, "primary"),
+          ui.button("준비 바꾸기 (가격 · 입간판 · 자리)", setupBalloon, "small"),
+        ]));
       } else if (rt.phase === "open") {
         nodes.push(ui.el("div", { class: "panel-title row-between" }, [ui.el("span", { text: s.day + "일차 저녁 영업" }), refs.clock = ui.el("span", { class: "clock", text: clockText() })]));
         nodes.push(ui.segmented([{ label: "멈춤", value: 0 }, { label: "1배", value: 1 }, { label: "2배", value: 2 }, { label: "3배", value: 3 }], rt.speed, function (v) { rt.speed = v; }));
@@ -924,8 +933,8 @@ GB.scenes.shop = (function () {
         }, rt.callCd > 0 ? "small" : "small blue");
         if (rt.callCd > 0) callBtn.setAttribute("disabled", "");
         refs.call = callBtn;
-        nodes.push(ui.row([callBtn, ui.button("메뉴판 고치기", function () {
-          ui.balloon({ title: "메뉴판 고치기", content: menuEditor(), buttons: [{ label: "다 했어요", cls: "primary" }] });
+        nodes.push(ui.row([callBtn, ui.button("가격 바꾸기", function () {
+          ui.balloon({ title: "가격 바꾸기", content: ui.el("div", { class: "b-scroll" }, [priceEditor()]), buttons: [{ label: "다 했어요", cls: "primary" }] });
         }, "small")]));
         nodes.push(ui.el("div", { class: "sec", text: "주문" }));
         refs.list = ui.el("div", { class: "list" });
@@ -1162,6 +1171,7 @@ GB.scenes.shop = (function () {
   };
 
   // 자동 점검용 (화면에는 안 쓰임)
+  GB.forecast = forecast;
   scene._debug = { rt: function () { return rt; }, open: function () { openShop(); }, forecast: forecast, SEATS: SEATS, path: path, EVENING: EVENING, SPOT: SPOT };
   return scene;
 })();

@@ -67,9 +67,9 @@ GB.scenes.settle = (function () {
         L.push(nm + " 손님이 \"" + pick(bads).text + "\" 하셨어요. " + tip);
       } else if (goods.length) L.push(nm + " 손님은 \"" + pick(goods).text + "\" 하셨어요.");
     });
-    var plates = s.menu.reduce(function (a, m) { return a + GB.state.servings(D.DISH[m.dish]); }, 0);
+    var plates = GB.state.plates();
     var tomorrow = Math.round(R.baseGuests + R.guestsPerDay * s.day);
-    if (plates < tomorrow) L.push("지금 재료로는 메뉴판 요리를 " + plates + "접시밖에 못 만들어요. 내일 낮에 장을 보시면 좋겠어요.");
+    if (plates < tomorrow) L.push("지금 재료로는 " + plates + "접시밖에 못 만들어요. 내일 낮에 장을 보시면 좋겠어요.");
     if (sum.week) L.push("오늘은 주말 정산 날이라 " + sum.bills.map(function (b) { return b.name + " " + GB.ui.won(-b.v); }).join(", ") + "이(가) 나갔어요.");
     if (sum.due) L.push(sum.late ? "돈이 모자라서 오늘 빚 " + GB.ui.won(sum.due) + "을 못 갚았어요…" : "빚 " + GB.ui.won(sum.paidDue) + "을 갚았어요. 이제 " + GB.ui.won(R.debtTotal - s.repaid) + " 남았어요.");
     var nextDue = R.dueDays.filter(function (d) { return d > s.day; })[0] || R.lastDay;

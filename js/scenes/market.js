@@ -21,7 +21,7 @@ GB.scenes.market = {
     var ui = GB.ui, s = GB.state.get(), self = this;
     // 오늘 메뉴판 요리에 드는 재료
     var needs = {};
-    s.menu.forEach(function (m) { var d = GB.data.DISH[m.dish]; Object.keys(d.need).forEach(function (id) { needs[id] = true; }); });
+    GB.state.menu().forEach(function (m) { var d = GB.data.DISH[m.dish]; Object.keys(d.need).forEach(function (id) { needs[id] = true; }); });
     var list = ui.el("div", { class: "list" });
     this.goods().forEach(function (g) {
       list.appendChild(ui.el("div", { class: "list-item" + (needs[g.id] ? " hl" : "") }, [
@@ -32,14 +32,24 @@ GB.scenes.market = {
         ]),
       ]));
     });
-    var menuText = s.menu.map(function (m) {
-      var d = GB.data.DISH[m.dish]; return d.name + " " + GB.state.servings(d) + "접시";
-    }).join(" · ");
+    var expect = GB.forecast ? GB.forecast().expect : 8, have = GB.state.plates(), shop = GB.state.shopping(expect);
+    var note = ui.el("div", { class: "boss-note" + (have < expect ? " warn" : "") }, [
+      ui.el("div", { class: "who", text: "지점장" }),
+      ui.el("div", { text: have < expect
+        ? "오늘 손님 " + expect + "명쯤에 지금 재료로는 " + have + "접시예요. " + shop.items.map(function (i) { return i.name + " " + i.n + "개"; }).join(", ") + "를 사면 넉넉해요."
+        : "지금 재료로 " + have + "접시 만들 수 있어요. 오늘 손님 " + expect + "명쯤이면 충분해요." }),
+      have < expect && shop.items.length ? ui.button("지점장 말대로 사기 (" + ui.won(shop.cost) + ")", function () {
+        if (s.cash < shop.cost) { ui.toast("돈이 모자라요"); return; }
+        shop.items.forEach(function (i) { GB.state.addStock(i.id, i.n); });
+        GB.state.addCash(-shop.cost); s.today.ingredient += shop.cost;
+        ui.toast("지점장이 말한 재료를 샀어요 (−" + ui.won(shop.cost) + ")"); self.panel(); GB.stage.requestDraw();
+      }, "small primary") : null,
+    ]);
     ui.setPanel([
       ui.title("장보기"),
-      ui.text("오늘 쓴 돈 " + ui.won(s.today.ingredient) + ". 노란 줄은 메뉴판 요리에 들어가는 재료예요."),
+      note,
+      ui.text("오늘 쓴 돈 " + ui.won(s.today.ingredient) + ". 노란 줄은 배운 요리에 들어가는 재료예요."),
       list,
-      ui.text("지금 재료로: " + (menuText || "메뉴판이 비었어요")),
       ui.el("div", { class: "spacer" }),
       ui.button("저녁 영업 준비하러 가기", function () { GB.go("shop"); }, "primary"),
     ]);

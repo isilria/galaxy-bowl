@@ -2,12 +2,25 @@
 GB.scenes.day = {
   title: "낮 · 오늘 할 일 하나 고르기",
   assetGroup: "market",
-  enter: function () { GB.state.get().phase = "낮"; this.panel(); },
+  enter: function () {
+    var s = GB.state.get(); s.phase = "낮";
+    var first = !s.known.length, fresh = GB.state.newlyKnown();
+    this._fresh = first ? [] : fresh;
+    this.panel();
+  },
   panel: function () {
     var ui = GB.ui, s = GB.state.get(), R = GB.state.RULES;
     function pick(action, scene) { s.today.dayAction = action; GB.go(scene); }
+    // 지점장 아침 한마디: 새로 배운 요리, 재료가 모자라면 먼저 알려 줌
+    var fresh = this._fresh || [];
+    var expect = GB.forecast ? GB.forecast().expect : 8, have = GB.state.plates();
+    var lines = [];
+    if (fresh.length) lines.push("오늘부터 " + fresh.map(function (id) { return GB.data.DISH[id].name; }).join(", ") + "을(를) 낼 수 있어요!");
+    if (have < expect) lines.push("오늘 손님은 " + expect + "명쯤인데 재료가 " + have + "접시 만들 만큼뿐이에요. 시장에 들르시면 좋겠어요.");
+    else lines.push("오늘 손님은 " + expect + "명쯤이에요. 재료는 " + have + "접시 만들 만큼 있어요.");
     ui.setPanel([
       ui.title(s.day + "일차 낮"),
+      ui.el("div", { class: "boss-note" + (have < expect ? " warn" : "") }, [ui.el("div", { class: "who", text: "지점장" }), ui.el("div", { text: lines.join(" ") })]),
       ui.text("낮에는 한 가지만 할 수 있어요. 저녁엔 가게 문을 열어요."),
       ui.el("div", { class: "choices" }, [
       ui.choice("🛒", "시장 가기", "식재료를 사 와요", function () { pick("시장", "market"); }),
