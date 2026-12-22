@@ -1460,10 +1460,11 @@ GB.scenes.cook = (function () {
   function drawStrip(ctx, w, t) {
     var a = A(), A2 = api(); if (!A2) return;
     ctx.save(); ctx.fillStyle = "rgba(10,12,30,.55)"; ctx.fillRect(0, 0, w, L.strip); ctx.restore();
-    var lw = w < 520 ? 92 : 116, cmb = A2.combo();
+    var cmb = A2.combo(), l1 = A2.clock(), l2 = (A2.running() ? "" : "멈춤 · ") + (cmb ? "연속 " + cmb : "가게 " + (relaxed() ? GB.state.RULES.cookFlowRelaxed : GB.state.RULES.cookFlow) + "배");
     ctx.save(); ctx.fillStyle = "#fff"; ctx.textAlign = "left"; ctx.textBaseline = "middle";
-    ctx.font = GB.font(13); ctx.fillText(A2.clock() + (A2.running() ? "" : " · 멈춤"), 10, 15);
-    ctx.fillStyle = cmb >= 5 ? "#ffd36b" : "#fff"; ctx.fillText(cmb ? "연속 " + cmb : "가게 " + (relaxed() ? GB.state.RULES.cookFlowRelaxed : GB.state.RULES.cookFlow) + "배", 10, 33);
+    ctx.font = GB.font(13); ctx.fillText(l1, 10, 15);
+    ctx.fillStyle = cmb >= 5 ? "#ffd36b" : "#fff"; ctx.fillText(l2, 10, 33);
+    var lw = Math.max(ctx.measureText(l1).width, ctx.measureText(l2).width) + 20;
     ctx.restore();
     var list = A2.tickets(), cur = list.filter(function (x) { return x.id === st.uid; });
     var rest = list.filter(function (x) { return x.id !== st.uid; }).sort(function (p, q) { return (parked[q.id] ? 1 : 0) - (parked[p.id] ? 1 : 0) || p.ratio - q.ratio; });
