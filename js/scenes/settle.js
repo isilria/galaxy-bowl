@@ -70,7 +70,7 @@ GB.scenes.settle = (function () {
       fix: "내일 낮에 시장에서 '지점장 말대로 사기'를 눌러 주시면 제가 알맞게 사 둘게요." });
     if (T.angry) C.push({ n: T.angry * 1.5,
       problem: "오늘 막힌 곳은 기다림이에요. " + T.angry + "명이 음식을 기다리다 화가 나서 그냥 가셨어요.",
-      fix: "손님이 몰릴 때 주문 옆 '직접'을 눌러 같이 만들어 주시면 훨씬 빨라져요." });
+      fix: burnerTip(s) || "손님이 몰릴 때 주문 옆 '직접'을 눌러 같이 만들어 주시면 훨씬 빨라져요." });
     if (T.missed) C.push({ n: T.missed,
       problem: "오늘 막힌 곳은 자리예요. " + T.missed + "명이 자리가 없어서 돌아가셨어요.",
       fix: "손님이 넘치니까 가격을 조금 올려도 괜찮아요. '준비 바꾸기'에서 바꿀 수 있어요." });
@@ -102,6 +102,12 @@ GB.scenes.settle = (function () {
         : "손님이 좋아하시니 가격을 조금 올려 봐도 괜찮을 것 같아요." };
   }
 
+  // 화구를 더 살 수 있고 돈도 있으면, 기다림의 고칠 방법으로 화구를 권해요
+  function burnerTip(s) {
+    var R = GB.state.RULES, nb = s.burners || 2, next = (R.burnerShop || []).filter(function (b) { return b.n > nb; })[0];
+    if (!next || s.cash < next.cost + 200) return null;
+    return next.name + "(" + GB.ui.won(next.cost) + ")를 들이면 제가 한 번에 여러 접시를 만들 수 있어요. '준비 바꾸기'의 주방 화구에서 살 수 있어요.";
+  }
   var RACE_TIP = { terran: "따뜻한 국물 요리를 내면 좋아하실 거예요.", krag: "짜고 바삭한 요리가 있으면 좋아하실 거예요.", lumina: "달고 차가운 요리를 찾으세요." };
   function leastHappyRace(s, T) {
     var best = null;

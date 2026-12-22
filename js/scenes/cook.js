@@ -19,32 +19,104 @@ GB.scenes.cook = (function () {
   var SAUCE = { cream: "#fff8ec", ketchup: "#e8443a", honey: "#b06ee8", red: "#ff6a3d", herb: "#7cc46a", salt: "#ffffff",
                 gold: "#ffd36b", moon: "#fff4b0", sugar: "#ffffff", galaxy: "#9a7bff", comet: "#ffb15c" };
 
-  // ── 요리 21가지 조리 과정 (기획서 그대로, 가상의 요리라 이름은 조금 놀이처럼)  [동작, 이름, 옵션]
+  // ── 요리 21가지 조리 과정
+  //  공통 동작(썰기·섞기·굽기…)을 조합하고, 요리마다 그 요리에만 있는 '시그니처 동작'(sig) 하나를 둬요.
+  //  쉬운 요리 2~3단계 → 어려운 요리 5~6단계. 어려운 요리는 냄비·찜통·화덕을 올려 둔 채(bgstart)
+  //  다른 손질을 하다가, 다 되면 아이콘을 눌러 꺼내는(bgcollect) 동시 처리가 붙어요.
+  //  [동작, 이름, 옵션]
   var R = {
-    dish_star_riceball:   [["stir", "별쌀 버무리기", { ing: "ing_star_rice", b: "ing_mineral_salt", laps: 2 }], ["plate", "꾹 눌러 삼각형 담기", { ing: "ing_star_rice", tri: true }]],
-    dish_float_friedrice: [["stir", "둥실 달걀 풀기", { ing: "ing_float_egg", b: "ing_float_egg", laps: 3, float: true }], ["grill", "볶다가 두 번 뒤집기", { ing: "ing_star_rice", flips: 2 }], ["plate", "담기", { ing: "ing_star_rice" }]],
-    dish_tube_soup:       [["boil", "튜브 우유 끓이기", { ing: "ing_tube_milk" }], ["stir", "저어 주기", { ing: "ing_tube_milk", b: "ing_star_rice", laps: 2 }], ["sprinkle", "크림 나선 그리기", { pat: "spiral", col: "cream" }]],
-    dish_zero_g_omelet:   [["stir", "둥둥 뜨는 달걀 풀기", { ing: "ing_float_egg", b: "ing_tube_milk", laps: 3, float: true }], ["grill", "한 번 뒤집기", { ing: "ing_float_egg", flips: 1 }], ["sprinkle", "케첩 고리 그리기", { pat: "ring", col: "ketchup" }]],
-    dish_nebula_toast:    [["slice", "별쌀 빵 썰기", { ing: "ing_star_rice", cuts: 2 }], ["grill", "노릇하게 굽기", { ing: "ing_star_rice", flips: 1 }], ["sprinkle", "성운꿀 소용돌이", { pat: "swirl", col: "honey" }]],
-    dish_station_set:     [["slice", "고기 썰기", { ing: "ing_meat", cuts: 2 }], ["grill", "고기 굽기", { ing: "ing_meat", flips: 1 }], ["boil", "국 끓이기", { ing: "ing_tube_milk" }], ["plate", "칸마다 담기", { ing: "ing_meat", items: 3 }]],
-    dish_gravity_noodle:  [["stir", "무중력 반죽 띄우기", { ing: "ing_star_rice", b: "ing_pipe_moss", laps: 3, float: true }], ["slice", "면 썰기", { ing: "ing_star_rice", cuts: 3 }], ["boil", "면 삶기", { ing: "ing_star_rice" }], ["plate", "담기", { ing: "ing_pipe_moss" }]],
-    dish_moss_bibimbap:   [["scrub", "배관 이끼 다듬기", { ing: "ing_pipe_moss" }], ["slice", "용암 고추 썰기", { ing: "ing_lava_pepper", cuts: 2 }], ["plate", "둥글게 담기", { ing: "ing_pipe_moss", items: 2 }], ["sprinkle", "매운 소스 고리", { pat: "ring", col: "red" }]],
-    dish_pebble_croquette:[["scrub", "자갈 감자 닦기", { ing: "ing_gravel_potato" }], ["mince", "으깨기", { ing: "ing_gravel_potato" }], ["fry", "튀기기", { ing: "ing_gravel_potato" }]],
-    dish_comet_dumpling:  [["mince", "소 다지기", { ing: "ing_meat" }], ["stir", "반죽 섞기", { ing: "ing_star_rice", b: "ing_spore_mushroom", laps: 2 }], ["boil", "찜통에 찌기", { ing: "ing_star_rice", steam: true }], ["sprinkle", "혜성 꼬리 그리기", { pat: "comet", col: "comet" }], ["plate", "담기", { ing: "ing_star_rice" }]],
-    dish_snail_butter:    [["scrub", "녹슨 껍데기 닦기", { ing: "ing_rust_snail" }], ["grill", "버터에 굽기", { ing: "ing_rust_snail", flips: 1 }], ["sprinkle", "허브 가루 뿌리기", { pat: "zigzag", col: "herb" }]],
-    dish_pipe_skewer:     [["slice", "배관쥐 고기 썰기", { ing: "ing_pipe_rat_meat", cuts: 2 }], ["plate", "나선 꼬치에 꿰기", { ing: "ing_pipe_rat_meat", items: 3, skewer: true }], ["oven", "화덕에 굽기", { ing: "ing_pipe_rat_meat" }]],
-    dish_pebble_fry:      [["scrub", "자갈 감자 닦기", { ing: "ing_gravel_potato" }], ["slice", "썰기", { ing: "ing_gravel_potato", cuts: 2 }], ["fry", "아주 바삭하게 튀기기", { ing: "ing_gravel_potato", narrow: true }]],
-    dish_geode_bread:     [["stir", "광물 반죽", { ing: "ing_star_rice", b: "ing_mineral_salt", laps: 3 }], ["oven", "화덕에 굽기", { ing: "ing_star_rice" }], ["slice", "반으로 갈라 결정 보이기", { ing: "ing_star_rice", cuts: 1, geode: true }]],
-    dish_lava_stew:       [["slice", "감자·고기 썰기", { ing: "ing_gravel_potato", cuts: 2 }], ["boil", "불 세게 끓이기", { ing: "ing_lava_pepper", hot: true }], ["sprinkle", "고추 가루 뿌리기", { pat: "zigzag", col: "red" }]],
-    dish_salt_crab:       [["scrub", "갑각 손질", { ing: "ing_meteor_crab" }], ["sprinkle", "소금으로 덮기", { pat: "cover", col: "salt" }], ["oven", "화덕에 굽기", { ing: "ing_meteor_crab" }]],
-    dish_moon_jelly:      [["stir", "꿀 젤리 섞기", { ing: "ing_nebula_honey", b: "ing_ice_crystal", laps: 2 }], ["freeze", "흔들어 굳히기", { ing: "ing_nebula_honey" }], ["sprinkle", "초승달 무늬", { pat: "crescent", col: "moon" }]],
-    dish_cloud_candy:     [["boil", "꿀 녹이기", { ing: "ing_nebula_honey" }], ["stir", "빠르게 감기", { ing: "ing_ice_crystal", b: "ing_nebula_honey", laps: 4, fast: true }], ["sprinkle", "설탕 비 뿌리기", { pat: "zigzag", col: "sugar" }]],
-    dish_crystal_tart:    [["stir", "타르트 반죽", { ing: "ing_star_rice", b: "ing_oil", laps: 2 }], ["oven", "화덕에 굽기", { ing: "ing_star_rice" }], ["slice", "결정 과일 각 썰기", { ing: "ing_crystal_fruit", cuts: 3 }], ["plate", "보석처럼 담기", { ing: "ing_crystal_fruit", items: 3 }]],
-    dish_nebula_ice:      [["freeze", "흔들어 얼리기", { ing: "ing_ice_crystal" }], ["mince", "얼음 갈기", { ing: "ing_ice_crystal" }], ["sprinkle", "은하 소용돌이", { pat: "spiral", col: "galaxy" }], ["plate", "결정 과일 올리기", { ing: "ing_crystal_fruit" }]],
-    dish_king_crab_steam: [["scrub", "껍데기 금 내기", { ing: "ing_king_crab" }], ["slice", "다리 썰기", { ing: "ing_king_crab", cuts: 2 }], ["sprinkle", "소금과 고추", { pat: "zigzag", col: "red" }], ["boil", "통째로 찌기", { ing: "ing_king_crab", steam: true }], ["plate", "담기", { ing: "ing_king_crab" }]],
+    // 1단계 기본 요리
+    dish_star_riceball:   [["stir", "별쌀 버무리기", { ing: "ing_star_rice", b: "ing_mineral_salt", laps: 2 }],
+                           ["press", "꾹꾹 쥐어 삼각형 만들기", { ing: "ing_star_rice", sig: true }]],
+    dish_float_friedrice: [["stir", "둥실 달걀 풀기", { ing: "ing_float_egg", b: "ing_float_egg", laps: 2, float: true }],
+                           ["grill", "웍 흔들어 공중 볶기", { ing: "ing_star_rice", flips: 3, toss: true, sig: true }],
+                           ["plate", "담기", { ing: "ing_star_rice" }]],
+    dish_tube_soup:       [["squeeze", "튜브 우유 쭉 짜기", { ing: "ing_tube_milk", sig: true }],
+                           ["boil", "보글보글 끓이기", { ing: "ing_tube_milk" }],
+                           ["sprinkle", "크림 나선 그리기", { pat: "spiral", col: "cream" }]],
+    dish_zero_g_omelet:   [["catch", "떠다니는 달걀 잡기", { ing: "ing_float_egg", sig: true }],
+                           ["grill", "한 번 뒤집기", { ing: "ing_float_egg", flips: 1 }],
+                           ["sprinkle", "케첩 고리 그리기", { pat: "ring", col: "ketchup" }]],
+    dish_nebula_toast:    [["slice", "별쌀 빵 썰기", { ing: "ing_star_rice", cuts: 2 }],
+                           ["grill", "노릇하게 굽기", { ing: "ing_star_rice", flips: 1 }],
+                           ["sprinkle", "성운꿀 늘어뜨리기", { pat: "swirl", col: "honey", pour: true, sig: true }]],
+    dish_station_set:     [["bgstart", "국 올려 두기", { ing: "ing_tube_milk", station: "pot", dur: 7 }],
+                           ["slice", "고기 썰기", { ing: "ing_meat", cuts: 2 }],
+                           ["grill", "고기 굽기", { ing: "ing_meat", flips: 1 }],
+                           ["bgcollect", "국 내리기", {}],
+                           ["plate", "칸마다 맞춰 담기", { match: true, sig: true }]],
+    // 2단계 사냥 재료 요리
+    dish_gravity_noodle:  [["stir", "무중력 반죽 띄우기", { ing: "ing_star_rice", b: "ing_pipe_moss", laps: 2, float: true }],
+                           ["pull", "면 쭉쭉 뽑기", { ing: "ing_star_rice", sig: true }],
+                           ["boil", "면 삶기", { ing: "ing_star_rice" }],
+                           ["plate", "담기", { ing: "ing_pipe_moss" }]],
+    dish_moss_bibimbap:   [["scrub", "배관 이끼 다듬기", { ing: "ing_pipe_moss" }],
+                           ["slice", "용암 고추 썰기", { ing: "ing_lava_pepper", cuts: 2 }],
+                           ["stir", "이쪽저쪽 비비기", { ing: "ing_star_rice", b: "ing_lava_pepper", laps: 4, alt: true, sig: true }],
+                           ["sprinkle", "매운 소스 고리", { pat: "ring", col: "red" }]],
+    dish_pebble_croquette:[["scrub", "자갈 감자 닦기", { ing: "ing_gravel_potato" }],
+                           ["mince", "으깨기", { ing: "ing_gravel_potato" }],
+                           ["roll", "빵가루에 데굴데굴 굴리기", { ing: "ing_gravel_potato", sig: true }],
+                           ["fry", "튀기기", { ing: "ing_gravel_potato" }]],
+    dish_comet_dumpling:  [["mince", "소 다지기", { ing: "ing_meat" }],
+                           ["pinch", "별 모양으로 다섯 번 집기", { ing: "ing_star_rice", sig: true }],
+                           ["bgstart", "찜통에 올려 두기", { ing: "ing_star_rice", station: "steam", dur: 7 }],
+                           ["sprinkle", "접시에 혜성 꼬리 그리기", { pat: "comet", col: "comet" }],
+                           ["bgcollect", "찜통 내리기", {}]],
+    dish_snail_butter:    [["twist", "달팽이 살살 비틀어 꺼내기", { ing: "ing_rust_snail", sig: true }],
+                           ["scrub", "녹슨 껍데기 닦기", { ing: "ing_rust_snail" }],
+                           ["grill", "버터에 굽기", { ing: "ing_rust_snail", flips: 1 }],
+                           ["sprinkle", "허브 가루 뿌리기", { pat: "zigzag", col: "herb" }]],
+    dish_pipe_skewer:     [["slice", "배관쥐 고기 썰기", { ing: "ing_pipe_rat_meat", cuts: 2 }],
+                           ["plate", "꼬치에 꿰기", { ing: "ing_pipe_rat_meat", items: 3, skewer: true }],
+                           ["sprinkle", "나선 양념 감기", { pat: "helix", col: "red", skewer: true, sig: true }],
+                           ["oven", "화덕에 굽기", { ing: "ing_pipe_rat_meat" }]],
+    // 3단계 종족 요리 (크라그·루미나 요리사)
+    dish_pebble_fry:      [["scrub", "자갈 감자 닦기", { ing: "ing_gravel_potato" }],
+                           ["slice", "썰기", { ing: "ing_gravel_potato", cuts: 2 }],
+                           ["fry", "두 번 튀겨 아주 바삭하게", { ing: "ing_gravel_potato", narrow: true, twice: true, sig: true }],
+                           ["sprinkle", "광물 소금 뿌리기", { pat: "zigzag", col: "salt" }]],
+    dish_geode_bread:     [["stir", "광물 반죽", { ing: "ing_star_rice", b: "ing_mineral_salt", laps: 3 }],
+                           ["oven", "화덕에 굽기", { ing: "ing_star_rice" }],
+                           ["split", "쩍 갈라 결정 보이기", { ing: "ing_star_rice", sig: true }],
+                           ["sprinkle", "결정 가루 뿌리기", { pat: "zigzag", col: "galaxy" }]],
+    dish_lava_stew:       [["slice", "감자·고기 썰기", { ing: "ing_gravel_potato", cuts: 2 }],
+                           ["bgstart", "센불에 올려 두기", { ing: "ing_lava_pepper", station: "pot", dur: 8 }],
+                           ["pop", "넘치는 용암 거품 터뜨리기", { sig: true }],
+                           ["bgcollect", "스튜 내리기", {}],
+                           ["sprinkle", "고추 가루 뿌리기", { pat: "zigzag", col: "red" }]],
+    dish_salt_crab:       [["scrub", "갑각 손질", { ing: "ing_meteor_crab" }],
+                           ["paint", "소금 껍질로 덮기", { ing: "ing_meteor_crab", sig: true }],
+                           ["oven", "화덕에 굽기", { ing: "ing_meteor_crab" }],
+                           ["plate", "담기", { ing: "ing_meteor_crab" }]],
+    dish_moon_jelly:      [["stir", "꿀 젤리 섞기", { ing: "ing_nebula_honey", b: "ing_ice_crystal", laps: 2 }],
+                           ["freeze", "흔들어 굳히기", { ing: "ing_nebula_honey" }],
+                           ["flick", "틀 뒤집어 톡 빼기", { ing: "ing_nebula_honey", sig: true }],
+                           ["sprinkle", "초승달 무늬", { pat: "crescent", col: "moon" }]],
+    dish_cloud_candy:     [["boil", "꿀 녹이기", { ing: "ing_nebula_honey" }],
+                           ["stir", "막대에 구름 감기", { ing: "ing_ice_crystal", b: "ing_nebula_honey", laps: 4, fast: true, cloud: true, sig: true }],
+                           ["freeze", "살짝 식히기", { ing: "ing_ice_crystal" }],
+                           ["sprinkle", "설탕 비 뿌리기", { pat: "zigzag", col: "sugar" }]],
+    dish_crystal_tart:    [["stir", "타르트 반죽", { ing: "ing_star_rice", b: "ing_oil", laps: 2 }],
+                           ["bgstart", "화덕에 넣어 두기", { ing: "ing_star_rice", station: "oven", dur: 8 }],
+                           ["slice", "결정 과일 비스듬히 각 썰기", { ing: "ing_crystal_fruit", cuts: 3, angle: 0.5, sig: true }],
+                           ["bgcollect", "타르트 꺼내기", {}],
+                           ["plate", "보석처럼 담기", { ing: "ing_crystal_fruit", items: 3 }]],
+    dish_nebula_ice:      [["freeze", "흔들어 얼리기", { ing: "ing_ice_crystal" }],
+                           ["stir", "빙수기 손잡이 돌리기", { ing: "ing_ice_crystal", b: "ing_ice_crystal", laps: 3, crank: true, sig: true }],
+                           ["sprinkle", "은하 소용돌이", { pat: "spiral", col: "galaxy" }],
+                           ["plate", "결정 과일 올리기", { ing: "ing_crystal_fruit" }]],
+    // 4단계 특선
+    dish_king_crab_steam: [["crack", "껍데기 약한 곳 두드리기", { ing: "ing_king_crab", sig: true }],
+                           ["slice", "다리 썰기", { ing: "ing_king_crab", cuts: 2 }],
+                           ["bgstart", "통째로 찜통에 올려 두기", { ing: "ing_king_crab", station: "steam", dur: 9 }],
+                           ["stir", "소금 고추 양념 섞기", { ing: "ing_mineral_salt", b: "ing_lava_pepper", laps: 2 }],
+                           ["sprinkle", "접시에 양념 고리", { pat: "ring", col: "red" }],
+                           ["bgcollect", "찜통 내리기", {}],
+                           ["plate", "담기", { ing: "ing_king_crab" }]],
   };
   var HINT = {
-    slice: "점선을 따라 위에서 아래로 쭉 그어요",
+    slice: "점선을 따라 쭉 그어요",
     mince: "빠르게 톡톡 눌러 노란 칸까지 채우고 멈춰요",
     scrub: "재료 위를 문질러 얼룩을 다 벗겨요",
     stir: "그릇 안에서 같은 빠르기로 빙글빙글 원을 그려요",
@@ -55,8 +127,38 @@ GB.scenes.cook = (function () {
     freeze: "재료를 냉각대로 끌어다 놓고, 좌우로 빠르게 흔들어 서리를 채워요",
     sprinkle: "점선 무늬를 따라 그려요. 그린 길 그대로 소스가 올라가요",
     plate: "재료를 접시 위 그림자 자리로 끌어다 놓아요",
+    press: "꾹 누르고 있다가 초록 칸에서 떼요. 세 번 쥐면 삼각형이 돼요",
+    squeeze: "튜브를 아래에서 위로 쭉 훑어 짜요. 노란 줄까지 채우고 멈춰요",
+    catch: "둥실 떠다니는 달걀을 눌러 잡아요. 위로 날아가기 전에!",
+    pull: "가운데 반죽을 바깥으로 쭉 끌어 면을 뽑아요. 네 번",
+    roll: "감자 덩어리를 빵가루 위로 끌고 다니며 골고루 묻혀요",
+    pinch: "빛나는 귀퉁이를 고리가 작아졌을 때 눌러 집어요",
+    twist: "달팽이를 잡고 천천히 빙글 돌려 꺼내요. 너무 빨리 돌리면 끊어져요",
+    split: "빵 가운데를 옆으로 끌어 쩍 갈라요. 초록 칸에서 손을 떼요",
+    pop: "솟아오르는 용암 거품을 커지기 전에 눌러 터뜨려요",
+    paint: "손가락으로 문질러 소금을 게 위에 빈틈없이 덮어요",
+    flick: "틀을 아래로 휙 쓸어내려 젤리를 빼요. 너무 세게 하면 찌그러져요",
+    bgstart: "재료를 냄비·찜통·화덕으로 끌어다 올려 두세요. 익는 동안 다음 손질을 해요",
+    bgcollect: "오른쪽 위 아이콘이 반짝이면 눌러 꺼내요",
+    crack: "빛나는 금을 반짝일 때 눌러 톡 두드려요",
   };
-  var STATION_OF = { grill: "pan", fry: "fryer", boil: "pot", freeze: "cold" };
+  var SIG_HINT = {   // 시그니처 동작의 변형
+    toss: "웍을 위로 휙 쓸어 올려 밥을 공중에 띄워요. 초록일 때",
+    pour: "꿀을 무늬 따라 늘어뜨려요. 꿀 양은 노란 칸까지",
+    match: "모양이 같은 칸에 끌어다 놓아요",
+    alt: "화살표 방향대로 한 바퀴씩 번갈아 비벼요",
+    cloud: "막대 둘레를 빠르게 빙글빙글 돌려 구름을 감아요",
+    crank: "손잡이를 빙글빙글 돌려 얼음을 갈고, 노란 줄에서 멈춰요",
+    angle: "비스듬한 점선을 따라 그어요",
+    twice: "한 번 튀기고, 잠깐 쉬었다가 한 번 더 튀겨요",
+    helix: "꼬치를 감싸는 물결 무늬를 따라 그려요",
+  };
+  function hintOf(sp) {
+    var o = sp.opt || {};
+    for (var k in SIG_HINT) if (o[k]) return SIG_HINT[k];
+    return HINT[sp.kind];
+  }
+  var STATION_OF = { grill: "pan", fry: "fryer", boil: "pot", freeze: "cold", bgstart: "bg" };
 
   function stepsFor(dishId) {
     var r = R[dishId];
@@ -168,7 +270,7 @@ GB.scenes.cook = (function () {
     var m = { kind: step.kind, t: 0, done: false, res: null, need: STATION_OF[step.kind] || null };
     m.placed = !m.need;
     m.ing = o.ing || "ing_star_rice"; m.col = ICOL[m.ing] || "#e0c48a";
-    m.finish = function (q) { if (m.done) return; m.done = true; m.res = typeof q === "string" ? q : grade(q); };
+    m.finish = function (q) { if (m.done) return; m.done = true; m.res = q === null ? null : typeof q === "string" ? q : grade(q); };
     m.limit = 6 * slow;
     // 불 쓰는 동작: 먼저 도마에서 조리대로 끌어 옮기기 (이 동안은 시간이 안 흘러요)
     m.carry = { x: L.boardX, y: L.boardY, held: false };
@@ -196,6 +298,7 @@ GB.scenes.cook = (function () {
   }
   function targetOf(m, L) {
     if (m.need === "cold") return { x: L.cx + L.s * 0.12, y: L.cy, r: L.s * 0.2 };
+    if (m.need === "bg") return { x: L.bgX, y: L.bgY, r: L.bgR };
     var sl = L.slots[L.useSlot]; return { x: sl.x, y: sl.y, r: Math.max(sl.r, L.s * 0.08) };
   }
   function drawCarry(m, ctx, L, t) {
@@ -211,6 +314,7 @@ GB.scenes.cook = (function () {
       ctx.save(); ctx.globalAlpha = 0.9 * (1 - k); ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(hx, hy, 11, 0, Math.PI * 2); ctx.fill(); ctx.restore();
     }
     a.label(ctx, "재료를 끌어다 옮겨요", L.boardX, L.boardY + L.s * 0.13, 13);
+    if (m.need === "bg") a.label(ctx, BG_NAME[m.station] + " 자리", tgt.x, tgt.y + tgt.r * 1.5, 12);
   }
 
   var KINDS = {};
@@ -221,21 +325,23 @@ GB.scenes.cook = (function () {
       m.cuts = o.cuts || 2; m.k = 0; m.qs = []; m.limit = (2.4 * m.cuts + 2) * slow; m.sep = 0; m.geode = o.geode;
       m.bw = L.s * 0.5; m.bh = L.s * 0.24; m.stroke = [];
       m.lineX = function (i) { return L.cx - m.bw / 2 + m.bw * (i + 1) / (m.cuts + 1); };
-      m.tol = L.s * (relaxed() ? 0.06 : 0.045);
+      m.tol = L.s * (relaxed() ? 0.06 : 0.045); m.ang = o.angle || 0;
+      // 비스듬한 칼질: 선 위의 점 p(t) = (lineX + t·sin a, cy + t·cos a)
+      m.off = function (i, x, y) { var dx = x - m.lineX(i), dy = y - L.cy; return { along: dx * Math.sin(m.ang) + dy * Math.cos(m.ang), perp: Math.abs(dx * Math.cos(m.ang) - dy * Math.sin(m.ang)) }; };
     },
-    update: function (m, dt) { m.sep = lerp(m.sep, m.k, 0.15); if (m.knife) m.knife = Math.max(0, m.knife - dt * 3); },
+    update: function (m, dt) { m.sep = lerp(m.sep, m.ang ? 0 : m.k, 0.15); if (m.knife) m.knife = Math.max(0, m.knife - dt * 3); },
     timeout: function (m) { while (m.qs.length < m.cuts) m.qs.push(0); m.finish(avg(m.qs)); },
     ptr: function (m, ty, x, y, L) {
       if (ty === "down") m.stroke = [{ x: x, y: y }];
       else if (ty === "move" && m.stroke.length) m.stroke.push({ x: x, y: y });
       else if (ty === "up" && m.stroke.length > 2) {
-        var lx = m.lineX(m.k), top = L.cy - m.bh / 2, bot = L.cy + m.bh / 2;
-        var ys = m.stroke.map(function (p) { return p.y; }), y0 = Math.min.apply(null, ys), y1 = Math.max.apply(null, ys);
-        var span = clamp((Math.min(y1, bot + 10) - Math.max(y0, top - 10)) / (bot - top), 0, 1);
-        var down = m.stroke[m.stroke.length - 1].y > m.stroke[0].y;
+        var half = m.bh / 2 / Math.cos(m.ang);
+        var ps = m.stroke.map(function (p) { return m.off(m.k, p.x, p.y); });
+        var as = ps.map(function (p) { return p.along; }), a0 = Math.min.apply(null, as), a1 = Math.max.apply(null, as);
+        var span = clamp((Math.min(a1, half + 10) - Math.max(a0, -half - 10)) / (half * 2), 0, 1);
+        var down = ps[ps.length - 1].along > ps[0].along;
         if (span < 0.45 || !down) { m.stroke = []; return; }    // 썰다 만 건 다시
-        var inside = m.stroke.filter(function (p) { return p.y > top && p.y < bot; });
-        var dev = avg(inside.map(function (p) { return Math.abs(p.x - lx); }));
+        var dev = avg(ps.filter(function (p) { return Math.abs(p.along) < half; }).map(function (p) { return p.perp; }));
         var q = Math.min(1, span * 1.1) * clamp(1 - Math.max(0, dev - m.tol * 0.4) / (m.tol * 2.2), 0, 1);
         m.qs.push(q); m.k++; m.knife = 1; m.lastStroke = m.stroke; m.stroke = [];
         if (m.k >= m.cuts) m.finish(avg(m.qs));
@@ -243,7 +349,7 @@ GB.scenes.cook = (function () {
     },
     draw: function (m, ctx, L) {
       board(ctx, L);
-      var xs = [L.cx - m.bw / 2]; for (var i = 0; i < m.k; i++) xs.push(m.lineX(i)); xs.push(L.cx + m.bw / 2);
+      var xs = [L.cx - m.bw / 2]; if (!m.ang) for (var i = 0; i < m.k; i++) xs.push(m.lineX(i)); xs.push(L.cx + m.bw / 2);
       var n = xs.length - 1;
       for (var j = 0; j < n; j++) {   // 자른 자리마다 조각이 벌어져요
         var off = (j - (n - 1) / 2) * m.sep * L.s * 0.025;
@@ -257,10 +363,15 @@ GB.scenes.cook = (function () {
         }
         ctx.restore();
       }
+      if (m.ang) {   // 비스듬히 자른 자국
+        for (var ci = 0; ci < m.k; ci++) { var hh = m.bh / 2 / Math.cos(m.ang) + 6, lx0 = m.lineX(ci);
+          stroke(ctx, [{ x: lx0 - Math.sin(m.ang) * hh, y: L.cy - Math.cos(m.ang) * hh }, { x: lx0 + Math.sin(m.ang) * hh, y: L.cy + Math.cos(m.ang) * hh }], "rgba(60,30,20,.6)", 4); }
+      }
       if (!m.done) {
-        var lx = m.lineX(m.k), top = L.cy - m.bh / 2 - L.s * 0.08, bot = L.cy + m.bh / 2 + L.s * 0.08;
-        dashed(ctx, [{ x: lx, y: top }, { x: lx, y: bot }], "rgba(255,255,255,.95)", 4);
-        ctx.save(); ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.moveTo(lx - 9, bot); ctx.lineTo(lx + 9, bot); ctx.lineTo(lx, bot + 14); ctx.fill(); ctx.restore();
+        var lx = m.lineX(m.k), hl = m.bh / 2 / Math.cos(m.ang) + L.s * 0.08, sa = Math.sin(m.ang), ca = Math.cos(m.ang);
+        var p0 = { x: lx - sa * hl, y: L.cy - ca * hl }, p1 = { x: lx + sa * hl, y: L.cy + ca * hl };
+        dashed(ctx, [p0, p1], "rgba(255,255,255,.95)", 4);
+        ctx.save(); ctx.fillStyle = "#fff"; ctx.translate(p1.x, p1.y); ctx.rotate(-m.ang); ctx.beginPath(); ctx.moveTo(-9, 0); ctx.lineTo(9, 0); ctx.lineTo(0, 14); ctx.fill(); ctx.restore();
       }
       stroke(ctx, m.stroke, "rgba(220,240,255,.9)", 5);
       if (m.knife && m.lastStroke) { ctx.save(); ctx.globalAlpha = m.knife; stroke(ctx, m.lastStroke, "rgba(255,255,255,.9)", 7); ctx.restore(); }
@@ -325,11 +436,16 @@ GB.scenes.cook = (function () {
   KINDS.stir = {
     init: function (m, o, L, slow) {
       m.laps = o.laps || 3; m.acc = 0; m.lapT = []; m.lastLap = 0; m.lapStart = null; m.prev = null; m.limit = (o.fast ? 1.4 : 2) * m.laps * slow + 2;
-      m.b = ICOL[o.b] || m.col; m.float = o.float; m.trail = [];
+      m.b = ICOL[o.b] || m.col; m.float = o.float; m.trail = []; m.alt = o.alt; m.cloud = o.cloud; m.crank = o.crank; m.sacc = 0;
+      if (m.crank) { m.amt = 0; m.idle = 0; m.za = relaxed() ? 0.66 : 0.7; m.zb = relaxed() ? 0.9 : 0.86; m.limit = 8 * slow; }
     },
-    update: function (m, dt) { m.trail.forEach(function (p) { p.t -= dt; }); m.trail = m.trail.filter(function (p) { return p.t > 0; }); },
+    update: function (m, dt) {
+      m.trail.forEach(function (p) { p.t -= dt; }); m.trail = m.trail.filter(function (p) { return p.t > 0; });
+      if (m.crank) { m.idle += dt; if (m.amt >= 1) m.finish("아쉬움"); else if (m.amt > 0.3 && m.idle > 0.9) KINDS.stir.judge(m); }
+    },
     timeout: function (m) { KINDS.stir.judge(m); },
     judge: function (m) {
+      if (m.crank) { var c = (m.za + m.zb) / 2, w = (m.zb - m.za) / 2; m.finish(m.amt >= m.za && m.amt <= m.zb ? (Math.abs(m.amt - c) < w * 0.6 ? "완벽" : "좋음") : "아쉬움"); return; }
       var done = m.lapT.length;
       if (done < m.laps) { m.finish(done >= m.laps - 1 && done > 0 ? "좋음" : "아쉬움"); return; }
       var mean = avg(m.lapT), sd = Math.sqrt(avg(m.lapT.map(function (v) { return (v - mean) * (v - mean); }))), cv = sd / (mean || 1);
@@ -337,14 +453,24 @@ GB.scenes.cook = (function () {
       m.finish(cv < lim ? "완벽" : cv < lim * 2 ? "좋음" : "아쉬움");
     },
     ptr: function (m, ty, x, y, L) {
-      var r = dist(x, y, L.cx, L.cy);
-      if (ty === "down") { m.prev = Math.atan2(y - L.cy, x - L.cx); if (m.lapStart == null) { m.lapStart = m.t; m.lastLap = m.t; } }
+      var ox = m.crank ? L.cx - L.s * 0.12 : L.cx, oy = m.crank ? L.cy - L.s * 0.05 : L.cy;
+      var r = dist(x, y, ox, oy);
+      if (ty === "down") { m.prev = Math.atan2(y - oy, x - ox); if (m.lapStart == null) { m.lapStart = m.t; m.lastLap = m.t; } }
       else if (ty === "move" && m.prev != null) {
-        var a = Math.atan2(y - L.cy, x - L.cx);
+        var a = Math.atan2(y - oy, x - ox);
         if (r < L.s * 0.06 || r > L.s * 0.45) { m.prev = a; return; }
         var d = a - m.prev;
         if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2;
-        m.acc += Math.abs(d); m.prev = a; m.trail.push({ x: x, y: y, t: 0.5 });
+        m.prev = a; m.trail.push({ x: x, y: y, t: 0.5 });
+        if (m.crank) { m.amt += Math.abs(d) / (Math.PI * 2) * 0.16; m.acc += Math.abs(d); m.idle = 0; return; }
+        if (m.alt) {   // 이쪽저쪽: 바퀴마다 방향이 바뀌어요 (시계 → 반시계 → …)
+          var want = m.lapT.length % 2 ? -1 : 1;
+          if (d * want <= 0) return;
+          m.sacc += Math.abs(d); m.acc = Math.PI * 2 * m.lapT.length + m.sacc;
+          if (m.sacc >= Math.PI * 2) { m.sacc = 0; m.lapT.push(m.t - m.lastLap); m.lastLap = m.t; if (m.lapT.length >= m.laps) KINDS.stir.judge(m); }
+          return;
+        }
+        m.acc += Math.abs(d);
         if (m.acc >= Math.PI * 2 * (m.lapT.length + 1)) {
           m.lapT.push(m.t - m.lastLap); m.lastLap = m.t;
           if (m.lapT.length >= m.laps) KINDS.stir.judge(m);
@@ -352,6 +478,8 @@ GB.scenes.cook = (function () {
       } else if (ty === "up") m.prev = null;
     },
     draw: function (m, ctx, L, t) {
+      if (m.crank) return KINDS.stir.drawCrank(m, ctx, L, t);
+      if (m.cloud) return KINDS.stir.drawCloud(m, ctx, L, t);
       var R0 = L.s * 0.3, p = clamp(m.acc / (Math.PI * 2 * m.laps), 0, 1);
       var by = L.cy + (m.float ? Math.sin(t * 2) * 6 : 0);
       bowl(ctx, L.cx, by, R0);
@@ -366,7 +494,38 @@ GB.scenes.cook = (function () {
       }
       m.trail.forEach(function (q) { ctx.save(); ctx.globalAlpha = Math.min(1, q.t * 1.6); ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(q.x, q.y, 5, 0, Math.PI * 2); ctx.fill(); ctx.restore(); });
       if (!m.done && m.acc < 0.3) { ctx.save(); ctx.setLineDash([8, 8]); ctx.strokeStyle = "rgba(255,255,255,.85)"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(L.cx, by, R0 * 0.55, 0, Math.PI * 2); ctx.stroke(); ctx.restore(); }
+      if (m.alt && !m.done) {   // 이번 바퀴 방향 화살표
+        var cw = m.lapT.length % 2 === 0, ar = R0 * 1.18, a1 = -Math.PI * 0.35, a2 = Math.PI * 0.35;
+        ctx.save(); ctx.strokeStyle = "#ffd36b"; ctx.lineWidth = 6; ctx.lineCap = "round"; ctx.beginPath(); ctx.arc(L.cx, by, ar, a1, a2); ctx.stroke();
+        var ea = cw ? a2 : a1, ex = L.cx + Math.cos(ea) * ar, ey = by + Math.sin(ea) * ar, tg = ea + (cw ? Math.PI / 2 : -Math.PI / 2);
+        ctx.fillStyle = "#ffd36b"; ctx.beginPath(); ctx.moveTo(ex + Math.cos(tg) * 14, ey + Math.sin(tg) * 14); ctx.lineTo(ex + Math.cos(tg + 2.4) * 12, ey + Math.sin(tg + 2.4) * 12); ctx.lineTo(ex + Math.cos(tg - 2.4) * 12, ey + Math.sin(tg - 2.4) * 12); ctx.fill(); ctx.restore();
+        A().label(ctx, cw ? "시계 방향 ↻" : "반대 방향 ↺", L.cx + ar * 0.9, by - ar * 0.9, 13);
+      }
       A().label(ctx, "빙글 " + Math.min(m.lapT.length, m.laps) + " / " + m.laps + "바퀴", L.cx, L.cy + L.s * 0.38, 14);
+    },
+    drawCloud: function (m, ctx, L, t) {   // 솜사탕 기계: 막대 둘레로 구름이 점점 커짐
+      var p = clamp(m.acc / (Math.PI * 2 * m.laps), 0, 1), R0 = L.s * 0.32;
+      ctx.save(); ctx.fillStyle = "#c9d2ea"; ctx.beginPath(); ctx.arc(L.cx, L.cy, R0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#9aa6c8"; ctx.beginPath(); ctx.arc(L.cx, L.cy, R0 * 0.2, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+      for (var i = 0; i < 14; i++) { var a = i * 0.9 + m.acc * 0.5, rr = R0 * (0.15 + 0.5 * p) * (0.6 + 0.4 * ((i % 4) / 4));
+        ctx.save(); ctx.globalAlpha = 0.85; ctx.fillStyle = mix("#ffffff", m.b, 0.25 + 0.15 * (i % 3)); ctx.beginPath(); ctx.arc(L.cx + Math.cos(a) * rr * 0.5, L.cy + Math.sin(a) * rr * 0.5, rr * 0.55 + 4, 0, Math.PI * 2); ctx.fill(); ctx.restore(); }
+      ctx.save(); ctx.strokeStyle = "#e9d9b8"; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(L.cx, L.cy); ctx.lineTo(L.cx + L.s * 0.05, L.cy + L.s * 0.42); ctx.stroke(); ctx.restore();
+      m.trail.forEach(function (q) { ctx.save(); ctx.globalAlpha = Math.min(1, q.t * 1.6); ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(q.x, q.y, 5, 0, Math.PI * 2); ctx.fill(); ctx.restore(); });
+      if (!m.done && m.acc < 0.3) { ctx.save(); ctx.setLineDash([8, 8]); ctx.strokeStyle = "rgba(255,255,255,.85)"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(L.cx, L.cy, R0 * 0.6, 0, Math.PI * 2); ctx.stroke(); ctx.restore(); }
+      A().label(ctx, "구름 감기 " + Math.min(m.lapT.length, m.laps) + " / " + m.laps + "바퀴 · 빠르게!", L.cx, L.cy + L.s * 0.38, 14);
+    },
+    drawCrank: function (m, ctx, L, t) {   // 빙수기: 손잡이를 돌리면 눈 같은 얼음이 쌓여요
+      var a = A(), R0 = L.s * 0.2, cx = L.cx - L.s * 0.12, cy = L.cy - L.s * 0.05;
+      ctx.save(); ctx.fillStyle = "#8fa6c8"; a.roundRect(ctx, cx - L.s * 0.16, cy - L.s * 0.2, L.s * 0.32, L.s * 0.22, 12); ctx.fill();
+      ctx.strokeStyle = "#dfe6f2"; ctx.lineWidth = 7; ctx.lineCap = "round"; var ang = m.acc;
+      ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(ang) * R0, cy + Math.sin(ang) * R0); ctx.stroke();
+      ctx.fillStyle = "#ff9aa6"; ctx.beginPath(); ctx.arc(cx + Math.cos(ang) * R0, cy + Math.sin(ang) * R0, 12, 0, Math.PI * 2); ctx.fill();
+      ctx.setLineDash([6, 6]); ctx.strokeStyle = "rgba(255,255,255,.6)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, cy, R0, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+      bowl(ctx, L.cx + L.s * 0.18, L.cy + L.s * 0.22, L.s * 0.12);
+      var ph = L.s * 0.22 * clamp(m.amt, 0, 1.1);   // 쌓인 얼음
+      ctx.save(); ctx.fillStyle = "#f4fbff"; ctx.beginPath(); ctx.moveTo(L.cx + L.s * 0.06, L.cy + L.s * 0.22); ctx.quadraticCurveTo(L.cx + L.s * 0.18, L.cy + L.s * 0.22 - ph * 2, L.cx + L.s * 0.3, L.cy + L.s * 0.22); ctx.fill(); ctx.restore();
+      vgauge(ctx, L.cx + L.s * 0.42, L.cy - L.s * 0.25, 22, L.s * 0.5, m.amt, [{ a: m.za, b: m.zb, col: YEL }, { a: 0.95, b: 1, col: RED }]);
+      A().label(ctx, m.amt > m.zb ? "너무 많이 갈았어요!" : "손잡이를 빙글빙글 · 노란 칸에서 멈춰요", L.cx, L.cy + L.s * 0.4, 14);
     },
   };
 
@@ -374,7 +533,8 @@ GB.scenes.cook = (function () {
   KINDS.grill = {
     init: function (m, o, L, slow) {
       m.flips = o.flips || 1; m.f = 0; m.d = 0; m.dOther = 0; m.qs = []; m.limit = 6 * m.flips * slow + 3; m.rate = 0.22 / slow;
-      m.za = relaxed() ? 0.56 : 0.6; m.zb = relaxed() ? 0.86 : 0.82; m.air = 0; m.drops = [];
+      m.za = relaxed() ? 0.56 : 0.6; m.zb = relaxed() ? 0.86 : 0.82; m.air = 0; m.drops = []; m.toss = o.toss; m.sy = null;
+      if (m.toss) m.rate = 0.3 / slow;
     },
     update: function (m, dt) {
       m.drops.forEach(function (d) { d.t -= dt; }); m.drops = m.drops.filter(function (d) { return d.t > 0; });
@@ -385,8 +545,14 @@ GB.scenes.cook = (function () {
     },
     flip: function (m) { m.f++; var tmp = m.dOther; m.dOther = m.d; m.d = tmp; m.air = 1; if (m.f >= m.flips) m.finish(avg(m.qs)); },
     timeout: function (m) { while (m.qs.length < m.flips) m.qs.push(0); m.finish(avg(m.qs)); },
-    ptr: function (m, ty) {
-      if (ty !== "down" || m.air > 0) return;
+    ptr: function (m, ty, x, y, L) {
+      if (m.toss) {   // 웍 흔들기: 위로 휙 쓸어 올려야 뒤집혀요
+        if (ty === "down") { m.sy = y; return; }
+        if (ty === "move" || m.sy == null) return;
+        var up = m.sy - y; m.sy = null;
+        if (up < L.s * 0.1) return;
+      } else if (ty !== "down") return;
+      if (m.air > 0) return;
       var c = (m.za + m.zb) / 2, w = (m.zb - m.za) / 2;
       m.qs.push(m.d >= m.za && m.d <= m.zb ? (Math.abs(m.d - c) < w * 0.6 ? 1 : 0.65) : m.d < m.za ? 0.15 : 0.25);
       KINDS.grill.flip(m);
@@ -402,26 +568,39 @@ GB.scenes.cook = (function () {
       m.drops.forEach(function (d) { var k = 0.5 - d.t; ctx.save(); ctx.globalAlpha = d.t * 2; ctx.fillStyle = "#ffe9a8"; ctx.beginPath(); ctx.arc(sl.x + Math.cos(d.a) * sl.r * (0.4 + k), sl.y + Math.sin(d.a) * sl.r * (0.4 + k) - k * 30, 3, 0, Math.PI * 2); ctx.fill(); ctx.restore(); });
       // 뒤집을 때 포물선으로 날아올랐다 떨어짐
       var hgt = m.air > 0 ? Math.sin(m.air * Math.PI) * sl.r * 1.6 : 0, sq = m.air > 0 ? Math.cos(m.air * Math.PI * 2) : 1;
+      if (m.toss) {   // 밥알이 공중에 흩어졌다 모여요
+        for (var gi = 0; gi < 22; gi++) { var ga = gi * 2.4, spread = m.air > 0 ? Math.sin(m.air * Math.PI) : 0;
+          blob(ctx, sl.x + Math.cos(ga) * sl.r * (0.35 + spread * 0.5), sl.y - hgt * (0.6 + 0.4 * ((gi % 5) / 5)) + Math.sin(ga) * sl.r * (0.25 + spread * 0.3), sl.r * 0.13, sl.r * 0.1, cookCol(m.col, m.d), gi); }
+      } else
       blob(ctx, sl.x, sl.y - hgt - (m.dropT || 0) * 60, sl.r * 0.62, sl.r * 0.48 * Math.max(0.1, Math.abs(sq)), cookCol(m.col, m.air > 0.5 ? m.dOther : m.d), 4);
       hgauge(ctx, sl.x - sl.r, sl.y - sl.r * 1.55, sl.r * 2, 16, m.d, [{ a: m.za, b: m.zb, col: GREEN }, { a: 0.95, b: 1, col: RED }]);
-      A().label(ctx, "뒤집기 " + m.f + " / " + m.flips + " · 초록일 때 눌러요", sl.x, sl.y + sl.r * 1.5, 14);
+      A().label(ctx, (m.toss ? "휙! 위로 쓸어 올리기 " : "뒤집기 ") + m.f + " / " + m.flips + " · 초록일 때", sl.x, sl.y + sl.r * 1.5, 14);
+      if (m.toss && m.air === 0) { ctx.save(); ctx.fillStyle = "rgba(255,255,255,.8)"; ctx.beginPath(); ctx.moveTo(sl.x + sl.r * 1.4, sl.y - sl.r * 0.2); ctx.lineTo(sl.x + sl.r * 1.6, sl.y + sl.r * 0.1); ctx.lineTo(sl.x + sl.r * 1.2, sl.y + sl.r * 0.1); ctx.fill(); ctx.fillRect(sl.x + sl.r * 1.36, sl.y + sl.r * 0.1, sl.r * 0.08, sl.r * 0.5); ctx.restore(); }
     },
   };
 
   // 6) 튀기기 (꾹 누르면 기름에, 황금색일 때 떼기)
   KINDS.fry = {
-    init: function (m, o, L, slow) { m.c = 0; m.hold = false; m.limit = 8 * slow; m.za = o.narrow ? 0.7 : 0.62; m.zb = o.narrow ? (relaxed() ? 0.82 : 0.78) : (relaxed() ? 0.86 : 0.82); m.dip = 0; m.bub = []; },
+    init: function (m, o, L, slow) { m.c = 0; m.hold = false; m.limit = (o.twice ? 13 : 8) * slow; m.twice = o.twice; m.round = 0; m.qs = []; m.rest = 0; m.za = o.narrow ? 0.7 : 0.62; m.zb = o.narrow ? (relaxed() ? 0.82 : 0.78) : (relaxed() ? 0.86 : 0.82); m.dip = 0; m.bub = []; },
     update: function (m, dt) {
+      if (m.rest > 0) { m.rest -= dt; m.hold = false; }
       m.dip = lerp(m.dip, m.hold ? 1 : 0, 0.2);
       if (m.hold) { m.c += dt * 0.3 / (relaxed() ? 1.3 : 1); if (Math.random() < dt * 25) m.bub.push({ x: Math.random() - 0.5, t: 0.6 }); }
       m.bub.forEach(function (b) { b.t -= dt; }); m.bub = m.bub.filter(function (b) { return b.t > 0; });
-      if (m.c >= 1) m.finish("아쉬움");
+      if (m.c >= 1) { m.c = 1; m.hold = false; if (m.twice && m.round === 0) KINDS.fry.judge(m); else { m.qs.push(0); m.finish(avg(m.qs)); } }
     },
-    timeout: function (m) { KINDS.fry.judge(m); },
-    judge: function (m) { var c = (m.za + m.zb) / 2, w = (m.zb - m.za) / 2; m.finish(m.c >= m.za && m.c <= m.zb ? (Math.abs(m.c - c) < w * 0.6 ? "완벽" : "좋음") : "아쉬움"); },
+    timeout: function (m) { if (m.twice && m.round === 0) m.qs.push(0); KINDS.fry.judge(m); },
+    judge: function (m) {
+      var c = (m.za + m.zb) / 2, w = (m.zb - m.za) / 2, q = m.c >= m.za && m.c <= m.zb ? (Math.abs(m.c - c) < w * 0.6 ? 1 : 0.65) : 0.2;
+      if (m.twice && m.round === 0) {   // 두 번 튀기기: 한 번 건져서 쉬었다가 다시
+        m.qs.push(q); m.round = 1; m.c = 0.35; m.rest = 1.2; m.za += 0.04; m.zb = Math.min(0.94, m.zb + 0.06); GB.ui.toast("잠깐 식혔다가 한 번 더!", 1000); return;
+      }
+      m.qs.push(q); m.finish(avg(m.qs));
+    },
     ptr: function (m, ty) {
+      if (m.rest > 0) return;
       if (ty === "down") m.hold = true;
-      else if (ty === "up" && m.hold) { m.hold = false; if (m.c > 0.3) KINDS.fry.judge(m); }
+      else if (ty === "up" && m.hold) { m.hold = false; if (m.c > (m.round ? 0.45 : 0.3)) KINDS.fry.judge(m); }
     },
     draw: function (m, ctx, L, t) {
       range(ctx, L, t, L.useSlot, m.placed ? 1 : 0);
@@ -434,7 +613,7 @@ GB.scenes.cook = (function () {
       blob(ctx, sl.x, sl.y - sl.r * 0.9 + m.dip * sl.r * 0.75 - (m.dropT || 0) * 60, sl.r * 0.5, sl.r * 0.34, cookCol(m.col, m.c), 6);
       m.bub.forEach(function (b) { ctx.save(); ctx.globalAlpha = b.t; ctx.strokeStyle = "#fff6d0"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(sl.x + b.x * w2 * 1.6, sl.y - (0.6 - b.t) * 20, 4, 0, Math.PI * 2); ctx.stroke(); ctx.restore(); });
       hgauge(ctx, sl.x - sl.r, sl.y - sl.r * 1.6, sl.r * 2, 16, m.c, [{ a: m.za, b: m.zb, col: YEL }, { a: 0.95, b: 1, col: RED }]);
-      A().label(ctx, m.hold ? "황금색일 때 손을 떼요" : "꾹 눌러서 기름에 담가요", sl.x, sl.y + sl.r * 1.3, 14);
+      A().label(ctx, m.rest > 0 ? "잠깐 식히는 중…" : (m.twice ? (m.round + 1) + "번째 · " : "") + (m.hold ? "황금색일 때 손을 떼요" : "꾹 눌러서 기름에 담가요"), sl.x, sl.y + sl.r * 1.3, 14);
     },
   };
 
@@ -584,6 +763,7 @@ GB.scenes.cook = (function () {
       for (i = 0; i <= 30; i++) { var v = -Math.PI * 0.75 + i / 30 * Math.PI * 1.5; pts.push({ x: c.x + Math.cos(v) * r * 0.7, y: c.y + Math.sin(v) * r * 0.55 }); }
       for (i = 30; i >= 0; i--) { var w = -Math.PI * 0.6 + i / 30 * Math.PI * 1.2; pts.push({ x: c.x + r * 0.2 + Math.cos(w) * r * 0.45, y: c.y + Math.sin(w) * r * 0.42 }); }
     } else if (kind === "cover") { n = 4; for (i = 0; i < n * 12; i++) { var row = Math.floor(i / 12), k = i % 12, dir = row % 2 ? -1 : 1; pts.push({ x: c.x + dir * (-r + k / 11 * r * 2), y: c.y - r * 0.45 + row * r * 0.3 }); } }
+    else if (kind === "helix") for (i = 0; i <= 60; i++) { var hz = i / 60; pts.push({ x: c.x - r * 1.1 + hz * r * 2.2, y: c.y - L.s * 0.04 + Math.sin(hz * Math.PI * 6) * r * 0.32 }); }
     else { n = 5; for (i = 0; i <= n * 8; i++) { var kk = i % 8; pts.push({ x: c.x - r + i / (n * 8) * r * 2, y: c.y + (Math.floor(i / 8) % 2 ? 1 : -1) * r * 0.3 * (kk < 4 ? kk / 4 : (8 - kk) / 4) }); } }   // 지그재그
     return pts;
   }
@@ -591,18 +771,25 @@ GB.scenes.cook = (function () {
     init: function (m, o, L, slow) {
       m.pat = pattern(o.pat || "zigzag", L); m.hit = m.pat.map(function () { return false; }); m.lines = []; m.cur = null; m.good = 0; m.all = 0;
       m.limit = 7 * slow; m.sc = SAUCE[o.col] || "#fff"; m.tol = L.s * (relaxed() ? 0.065 : 0.05); m.upT = 0;
-      m.dotty = o.col === "salt" || o.col === "sugar" || o.col === "herb" || o.col === "red";
+      m.dotty = (o.col === "salt" || o.col === "sugar" || o.col === "herb" || o.col === "red") && !o.skewer;
+      m.pour = o.pour; m.skewer = o.skewer; m.amt = 0;
+      var len = 0; for (var i = 1; i < m.pat.length; i++) len += dist(m.pat[i].x, m.pat[i].y, m.pat[i - 1].x, m.pat[i - 1].y); m.patLen = len;
     },
     update: function (m, dt) {
       var cov = m.hit.filter(Boolean).length / m.hit.length;
       if (cov >= 0.94) KINDS.sprinkle.judge(m);
       else if (!m.cur && cov >= 0.55) { m.upT += dt; if (m.upT > 0.9) KINDS.sprinkle.judge(m); }
     },
-    judge: function (m) { var cov = m.hit.filter(Boolean).length / m.hit.length, acc = m.all ? m.good / m.all : 0; m.finish(cov * 0.7 + acc * 0.3); },
+    judge: function (m) {
+      var cov = m.hit.filter(Boolean).length / m.hit.length, acc = m.all ? m.good / m.all : 0;
+      if (m.pour) { var amtOk = m.amt >= 0.85 && m.amt <= 1.3 ? 1 : m.amt <= 1.6 ? 0.5 : 0; m.finish(cov * 0.5 + acc * 0.2 + amtOk * 0.3); return; }
+      m.finish(cov * 0.7 + acc * 0.3);
+    },
     timeout: function (m) { KINDS.sprinkle.judge(m); },
     ptr: function (m, ty, x, y) {
       if (ty === "down") { m.cur = [{ x: x, y: y }]; m.lines.push(m.cur); m.upT = 0; }
       else if (ty === "move" && m.cur) {
+        var lp = m.cur[m.cur.length - 1]; m.amt += dist(x, y, lp.x, lp.y) / (m.patLen || 1);
         m.cur.push({ x: x, y: y }); m.all++;
         var near = false;
         m.pat.forEach(function (p, i) { var d = dist(x, y, p.x, p.y); if (d < m.tol) m.hit[i] = true; if (d < m.tol * 1.6) near = true; });
@@ -611,21 +798,36 @@ GB.scenes.cook = (function () {
     },
     draw: function (m, ctx, L) {
       plateDraw(ctx, L.cx, L.cy, L.s * 0.36);
+      if (m.skewer) {   // 꼬치에 꿴 고기
+        ctx.save(); ctx.strokeStyle = "#c9a26a"; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(L.cx - L.s * 0.32, L.cy - L.s * 0.04); ctx.lineTo(L.cx + L.s * 0.32, L.cy - L.s * 0.04); ctx.stroke(); ctx.restore();
+        for (var si = 0; si < 3; si++) blob(ctx, L.cx - L.s * 0.16 + si * L.s * 0.16, L.cy - L.s * 0.04, L.s * 0.06, L.s * 0.05, cookCol(ICOL.ing_pipe_rat_meat, 0.3), si);
+      } else
       A().draw(ctx, scene._dish, L.cx, L.cy, L.s * 0.42, L.s * 0.3, { showId: false, alpha: 0.3, fit: true, shape: "round" });
       dashed(ctx, m.pat, "rgba(70,90,150,.8)", 3);
       m.lines.forEach(function (ln) {
         if (m.dotty) ln.forEach(function (p, i) { if (i % 2) return; ctx.save(); ctx.fillStyle = m.sc; ctx.strokeStyle = "rgba(0,0,0,.25)"; ctx.beginPath(); ctx.arc(p.x + Math.sin(i * 7) * 4, p.y + Math.cos(i * 5) * 4, 3, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.restore(); });
-        else { stroke(ctx, ln, "rgba(0,0,0,.18)", 11); stroke(ctx, ln, m.sc, 8); }
+        else { stroke(ctx, ln, "rgba(0,0,0,.18)", m.pour ? 14 : 11); stroke(ctx, ln, m.sc, m.pour ? 11 : 8); }
       });
       var cov = Math.round(m.hit.filter(Boolean).length / m.hit.length * 100);
       A().label(ctx, "무늬 따라 그리기 " + cov + "%", L.cx, L.cy + L.s * 0.36, 14);
+      if (m.pour) { vgauge(ctx, L.cx + L.s * 0.42, L.cy - L.s * 0.25, 20, L.s * 0.5, m.amt / 1.6, [{ a: 0.85 / 1.6, b: 1.3 / 1.6, col: YEL }]); A().label(ctx, "꿀 양", L.cx + L.s * 0.42 + 10, L.cy + L.s * 0.3, 12); }
     },
   };
 
   // 11) 담기 (그림자 자리로 끌어다 놓기)
   KINDS.plate = {
     init: function (m, o, L, slow) {
-      var n = o.items || 1; m.items = []; m.limit = (3.5 + 2 * n) * slow; m.tri = o.tri; m.skewer = o.skewer; m.drag = null;
+      var n = o.match ? 3 : (o.items || 1); m.items = []; m.limit = (3.5 + 2 * n) * slow; m.tri = o.tri; m.skewer = o.skewer; m.drag = null; m.match = o.match; m.wrong = 0;
+      if (m.match) {   // 정거장 정식: 밥·고기·국을 모양이 같은 칸에
+        var kinds = [{ k: "rice", col: ICOL.ing_star_rice, name: "밥" }, { k: "meat", col: cookCol(ICOL.ing_meat, 0.5), name: "고기" }, { k: "soup", col: "#f2e2c4", name: "국" }];
+        var order = [2, 0, 1];
+        m.slots = kinds.map(function (kd, i) { return { k: kd.k, x: L.cx - L.s * 0.2 + i * L.s * 0.2, y: L.cy - L.s * 0.02 }; });
+        kinds.forEach(function (kd, i) {
+          var hx = L.cx - L.s * 0.24 + order[i] * L.s * 0.24, hy = L.cy + L.s * 0.32, sl = m.slots[i];
+          m.items.push({ k: kd.k, col: kd.col, name: kd.name, x: hx, y: hy, hx: hx, hy: hy, tx: sl.x, ty: sl.y, held: false, placed: false, q: 0, b: 0, back: 0 });
+        });
+        return;
+      }
       for (var i = 0; i < n; i++) {
         var tx = n === 1 ? L.cx : m.skewer ? L.cx - L.s * 0.16 + i * L.s * 0.16 : L.cx + Math.cos(i / n * Math.PI * 2 - 0.4) * L.s * 0.16;
         var ty = n === 1 ? L.cy - L.s * 0.02 : m.skewer ? L.cy - L.s * 0.04 : L.cy - L.s * 0.03 + Math.sin(i / n * Math.PI * 2 - 0.4) * L.s * 0.1;
@@ -641,12 +843,18 @@ GB.scenes.cook = (function () {
       else if (ty === "up" && m.drag) {
         var d = m.drag; d.held = false; m.drag = null;
         var e = dist(d.x, d.y, d.tx, d.ty) / L.s, tol = relaxed() ? 1.3 : 1;
+        if (m.match) {   // 다른 칸에 놓으면 돌아가요
+          var other = m.slots.filter(function (sl) { return sl.k !== d.k && dist(d.x, d.y, sl.x, sl.y) / L.s < 0.08; })[0];
+          if (other) { m.wrong++; d.back = 0.4; GB.ui.toast(d.name + " 칸이 아니에요", 800); return; }
+          e = e * 0.6;   // 칸이 커서 맞추기 쉬움
+        }
         if (e < 0.2) { d.placed = true; d.q = e < 0.045 * tol ? 1 : e < 0.1 * tol ? 0.65 : 0.3; d.x = lerp(d.x, d.tx, 0.6); d.y = lerp(d.y, d.ty, 0.6); d.b = 1; }
         else d.back = 0.4;
-        if (m.items.every(function (i) { return i.placed; })) m.finish(avg(m.items.map(function (i) { return i.q; })));
+        if (m.items.every(function (i) { return i.placed; })) m.finish(Math.max(0, avg(m.items.map(function (i) { return i.q; })) - m.wrong * 0.2));
       }
     },
     draw: function (m, ctx, L) {
+      if (m.match) return KINDS.plate.drawTray(m, ctx, L);
       plateDraw(ctx, L.cx, L.cy, L.s * 0.32);
       if (m.skewer) { ctx.save(); ctx.strokeStyle = "#c9a26a"; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(L.cx - L.s * 0.28, L.cy - L.s * 0.04); ctx.lineTo(L.cx + L.s * 0.28, L.cy - L.s * 0.04); ctx.stroke(); ctx.restore(); }
       var r = L.s * (m.items.length > 1 ? 0.06 : 0.1);
@@ -663,7 +871,436 @@ GB.scenes.cook = (function () {
       var left = m.items.filter(function (i) { return !i.placed; }).length;
       A().label(ctx, left ? "그림자 자리에 끌어다 놓아요 (" + left + ")" : "딱 맞았어요!", L.cx, L.cy + L.s * 0.45, 14);
     },
+    shape: function (ctx, k, x, y, r, fill, stroke) {
+      ctx.beginPath();
+      if (k === "rice") ctx.arc(x, y, r, 0, Math.PI * 2);
+      else if (k === "meat") A().roundRect(ctx, x - r * 1.1, y - r * 0.7, r * 2.2, r * 1.4, 6);
+      else { ctx.moveTo(x - r, y - r * 0.4); ctx.quadraticCurveTo(x, y + r * 1.3, x + r, y - r * 0.4); ctx.closePath(); }
+      if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+      if (stroke) { ctx.strokeStyle = stroke; ctx.stroke(); }
+    },
+    drawTray: function (m, ctx, L) {
+      var a = A(), r = L.s * 0.065;
+      ctx.save(); ctx.fillStyle = "#c9cfe0"; a.roundRect(ctx, L.cx - L.s * 0.34, L.cy - L.s * 0.16, L.s * 0.68, L.s * 0.28, 16); ctx.fill();
+      m.slots.forEach(function (sl) { ctx.fillStyle = "#e9edf6"; a.roundRect(ctx, sl.x - L.s * 0.09, sl.y - L.s * 0.11, L.s * 0.18, L.s * 0.2, 10); ctx.fill();
+        ctx.setLineDash([5, 5]); ctx.lineWidth = 3; KINDS.plate.shape(ctx, sl.k, sl.x, sl.y, r, null, "rgba(70,80,120,.7)"); ctx.setLineDash([]); });
+      ctx.restore();
+      m.items.forEach(function (it) {
+        var bob = it.b ? Math.sin(it.b * Math.PI) * 10 : 0;
+        ctx.save(); ctx.lineWidth = 2; KINDS.plate.shape(ctx, it.k, it.x, it.y - bob - (it.held ? 6 : 0), r * 0.95, it.col, "rgba(40,20,10,.4)"); ctx.restore();
+      });
+      var left = m.items.filter(function (i) { return !i.placed; }).length;
+      a.label(ctx, left ? "모양이 같은 칸에 끌어다 놓아요 (" + left + ")" : "정식 완성!", L.cx, L.cy + L.s * 0.45, 14);
+    },
   };
+
+  // ── 시그니처 동작들 (요리마다 하나씩)
+
+  // 꾹꾹 쥐기 (별쌀 주먹밥): 누르고 있으면 힘이 차오르고, 초록에서 떼기 × 3번 → 삼각형
+  KINDS.press = {
+    init: function (m, o, L, slow) { m.n = 0; m.p = 0; m.hold = false; m.qs = []; m.limit = 9 * slow; m.za = relaxed() ? 0.52 : 0.58; m.zb = relaxed() ? 0.86 : 0.8; m.squish = 0; },
+    update: function (m, dt) { if (m.hold) { m.p += dt * 0.75; if (m.p >= 1) { m.hold = false; KINDS.press.rel(m); } } m.squish = lerp(m.squish, m.hold ? 1 : 0, 0.25); },
+    rel: function (m) {
+      var c = (m.za + m.zb) / 2, w = (m.zb - m.za) / 2;
+      m.qs.push(m.p >= m.za && m.p <= m.zb ? (Math.abs(m.p - c) < w * 0.6 ? 1 : 0.65) : m.p > m.zb ? 0.15 : 0.3);
+      m.n++; m.p = 0; if (m.n >= 3) m.finish(avg(m.qs));
+    },
+    timeout: function (m) { while (m.qs.length < 3) m.qs.push(0); m.finish(avg(m.qs)); },
+    ptr: function (m, ty) { if (ty === "down") { m.hold = true; m.p = 0; } else if (ty === "up" && m.hold) { m.hold = false; if (m.p > 0.1) KINDS.press.rel(m); } },
+    draw: function (m, ctx, L) {
+      board(ctx, L);
+      var k = m.n / 3, r = L.s * 0.16, sq = 1 - m.squish * 0.12;
+      ctx.save(); ctx.translate(L.cx, L.cy); ctx.scale(1 + m.squish * 0.08, sq);   // 동그란 밥 → 삼각형
+      ctx.fillStyle = m.col; ctx.strokeStyle = "rgba(40,20,10,.35)"; ctx.lineWidth = 3; ctx.beginPath();
+      for (var i = 0; i <= 60; i++) { var a = -Math.PI / 2 + i / 60 * Math.PI * 2, tri = triR(a) * r, rr = lerp(r, tri, k); if (i) ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); else ctx.moveTo(Math.cos(a) * rr, Math.sin(a) * rr); }
+      ctx.fill(); ctx.stroke(); if (m.n >= 3) { ctx.fillStyle = "#2c3a2a"; ctx.fillRect(-r * 0.45, r * 0.2, r * 0.9, r * 0.5); } ctx.restore();
+      // 손바닥 두 개
+      ctx.save(); ctx.globalAlpha = 0.85; ctx.fillStyle = "#f3c9a8";
+      [-1, 1].forEach(function (sd) { ctx.beginPath(); ctx.ellipse(L.cx + sd * (r * 1.5 - m.squish * r * 0.35), L.cy, r * 0.42, r * 0.7, 0, 0, Math.PI * 2); ctx.fill(); });
+      ctx.restore();
+      hgauge(ctx, L.cx - L.s * 0.25, L.cy - L.s * 0.3, L.s * 0.5, 16, m.p, [{ a: m.za, b: m.zb, col: GREEN }, { a: 0.95, b: 1, col: RED }]);
+      A().label(ctx, "꾹! " + m.n + " / 3 · 초록에서 떼요", L.cx, L.cy + L.s * 0.34, 14);
+    },
+  };
+  function triR(a) { var s3 = Math.PI * 2 / 3, b = ((a + Math.PI / 2) % s3 + s3) % s3 - s3 / 2; return 0.62 / Math.cos(b) > 1.25 ? 1.25 : 0.62 / Math.cos(b); }
+
+  // 튜브 짜기 (튜브 우유 수프): 튜브를 아래→위로 훑으면 우유가 냄비에, 노란 줄에서 멈추기
+  KINDS.squeeze = {
+    init: function (m, o, L, slow) { m.amt = 0; m.idle = 0; m.last = null; m.limit = 8 * slow; m.za = relaxed() ? 0.62 : 0.66; m.zb = relaxed() ? 0.88 : 0.84; m.tx = L.cx - L.s * 0.24; m.tt = L.cy - L.s * 0.28; m.tb = L.cy + L.s * 0.22; m.flow = 0; m.squeezeY = null; },
+    update: function (m, dt) { m.idle += dt; m.flow = Math.max(0, m.flow - dt * 2); if (m.amt >= 1) m.finish("아쉬움"); else if (m.amt > 0.3 && m.idle > 1) KINDS.squeeze.judge(m); },
+    judge: function (m) { var c = (m.za + m.zb) / 2, w = (m.zb - m.za) / 2; m.finish(m.amt >= m.za && m.amt <= m.zb ? (Math.abs(m.amt - c) < w * 0.6 ? "완벽" : "좋음") : "아쉬움"); },
+    timeout: function (m) { KINDS.squeeze.judge(m); },
+    ptr: function (m, ty, x, y, L) {
+      if (ty === "down") { m.last = Math.abs(x - m.tx) < L.s * 0.12 ? y : null; return; }
+      if (ty === "up") { m.last = null; m.squeezeY = null; return; }
+      if (m.last == null) return;
+      var up = m.last - y;
+      if (up > 0 && Math.abs(x - m.tx) < L.s * 0.14) { m.amt += up / (m.tb - m.tt) * 0.28; m.flow = 1; m.idle = 0; m.squeezeY = y; }
+      m.last = y;
+    },
+    draw: function (m, ctx, L, t) {
+      var a = A(), px = L.cx + L.s * 0.14, py = L.cy + L.s * 0.08, pw = L.s * 0.22;
+      // 냄비 + 차오르는 우유
+      ctx.save(); ctx.fillStyle = "#9aa3b8"; a.roundRect(ctx, px - pw, py - L.s * 0.16, pw * 2, L.s * 0.3, 14); ctx.fill();
+      var lv = clamp(m.amt, 0, 1.05); ctx.fillStyle = "#f6f7ff"; a.roundRect(ctx, px - pw + 8, py + L.s * 0.12 - lv * L.s * 0.26, pw * 2 - 16, lv * L.s * 0.26, 8); ctx.fill();
+      ctx.strokeStyle = YEL; ctx.lineWidth = 3; [m.za, m.zb].forEach(function (z) { var yy = py + L.s * 0.12 - z * L.s * 0.26; ctx.beginPath(); ctx.moveTo(px - pw + 4, yy); ctx.lineTo(px + pw - 4, yy); ctx.stroke(); });
+      ctx.restore();
+      // 튜브 (짠 자리는 납작)
+      var sq = m.squeezeY;
+      ctx.save(); ctx.fillStyle = "#e8eefc"; ctx.strokeStyle = "#8a93b6"; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(m.tx - 20, m.tb); ctx.lineTo(m.tx - (sq ? 8 : 20), sq || m.tt); ctx.lineTo(m.tx - 20, m.tt); ctx.lineTo(m.tx - 8, m.tt - 18); ctx.lineTo(m.tx + 8, m.tt - 18); ctx.lineTo(m.tx + 20, m.tt); ctx.lineTo(m.tx + (sq ? 8 : 20), sq || m.tt); ctx.lineTo(m.tx + 20, m.tb); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.restore();
+      if (m.flow > 0) stroke(ctx, [{ x: m.tx, y: m.tt - 18 }, { x: (m.tx + px) / 2, y: m.tt - 50 }, { x: px, y: py - L.s * 0.1 }], "rgba(255,255,255," + m.flow + ")", 7);
+      if (!m.done && m.amt < 0.05) { var k = (t * 0.8) % 1; ctx.save(); ctx.globalAlpha = 1 - k; ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(m.tx, lerp(m.tb, m.tt, k), 10, 0, Math.PI * 2); ctx.fill(); ctx.restore(); }
+      A().label(ctx, m.amt > m.zb ? "넘치겠어요!" : "튜브를 아래에서 위로 쭉", L.cx, L.cy + L.s * 0.36, 14);
+    },
+  };
+
+  // 떠다니는 달걀 잡기 (무중력 오믈렛)
+  KINDS.catch = {
+    init: function (m, o, L, slow) { m.got = 0; m.miss = 0; m.need = null; m.eggs = []; m.spawn = 0; m.limit = 9 * slow; m.speed = L.s * 0.18 / slow; m.pops = []; },
+    update: function (m, dt, L) {
+      m.spawn -= dt;
+      if (m.spawn <= 0 && m.eggs.length < 2) { m.eggs.push({ x: L.cx + (Math.random() - 0.5) * L.s * 0.5, y: L.cy + L.s * 0.36, ph: Math.random() * 6 }); m.spawn = 0.9; }
+      m.eggs.forEach(function (e) { e.y -= m.speed * dt; e.ph += dt * 3; e.x += Math.sin(e.ph) * L.s * 0.15 * dt; });
+      var esc = m.eggs.filter(function (e) { return e.y < L.top + 30; }); if (esc.length) { m.miss += esc.length; m.eggs = m.eggs.filter(function (e) { return e.y >= L.top + 30; }); }
+      m.pops.forEach(function (p) { p.t -= dt; }); m.pops = m.pops.filter(function (p) { return p.t > 0; });
+      if (m.got >= 3) m.finish(m.miss === 0 ? "완벽" : m.miss <= 1 ? "좋음" : "아쉬움");
+    },
+    timeout: function (m) { m.finish(m.got >= 3 ? "좋음" : "아쉬움"); },
+    ptr: function (m, ty, x, y, L) {
+      if (ty !== "down") return;
+      var e = m.eggs.filter(function (e) { return dist(x, y, e.x, e.y) < L.s * 0.09; })[0];
+      if (e) { m.got++; m.pops.push({ x: e.x, y: e.y, t: 0.5 }); m.eggs.splice(m.eggs.indexOf(e), 1); }
+    },
+    draw: function (m, ctx, L) {
+      bowl(ctx, L.cx, L.cy + L.s * 0.3, L.s * 0.16);
+      for (var i = 0; i < m.got; i++) blob(ctx, L.cx - L.s * 0.06 + i * L.s * 0.06, L.cy + L.s * 0.28, L.s * 0.05, L.s * 0.035, m.col, i);
+      m.eggs.forEach(function (e) {
+        ctx.save(); ctx.fillStyle = "#fff8e6"; ctx.strokeStyle = "rgba(60,40,20,.4)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(e.x, e.y, L.s * 0.05, L.s * 0.065, Math.sin(e.ph) * 0.3, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.globalAlpha = 0.5; ctx.strokeStyle = "#bfe9ff"; ctx.beginPath(); ctx.arc(e.x, e.y, L.s * 0.085, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+      });
+      m.pops.forEach(function (p) { ctx.save(); ctx.globalAlpha = p.t * 2; ctx.fillStyle = "#ffd36b"; ctx.font = GB.font(18); ctx.textAlign = "center"; ctx.fillText("잡았다!", p.x, p.y - (0.5 - p.t) * 40); ctx.restore(); });
+      A().label(ctx, "달걀 " + m.got + " / 3" + (m.miss ? " · 놓침 " + m.miss : ""), L.cx, L.cy + L.s * 0.46, 14);
+    },
+  };
+
+  // 면 뽑기 (무중력 국수): 반죽에서 바깥으로 쭉 끌기 × 4
+  KINDS.pull = {
+    init: function (m, o, L, slow) { m.n = 0; m.strands = []; m.cur = null; m.limit = 8 * slow; m.short = 0; },
+    update: function () {},
+    timeout: function (m) { m.finish(m.n >= 4 ? 0.6 : m.n >= 2 ? 0.4 : 0.1); },
+    ptr: function (m, ty, x, y, L) {
+      if (ty === "down") { if (dist(x, y, L.cx, L.cy) < L.s * 0.14) m.cur = { x: x, y: y }; }
+      else if (ty === "move" && m.cur) { m.cur.x = x; m.cur.y = y; }
+      else if (ty === "up" && m.cur) {
+        var d = dist(m.cur.x, m.cur.y, L.cx, L.cy);
+        if (d > L.s * 0.32) { m.n++; m.strands.push(Math.atan2(m.cur.y - L.cy, m.cur.x - L.cx)); }
+        else if (d > L.s * 0.15) { m.short++; GB.ui.toast("조금 더 길게!", 700); }
+        m.cur = null;
+        if (m.n >= 4) m.finish(m.short === 0 && m.t < m.limit * 0.7 ? "완벽" : m.short <= 1 ? "좋음" : "아쉬움");
+      }
+    },
+    draw: function (m, ctx, L, t) {
+      board(ctx, L);
+      m.strands.forEach(function (a, i) { for (var k = 0; k < 3; k++) { var aa = a + (k - 1) * 0.05; stroke(ctx, [{ x: L.cx, y: L.cy }, { x: L.cx + Math.cos(aa) * L.s * 0.36, y: L.cy + Math.sin(aa) * L.s * 0.24 + Math.sin(t * 2 + i + k) * 6 }], m.col, 5); } });
+      if (m.cur) stroke(ctx, [{ x: L.cx, y: L.cy }, m.cur], m.col, 12);
+      blob(ctx, L.cx, L.cy, L.s * 0.12 * (1 - m.n * 0.12), L.s * 0.09 * (1 - m.n * 0.12), m.col, 3);
+      if (!m.cur && !m.done) { var k2 = (t * 0.8) % 1, a2 = m.n * 1.4 + 0.4; ctx.save(); ctx.globalAlpha = 1 - k2; ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(L.cx + Math.cos(a2) * L.s * 0.36 * k2, L.cy + Math.sin(a2) * L.s * 0.24 * k2, 10, 0, Math.PI * 2); ctx.fill(); ctx.restore(); }
+      A().label(ctx, "쭉! 면 " + m.n + " / 4가닥", L.cx, L.cy + L.s * 0.36, 14);
+    },
+  };
+
+  // 빵가루 굴리기 (자갈 감자 크로켓): 덩어리를 빵가루 위로 끌고 다니기
+  KINDS.roll = {
+    init: function (m, o, L, slow) { m.coat = 0; m.bx = L.cx - L.s * 0.25; m.by = L.cy; m.held = false; m.limit = 6 * slow; m.rot = 0; m.dots = []; },
+    update: function (m) { if (m.coat >= 1) m.finish(m.t < m.limit * 0.6 ? "완벽" : "좋음"); },
+    timeout: function (m) { m.finish(m.coat >= 0.75 ? "좋음" : "아쉬움"); },
+    ptr: function (m, ty, x, y, L) {
+      if (ty === "down") m.held = dist(x, y, m.bx, m.by) < L.s * 0.12;
+      else if (ty === "move" && m.held) {
+        var d = dist(x, y, m.bx, m.by), inTray = Math.abs(x - L.cx) < L.s * 0.36 && Math.abs(y - L.cy) < L.s * 0.2;
+        if (inTray) { m.coat = Math.min(1, m.coat + d / (L.s * 3)); m.rot += d / (L.s * 0.08); if (Math.random() < 0.4) m.dots.push({ a: Math.random() * 6.28, r: Math.random() }); }
+        m.bx = x; m.by = y;
+      } else if (ty === "up") m.held = false;
+    },
+    draw: function (m, ctx, L) {
+      var a = A();
+      ctx.save(); ctx.fillStyle = "#c89a5a"; a.roundRect(ctx, L.cx - L.s * 0.38, L.cy - L.s * 0.22, L.s * 0.76, L.s * 0.44, 18); ctx.fill();
+      ctx.fillStyle = "#e7c27e"; for (var i = 0; i < 70; i++) { ctx.fillRect(L.cx - L.s * 0.36 + (i * 37 % 100) / 100 * L.s * 0.72, L.cy - L.s * 0.2 + (i * 53 % 100) / 100 * L.s * 0.4, 3, 3); }
+      ctx.restore();
+      var r = L.s * 0.09;
+      blob(ctx, m.bx, m.by - (m.held ? 6 : 0), r, r * 0.9, mix(m.col, "#e7c27e", m.coat), 2);
+      ctx.save(); ctx.fillStyle = "#b9863e"; m.dots.slice(-40).forEach(function (d) { var aa = d.a + m.rot; ctx.fillRect(m.bx + Math.cos(aa) * r * 0.7 * d.r - 1.5, m.by - (m.held ? 6 : 0) + Math.sin(aa) * r * 0.6 * d.r - 1.5, 3, 3); }); ctx.restore();
+      hgauge(ctx, L.cx - L.s * 0.25, L.cy - L.s * 0.32, L.s * 0.5, 14, m.coat, [{ a: 0.95, b: 1, col: GREEN }]);
+      A().label(ctx, "빵가루 위로 데굴데굴", L.cx, L.cy + L.s * 0.32, 14);
+    },
+  };
+
+  // 별 모양 집기 (별똥별 만두): 다섯 귀퉁이를 고리가 작아졌을 때 톡
+  KINDS.pinch = {
+    init: function (m, o, L, slow) { m.k = 0; m.qs = []; m.ph = 0; m.period = 1.4 * slow; m.limit = 10 * slow; },
+    update: function (m, dt) { m.ph += dt / m.period; if (m.ph > 1.25) { m.qs.push(0.2); m.k++; m.ph = 0; if (m.k >= 5) m.finish(avg(m.qs)); } },
+    timeout: function (m) { while (m.qs.length < 5) m.qs.push(0); m.finish(avg(m.qs)); },
+    pt: function (m, i, L) { var a = -Math.PI / 2 + i * Math.PI * 2 / 5; return { x: L.cx + Math.cos(a) * L.s * 0.2, y: L.cy + Math.sin(a) * L.s * 0.2 }; },
+    ptr: function (m, ty, x, y, L) {
+      if (ty !== "down") return;
+      var p = KINDS.pinch.pt(m, m.k, L);
+      if (dist(x, y, p.x, p.y) > L.s * 0.12) return;
+      var e = Math.abs(m.ph - 1);   // 고리가 딱 맞았을 때 = ph 1
+      m.qs.push(e < 0.1 ? 1 : e < 0.22 ? 0.65 : 0.25); m.k++; m.ph = 0;
+      if (m.k >= 5) m.finish(avg(m.qs));
+    },
+    draw: function (m, ctx, L) {
+      plateDraw(ctx, L.cx, L.cy + L.s * 0.05, L.s * 0.36);
+      // 만두피: 집은 귀퉁이만큼 별 모양
+      ctx.save(); ctx.fillStyle = "#fbf6ea"; ctx.strokeStyle = "rgba(60,40,20,.35)"; ctx.lineWidth = 3; ctx.beginPath();
+      for (var i = 0; i <= 10; i++) { var a = -Math.PI / 2 + i * Math.PI / 5, done = Math.floor(i / 2) < m.k, rr = i % 2 === 0 ? (done ? L.s * 0.22 : L.s * 0.16) : L.s * 0.12; if (i) ctx.lineTo(L.cx + Math.cos(a) * rr, L.cy + Math.sin(a) * rr); else ctx.moveTo(L.cx + Math.cos(a) * rr, L.cy + Math.sin(a) * rr); }
+      ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
+      if (m.k < 5 && !m.done) {
+        var p = KINDS.pinch.pt(m, m.k, L), target = L.s * 0.045, rr2 = target + (1 - Math.min(1, m.ph)) * L.s * 0.12;
+        ctx.save(); ctx.fillStyle = "rgba(255,213,120,.5)"; ctx.beginPath(); ctx.arc(p.x, p.y, target, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = m.ph > 1 ? "#ff9aa6" : "#fff"; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(p.x, p.y, rr2, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+      }
+      A().label(ctx, "별 귀퉁이 " + m.k + " / 5", L.cx, L.cy + L.s * 0.38, 14);
+    },
+  };
+
+  // 달팽이 비틀어 꺼내기 (녹슨 달팽이 버터구이): 천천히 두 바퀴, 너무 빠르면 끊어짐
+  KINDS.twist = {
+    init: function (m, o, L, slow) { m.acc = 0; m.prev = null; m.snap = 0; m.limit = 9 * slow; m.maxV = 7 * (relaxed() ? 1.3 : 1); m.warn = 0; m.pend = 0; },
+    update: function (m, dt) {
+      m.warn = Math.max(0, m.warn - dt);
+      if (m.pend > 0) {   // 한 프레임 동안 돌린 각도로 빠르기를 재요
+        if (m.pend / Math.max(dt, 1 / 120) > m.maxV && m.pend > 0.05) { if (m.warn <= 0) { m.snap++; m.warn = 0.8; GB.ui.toast("앗, 너무 빨라요! 살살", 800); } }
+        else m.acc += m.pend;
+        m.pend = 0;
+      } if (m.acc >= Math.PI * 4) m.finish(m.snap === 0 ? "완벽" : m.snap === 1 ? "좋음" : "아쉬움"); },
+    timeout: function (m) { m.finish(m.acc >= Math.PI * 3 ? "좋음" : "아쉬움"); },
+    ptr: function (m, ty, x, y, L) {
+      if (ty === "down") { m.prev = { a: Math.atan2(y - L.cy, x - L.cx) }; return; }
+      if (ty === "up") { m.prev = null; return; }
+      if (!m.prev) return;
+      var a = Math.atan2(y - L.cy, x - L.cx), d = a - m.prev.a; if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2;
+      if (dist(x, y, L.cx, L.cy) > L.s * 0.06) m.pend += Math.abs(d);
+      m.prev = { a: a };
+    },
+    draw: function (m, ctx, L) {
+      board(ctx, L);
+      var p = clamp(m.acc / (Math.PI * 4), 0, 1);
+      // 껍데기 (나선)
+      ctx.save(); ctx.translate(L.cx - L.s * 0.05, L.cy); ctx.rotate(m.acc);
+      ctx.fillStyle = "#9a5a2e"; ctx.beginPath(); ctx.arc(0, 0, L.s * 0.13, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "#5e3418"; ctx.lineWidth = 4; ctx.beginPath();
+      for (var i = 0; i < 40; i++) { var a = i * 0.4, rr = L.s * 0.12 * (1 - i / 40); if (i) ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); else ctx.moveTo(Math.cos(a) * rr, Math.sin(a) * rr); } ctx.stroke(); ctx.restore();
+      // 빠져나오는 달팽이 살
+      blob(ctx, L.cx + L.s * (0.08 + 0.18 * p), L.cy + L.s * 0.02, L.s * (0.04 + 0.05 * p), L.s * 0.035, m.col, 1);
+      if (m.warn > 0) { ctx.save(); ctx.globalAlpha = m.warn; ctx.strokeStyle = "#ff9aa6"; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(L.cx - L.s * 0.05, L.cy, L.s * 0.17, 0, Math.PI * 2); ctx.stroke(); ctx.restore(); }
+      hgauge(ctx, L.cx - L.s * 0.25, L.cy - L.s * 0.3, L.s * 0.5, 14, p, []);
+      A().label(ctx, "살살 빙글 · " + Math.min(2, Math.floor(m.acc / (Math.PI * 2))) + " / 2바퀴" + (m.snap ? " · 끊어짐 " + m.snap : ""), L.cx, L.cy + L.s * 0.34, 14);
+    },
+  };
+
+  // 쩍 가르기 (정동석 빵): 가운데를 옆으로 끌어 벌리고, 초록 칸에서 떼기
+  KINDS.split = {
+    init: function (m, o, L, slow) { m.gap = 0; m.held = false; m.sx = 0; m.limit = 6 * slow; m.za = 0.45; m.zb = relaxed() ? 0.8 : 0.72; m.ok = 0; },
+    update: function (m) { if (!m.held && m.ok === 0) m.gap = lerp(m.gap, 0, 0.2); },
+    timeout: function (m) { m.finish("아쉬움"); },
+    ptr: function (m, ty, x, y, L) {
+      if (ty === "down") { if (dist(x, y, L.cx, L.cy) < L.s * 0.18) { m.held = true; m.sx = x; } }
+      else if (ty === "move" && m.held) m.gap = clamp(Math.abs(x - m.sx) / (L.s * 0.3), 0, 1.1);
+      else if (ty === "up" && m.held) {
+        m.held = false;
+        if (m.gap < 0.25) return;   // 덜 벌어지면 다시
+        var c = (m.za + m.zb) / 2, w = (m.zb - m.za) / 2; m.ok = 1;
+        m.finish(m.gap >= m.za && m.gap <= m.zb ? (Math.abs(m.gap - c) < w * 0.6 ? "완벽" : "좋음") : "아쉬움");
+        if (m.gap > m.zb) GB.ui.toast("결정이 조금 떨어졌어요", 900);
+      }
+    },
+    draw: function (m, ctx, L) {
+      board(ctx, L);
+      var off = m.gap * L.s * 0.14, rx = L.s * 0.22, ry = L.s * 0.14, col = cookCol(m.col, 0.55);
+      [-1, 1].forEach(function (sd) {
+        ctx.save(); ctx.beginPath(); ctx.rect(sd < 0 ? L.cx - rx - 10 - off : L.cx + off, L.cy - ry - 10, rx + 10, ry * 2 + 20); ctx.clip();
+        ctx.translate(sd * off, 0); blob(ctx, L.cx, L.cy, rx, ry, col, 4);
+        // 속의 보라 결정
+        ctx.fillStyle = "rgba(160,110,255,.95)";
+        for (var g = 0; g < 7; g++) { var gy = L.cy + (g - 3) * ry * 0.22, gx = L.cx + sd * (4 + (g % 2) * 6); ctx.beginPath(); ctx.moveTo(gx, gy - 9); ctx.lineTo(gx + sd * 10, gy); ctx.lineTo(gx, gy + 9); ctx.fill(); }
+        ctx.restore();
+      });
+      hgauge(ctx, L.cx - L.s * 0.25, L.cy - L.s * 0.3, L.s * 0.5, 14, m.gap / 1.1, [{ a: m.za / 1.1, b: m.zb / 1.1, col: GREEN }]);
+      A().label(ctx, "가운데를 잡고 옆으로 쩍!", L.cx, L.cy + L.s * 0.34, 14);
+    },
+  };
+
+  // 용암 거품 터뜨리기 (용암 스튜): 커지기 전에 톡
+  KINDS.pop = {
+    init: function (m, o, L, slow) { m.bub = []; m.spawn = 0.3; m.got = 0; m.miss = 0; m.limit = 6 * slow; m.grow = 0.55 / slow; m.fx = []; },
+    update: function (m, dt, L) {
+      m.spawn -= dt;
+      if (m.spawn <= 0 && m.t < m.limit - 0.8) { m.bub.push({ x: L.cx + (Math.random() - 0.5) * L.s * 0.4, y: L.cy + (Math.random() - 0.5) * L.s * 0.16, r: 0 }); m.spawn = 0.55 + Math.random() * 0.35; }
+      m.bub.forEach(function (b) { b.r += dt * m.grow; });
+      var big = m.bub.filter(function (b) { return b.r >= 1; }); if (big.length) { m.miss += big.length; big.forEach(function (b) { m.fx.push({ x: b.x, y: b.y, t: 0.6, bad: true }); }); m.bub = m.bub.filter(function (b) { return b.r < 1; }); }
+      m.fx.forEach(function (f) { f.t -= dt; }); m.fx = m.fx.filter(function (f) { return f.t > 0; });
+    },
+    timeout: function (m) { var tot = m.got + m.miss; m.finish(tot ? m.got / tot * (m.miss === 0 ? 1 : 0.95) : 0.5); },
+    ptr: function (m, ty, x, y, L) {
+      if (ty !== "down") return;
+      var b = m.bub.filter(function (b) { return dist(x, y, b.x, b.y) < L.s * (0.03 + 0.07 * b.r) + 12; })[0];
+      if (b) { m.got++; m.fx.push({ x: b.x, y: b.y, t: 0.4 }); m.bub.splice(m.bub.indexOf(b), 1); }
+    },
+    draw: function (m, ctx, L, t) {
+      var a = A(), w2 = L.s * 0.3;
+      ctx.save(); ctx.fillStyle = "#5a5f74"; a.roundRect(ctx, L.cx - w2, L.cy - L.s * 0.14, w2 * 2, L.s * 0.32, 18); ctx.fill();
+      ctx.fillStyle = "#e2541e"; ctx.beginPath(); ctx.ellipse(L.cx, L.cy, w2 * 0.92, L.s * 0.11, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+      m.bub.forEach(function (b) { var rr = L.s * (0.02 + 0.07 * b.r); ctx.save(); ctx.fillStyle = mix("#ff8a3a", "#ffd36b", b.r); ctx.strokeStyle = b.r > 0.75 ? "#fff" : "rgba(255,255,255,.5)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(b.x, b.y - rr * 0.5, rr, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.restore(); });
+      m.fx.forEach(function (f) { ctx.save(); ctx.globalAlpha = f.t * 1.6; ctx.fillStyle = f.bad ? "#ff6a3d" : "#fff"; for (var k = 0; k < 6; k++) { var an = k * 1.05; ctx.beginPath(); ctx.arc(f.x + Math.cos(an) * (0.6 - f.t) * 60, f.y + Math.sin(an) * (0.6 - f.t) * 40, 4, 0, Math.PI * 2); ctx.fill(); } ctx.restore(); });
+      A().label(ctx, "톡! " + m.got + (m.miss ? " · 넘침 " + m.miss : ""), L.cx, L.cy + L.s * 0.3, 14);
+    },
+  };
+
+  // 소금 껍질 덮기 (운석 갑각 소금구이): 문질러 칠하기
+  KINDS.paint = {
+    init: function (m, o, L, slow) {
+      m.limit = 6 * slow; m.cells = []; m.waste = 0; m.paint = 0; m.last = null; m.strokes = [];
+      for (var gx = -5; gx <= 5; gx++) for (var gy = -3; gy <= 3; gy++) { var x = gx / 5, y = gy / 3; if (x * x + y * y <= 1) m.cells.push({ x: L.cx + x * L.s * 0.24, y: L.cy + y * L.s * 0.14, on: false }); }
+    },
+    update: function (m) { var c = m.cells.filter(function (c) { return c.on; }).length / m.cells.length; if (c >= 0.96) KINDS.paint.judge(m); },
+    judge: function (m) { var c = m.cells.filter(function (c) { return c.on; }).length / m.cells.length, acc = m.paint ? 1 - m.waste / m.paint : 0; m.finish(c * 0.7 + clamp(acc, 0, 1) * 0.3); },
+    timeout: function (m) { KINDS.paint.judge(m); },
+    ptr: function (m, ty, x, y, L) {
+      if (ty === "down") { m.last = { x: x, y: y }; m.strokes.push([m.last]); return; }
+      if (ty === "up") { m.last = null; return; }
+      if (!m.last) return;
+      var ex = (x - L.cx) / (L.s * 0.27), ey = (y - L.cy) / (L.s * 0.17); m.paint++; if (ex * ex + ey * ey > 1.15) m.waste++;
+      m.cells.forEach(function (c) { if (dist(x, y, c.x, c.y) < L.s * 0.06) c.on = true; });
+      m.last = { x: x, y: y }; m.strokes[m.strokes.length - 1].push(m.last);
+    },
+    draw: function (m, ctx, L) {
+      board(ctx, L);
+      blob(ctx, L.cx, L.cy, L.s * 0.26, L.s * 0.16, m.col, 6);
+      ctx.save(); ctx.fillStyle = "#ff8a6a"; [-1, 1].forEach(function (sd) { for (var k = 0; k < 3; k++) ctx.fillRect(L.cx + sd * L.s * (0.24 + k * 0.02), L.cy - L.s * 0.08 + k * L.s * 0.07, sd * L.s * 0.07, 6); }); ctx.restore();
+      m.strokes.forEach(function (sk) { stroke(ctx, sk, "rgba(250,250,255,.95)", L.s * 0.11); });
+      m.cells.forEach(function (c) { if (!c.on) { ctx.save(); ctx.fillStyle = "rgba(255,255,255,.35)"; ctx.beginPath(); ctx.arc(c.x, c.y, 2.5, 0, Math.PI * 2); ctx.fill(); ctx.restore(); } });
+      var cov = Math.round(m.cells.filter(function (c) { return c.on; }).length / m.cells.length * 100);
+      A().label(ctx, "소금 덮기 " + cov + "%", L.cx, L.cy + L.s * 0.32, 14);
+    },
+  };
+
+  // 틀 뒤집어 빼기 (달빛 젤리 푸딩): 아래로 휙, 알맞은 세기
+  KINDS.flick = {
+    init: function (m, o, L, slow) { m.tries = 0; m.st = null; m.limit = 7 * slow; m.out = 0; m.wob = 0; m.lo = relaxed() ? 0.9 : 1.1; m.hi = relaxed() ? 3.6 : 3.0; },
+    update: function (m, dt) { m.wob = Math.max(0, m.wob - dt); if (m.out) m.out = Math.min(1, m.out + dt * 3); },
+    timeout: function (m) { m.finish("아쉬움"); },
+    ptr: function (m, ty, x, y, L) {
+      if (m.out) return;
+      if (ty === "down") { m.st = { y: y, t: m.t }; return; }
+      if (ty !== "up" || !m.st) return;
+      var dy = (y - m.st.y) / L.s, v = dy / Math.max(0.05, m.t - m.st.t); m.st = null;
+      if (dy < 0.12) return;
+      m.tries++;
+      if (v < m.lo) { m.wob = 0.6; GB.ui.toast("조금 더 세게 휙!", 800); if (m.tries >= 3) { m.out = 0.01; m.finish("아쉬움"); } return; }
+      m.out = 0.01; m.wob = 1.2;
+      var mid = (m.lo + m.hi) / 2;
+      m.finish(v > m.hi ? "아쉬움" : Math.abs(v - mid) < (m.hi - m.lo) * 0.3 && m.tries === 1 ? "완벽" : "좋음");
+      if (v > m.hi) GB.ui.toast("앗, 조금 찌그러졌어요", 900);
+    },
+    draw: function (m, ctx, L, t) {
+      plateDraw(ctx, L.cx, L.cy + L.s * 0.2, L.s * 0.3);
+      var jy = L.cy - L.s * 0.12 + m.out * L.s * 0.3, wob = Math.sin(t * 20) * m.wob * 0.12;
+      if (m.out) {   // 말랑 흔들리는 젤리
+        ctx.save(); ctx.translate(L.cx, jy); ctx.scale(1 + wob, 1 - wob);
+        ctx.fillStyle = "rgba(201,139,240,.85)"; ctx.beginPath(); ctx.moveTo(-L.s * 0.12, L.s * 0.08); ctx.lineTo(-L.s * 0.08, -L.s * 0.08); ctx.lineTo(L.s * 0.08, -L.s * 0.08); ctx.lineTo(L.s * 0.12, L.s * 0.08); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = "rgba(255,255,255,.45)"; ctx.fillRect(-L.s * 0.05, -L.s * 0.06, L.s * 0.03, L.s * 0.1); ctx.restore();
+      }
+      // 틀 (뒤집힌 컵)
+      ctx.save(); ctx.translate(L.cx, L.cy - L.s * 0.12 + Math.sin(t * 30) * m.wob * 3 - (m.out ? m.out * L.s * 0.1 : 0)); ctx.globalAlpha = m.out ? 1 - m.out * 0.6 : 1;
+      ctx.fillStyle = "#c8d2e6"; ctx.beginPath(); ctx.moveTo(-L.s * 0.14, L.s * 0.09); ctx.lineTo(-L.s * 0.1, -L.s * 0.1); ctx.lineTo(L.s * 0.1, -L.s * 0.1); ctx.lineTo(L.s * 0.14, L.s * 0.09); ctx.closePath(); ctx.fill(); ctx.restore();
+      if (!m.out && !m.done) { var k = (t * 1.2) % 1; ctx.save(); ctx.globalAlpha = 1 - k; ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(L.cx + L.s * 0.25, L.cy - L.s * 0.2 + k * L.s * 0.35, 10, 0, Math.PI * 2); ctx.fill(); ctx.restore(); }
+      A().label(ctx, m.out ? "톡! 빠졌어요" : "아래로 휙 쓸어내려요", L.cx, L.cy + L.s * 0.4, 14);
+    },
+  };
+
+  // 약한 곳 두드리기 (철갑 대왕게 통찜): 반짝이는 금을 반짝일 때 톡
+  KINDS.crack = {
+    init: function (m, o, L, slow) { m.k = 0; m.qs = []; m.ph = 0; m.per = 1.2 * slow; m.limit = 9 * slow; m.spots = [[-0.16, -0.06], [0.12, -0.08], [-0.05, 0.08], [0.18, 0.06]]; m.fx = []; },
+    update: function (m, dt) { m.ph += dt / m.per; if (m.ph >= 1.3) { m.qs.push(0.15); m.k++; m.ph = 0; if (m.k >= 4) m.finish(avg(m.qs)); } m.fx.forEach(function (f) { f.t -= dt; }); m.fx = m.fx.filter(function (f) { return f.t > 0; }); },
+    timeout: function (m) { while (m.qs.length < 4) m.qs.push(0); m.finish(avg(m.qs)); },
+    ptr: function (m, ty, x, y, L) {
+      if (ty !== "down" || m.k >= 4) return;
+      var sp = m.spots[m.k], sx = L.cx + sp[0] * L.s, sy = L.cy + sp[1] * L.s;
+      if (dist(x, y, sx, sy) > L.s * 0.1) { m.qs.push(0.3); m.fx.push({ x: x, y: y, t: 0.4, bad: true }); m.k++; m.ph = 0; if (m.k >= 4) m.finish(avg(m.qs)); return; }
+      var glow = Math.sin(Math.min(1, m.ph) * Math.PI);   // 반짝임이 가장 밝을 때(가운데) 누르면 완벽
+      m.qs.push(glow > 0.85 ? 1 : glow > 0.5 ? 0.65 : 0.3); m.fx.push({ x: sx, y: sy, t: 0.5 }); m.k++; m.ph = 0;
+      if (m.k >= 4) m.finish(avg(m.qs));
+    },
+    draw: function (m, ctx, L) {
+      board(ctx, L);
+      blob(ctx, L.cx, L.cy, L.s * 0.3, L.s * 0.18, m.col, 8);
+      ctx.save(); ctx.strokeStyle = "#8a2a1a"; ctx.lineWidth = 6; [-1, 1].forEach(function (sd) { ctx.beginPath(); ctx.moveTo(L.cx + sd * L.s * 0.25, L.cy - L.s * 0.08); ctx.quadraticCurveTo(L.cx + sd * L.s * 0.4, L.cy - L.s * 0.22, L.cx + sd * L.s * 0.32, L.cy - L.s * 0.26); ctx.stroke(); }); ctx.restore();
+      m.spots.forEach(function (sp, i) {
+        var sx = L.cx + sp[0] * L.s, sy = L.cy + sp[1] * L.s, done = i < m.k, now = i === m.k;
+        ctx.save(); ctx.strokeStyle = done ? "#3a1a10" : now ? "rgba(255,240,180," + (0.3 + 0.7 * Math.sin(Math.min(1, m.ph) * Math.PI)) + ")" : "rgba(80,30,20,.5)"; ctx.lineWidth = done ? 4 : 3;
+        ctx.beginPath(); ctx.moveTo(sx - 14, sy - 6); ctx.lineTo(sx - 4, sy + 4); ctx.lineTo(sx + 4, sy - 4); ctx.lineTo(sx + 14, sy + 6); ctx.stroke();
+        if (now) { ctx.globalAlpha = 0.5 * Math.sin(Math.min(1, m.ph) * Math.PI); ctx.fillStyle = "#fff4c0"; ctx.beginPath(); ctx.arc(sx, sy, 22, 0, Math.PI * 2); ctx.fill(); }
+        ctx.restore();
+      });
+      m.fx.forEach(function (f) { ctx.save(); ctx.globalAlpha = f.t * 2; ctx.fillStyle = f.bad ? "#ff9aa6" : "#fff"; ctx.font = GB.font(18); ctx.textAlign = "center"; ctx.fillText(f.bad ? "빗나감" : "톡!", f.x, f.y - 20 - (0.5 - f.t) * 30); ctx.restore(); });
+      A().label(ctx, "약한 곳 " + m.k + " / 4", L.cx, L.cy + L.s * 0.34, 14);
+    },
+  };
+
+  // ── 동시 처리: 냄비·찜통·화덕에 올려 두기 / 꺼내기
+  var BG_NAME = { pot: "냄비", steam: "찜통", oven: "화덕" };
+  KINDS.bgstart = {
+    init: function (m, o, L, slow) { m.station = o.station || "pot"; m.dur = (o.dur || 7) * (relaxed() ? 1.2 : 1); m.limit = 99; },
+    update: function (m) {
+      if (m.done) return;
+      st.bg = { station: m.station, t: 0, dur: m.dur, win: relaxed() ? 3.5 : 2.6, name: BG_NAME[m.station], col: m.col, res: null };
+      m.finish(null);
+    },
+    timeout: function () {},
+    ptr: function () {},
+    draw: function (m, ctx, L) { A().label(ctx, BG_NAME[m.station] + "에 올려 두면 혼자 익어요", L.cx, L.cy + L.s * 0.05, 15); },
+  };
+  KINDS.bgcollect = {
+    init: function (m) { m.limit = 99; },
+    update: function (m) { if (!st.bg) m.finish("좋음"); else if (st.bg.res) m.finish(st.bg.res); },
+    timeout: function () {},
+    ptr: function () {},
+    draw: function (m, ctx, L, t) {
+      if (!st.bg) return;
+      var ready = st.bg.t >= st.bg.dur, k = (t * 1.5) % 1;
+      // 아이콘을 가리키는 화살표
+      ctx.save(); ctx.strokeStyle = ready ? "#ffd36b" : "rgba(255,255,255,.6)"; ctx.lineWidth = 5; ctx.lineCap = "round";
+      var ax = lerp(L.cx, L.bgX, 0.2 + 0.6 * k), ay = lerp(L.cy, L.bgY, 0.2 + 0.6 * k);
+      ctx.globalAlpha = 1 - k; ctx.beginPath(); ctx.arc(ax, ay, 10, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+      A().label(ctx, ready ? st.bg.name + "가 다 됐어요! 오른쪽 위를 눌러 꺼내요" : st.bg.name + "에서 익는 중… 다 되면 눌러요", L.cx, L.cy, 15);
+    },
+  };
+  function drawBg(ctx, L, t) {
+    var b = st && st.bg; if (!b || b.gone) return;
+    var x = L.bgX, y = L.bgY, r = L.bgR, a = A(), p = clamp(b.t / b.dur, 0, 1), ready = b.t >= b.dur && !b.res, over = b.t > b.dur + b.win;
+    ctx.save();
+    ctx.fillStyle = "rgba(10,12,30,.6)"; ctx.beginPath(); ctx.arc(x, y, r * 1.15, 0, Math.PI * 2); ctx.fill();
+    if (b.station === "oven") { ctx.fillStyle = "#8a5a3c"; a.roundRect(ctx, x - r * 0.7, y - r * 0.5, r * 1.4, r, r * 0.4); ctx.fill(); ctx.fillStyle = "#ff9a3a"; ctx.beginPath(); ctx.ellipse(x, y + r * 0.1, r * 0.4, r * 0.25, 0, Math.PI, 0); ctx.fill(); }
+    else if (b.station === "steam") { ctx.fillStyle = "#d7b277"; a.roundRect(ctx, x - r * 0.65, y - r * 0.45, r * 1.3, r * 0.9, 8); ctx.fill(); ctx.strokeStyle = "#a98450"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x - r * 0.65, y); ctx.lineTo(x + r * 0.65, y); ctx.stroke(); }
+    else { ctx.fillStyle = "#9aa3b8"; a.roundRect(ctx, x - r * 0.65, y - r * 0.35, r * 1.3, r * 0.8, 8); ctx.fill(); ctx.fillStyle = mix(b.col || "#f2e2c4", "#e0a64a", p * 0.5); ctx.beginPath(); ctx.ellipse(x, y - r * 0.35, r * 0.6, r * 0.14, 0, 0, Math.PI * 2); ctx.fill(); }
+    if (!b.res) { for (var i = 0; i < 3; i++) { var kk = (t * 0.6 + i / 3) % 1; ctx.globalAlpha = (1 - kk) * 0.6; ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(x + (i - 1) * r * 0.3, y - r * 0.6 - kk * r * 0.6, 4 + kk * 5, 0, Math.PI * 2); ctx.fill(); } ctx.globalAlpha = 1; }
+    ctx.lineWidth = 6; ctx.lineCap = "round"; ctx.strokeStyle = "rgba(255,255,255,.18)"; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = b.res ? "#8be8a8" : over ? "#ff6a5a" : ready ? "#ffd36b" : "#8be8a8";
+    ctx.beginPath(); ctx.arc(x, y, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * p); ctx.stroke();
+    if (ready) { ctx.globalAlpha = 0.35 + 0.35 * Math.sin(t * 10); ctx.fillStyle = over ? "#ff6a5a" : "#ffd36b"; ctx.beginPath(); ctx.arc(x, y, r * 1.25, 0, Math.PI * 2); ctx.fill(); }
+    ctx.restore();
+    a.label(ctx, b.res ? "꺼냈어요" : ready ? (over ? "타요! 눌러요" : "다 됐어요! 눌러요") : b.name + " " + Math.ceil(b.dur - b.t) + "초", x, y + r * 1.45, 12);
+  }
+  function collectBg() {
+    var b = st.bg; if (!b || b.res) return;
+    var e = b.t - b.dur;
+    b.res = b.t < b.dur * 0.8 ? "아쉬움" : e < 0 ? "좋음" : e <= b.win * 0.5 ? "완벽" : e <= b.win ? "좋음" : "아쉬움";
+    st.flash = { text: b.res, t: 1 };
+    GB.ui.toast(b.t < b.dur * 0.8 ? b.name + "에서 너무 일찍 꺼냈어요" : b.name + "에서 꺼냈어요 (" + b.res + ")", 1000);
+  }
 
   // ── 화면 배치 (무대 크기에 따라)
   function layout(w, h) {
@@ -684,6 +1321,7 @@ GB.scenes.cook = (function () {
     L.useSlot = rows > 1 ? Math.min(n - 1, cols + 1) : 0;   // 손 닿기 쉬운 자리
     L.ovenX = L.cx + L.s * 0.14; L.ovenY = L.cy - L.s * 0.04;
     L.dialX = L.cx - L.s * 0.28; L.dialY = L.cy - L.s * 0.1;
+    L.bgR = Math.max(30, Math.min(48, L.s * 0.07)); L.bgX = w - L.bgR * 1.6; L.bgY = top + L.bgR * 1.9;   // 올려 둔 냄비·찜통·화덕 자리
     if (!wide) { L.dialX = L.cx - L.s * 0.3; L.dialY = L.cy - L.s * 0.16; }
     return L;
   }
@@ -695,6 +1333,8 @@ GB.scenes.cook = (function () {
     var perfect = results.filter(function (r) { return r === "완벽"; }).length;
     var miss = results.filter(function (r) { return r === "아쉬움"; }).length;
     var s = 2;                                   // 기본 ★2
+    results = results.filter(function (r) { return r; });
+    perfect = results.filter(function (r) { return r === "완벽"; }).length;
     if (perfect >= Math.ceil(results.length / 2) && miss === 0) s += 1;   // 아쉬움 없이 완벽이 절반 이상이면 ★+1
     if (miss >= 2) s -= 1;                       // 아쉬움 2개 이상 ★-1
     return Math.max(1, Math.min(3, s));
@@ -703,7 +1343,8 @@ GB.scenes.cook = (function () {
   function startStep(i) { st.i = i; st.m = makeMotion(STEPS[i], L); st.gap = 0; scene.panel(); }
   function afterStep() {
     var r = st.m.res;
-    st.results.push(r); st.flash = { text: r, t: 1 };
+    st.results.push(r);
+    if (r) st.flash = { text: r, t: 1 }; else GB.ui.toast("올려 뒀어요. 익는 동안 다음 손질을 해요", 1300);
     if (r === "완벽" && navigator.vibrate) { try { navigator.vibrate(30); } catch (e) {} }
     if (st.results.length >= STEPS.length) { st.finished = true; st.serve = 0; st.sc = stars(st.results); scene.panel(); finishDish(); return; }
     st.gap = 0.9;   // 잠깐 평가를 보여 주고 다음 동작
@@ -749,15 +1390,15 @@ GB.scenes.cook = (function () {
       STEPS.forEach(function (sp, k) {
         var r = st.results[k], now = k === st.results.length && !st.finished;
         list.appendChild(ui.el("div", { class: "list-item" + (now ? " total" : "") }, [
-          ui.el("span", { text: (k + 1) + ". " + sp.name }),
-          ui.el("span", { class: r === "완벽" ? "pos" : r === "아쉬움" ? "neg" : "", text: r || (now ? "지금" : "") }),
+          ui.el("span", { text: (k + 1) + ". " + sp.name + (sp.opt.sig ? " ✦" : "") }),
+          ui.el("span", { class: r === "완벽" ? "pos" : r === "아쉬움" ? "neg" : "", text: r || (k < st.results.length ? "올렸어요" : now ? "지금" : "") }),
         ]));
       });
       var cur = STEPS[Math.min(st.i, STEPS.length - 1)];
       ui.setPanel([
         ui.title(st.name),
         list,
-        st.finished ? ui.text("다 됐어요! 접시에 담는 중…") : ui.el("div", { class: "boss-note" }, [ui.el("div", { class: "who", text: cur.name }), ui.el("div", { text: HINT[cur.kind] })]),
+        st.finished ? ui.text("다 됐어요! 접시에 담는 중…") : ui.el("div", { class: "boss-note" }, [ui.el("div", { class: "who", text: cur.name }), ui.el("div", { text: hintOf(cur) })]),
         ui.el("div", { class: "spacer" }),
         ui.el("div", { class: "sticky-bottom" }, [
           ui.segmented([{ label: "보통", value: false }, { label: "느긋하게", value: true }], !!s.relaxedCook, function (v) { s.relaxedCook = v; GB.state.save(); }),
@@ -770,12 +1411,20 @@ GB.scenes.cook = (function () {
     update: function (dt) {
       if (!st) return false;
       if (st.flash) { st.flash.t -= dt; if (st.flash.t <= 0) st.flash = null; }
+      if (st.bg && !st.bg.res && !st.finished) {   // 올려 둔 냄비는 다른 손질을 하는 동안에도 익어요
+        st.bg.t += dt;
+        if (st.bg.t > st.bg.dur + st.bg.win + 3) { st.bg.res = "아쉬움"; GB.ui.toast(st.bg.name + "에 너무 오래 뒀어요", 1200); }
+      }
       if (st.finished) { st.serve = Math.min(1, (st.serve || 0) + dt * 1.6); return true; }
       if (st.gap > 0) { st.gap -= dt; if (st.gap <= 0) startStep(st.i + 1); return true; }
       if (st.m) { st.m.update(dt); if (st.m.done) afterStep(); }
       return true;
     },
-    pointer: function (ty, x, y) { if (st && !st.finished && st.gap <= 0 && st.m) st.m.ptr(ty, x, y); },
+    pointer: function (ty, x, y) {
+      if (!st || st.finished) return;
+      if (ty === "down" && st.bg && !st.bg.res && L && dist(x, y, L.bgX, L.bgY) < L.bgR * 1.3) { collectBg(); return; }   // 언제든 눌러 꺼내기
+      if (st.gap <= 0 && st.m) st.m.ptr(ty, x, y);
+    },
     draw: function (ctx, w, h, t) {
       if (!st) return;
       if (!L || L.w !== w || L.h !== h) L = layout(w, h);
@@ -800,6 +1449,7 @@ GB.scenes.cook = (function () {
         a.label(ctx, st.name + " " + "★".repeat(st.sc || 2), L.cx, L.cy + L.s * 0.42, 16);
       } else if (st.m) {
         st.m.draw(ctx, t);
+        drawBg(ctx, L, t);
         if (st.m.placed && st.gap <= 0 && !st.m.done) hgauge(ctx, w * 0.2, L.top + 8, w * 0.6, 8, 1 - st.m.t / st.m.limit, []);   // 남은 시간
         a.label(ctx, (st.i + 1) + "단계 · " + STEPS[st.i].name, L.cx, L.top + 34, 15);
       }
