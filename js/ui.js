@@ -117,7 +117,13 @@ GB.ui = (function () {
   }
 
   function won(n) { return "₵" + Math.round(n).toLocaleString("ko-KR"); }
+  // 받침에 맞는 조사: josa("만두", "이/가") → "만두가"
+  function josa(word, pair) {
+    var p = pair.split("/"), c = String(word).charCodeAt(String(word).length - 1);
+    var has = c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 > 0;
+    return word + (has ? p[0] : p[1]);
+  }
 
   return { el: el, button: button, choice: choice, setPanel: setPanel, title: title, text: text, row: row, stack: stack,
-           balloon: balloon, confirm: confirm, toast: toast, closeAll: closeAll, segmented: segmented, won: won };
+           balloon: balloon, confirm: confirm, toast: toast, closeAll: closeAll, segmented: segmented, won: won, josa: josa };
 })();

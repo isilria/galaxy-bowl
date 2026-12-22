@@ -365,10 +365,11 @@ GB.scenes.shop = (function () {
     s.today.sales += t.price; s.today.tips += tip; s.today.served++;
     s.today.byRace[g.race] = (s.today.byRace[g.race] || 0) + 1;
     s.today.dishCount[t.dish.id] = (s.today.dishCount[t.dish.id] || 0) + 1;
+    if (t.stars <= 1) s.today.lowStars = (s.today.lowStars || 0) + 1;
     var band = sat >= 1.0 ? "good" : sat >= 0.75 ? "ok" : "bad";
     rep(g.race, band === "good" ? 2 : band === "ok" ? 0.5 : -1.5);
     var lines = D.REVIEW[g.race][band];
-    s.today.reviews.push({ race: g.race, band: band, text: lines[Math.floor(Math.random() * lines.length)], dish: t.dish.name, stars: t.stars, sat: sat });
+    s.today.reviews.push({ race: g.race, band: band, text: lines[Math.floor(Math.random() * lines.length)], dish: t.dish.name, stars: t.stars, sat: sat, taste: t.taste });
     g.sat = sat; g.ate = true;
     t.st = "done";
     floatText(g, "+" + GB.ui.won(t.price) + (tip ? "  팁 +" + GB.ui.won(tip) : ""), tip ? "#ffe08a" : "#c4f5d3");
@@ -431,7 +432,7 @@ GB.scenes.shop = (function () {
       { fn: function () {
         list.forEach(function (t) {
           if (t.cancel) { GB.ui.toast("손님이 가 버려서 " + t.dish.name + "는 버렸어요", 1400); t.st = "done"; return; }
-          t.st = "ready"; t.stars = roll(wk.info.skill); t.readyBy = wk;
+          t.st = "ready"; t.stars = roll(wk.info.skill, t.dish.id); t.readyBy = wk;
         });
         wk.cooking = null;
         rt.dirty = true;
@@ -440,9 +441,11 @@ GB.scenes.shop = (function () {
     wk.cooking = list;
     rt.dirty = true;
   }
-  function roll(skill) {
+  function roll(skill, dishId) {
     var x = Math.random(), p3 = 0.08 + skill * 0.35, p1 = Math.max(0.03, 0.3 - skill * 0.3);
-    return x < p3 ? 3 : x > 1 - p1 ? 1 : 2;
+    var r = x < p3 ? 3 : x > 1 - p1 ? 1 : 2;
+    if (dishId && GB.state.familiar(dishId)) r = Math.max(2, r);   // 손에 익은 요리는 맡겨도 ★2 이상
+    return r;
   }
   function deliverPlan(wk, t) {
     t.claimed = wk;
@@ -749,6 +752,7 @@ GB.scenes.shop = (function () {
       wrap.appendChild(ui.el("div", { class: "menu-row" + (n <= 0 ? " out" : "") }, [
         ui.el("div", { class: "menu-top" }, [
           ui.el("span", { class: "grow name", text: d.name }),
+          masteryTag(m.dish),
           ui.el("span", { class: "tag" + (n <= 0 ? " red" : ""), text: n > 0 ? n + "접시" : "재료 없음" }),
         ]),
         ui.el("div", { class: "menu-bot" }, [
@@ -762,12 +766,19 @@ GB.scenes.shop = (function () {
     return wrap;
   }
 
+  function masteryTag(id) {
+    var R = GB.state.RULES, n = (GB.state.get().mastery || {})[id] || 0;
+    if (GB.state.familiar(id)) return GB.ui.el("span", { class: "tag fam", text: "★ 익숙" });
+    return GB.ui.el("span", { class: "tag", text: "직접 ★3 " + n + "/" + R.familiarAt });
+  }
+
   // 오늘 낼 수 있는 요리 (보기만)
   function menuChips() {
     var ui = GB.ui;
     return ui.el("div", { class: "chips" }, GB.state.menu().map(function (m) {
       var d = D.DISH[m.dish], n = GB.state.servings(d);
-      return ui.el("span", { class: "chip" + (n <= 0 ? " out" : "") }, [d.name + " ", ui.el("b", { text: n > 0 ? String(n) : "품절" })]);
+      var fam = GB.state.familiar(m.dish);
+      return ui.el("span", { class: "chip" + (n <= 0 ? " out" : "") + (fam ? " fam" : "") }, [(fam ? "★ " : "") + d.name + " ", ui.el("b", { text: n > 0 ? String(n) : "품절" })]);
     }));
   }
 
@@ -860,6 +871,7 @@ GB.scenes.shop = (function () {
         ui.el("div", { class: "menu-top" }, [
           ui.el("span", { class: "grow name", text: t.dish.name }),
           ui.el("span", { class: "tag", text: D.RACES[g.race].name + " · " + D.PERSONA[g.persona].name }),
+          GB.state.familiar(t.dish.id) ? ui.el("span", { class: "tag fam", text: "★ 익숙" }) : null,
           t.st === "queue" ? ui.button("직접", function () {
             t.st = "player";
             GB.go("cook", { uid: t.id, dish: t.dish.id, name: t.dish.name });
@@ -890,6 +902,11 @@ GB.scenes.shop = (function () {
       if (p && p.cooked) {
         var t = rt.tickets.filter(function (x) { return x.id === p.cooked.uid; })[0];
         if (t) { t.st = t.cancel ? "done" : "ready"; t.stars = p.cooked.stars; t.readyBy = null; t.player = true; rt.dirty = true; }
+        if (t && p.cooked.stars >= 3 && GB.state.addMastery(t.dish.id)) {
+          var ss = GB.state.get(); if (!ss.today.newFamiliar) ss.today.newFamiliar = [];
+          ss.today.newFamiliar.push(t.dish.name);
+          GB.ui.toast(GB.ui.josa(t.dish.name, "이/가") + " 손에 익었어요! 이제 맡겨도 ★2 이상이에요", 2600);
+        }
       }
       GB.layout.refreshHud();
       this.panel();
@@ -911,6 +928,8 @@ GB.scenes.shop = (function () {
         ]));
         nodes.push(ui.el("div", { class: "sec", text: "오늘 낼 수 있는 요리 (손님이 고르면 그때 만들어요)" }));
         nodes.push(menuChips());
+        if (GB.state.menu().some(function (m) { return !GB.state.familiar(m.dish); }))
+          nodes.push(ui.text("★ 붙은 요리는 손에 익어서 맡겨도 ★2 이상이에요. 영업 중 주문 옆 '직접'으로 ★3을 " + R.familiarAt + "번 내면 익어요."));
         var sd = s.sign && D.DISH[s.sign];
         nodes.push(ui.text("🪧 입간판: " + (sd ? sd.name : "없음") + " · 지점장: " + ownerRole + (staffN ? " · 직원 " + staffN + "명" : "") + (s.fancySign ? " · 예쁜 입간판" : "")));
         nodes.push(ui.el("div", { class: "spacer" }));

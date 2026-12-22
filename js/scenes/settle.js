@@ -43,38 +43,73 @@ GB.scenes.settle = (function () {
   function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
 
   // 지점장 보고 대사 만들기
+  // 지점장 보고: 오늘 성적 한 줄 + 막힌 곳 하나 + 고칠 방법 하나 (자세한 숫자는 옆 장부에)
   function report() {
     var s = GB.state.get(), R = GB.state.RULES, T = s.today, L = [];
-    L.push("주인님, " + s.day + "일차 영업 보고드려요.");
-    if (T.passers) L.push("오늘 가게 앞을 " + T.passers + "명쯤 지나갔고, 그중 " + T.entered + "명이 들어오셨어요. 끝까지 드시고 가신 분은 " + T.served + "명이에요.");
-    else L.push("오늘 끝까지 드시고 가신 손님은 " + T.served + "명이에요.");
-    var bad = [];
-    if (T.angry) bad.push(T.angry + "명은 기다리다 화가 나서 그냥 가셨어요");
-    if (T.missed) bad.push(T.missed + "명은 자리가 없어서 돌아가셨어요");
-    if (T.noFood) bad.push(T.noFood + "명은 메뉴판에 마음에 드는 게 없다며 나가셨어요");
-    if (bad.length) L.push(bad.join(". ") + ".");
-    L.push("매출은 " + GB.ui.won(T.sales) + (T.tips ? ", 팁은 " + GB.ui.won(T.tips) : "") + " 받았어요.");
-    var best = Object.keys(T.dishCount).sort(function (a, b) { return T.dishCount[b] - T.dishCount[a]; })[0];
-    if (best) L.push("제일 많이 나간 건 " + D.DISH[best].name + "(" + T.dishCount[best] + "접시)예요.");
-    if (T.soldOut.length) L.push(T.soldOut.join(", ") + "은(는) 중간에 품절됐어요. 재료를 더 사 두면 좋겠어요.");
-    var byRace = {};
-    T.reviews.forEach(function (r) { (byRace[r.race] = byRace[r.race] || []).push(r); });
-    Object.keys(byRace).forEach(function (race) {
-      var list = byRace[race], bads = list.filter(function (r) { return r.band === "bad"; }), goods = list.filter(function (r) { return r.band === "good"; });
-      var nm = D.RACES[race].name;
-      if (bads.length > goods.length) {
-        var tip = { terran: "따뜻한 국물 요리를 내면 좋아하실 거예요.", krag: "짜고 바삭한 요리가 있으면 좋아하실 거예요.", lumina: "달고 차가운 요리를 찾으세요." }[race];
-        L.push(nm + " 손님이 \"" + pick(bads).text + "\" 하셨어요. " + tip);
-      } else if (goods.length) L.push(nm + " 손님은 \"" + pick(goods).text + "\" 하셨어요.");
-    });
-    var plates = GB.state.plates();
-    var tomorrow = Math.round(R.baseGuests + R.guestsPerDay * s.day);
-    if (plates < tomorrow) L.push("지금 재료로는 " + plates + "접시밖에 못 만들어요. 내일 낮에 장을 보시면 좋겠어요.");
-    if (sum.week) L.push("오늘은 주말 정산 날이라 " + sum.bills.map(function (b) { return b.name + " " + GB.ui.won(-b.v); }).join(", ") + "이(가) 나갔어요.");
-    if (sum.due) L.push(sum.late ? "돈이 모자라서 오늘 빚 " + GB.ui.won(sum.due) + "을 못 갚았어요…" : "빚 " + GB.ui.won(sum.paidDue) + "을 갚았어요. 이제 " + GB.ui.won(R.debtTotal - s.repaid) + " 남았어요.");
-    var nextDue = R.dueDays.filter(function (d) { return d > s.day; })[0] || R.lastDay;
-    if (!sum.last) L.push("다음 빚 갚는 날은 " + nextDue + "일째예요. 내일도 잘 부탁드려요!");
+    var earn = T.sales + T.tips;
+    L.push("주인님, " + s.day + "일차 보고드려요. 손님 " + T.served + "명이 드시고 가셨고, " + GB.ui.won(earn) + " 벌었어요.");
+    var b = bottleneck(s, T);
+    L.push(b.problem);
+    L.push(b.fix);
+    // 돈이 오간 큰일만 덧붙임 (빚 갚는 날·마지막 날)
+    if (sum.due) L.push(sum.late ? "그리고 돈이 모자라서 오늘 빚 " + GB.ui.won(sum.due) + "을 못 갚았어요…" : "그리고 빚 " + GB.ui.won(sum.paidDue) + "을 갚았어요. 이제 " + GB.ui.won(R.debtTotal - s.repaid) + " 남았어요.");
     return L;
+  }
+
+  function bottleneck(s, T) {
+    var J = GB.ui.josa;
+    var R = GB.state.RULES, C = [];
+    var menu = GB.state.menu();
+    var best = Object.keys(T.dishCount).sort(function (a, b) { return T.dishCount[b] - T.dishCount[a]; })[0];
+    var unfam = menu.map(function (m) { return m.dish; }).filter(function (id) { return !GB.state.familiar(id); });
+    unfam.sort(function (a, b) { return (T.dishCount[b] || 0) - (T.dishCount[a] || 0); });
+    var practice = unfam[0] && D.DISH[unfam[0]];
+    if (T.soldOut.length) C.push({ n: T.soldOut.length * 2 + T.noFood,
+      problem: "오늘 막힌 곳은 재료예요. " + J(T.soldOut.join(", "), "이/가") + " 중간에 떨어졌어요.",
+      fix: "내일 낮에 시장에서 '지점장 말대로 사기'를 눌러 주시면 제가 알맞게 사 둘게요." });
+    if (T.angry) C.push({ n: T.angry * 1.5,
+      problem: "오늘 막힌 곳은 기다림이에요. " + T.angry + "명이 음식을 기다리다 화가 나서 그냥 가셨어요.",
+      fix: "손님이 몰릴 때 주문 옆 '직접'을 눌러 같이 만들어 주시면 훨씬 빨라져요." });
+    if (T.missed) C.push({ n: T.missed,
+      problem: "오늘 막힌 곳은 자리예요. " + T.missed + "명이 자리가 없어서 돌아가셨어요.",
+      fix: "손님이 넘치니까 가격을 조금 올려도 괜찮아요. '준비 바꾸기'에서 바꿀 수 있어요." });
+    if (T.noFood && !T.soldOut.length) {
+      var pricey = menu.filter(function (m) { var pb = s.priceBook[m.dish]; return pb && pb.face === "no"; })[0];
+      var lacking = leastHappyRace(s, T);
+      C.push({ n: T.noFood,
+        problem: "오늘 막힌 곳은 메뉴판이에요. " + T.noFood + "명이 메뉴판을 보고 그냥 나가셨어요.",
+        fix: pricey ? J(D.DISH[pricey.dish].name, "이/가") + " 너무 비싸다는 얼굴이었어요. '준비 바꾸기'에서 가격을 조금 내려 보세요."
+          : D.RACES[lacking].name + " 손님이 드실 게 없었나 봐요. " + RACE_TIP[lacking] });
+    }
+    if (T.lowStars >= 2 && practice) C.push({ n: T.lowStars,
+      problem: "오늘 막힌 곳은 요리 솜씨예요. " + T.lowStars + "접시가 ★1로 나가서 아쉬워하셨어요.",
+      fix: J(practice.name, "을/를") + " '직접'으로 ★3 " + R.familiarAt + "번 내 주시면 손에 익어서, 저한테 맡겨도 ★2 이상 나와요." });
+    var bads = {};
+    T.reviews.forEach(function (r) { if (!r.angry && r.taste === 0) { var k = r.race; bads[k] = bads[k] || { b: 0, g: 0, r: null }; if (r.band === "bad") { bads[k].b++; bads[k].r = r; } else if (r.band === "good") bads[k].g++; } });
+    Object.keys(bads).forEach(function (k) {
+      var x = bads[k];
+      if (x.b > x.g) C.push({ n: x.b, problem: "오늘 막힌 곳은 " + D.RACES[k].name + " 손님 입맛이에요. \"" + x.r.text + "\" 하셨어요.", fix: RACE_TIP[k] });
+    });
+    var expect = GB.forecast ? GB.forecast().expect : 10;
+    if (T.passers > 8 && T.entered < expect * 0.6) C.push({ n: (expect - T.entered) * 0.5,
+      problem: "오늘 막힌 곳은 가게 앞이에요. " + T.passers + "명이 지나갔는데 " + T.entered + "명만 들어오셨어요.",
+      fix: "입간판에 손님이 좋아하는 요리를 걸거나, 영업 중 '손 흔들기'를 눌러 주세요." });
+    C.sort(function (a, b) { return b.n - a.n; });
+    if (C.length) return C[0];
+    return { problem: "오늘은 크게 막힌 곳이 없었어요. 잘하셨어요!",
+      fix: practice ? "여유 있을 때 " + J(practice.name, "을/를") + " '직접'으로 ★3 내 보세요. " + R.familiarAt + "번이면 손에 익어서 저한테 맡겨도 맛있게 나와요."
+        : "손님이 좋아하시니 가격을 조금 올려 봐도 괜찮을 것 같아요." };
+  }
+
+  var RACE_TIP = { terran: "따뜻한 국물 요리를 내면 좋아하실 거예요.", krag: "짜고 바삭한 요리가 있으면 좋아하실 거예요.", lumina: "달고 차가운 요리를 찾으세요." };
+  function leastHappyRace(s, T) {
+    var best = null;
+    Object.keys(D.RACES).forEach(function (r) {
+      var good = GB.state.menu().filter(function (m) { return D.DISH[m.dish].taste[r] === 2; }).length;
+      var sc = good - (T.byRace[r] || 0) * 0.1;
+      if (best === null || sc < best.sc) best = { r: r, sc: sc };
+    });
+    return best.r;
   }
 
   var view = { i: 0, shown: 0 };
@@ -181,6 +216,7 @@ GB.scenes.settle = (function () {
       }
     },
     tap: function () { if (rep) nextLine(); },
+    _lines: function () { return rep; },
   };
 
   // 줄바꿈 (띄어쓰기 우선, 긴 낱말은 글자 단위)

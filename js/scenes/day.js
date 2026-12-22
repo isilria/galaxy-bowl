@@ -15,7 +15,7 @@ GB.scenes.day = {
     var fresh = this._fresh || [];
     var expect = GB.forecast ? GB.forecast().expect : 8, have = GB.state.plates();
     var lines = [];
-    if (fresh.length) lines.push("오늘부터 " + fresh.map(function (id) { return GB.data.DISH[id].name; }).join(", ") + "을(를) 낼 수 있어요!");
+    if (fresh.length) lines.push("오늘부터 " + GB.ui.josa(fresh.map(function (id) { return GB.data.DISH[id].name; }).join(", "), "을/를") + " 낼 수 있어요!");
     if (have < expect) lines.push("오늘 손님은 " + expect + "명쯤인데 재료가 " + have + "접시 만들 만큼뿐이에요. 시장에 들르시면 좋겠어요.");
     else lines.push("오늘 손님은 " + expect + "명쯤이에요. 재료는 " + have + "접시 만들 만큼 있어요.");
     ui.setPanel([

@@ -208,6 +208,7 @@ body { -webkit-user-select: none; user-select: none; touch-action: manipulation;
 .menu-top .name { font-size: 15px; font-weight: 700; }
 .tag { font-size: 13px; font-weight: 700; padding: 3px 8px; border-radius: 999px; background: rgba(255,255,255,.16); white-space: nowrap; }
 .tag.red { background: rgba(255, 122, 138, .35); }
+.tag.fam { background: rgba(255, 201, 138, .35); color: #fff; }
 .dots { display: flex; gap: 4px; flex-wrap: wrap; }
 .dot { font-size: 12px; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: rgba(255,255,255,.1); color: #fff; }
 .dot.t2 { background: rgba(255, 150, 170, .38); }
@@ -242,4 +243,5 @@ body { -webkit-user-select: none; user-select: none; touch-action: manipulation;
 .chip b { color: #ffd59e; }
 .chip.out { background: rgba(255,122,138,.22); }
 .chip.out b { color: #ffc2ca; }
+.chip.fam { background: rgba(255,201,138,.26); }
 .b-scroll { display: flex; flex-direction: column; gap: 8px; overflow-y: auto; max-height: min(60vh, 520px); padding-right: 4px; }
