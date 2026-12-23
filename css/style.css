@@ -144,7 +144,9 @@ body { -webkit-user-select: none; user-select: none; touch-action: manipulation;
 *::-webkit-scrollbar { width: 8px; height: 8px; }
 *::-webkit-scrollbar-track { background: transparent; }
 *::-webkit-scrollbar-thumb { background: rgba(255,255,255,.28); border-radius: 8px; }
-* { scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.3) transparent; }
+/* 표준 속성을 같이 쓰면 크롬이 화살표 달린 옛 스크롤바를 그려서, 위 모양을 못 쓰는 브라우저에만 */
+@supports not selector(::-webkit-scrollbar) { * { scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.3) transparent; } }
+*::-webkit-scrollbar-button { display: none; }
 
 /* 직접 그린 고르기 단추(세그먼트) */
 .seg { display: flex; padding: 4px; gap: 4px; border-radius: 14px; background: rgba(0,0,0,.25); }
@@ -309,3 +311,6 @@ body { -webkit-user-select: none; user-select: none; touch-action: manipulation;
 .layout-portrait .balloon.show { transform: translate(-50%, 0) scale(1); }
 .layout-portrait .balloon.hide { transform: translate(-50%, 18px) scale(.97); }
 .layout-portrait .balloon .btn { min-height: 52px; } .layout-portrait .balloon .btn.small { min-height: 44px; }
+.in-battle .toast { bottom: auto; top: 58px; }
+.layout-portrait.at-hunt #panel { max-height: 60%; }
+.layout-portrait.at-day #panel { max-height: 52%; }

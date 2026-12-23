@@ -19,12 +19,11 @@ GB.scenes.day = {
     if (have < expect) lines.push("오늘 손님은 " + expect + "명쯤인데 재료가 " + have + "접시 만들 만큼뿐이에요. 시장에 들르시면 좋겠어요.");
     else lines.push("오늘 손님은 " + expect + "명쯤이에요. 재료는 " + have + "접시 만들 만큼 있어요.");
     ui.setPanel([
-      ui.title(s.day + "일차 낮"),
+      ui.title(s.day + "일차 낮 · 한 가지만 골라요"),
       ui.el("div", { class: "boss-note" + (have < expect ? " warn" : "") }, [ui.el("div", { class: "who", text: "지점장" }), ui.el("div", { text: lines.join(" ") })]),
-      ui.text("낮에는 한 가지만 할 수 있어요. 저녁엔 가게 문을 열어요."),
       ui.el("div", { class: "choices" }, [
       ui.choice("🛒", "시장 가기", "식재료를 사 와요", function () { pick("시장", "market"); }),
-      ui.choice("🐾", "원정 나가기", "배관구역에서 재료 사냥 · 공짜", function () { GB.go("hunt"); }),
+      ui.choice("🐾", "원정 나가기", "배관구역에서 재료 사냥", function () { GB.go("hunt"); }),
       ui.choice("🧪", "물약 만들기", "원정에 가져갈 회복 물약", function () { pick("물약", "potion"); }),
       ui.choice("☕", "쉬기", "바로 저녁 영업으로", function () { pick("쉬기", "shop"); }),
       ]),

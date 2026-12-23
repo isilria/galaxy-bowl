@@ -64,7 +64,7 @@ GB.rules = (function () {
       us.forEach(function (u, i) { var c = free[i]; u.x = c[0]; u.y = c[1]; S.units.push(u); });
     }
     place(o.party.map(function (p) { return hero(p.key, p.rec, p.hp); }), [6, 7]);
-    place(o.mons.map(function (k, i) { var el = typeof k === "object"; return monster(el ? k.k : k, i, S.week, el && k.elite); }), o.mons.length > 3 ? [1, 2, 3] : [2, 3]);
+    place(o.mons.map(function (k, i) { var el = typeof k === "object"; return monster(el ? k.k : k, i, S.week, el && k.elite); }), o.mons.length > 3 ? [2, 3, 4] : [3, 4]);
     // 기습 시작: 몬스터는 딴 데를 보고 있어요
     S.units.forEach(function (u) { if (u.side) { var d = [[0, -1], [1, 0], [-1, 0]][Math.floor(r() * 3)]; u.fx = d[0]; u.fy = d[1]; } });
     // 반짝이는 칸 (행동력 1점으로 채집)
