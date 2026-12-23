@@ -53,15 +53,15 @@ GB.shops = (function () {
 
   /* 3D 방에 얹는 것들의 자리 (가게 안 칸, 높이는 단위). name 벽 간판 글, lamps 가로등, pots 문 옆 화분, posts 기둥과 문기둥,
      bld 이웃 건물 조각을 놓는 자리, sgn 이웃 건물 간판 글. 방 그림을 다시 빚으면 여기를 맞춰요 */
-  L[1].look = { name: [5.6, 0.13, 2.5], lamps: [[-0.5, 5.7], [8.7, 4.3], [2.2, 10.75], [7.2, 10.75], [-4.6, 10.75]], pots: [[8.6, 5.5]],
+  L[1].look = { name: [7.0, 0.12, 2.36], nameSize: 27, lamps: [[-0.6, 7.5], [9.0, 6.4], [3.0, 10.75], [8.6, 10.75]], pots: [],
     posts: [[6, 2, "w_post"], [3, 6, "w_door"], [4, 6, "w_door"], [8, 6, "w_post"]],
-    bld: { bld_workshop: [11, 0], bld_general_store: [-5, 12], bld_miner_lounge: [11, 12] }, sgn: {} };
+    bld: { bld_miner_lounge: [8.6, 12.4] }, sgn: { bld_teahouse: [-3.08, 4.52, 2.17], bld_workshop: [11.7, 2.72, 1.57] } };
   L[2].look = { name: [9.05, 0.13, 2.5], lamps: [[-0.5, 7.7], [12.7, 6.3], [3.2, 12.75], [8.2, 12.75], [-3.6, 12.75]], pots: [[12.6, 7.5]],
     posts: [[7, 3, "w_post"], [8, 3, "w_post"], [9, 4, "w_post"], [9, 5, "w_post"], [4, 8, "w_door"], [5, 8, "w_door"], [12, 8, "w_post"]],
     bld: { bld_workshop: [15, 2], bld_general_store: [-3, 14], bld_miner_lounge: [13, 14] }, sgn: { bld_teahouse: [-2.5, 6.12, 2.67], bld_workshop: [15.55, 4.12, 1.54] } };
-  L[3].look = { name: [11.6, 0.13, 2.5], lamps: [[-0.5, 8.7], [15.7, 7.3], [3.2, 13.75], [9.2, 13.75], [-3.6, 13.75]], pots: [[15.6, 8.5]],
-    posts: [[10, 3, "w_post"], [11, 3, "w_post"], [12, 4, "w_post"], [12, 5, "w_post"], [5, 9, "w_door"], [6, 9, "w_door"], [15, 9, "w_post"]],
-    bld: { bld_workshop: [18, 2], bld_general_store: [-3, 15], bld_miner_lounge: [14, 15] }, sgn: {} };
+  L[3].look = { name: [11.6, 0.12, 2.55], nameSize: 36, lamps: [[-0.6, 10.4], [3.2, 13.75], [9.2, 13.75], [15.9, 9.55]], pots: [],
+    posts: [[10, 1, "w_post"], [10, 2, "w_post"], [10, 3, "w_post"], [12, 4, "w_post"], [12, 5, "w_post"], [12, 6, "w_post"], [5, 9, "w_door"], [6, 9, "w_door"], [15, 9, "w_post"]],
+    bld: { bld_miner_lounge: [11.5, 15.6], prop_fountain: [-2.8, 14.6] }, sgn: { bld_workshop: [18.7, 4.42, 1.57] } };
 
   /* 조리도구 — 살수록 한 번에 더 많이 만들어요. n = 한 번에 접시 수, shop = 놓을 수 있는 가장 작은 가게
      guests = 그만큼 많이 만들 수 있어서 더 오는 하루 손님.

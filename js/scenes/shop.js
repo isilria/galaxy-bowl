@@ -609,8 +609,9 @@ GB.scenes.shop = (function () {
     if (T) { var id = GB.shops.now(f.id.slice(5)).piece; return GB.room.has(id) ? id : f.id === "furn_oven" ? "furn_stove_fire" : "furn_stove_burner"; }
     if (f.id === "furn_bar_counter") return f.id + "_" + x;
     if (f.id === "furn_plant") return f.id + "_" + (x ? 1 : 0);
-    if (f.id === "furn_shelf") return f.id + "_" + (x === 8 ? 0 : 1);
-    if (f.id === "furn_crate") return f.id + "_" + (x === 8 ? 0 : 1);
+    if (f.id === "furn_shelf") return f.id + "_" + (x === 8 || x === 11 ? 0 : 1);
+    if (f.id === "furn_crate") return f.id + "_" + (x === 8 || x === 11 ? 0 : 1);
+    if ((f.id === "furn_prep_table" || f.id === "furn_fridge") && GB.room.has(f.id + "_1")) return f.id + "_" + (x === 4 || x === 14 ? 1 : 0);
     return f.id;
   }
   function piece3(ctx, id, gx, gy) { var c = cellCenter(gx, gy); GB.room.piece(ctx, id, c.x, c.y, K3()); }
@@ -1183,7 +1184,7 @@ GB.scenes.shop = (function () {
           ctx.fillStyle = "#fff"; ctx.fillRect(c.x - 4, c.y - 6, 2, 2); ctx.fillRect(c.x + 6, c.y + 3, 2, 2); ctx.restore();
         });
       }
-      if (r3) { var nm = at3.apply(null, Q.look.name); GB.room.sign(ctx, "은하 한 그릇", nm.x, nm.y, K3(), 33, 190); }
+      if (r3) { var nm = at3.apply(null, Q.look.name); GB.room.sign(ctx, "은하 한 그릇", nm.x, nm.y, K3(), Q.look.nameSize || 33, 190); }
       // 4) 깊이 순서로: 가게 안(칸막이·가구·사람) → 오른쪽 이웃 → 거리(사람·입간판) → 길 건너 건물
       var inner = [], outer = [];
       var push = function (gx0, gy0, d, f) { (gy0 < SY + SHOP.rows - 0.3 && gx0 > SX - 0.6 && gx0 < SX + SHOP.cols && gy0 > SY - 0.6 ? inner : outer).push({ d: d, f: f }); };
@@ -1272,6 +1273,7 @@ GB.scenes.shop = (function () {
       outer.sort(function (a, b) { return a.d - b.d; });
       outer.forEach(function (it) { it.f(); });
       building(ctx, BUILDINGS[2]); building(ctx, BUILDINGS[3]);
+      if (R3() && Q.look.bld.prop_fountain) { var fo = Q.look.bld.prop_fountain, fq = iso(SX + fo[0], SY + fo[1]); GB.room.piece(ctx, "prop_fountain", fq.x, fq.y, K3()); }      // 광장 화분 분수
       // 5) 머리 위 말풍선 (맨 위)
       var ords = [], says = [];
       rt.guests.forEach(function (g) {

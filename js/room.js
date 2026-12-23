@@ -17,15 +17,17 @@ GB.room = (function () {
   function shop(n) { var q = SH(n); return !!q && !(im[q.id] && im[q.id].bad); }      // 이 가게를 빚어 둔 그림이 있나
   // 방 그림이 가게 모서리에서 뻗은 길이 (바닥 칸 너비의 배수): 왼쪽, 위, 오른쪽, 아래
   function ext(n) { var q = SH(n), k = 0.52; return { l: -q.x0 * k, t: q.y1 * k, r: (q.w / q.u + q.x0) * k, b: (q.h / q.u - q.y1) * k }; }
-  function bad() { var q = SH(); return ["room_furn"].concat(q ? [q.id] : []).some(function (k) { return im[k] && im[k].bad; }); }
+  function bad() { var q = SH(); return ["room_furn"].concat(own() ? [own()] : [], q ? [q.id] : []).some(function (k) { return im[k] && im[k].bad; }); }
   function on() { return !!D && !bad(); }                                           // 3D 방을 쓰는 중 (오는 중일 때도)
-  function ready() { var q = SH(); return on() && !!q && img(q.id).ok && img("room_furn").ok; }   // 그릴 수 있음
+  function ready() { var q = SH(); return on() && !!q && img(q.id).ok && img("room_furn").ok && (!own() || img(own()).ok); }   // 그릴 수 있음
   function pieces() { return !!D && img("room_furn").ok; }                            // 가구 조각만
-  function load() { var q = SH(); if (D) { if (q) img(q.id); img("room_furn"); } }
+  function load() { var q = SH(); if (D) { if (q) img(q.id); img("room_furn"); if (own()) img(own()); } }
   function put(ctx, id, m, x, y, k) { ctx.imageSmoothingQuality = "high"; ctx.drawImage(img(id).el, m[0], m[1], m[2], m[3], x + m[4] * k, y + m[5] * k, m[2] * k, m[3] * k); }
   function shell(ctx, o, k) { var q = SH(), e = img(q.id).el; ctx.imageSmoothingQuality = "high"; ctx.drawImage(e, o.x + q.x0 * 100 * k, o.y - q.y1 * 100 * k, e.width * 100 / q.u * k, e.height * 100 / q.u * k); }
-  function has(id) { return !!D && !!D.room[id]; }
-  function piece(ctx, id, x, y, k) { if (has(id)) put(ctx, "room_furn", D.room[id], x, y, k); }
+  // 가게마다 생김새가 다른 가구: D.rooms[n]에 있으면 room_furn_n 에서, 없으면 함께 쓰는 room_furn 에서
+  function own() { var n = GB.shops.get().n; return D && D.rooms && D.rooms[n] ? "room_furn_" + n : ""; }
+  function has(id) { return !!D && (!!D.room[id] || !!own() && !!D.rooms[GB.shops.get().n][id]); }
+  function piece(ctx, id, x, y, k) { var o = own(), m = o && D.rooms[GB.shops.get().n][id]; if (m) put(ctx, o, m, x, y, k); else if (D && D.room[id]) put(ctx, "room_furn", D.room[id], x, y, k); }
   // 간판 글: 오른쪽 아래로 흐르는 벽에 맞춰 눕혀요. x, y = 글 가운데, k = 1/100단위의 화면 크기
   function sign(ctx, text, x, y, k, size, maxW, color) {
     ctx.save(); ctx.transform(0.7071 * k, 0.3536 * k, 0, 0.866 * k, x, y); ctx.font = GB.font(size, 700, true); ctx.fillStyle = color || "#4a2c1c"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(text, 0, 2, maxW); ctx.restore();
