@@ -304,7 +304,7 @@
   var g = null, cur = null, time = 0, shown = false;
   function css() {
     var st = document.createElement("style");
-    st.textContent = ".lab-t{left:var(--tlx);right:var(--r);top:var(--t);text-align:center;color:#fff;font-family:var(--font-title);font-size:max(24px,calc(34px*var(--u)));text-shadow:0 3px 0 #3a1d10,0 0 12px rgba(0,0,0,.6);pointer-events:none}.lab-t small{display:block;font-family:var(--font-body);font-weight:700;font-size:max(15px,calc(17px*var(--u)));margin-top:4px;text-shadow:0 1px 4px #000,0 0 3px #000}" +
+    st.textContent = "#hud{display:none!important}.lab-t{left:var(--tlx);right:var(--r);top:var(--t);text-align:center;color:#fff;font-family:var(--font-title);font-size:max(24px,calc(34px*var(--u)));text-shadow:0 3px 0 #3a1d10,0 0 12px rgba(0,0,0,.6);pointer-events:none}.lab-t small{display:block;font-family:var(--font-body);font-weight:700;font-size:max(15px,calc(17px*var(--u)));margin-top:4px;text-shadow:0 1px 4px #000,0 0 3px #000}" +
       ".lab-c{left:max(var(--l),var(--tlx));right:max(var(--r),var(--brx));top:calc(var(--t) + 96px*var(--u));bottom:calc(var(--b) + 78px*var(--u));display:flex;gap:calc(16px*var(--u));justify-content:center;align-items:center}" +
       ".lab-c button{flex:1 1 0;max-width:300px;height:min(100%,340px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(7px*var(--u));padding:10px;background:var(--cream);border:3.5px solid var(--ink);border-radius:24px;box-shadow:0 6px 0 #8a5b38,0 14px 26px rgba(10,8,30,.4);color:var(--text);transition:transform .15s var(--ease-soft)}.lab-c button:active{transform:translateY(4px)}" +
       ".lab-c img{height:46%;max-width:86%;object-fit:contain}.lab-c b{font-family:var(--font-title);font-weight:400;font-size:max(18px,calc(24px*var(--u)))}.lab-c span{font-size:max(14px,calc(16px*var(--u)));font-weight:700;line-height:1.3}.lab-c i{font-style:normal;font-weight:700;font-size:14px;background:var(--orange);border:2px solid #7a3a0e;border-radius:12px;padding:2px 11px}" +
@@ -350,6 +350,7 @@
       if (shown) return;
       // 위: 할 일 한 줄 + 단계 점
       var fsz = Math.max(17, Math.min(27, s * 0.05)), hx = W / 2 + (f.tlx > f.l ? 20 : 0), hy = f.t + fsz * 0.95; var q = g.hint(); c.save(); c.font = GB.font(fsz, 400, true); var tw = c.measureText(q).width; c.restore(); U.box(c, hx - tw / 2 - fsz * 0.8, hy - fsz * 0.85, tw + fsz * 1.6, fsz * 1.7, fsz * 0.85, "rgba(51,37,74,.92)", 2.5, "#fff"); text(c, q, hx, hy + fsz * 0.04, fsz, "#fff", 1, true);
+      U.box(c, hx - (g.total * 0.025 + 0.012) * s, hy + fsz * 1.55 - s * 0.024, (g.total * 0.05 + 0.024) * s, s * 0.048, s * 0.024, "rgba(51,37,74,.8)");
       for (var i = 0; i < g.total; i++) { var on = i < g.step(), dx = hx + (i - (g.total - 1) / 2) * s * 0.05; star(c, dx, hy + fsz * 1.55, s * (on ? 0.02 : 0.016), on ? "#ffd95a" : "rgba(255,255,255,.35)", lw(0.8)); }
     },
     _g: function () { return g; }, _start: function (i) { start(LIST[i]); }, _fx: fx,
