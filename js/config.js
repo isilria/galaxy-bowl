@@ -5,7 +5,7 @@ GB.scenes = GB.scenes || {};   // 화면들 (js/scenes/*.js 가 여기에 등록
 
 GB.config = {
   name: "은하 한 그릇",
-  version: "0.6.0",          // 작은 첫 가게에서 시작해 이사하며 넓히기, 조리도구 가게, 3D 가게 셋
+  version: "0.6.1",          // 직접 조리가 언제나 열리게
   saveKey: "galaxyBowl.save.v0",
   settingsKey: "galaxyBowl.settings.v0",
   // 그림 파일을 찾을 폴더. 파일 이름 = 에셋 주문서의 ID (예: assets/chr_owner_stand.png)

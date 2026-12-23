@@ -1573,7 +1573,7 @@ GB.scenes.cook = (function () {
           }
         }
         scene._sigT = (scene._sigT || 0) - dt;
-        if (scene._sigT <= 0) { scene._sigT = 0.5; if (orderSig() !== scene._sig) scene.panel(); }
+        if (scene._sigT <= 0 && !GB.ui.pressing()) { scene._sigT = 0.5; if (orderSig() !== scene._sig) scene.panel(); }
       }
       if (st.flash) { st.flash.t -= dt; if (st.flash.t <= 0) st.flash = null; }
       bgTick(st, dt, false);

@@ -953,16 +953,34 @@ GB.scenes.shop = (function () {
   }
 
   // 주문표 걸이 (영업 중 이것만 자주 다시 그려서 다른 버튼이 눌리는 걸 막지 않게). 급한 주문이 앞, 누르면 직접 만들어요
-  function cook(t) { t.st = "player"; GB.sfx.play("tap"); GB.go("cook", { uid: t.id, dish: t.dish.id, name: t.dish.name }); }
-  function mineable(t) { return t.st === "queue" || t.st === "player"; }
+  // 직원이 이미 만들기 시작한 주문도 넘겨받아요. 첫 가게는 지점장이 혼자라 주문을 바로 집어 가서, 기다리는 주문만 받으면 거의 못 눌러요
+  function cook(t) {
+    if (Date.now() - (rt.goT || 0) < 700) return; rt.goT = Date.now();      // 두 번 톡톡 눌러도 한 번만
+    if (t.st === "cook") {
+      var wk = t.by, list = wk && wk.cooking, i = list ? list.indexOf(t) : -1;
+      if (i >= 0) list.splice(i, 1);
+      if (wk && list && !list.length) { wk.plan = []; wk.path = []; wk.cooking = null; }
+      GB.ui.toast((wk ? GB.ui.josa(wk.info.name, "이/가") : "직원이") + " 자리를 비켜 줬어요. 직접 만들어요!", 1300);
+      t.by = null; t.t = 0;
+    }
+    t.st = "player"; rt.dirty = true; GB.sfx.play("tap"); GB.go("cook", { uid: t.id, dish: t.dish.id, name: t.dish.name });
+  }
+  function mineable(t) { return !t.cancel && (t.st === "queue" || t.st === "player" || t.st === "cook"); }
+  // 순서: 만들던 것 → 기다리는 주문(급한 순) → 직원이 만드는 중(덜 된 순) → 다 된 것
+  function orderKey(t) { var r = t.guest.patience / t.guest.patienceMax; return t.st === "player" ? -1 : t.st === "queue" ? r : t.st === "cook" ? 2 + (t.t || 0) : 4 + r; }
+  function liveOrders() { return rt.tickets.filter(function (t) { return t.st !== "done" && t.st !== "served" && !t.cancel; }).sort(function (a, b) { return orderKey(a) - orderKey(b); }); }
+  function whyNot() {      // 만들 주문이 없을 때 까닭
+    if (liveOrders().length) return "요리가 다 돼서 나르는 중이에요. 다음 주문이 오면 바로 만들 수 있어요";
+    if (rt.guests.some(function (g) { return g.state === "toSeat" || g.state === "reading"; })) return "손님이 메뉴를 고르는 중이에요. 곧 주문이 들어와요";
+    return rt.t > EVENING ? "오늘 주문은 다 끝났어요" : "아직 주문이 없어요. 주문이 들어오면 단추가 주황색이 돼요";
+  }
   function fillOrders(rail) {
     var ui = GB.ui, f = GB.layout.safe();
     Object.keys(refs).forEach(function (k) { if (k[0] === "#") delete refs[k]; });
     rail.innerHTML = "";
     var left = f.tlx + refs.plate.offsetWidth + 22, room = f.W - f.r - 58 * f.u - 20 - left, one = Math.max(110, 122 * f.u) + 10 * f.u, max = Math.max(1, Math.floor((room + 10) / one));
     rail.style.left = left + "px";
-    var ord = function (t) { return t.st === "player" ? -1 : t.st === "queue" ? t.guest.patience / t.guest.patienceMax : 2 + t.guest.patience / t.guest.patienceMax; };
-    var live = rt.tickets.filter(function (t) { return t.st !== "done" && t.st !== "served" && !t.cancel; }).sort(function (a, b) { return ord(a) - ord(b); }), hot = live.filter(mineable)[0];
+    var live = liveOrders(), hot = live.filter(mineable)[0];
     rail.appendChild(ui.el("div", { class: "bar" }));
     if (!live.length) rail.appendChild(ui.el("div", { class: "wait", text: rt.t > EVENING ? "남은 손님이 다 먹으면 끝나요" : "주문을 기다리는 중…" }));
     if (live.length > max && max > 1 && room - max * one < 34) max--;
@@ -971,16 +989,16 @@ GB.scenes.shop = (function () {
       var who = t.st === "queue" ? "주문 대기" : t.st === "cook" ? (t.by ? t.by.info.name : "") + " 조리 중" : t.st === "player" ? "만들던 중" : t.st === "ready" ? "다 됐어요" : "나르는 중";
       var b = ui.el("button", { type: "button", class: "tk " + t.st + (t === hot ? " hot" : "") }, [dishImg(t.dish.id), ui.el("b", { text: t.dish.name }), ui.el("span", { text: who }), ui.el("div", { class: "pbar" }, [bar])]);
       b.addEventListener("click", function () {
-        if (t.cancel || !mineable(t)) { ui.toast(D.RACES[t.guest.race].name + " 손님 · " + t.dish.name + " · " + (t.st === "cook" ? who : t.st === "served" || t.st === "done" ? "나갔어요" : "곧 나가요")); return; }
+        if (!mineable(t)) { ui.toast(D.RACES[t.guest.race].name + " 손님 · " + t.dish.name + " · " + (t.cancel ? "손님이 가셨어요" : t.st === "served" || t.st === "done" ? "나갔어요" : "다 돼서 곧 나가요")); return; }
         cook(t);
       });
       rail.appendChild(b);
     });
     if (live.length > max) rail.appendChild(ui.el("div", { class: "more", text: "+" + (live.length - max) }));
     // 큰 단추: 가장 급한 주문을 바로
-    refs.hot = hot || null; refs.big.innerHTML = "";
+    refs.big.innerHTML = "";
     refs.big.appendChild(hot ? dishImg(hot.dish.id) : GB.icon("pan", 44)); refs.big.appendChild(ui.el("span", { text: hot && hot.st === "player" ? "이어서 조리" : "직접 조리" }));
-    if (hot) refs.big.removeAttribute("disabled"); else refs.big.setAttribute("disabled", "");
+    refs.big.classList.toggle("idle", !hot);      // 잠그지 않아요. 못 만들 때 누르면 까닭을 알려 줘요
   }
   function refreshCall() {
     if (!refs.call) return;
@@ -1008,7 +1026,7 @@ GB.scenes.shop = (function () {
       if (rt.callCd > 0) return;
       rt.callT = 15; rt.callCd = 30; ui.toast("지점장이 가게 앞에서 손을 흔들어요! 잠깐 동안 들어오는 사람 +6%p", 1500); refreshCall();
     }, "blue", 32);
-    refs.big = ui.rb("pan", "직접 조리", function () { var t = refs.hot; if (t && !t.cancel && mineable(t)) cook(t); }, "big or");
+    refs.big = ui.rb("pan", "직접 조리", function () { var t = liveOrders().filter(mineable)[0]; if (t) cook(t); else { GB.sfx.play("tap"); ui.toast(whyNot(), 1800); } }, "big or");      // 누른 순간의 주문으로
     refs.pause = ui.rb("pause", "멈춤", function () { if (rt.speed) { rt.lastSpeed = rt.speed; rt.speed = 0; } else rt.speed = rt.lastSpeed || 1; GB.sfx.play("tap"); refreshSpeed(); }, "mid");
     refs.spd = ui.el("button", { type: "button", class: "rb mid", "aria-label": "빠르기" }, [ui.el("b", { text: "1배" })]);
     refs.spd.addEventListener("click", function () { rt.speed = (rt.speed || rt.lastSpeed || 1) % 3 + 1; rt.lastSpeed = rt.speed; GB.sfx.play("tap"); refreshSpeed(); });
@@ -1144,7 +1162,8 @@ GB.scenes.shop = (function () {
       if (GB.cookPark && rt.phase === "open" && sp > 0) GB.cookPark.tick(dt);   // 직접 만들다 둔 요리의 냄비도 계속 익어요
       // 조작 판: 바뀐 게 있으면 0.4초마다 다시. 시계·인내심 막대는 그때그때
       rt.panelT -= dt;
-      if (rt.dirty && rt.panelT <= 0 && rt.phase === "open") { rt.panelT = 0.4; rt.dirty = false; if (refs.list) fillOrders(refs.list); else this.panel(); }
+      if (rt.dirty && rt.panelT <= 0 && rt.phase === "open" && !GB.ui.pressing()) {      // 단추를 누르는 중에는 안 바꿔요 (폰에서 누른 단추가 사라지면 눌린 게 없던 일이 돼요)
+        rt.panelT = 0.4; rt.dirty = false; if (refs.list) fillOrders(refs.list); else this.panel(); }
       if (rt.phase === "open") refreshTop();
       Object.keys(refs).forEach(function (k) {
         if (k[0] !== "#" || !refs[k].t) return;

@@ -47,6 +47,7 @@ button { font-family: inherit; color: inherit; margin: 0; cursor: pointer; }
 .rb.big .sub { font-family: var(--font-body) !important; font-weight: 700 !important; font-size: max(12.5px, calc(14px * var(--u))) !important; }
 .rb.big img, .rb.big canvas { width: calc(62px * var(--u)); height: calc(52px * var(--u)); object-fit: contain; display: block; }
 .rb[disabled] { pointer-events: none; filter: saturate(.35) brightness(.88); }
+.rb.big.idle { background: var(--paper); border-color: var(--ink); box-shadow: 0 5px 0 #8a5b38, 0 10px 20px rgba(10,8,30,.4); }
 .guide-btn canvas { width: calc(48px * var(--u)); height: calc(48px * var(--u)); display: block; }
 .guide-btn b { position: absolute; right: -7px; bottom: -7px; padding: 1px 6px; border-radius: 11px; border: 2px solid #fff; background: var(--red); color: #fff; font-size: 13px; line-height: 1.3; }
 

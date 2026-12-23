@@ -114,6 +114,12 @@ GB.ui = (function () {
     box.appendChild(tail);
   }
 
+  // 지금 단추를 누르고 있나. 누르는 사이에 단추를 새로 만들면 폰에서는 눌린 게 사라져서, 저절로 바뀌는 목록은 이걸 보고 기다려요
+  var press = 0;
+  document.addEventListener("pointerdown", function (e) { if (e.target && e.target.id !== "stage") press = Date.now() + 1500; }, true);
+  ["pointerup", "pointercancel"].forEach(function (k) { document.addEventListener(k, function () { if (press) press = Date.now() + 300; }, true); });
+  function pressing() { return Date.now() < press; }
+
   function closeAll() { open.slice().forEach(function (b) { b.close(); }); }
 
   function confirm(titleText, msg, yesLabel, onYes, noLabel) {
@@ -159,5 +165,5 @@ GB.ui = (function () {
   }
 
   return { el: el, button: button, choice: choice, setPanel: setPanel, setOverlay: setOverlay, rb: rb, utils: utils, title: title, text: text, row: row, stack: stack,
-           balloon: balloon, confirm: confirm, toast: toast, closeAll: closeAll, segmented: segmented, won: won, josa: josa };
+           balloon: balloon, confirm: confirm, toast: toast, closeAll: closeAll, segmented: segmented, won: won, josa: josa, pressing: pressing };
 })();
