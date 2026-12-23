@@ -12,7 +12,7 @@ GB.scenes.tools = (function () {
     var A = GB.sart, i, n = q.n;
     c.save(); if (dim) c.globalAlpha *= 0.5;
     A.ell(c, x, y, s * 0.55, s * 0.13, "rgba(30,15,10,.3)");
-    if (GB.room && GB.room.has(q.piece) && GB.room.ready()) { GB.room.piece(c, q.piece, x, y - s * 0.1, s / 190); c.restore(); return; }
+    if (GB.room && GB.room.has(q.piece) && GB.room.pieces()) { GB.room.piece(c, q.piece, x, y - s * 0.1, s / 190); c.restore(); return; }
     if (k === "burner") {
       var h = s * 0.62, w = s * (0.72 + n * 0.11); A.box(c, x - w / 2, y - h, w, h, s * 0.05, "#aeb9c6", 3); A.box(c, x - w / 2, y - h - s * 0.1, w, s * 0.13, s * 0.03, "#5b6478", 3);
       for (i = 0; i < q.v; i++) { var bx = x + ((i % (q.v / 2)) - (q.v / 2 - 1) / 2) * w / (q.v / 2 + 0.3), by = y - h - s * (i < q.v / 2 ? 0.075 : 0.015); A.ell(c, bx, by, s * 0.085, s * 0.026, "#ff9f3d", 2); A.ell(c, bx, by, s * 0.04, s * 0.012, "#fff2b0"); }

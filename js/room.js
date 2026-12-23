@@ -12,12 +12,18 @@ GB.room = (function () {
     r.el.onerror = function () { r.bad = true; if (GB.stage) GB.stage.requestDraw(); };
     r.el.src = GB.config.assetDir + "spr/" + id + ".webp?v=" + D.v; return r;
   }
-  function bad() { return ["room_shell", "room_furn"].some(function (k) { return im[k] && im[k].bad; }); }
+  // 가게마다 방 그림 한 장. 두 번째 가게는 처음 만든 room_shell, 나머지는 표에 D.shells[n] = { x0, y1, u, w, h } 가 있으면 room_shell_n
+  function SH(n) { n = n || GB.shops.get().n; return !D ? null : n === 2 ? Object.assign({ w: 4200, h: 2560, id: "room_shell" }, D.shell) : D.shells && D.shells[n] ? Object.assign({ id: "room_shell_" + n }, D.shells[n]) : null; }
+  function shop(n) { var q = SH(n); return !!q && !(im[q.id] && im[q.id].bad); }      // 이 가게를 빚어 둔 그림이 있나
+  // 방 그림이 가게 모서리에서 뻗은 길이 (바닥 칸 너비의 배수): 왼쪽, 위, 오른쪽, 아래
+  function ext(n) { var q = SH(n), k = 0.52; return { l: -q.x0 * k, t: q.y1 * k, r: (q.w / q.u + q.x0) * k, b: (q.h / q.u - q.y1) * k }; }
+  function bad() { var q = SH(); return ["room_furn"].concat(q ? [q.id] : []).some(function (k) { return im[k] && im[k].bad; }); }
   function on() { return !!D && !bad(); }                                           // 3D 방을 쓰는 중 (오는 중일 때도)
-  function ready() { return on() && img("room_shell").ok && img("room_furn").ok; }   // 그릴 수 있음
-  function load() { if (D) { img("room_shell"); img("room_furn"); } }
+  function ready() { var q = SH(); return on() && !!q && img(q.id).ok && img("room_furn").ok; }   // 그릴 수 있음
+  function pieces() { return !!D && img("room_furn").ok; }                            // 가구 조각만
+  function load() { var q = SH(); if (D) { if (q) img(q.id); img("room_furn"); } }
   function put(ctx, id, m, x, y, k) { ctx.imageSmoothingQuality = "high"; ctx.drawImage(img(id).el, m[0], m[1], m[2], m[3], x + m[4] * k, y + m[5] * k, m[2] * k, m[3] * k); }
-  function shell(ctx, o, k) { var e = img("room_shell").el; ctx.imageSmoothingQuality = "high"; ctx.drawImage(e, o.x + D.shell.x0 * 100 * k, o.y - D.shell.y1 * 100 * k, e.width * 100 / D.shell.u * k, e.height * 100 / D.shell.u * k); }
+  function shell(ctx, o, k) { var q = SH(), e = img(q.id).el; ctx.imageSmoothingQuality = "high"; ctx.drawImage(e, o.x + q.x0 * 100 * k, o.y - q.y1 * 100 * k, e.width * 100 / q.u * k, e.height * 100 / q.u * k); }
   function has(id) { return !!D && !!D.room[id]; }
   function piece(ctx, id, x, y, k) { if (has(id)) put(ctx, "room_furn", D.room[id], x, y, k); }
   // 간판 글: 오른쪽 아래로 흐르는 벽에 맞춰 눕혀요. x, y = 글 가운데, k = 1/100단위의 화면 크기
@@ -45,6 +51,6 @@ GB.room = (function () {
     ctx.restore();
     put(ctx, "ship", D.ship[n], x + dx, y - up + dy, k * z); return true;
   }
-  return { on: on, load: load, ready: ready, shell: shell, has: has, piece: piece, sign: sign, ship: ship, shipReady: shipReady, shipWait: shipWait, FLY: 1.5,
+  return { on: on, shop: shop, ext: ext, pieces: pieces, load: load, ready: ready, shell: shell, has: has, piece: piece, sign: sign, ship: ship, shipReady: shipReady, shipWait: shipWait, FLY: 1.5,
     pad: { l: 0, t: 0, r: 0, b: 0 } };      // 가게를 가리는 판이 화면 위에 떠 있으면 그 두께(px)를 넣어요. 방은 화면 끝까지 차고, 가게는 남은 자리 가운데로 와요
 })();

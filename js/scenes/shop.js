@@ -85,7 +85,7 @@ GB.scenes.shop = (function () {
   var cam = { tw: 40, ox: 0, oy: 0, zoom: 1, fitTw: 40, w: 0, h: 0, panX: 0, panY: 0 };
   function iso(gx, gy) { return { x: cam.ox + (gx - gy) * cam.tw / 2, y: cam.oy + (gx + gy) * cam.tw / 4 }; }
   function cellCenter(gx, gy) { return iso(gx + 0.5, gy + 0.5); }
-  function room3() { return GB.room && GB.room.on() && (Q.n === 2 || (GB.room.shop && GB.room.shop(Q.n))); }      // 이 가게의 3D 방 그림이 있나
+  function room3() { return GB.room && GB.room.on() && GB.room.shop(Q.n); }      // 이 가게의 3D 방 그림이 있나
   function R3() { return room3() && GB.room.ready(); }
   function K3() { return cam.tw * 0.52 / 100; }
   function at3(x, y, z) { var p = iso(SX + x, SY + y); p.y -= (z || 0) * 86.6 * K3(); return p; }      // 가게 칸 + 높이(단위) → 화면
@@ -97,10 +97,10 @@ GB.scenes.shop = (function () {
     var f = GB.layout.safe(), p = document.getElementById("panel"), open = !!rt && rt.phase === "open", pw = !open && p && p.childNodes.length ? p.offsetWidth + f.r : 0, rw = w - pw;
     if (room3()) {      // 3D 방: 방과 거리가 화면 끝까지 차고, 가게는 가린 두께(pad)를 뺀 자리 가운데에
       var P = GB.room.pad; P.l = f.l; P.t = f.t + (open ? (h < 540 ? 40 : 24) : 44) * f.u; P.r = open ? f.r + 58 * f.u : pw; P.b = f.b + (open ? 30 : 0) * f.u;
-      var vw = Math.max(80, w - P.l - P.r), vh = Math.max(80, h - P.t - P.b), min = Math.max(w / 21.6, h / 13.2) * (Q.n === 2 ? 1 : 7.55 / SPANY());      // 방 그림이 화면보다 작아지지 않게
+      var vw = Math.max(80, w - P.l - P.r), vh = Math.max(80, h - P.t - P.b), X3 = GB.room.ext(Q.n), min = Math.max(w / (X3.l + X3.r - 0.2), h / (X3.t + X3.b - 0.1));      // 방 그림이 화면보다 작아지지 않게
       cam.fitTw = Math.max(Math.min(vw / SPANX(), vh / SPANY()), min); cam.tw = Math.max(cam.fitTw * cam.zoom, min);
-      var o0 = iso(SX, SY).x - cam.ox, o1 = iso(SX, SY).y - cam.oy, bx = P.l + vw / 2 - 1.05 * cam.tw, by = P.t + vh / 2 - 2.35 * cam.tw;      // 가게 왼쪽 뒤 모서리의 자리
-      var px = Math.max(w - 10.9 * cam.tw, Math.min(10.9 * cam.tw, bx + cam.panX)), py = Math.max(h - 8.3 * cam.tw, Math.min(4.98 * cam.tw, by + cam.panY));
+      var o0 = iso(SX, SY).x - cam.ox, o1 = iso(SX, SY).y - cam.oy, bx = P.l + vw / 2 - ((SHOP.cols - SHOP.rows) / 4 + 0.05) * cam.tw, by = P.t + vh / 2 - ((SHOP.cols + SHOP.rows) / 8 - 0.15) * cam.tw;      // 가게 왼쪽 뒤 모서리의 자리
+      var px = Math.max(w - (X3.r - 0.02) * cam.tw, Math.min((X3.l - 0.02) * cam.tw, bx + cam.panX)), py = Math.max(h - (X3.b - 0.02) * cam.tw, Math.min((X3.t - 0.01) * cam.tw, by + cam.panY));
       cam.panX = px - bx; cam.panY = py - by; cam.ox = px - o0; cam.oy = py - o1; return;
     }
     var z = 7.55 / SPANY();
@@ -644,10 +644,9 @@ GB.scenes.shop = (function () {
     return "#a9825f";
   }
 
-  var SIGN3 = { bld_teahouse: [-2.5, 6.12, 2.67], bld_workshop: [15.55, 4.12, 1.54] };
   function building(ctx, b) {
     if (R3()) {
-      var o = { bld_workshop: [15, 2], bld_general_store: [-3, 14], bld_miner_lounge: [13, 14] }[b.id], sg = SIGN3[b.id], q;
+      var o = Q.look.bld[b.id], sg = Q.look.sgn[b.id], q;
       if (o) { q = iso(SX + o[0], SY + o[1]); GB.room.piece(ctx, b.id, q.x, q.y, K3()); }
       if (sg) { q = at3(sg[0], sg[1], sg[2]); GB.room.sign(ctx, b.name, q.x, q.y, K3(), 34); }
       return;
@@ -1184,7 +1183,7 @@ GB.scenes.shop = (function () {
           ctx.fillStyle = "#fff"; ctx.fillRect(c.x - 4, c.y - 6, 2, 2); ctx.fillRect(c.x + 6, c.y + 3, 2, 2); ctx.restore();
         });
       }
-      if (r3) { var nm = at3(9.05, 0.13, 2.5); GB.room.sign(ctx, "은하 한 그릇", nm.x, nm.y, K3(), 33, 190); }
+      if (r3) { var nm = at3.apply(null, Q.look.name); GB.room.sign(ctx, "은하 한 그릇", nm.x, nm.y, K3(), 33, 190); }
       // 4) 깊이 순서로: 가게 안(칸막이·가구·사람) → 오른쪽 이웃 → 거리(사람·입간판) → 길 건너 건물
       var inner = [], outer = [];
       var push = function (gx0, gy0, d, f) { (gy0 < SY + SHOP.rows - 0.3 && gx0 > SX - 0.6 && gx0 < SX + SHOP.cols && gy0 > SY - 0.6 ? inner : outer).push({ d: d, f: f }); };
@@ -1203,9 +1202,9 @@ GB.scenes.shop = (function () {
         inner.push({ d: f.gx + f.gy + 0.5, f: function () { furniture(ctx, f); } });
       });
       if (r3) {
-        [[-0.5, 7.7], [12.7, 6.3], [3.2, 12.75], [8.2, 12.75], [-3.6, 12.75]].forEach(function (q) { outer.push({ d: SX + SY + q[0] + q[1], f: function () { var p = at3(q[0], q[1]); GB.room.piece(ctx, "prop_lamp", p.x, p.y, K3()); } }); });
-        outer.push({ d: SX + SY + 20.1, f: function () { var p = at3(12.6, 7.5); GB.room.piece(ctx, "prop_pots", p.x, p.y, K3()); } });
-        [[7, 3, "w_post"], [8, 3, "w_post"], [9, 4, "w_post"], [9, 5, "w_post"], [4, 8, "w_door"], [5, 8, "w_door"], [12, 8, "w_post"]].forEach(function (q) { inner.push({ d: SX + SY + q[0] + q[1] - 0.45, f: function () { var p = at3(q[0], q[1]); GB.room.piece(ctx, q[2], p.x, p.y, K3()); } }); });
+        Q.look.lamps.forEach(function (q) { outer.push({ d: SX + SY + q[0] + q[1], f: function () { var p = at3(q[0], q[1]); GB.room.piece(ctx, "prop_lamp", p.x, p.y, K3()); } }); });
+        Q.look.pots.forEach(function (q) { outer.push({ d: SX + SY + q[0] + q[1], f: function () { var p = at3(q[0], q[1]); GB.room.piece(ctx, "prop_pots", p.x, p.y, K3()); } }); });
+        Q.look.posts.forEach(function (q) { inner.push({ d: SX + SY + q[0] + q[1] - 0.45, f: function () { var p = at3(q[0], q[1]); GB.room.piece(ctx, q[2], p.x, p.y, K3()); } }); });
       }
       Object.keys(rt.dirtySeats).forEach(function (i) {          // 손님이 먹고 간 그릇
         var seat = SEATS[i], c = cellCenter(seat.c.gx, seat.c.gy);
