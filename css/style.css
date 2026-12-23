@@ -434,3 +434,11 @@ body { -webkit-user-select: none; user-select: none; touch-action: manipulation;
 /* 우리말은 낱말 가운데에서 줄이 바뀌지 않게 */
 .balloon, .todo, .guide-note, .place-text { word-break: keep-all; overflow-wrap: anywhere; }
 .layout-portrait.at-day .hud-debt { padding-left: 8px; }
+#panel { word-break: keep-all; overflow-wrap: anywhere; }
+/* 폭이 좁은 가로 화면 (펼친 폴드, 작은 폰을 눕혔을 때): 안내 칸을 좁혀 버튼이 잘리지 않게 */
+@media (max-width: 880px) {
+  .at-day.layout-landscape #panel { grid-template-columns: auto minmax(0, 1.15fr) minmax(0, 1fr) minmax(130px, auto); gap: 8px 14px; padding-left: 12px; padding-right: 14px; }
+  .at-day.layout-landscape .todo > div { font-size: 16px; gap: 7px; }
+  .at-day.layout-landscape #panel > .btn.wood.go { font-size: 21px; padding-left: 12px; padding-right: 12px; }
+  .at-day.layout-landscape .guide-face { width: 56px; height: 56px; } .at-day.layout-landscape.short .guide-face { width: 46px; height: 46px; }
+}
