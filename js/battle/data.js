@@ -56,7 +56,7 @@ GB.bdata = (function () {
 
   // 배관구역 방 구성 (주차별). 작은 방은 이 중에서 셋, 큰 방은 하나
   var AREA = {
-    pipes: { name: "배관구역", bg: "bg_pipes", fuel: 0, desc: "정거장 아래 따뜻한 배관 길. 걸어서 가니 연료비가 없어요.",
+    pipes: { name: "배관구역", bg: "bg_pipes", fuel: 0, desc: "정거장 바깥쪽 따뜻한 배관 길. 꼬마 우주선으로 금방이라 연료비가 없어요.",
       small: [[["rat", "rat"], ["rat", "shroom"], ["toad", "rat"]],
               [["rat", "rat", "shroom"], ["rat", "toad"], ["snail", "rat"]],
               [["rat", "rat", "toad"], ["snail", "rat", "rat"], ["shroom", "toad", "rat"]],

@@ -178,6 +178,7 @@ GB.sart = (function () {
   }
   // 우리 우주선: 그릇 모양 꼬마 배달선 (바닥 가운데 x, y, 너비 s)
   function ship(c, x, y, s, t, fly) {
+    var im = GB.assets.load("obj_ship"); if (im.ok) { ell(c, x, y, s * 0.42, s * 0.09, "rgba(20,12,20,.38)"); GB.assets.draw(c, "obj_ship", x, y + Math.sin((t || 0) * 1.8) * s * 0.012, s, s, { anchor: "bottom", fit: true, showId: false }); return; }
     var lw = Math.max(2, s * 0.022), b = Math.sin((t || 0) * 1.8) * s * 0.012; ell(c, x, y, s * 0.42, s * 0.09, "rgba(20,12,20,.38)"); if (!fly) { [-0.27, 0, 0.27].forEach(function (d) { line(c, [[x + d * s * 0.8, y - s * 0.2], [x + d * s, y - s * 0.01]], s * 0.06, INK); line(c, [[x + d * s * 0.8, y - s * 0.2], [x + d * s, y - s * 0.02]], s * 0.032, "#aeb9c6"); ell(c, x + d * s, y - s * 0.005, s * 0.055, s * 0.022, "#aeb9c6", lw * 0.7); }); }
     y += b - s * 0.02;
     [-1, 1].forEach(function (d) { c.beginPath(); c.moveTo(x + d * s * 0.4, y - s * 0.36); c.lineTo(x + d * s * 0.58, y - s * 0.24); c.lineTo(x + d * s * 0.52, y - s * 0.16); c.lineTo(x + d * s * 0.32, y - s * 0.2); c.closePath(); fs(c, "#ffcf5a", lw); });
@@ -192,6 +193,9 @@ GB.sart = (function () {
     c.fillStyle = grad(c, 0, y, 0, y + h, [[0, "#0e1334"], [1, "#25305f"]]); c.fillRect(x, y, w, h);
     for (var i = 0; i < 90; i++) { var sx = x + ((i * 97.13) % 101) / 101 * w, sy = y + ((i * 57.7) % 103) / 103 * h; c.fillStyle = "rgba(255,248,220," + (0.45 + 0.4 * Math.sin((t || 0) * 1.5 + i)).toFixed(2) + ")"; c.beginPath(); c.arc(sx, sy, i % 9 ? 1.1 : 2.1, 0, 7); c.fill(); }
   }
+
+  // 도킹 스테이션에서 우주선이 서 있는 자리 (움직이니까 따로 그려요)
+  function shipSpot(r) { return r.open === "right" ? { x: r.x + r.w * 0.35, y: r.y + r.h * 0.55, s: Math.min(r.w * 0.52, r.h * 0.5) } : { x: r.x + r.w * 0.5, y: r.y + r.h * 0.64, s: Math.min(r.w * 0.4, r.h * 0.72) }; }
 
   var ROOM = {
     home: function (c, r, t) {
@@ -244,45 +248,17 @@ GB.sart = (function () {
       if (up) line(c, [[x, f.y], [x + w, f.y]], 2.5); else line(c, [[x + f.w, y], [x + f.w, y + h]], 2.5);
       c.save(); c.globalAlpha = 0.5 + 0.2 * Math.sin((t || 0) * 2); c.fillStyle = up ? grad(c, 0, f.y - u * 0.22, 0, f.y, [[0, "rgba(120,220,255,0)"], [1, "rgba(120,220,255,.75)"]]) : grad(c, x + f.w, 0, x + f.w + u * 0.22, 0, [[0, "rgba(120,220,255,.75)"], [1, "rgba(120,220,255,0)"]]); if (up) c.fillRect(x, f.y - u * 0.22, w, u * 0.22); else c.fillRect(x + f.w, y, u * 0.22, h); c.restore();
       // 착륙판
-      var cx = up ? x + w * 0.5 : x + f.w * 0.52, cy = up ? y + h * 0.64 : y + h * 0.56, s = up ? Math.min(w * 0.4, h * 0.72) : Math.min(f.w * 0.74, h * 0.5);
-      if (!up) { cx = x + f.w * 0.5; cy = y + h * 0.55; }
-      if (!up) for (i = 0; i < 4; i++) { var ax = cx + s * 0.05, ay = y + h * (0.70 + i * 0.045); c.save(); c.globalAlpha = 0.85; line(c, [[x + f.w * 0.36, ay], [x + f.w * 0.5, ay + h * 0.02], [x + f.w * 0.64, ay]], 5, i % 2 ? '#ffcf5a' : '#e9eef4'); c.restore(); }
+      var q = shipSpot(r), cx = q.x, cy = q.y, s = q.s;
+      if (!up) for (i = 0; i < 4; i++) { var ay = y + h * (0.70 + i * 0.045); c.save(); c.globalAlpha = 0.85; line(c, [[x + f.w * 0.36, ay], [x + f.w * 0.5, ay + h * 0.02], [x + f.w * 0.64, ay]], 5, i % 2 ? "#ffcf5a" : "#e9eef4"); c.restore(); }
       ell(c, cx, cy, s * 0.72, s * 0.24, "#6d7a8c", 2.5); ell(c, cx, cy, s * 0.6, s * 0.19, null, 4, "#ffcf5a");
       [0, 1, 2, 3, 4, 5].forEach(function (k) { var a = k * Math.PI / 3 + 0.3, on = Math.sin((t || 0) * 3 + k) > 0; ell(c, cx + Math.cos(a) * s * 0.67, cy + Math.sin(a) * s * 0.215, s * 0.022, s * 0.018, on ? "#aef5c4" : "#5a8f74", 1.4); });
-      ship(c, cx, cy + s * 0.05, s, t);
       if (up) { drum(c, x + w * 0.08, y + h * 0.72, u * 0.17, "#e9724c"); drum(c, x + w * 0.155, y + h * 0.8, u * 0.17, "#5fa8a0"); crate(c, x + w * 0.9, y + h * 0.74, u * 0.19); crate(c, x + w * 0.84, y + h * 0.86, u * 0.17, "#b98a5a"); }
       else { drum(c, x + w * 0.09, y + h * 0.2, u * 0.13, "#e9724c"); drum(c, x + w * 0.19, y + h * 0.17, u * 0.13, "#5fa8a0"); crate(c, x + w * 0.56, y + h * 0.19, u * 0.14, "#b98a5a"); crate(c, x + w * 0.4, y + h * 0.16, u * 0.13); crate(c, x + w * 0.09, y + h * 0.76, u * 0.14); crate(c, x + w * 0.1, y + h * 0.87, u * 0.15, "#b98a5a"); }
     },
   };
-  function room(c, kind, r, t) { clipBox(c, r, 10, function () { var im = GB.assets.load("room_" + kind); if (im.ok) cover(c, im.img, r.x, r.y, r.w, r.h); else ROOM[kind](c, r, t); }); rr(c, r.x, r.y, r.w, r.h, 10); fs(c, null, 4); }
+  // 방 그림 ID: 도킹은 우주가 열린 쪽이 화면마다 달라서 두 장 (room_dock_up / room_dock_right)
+  function roomId(kind, r) { return "room_" + kind + (kind === "dock" ? "_" + r.open : ""); }
+  function room(c, kind, r, t) { clipBox(c, r, 10, function () { var im = GB.assets.load(roomId(kind, r)); if (im.ok) cover(c, im.img, r.x, r.y, r.w, r.h); else ROOM[kind](c, r, t); }); rr(c, r.x, r.y, r.w, r.h, 10); fs(c, null, 4); }
 
-  /* 방 자리 계산: 화면 크기에 맞춰 (세로: 도킹이 맨 위, 가로: 도킹이 오른쪽) */
-  function plan(x, y, w, h) {
-    var g = Math.min(w, h) * 0.026, R, halls, doors;
-    if (w < h * 1.05) {
-      var iw = w - g * 2, ih = h - g * 2, a = ih * 0.285, b = ih * 0.285, k = ih * 0.125, v = iw * 0.13, x0 = x + g, y1 = y + g + a, y2 = y1 + g + b, rw = (iw - v) / 2;
-      R = { dock: { x: x0, y: y + g, w: iw, h: a, open: "up" }, market: { x: x0, y: y1 + g, w: rw, h: b }, potion: { x: x0 + rw + v, y: y1 + g, w: rw, h: b }, home: { x: x0, y: y2 + k, w: iw, h: y + h - g - y2 - k } };
-      halls = [{ x: x0 + rw, y: y1, w: v, h: b + g + k * 0.5 }, { x: x0, y: y2, w: iw, h: k }];
-      doors = [[x0 + rw + v / 2, y1, v * 0.62, 0], [x0 + rw * 0.72, y2, rw * 0.3, 0], [x0 + rw + v + rw * 0.28, y2, rw * 0.3, 0], [x0 + iw * 0.6, y2 + k, iw * 0.13, 0]];
-    } else {
-      var iw2 = w - g * 2, ih2 = h - g * 2, hw = iw2 * 0.345, kw = iw2 * 0.085, dw = iw2 * 0.31, vh = ih2 * 0.12, mw = iw2 - hw - kw - dw - g, X = x + g, Y = y + g, mh = (ih2 - vh) / 2;
-      R = { home: { x: X, y: Y, w: hw, h: ih2 }, market: { x: X + hw + kw, y: Y, w: mw, h: mh }, potion: { x: X + hw + kw, y: Y + mh + vh, w: mw, h: mh }, dock: { x: X + iw2 - dw, y: Y, w: dw, h: ih2, open: "right" } };
-      halls = [{ x: X + hw, y: Y, w: kw, h: ih2 }, { x: X + hw + kw * 0.5, y: Y + mh, w: kw * 0.5 + mw + g, h: vh }];
-      doors = [[X + hw, Y + ih2 * 0.5, vh * 0.8, 1], [X + hw + kw, Y + mh * 0.72, vh * 0.7, 1], [X + hw + kw, Y + mh + vh + mh * 0.72, vh * 0.7, 1], [X + iw2 - dw, Y + mh + vh / 2, vh * 0.8, 1]];
-    }
-    return { rooms: R, halls: halls, doors: doors, g: g, hull: { x: x, y: y, w: w, h: h }, tall: w < h * 1.05 };
-  }
-  function station(c, p, t, o) {
-    o = o || {}; var H = p.hull, R = p.rooms;
-    c.save(); c.shadowColor = "rgba(5,5,25,.6)"; c.shadowBlur = 24; rr(c, H.x, H.y, H.w, H.h, 26); c.fillStyle = "#c3b7a6"; c.fill(); c.restore();
-    rr(c, H.x, H.y, H.w, H.h, 26); fs(c, grad(c, 0, H.y, 0, H.y + H.h, [[0, "#d6cbb9"], [1, "#a99a86"]]), 4);
-    // 십자 복도
-    p.halls.forEach(function (q) { c.fillStyle = "#f0e0c0"; c.fillRect(q.x - 2, q.y - 2, q.w + 4, q.h + 4); tiles(c, q, q.y, 26, "rgba(120,85,50,.22)"); });
-    p.halls.forEach(function (q, z) { var vert = q.h > q.w, n = Math.floor((vert ? q.h : q.w) / 34); for (var i = 0; i < n; i++) { var on = Math.sin((t || 0) * 2.4 - i * 0.8) > 0.2; ell(c, vert ? q.x + q.w / 2 : q.x + (i + 0.5) * q.w / n, vert ? q.y + (i + 0.5) * q.h / n : q.y + q.h * 0.84, 4.5, 3.2, on ? "#ffb347" : "#d9b27a", 1.4); } });
-    ["dock", "market", "potion", "home"].forEach(function (k) { room(c, k, R[k], t); if (o.dim && o.dim[k]) { rr(c, R[k].x, R[k].y, R[k].w, R[k].h, 10); c.fillStyle = "rgba(60,50,75,.42)"; c.fill(); } });
-    // 문: 벽이 열린 자리와 발매트
-    p.doors.forEach(function (d) { var L = d[2], th = 13; if (d[3]) box(c, d[0] - th / 2, d[1] - L / 2, th, L, 4, "#ffd38a", 2.6); else box(c, d[0] - L / 2, d[1] - th / 2, L, th, 4, "#ffd38a", 2.6); });
-    if (o.hot) { var q = R[o.hot]; rr(c, q.x, q.y, q.w, q.h, 10); c.save(); c.shadowColor = "#ffb347"; c.shadowBlur = 22; fs(c, null, 7, "#ff9f3d"); c.restore(); }
-  }
-  return { cover: cover, logo: logo, plan: plan, station: station, space: space, ship: ship, folk: folk, plant: plant, corridor: corridor, place: place, porthole: porthole, lamp: lamp, steam: steam, glow: glow, ID: ID, line: line, box: box, ell: ell, grad: grad, INK: INK };
+  return { prop: { plant: plant, stool: stool, table: table, crate: crate, drum: drum }, room: room, roomId: roomId, steam: steam, cover: cover, logo: logo, shipSpot: shipSpot, space: space, ship: ship, folk: folk, plant: plant, corridor: corridor, place: place, porthole: porthole, lamp: lamp, steam: steam, glow: glow, ID: ID, line: line, box: box, ell: ell, grad: grad, INK: INK };
 })();

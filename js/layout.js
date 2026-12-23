@@ -48,6 +48,7 @@ GB.layout = (function () {
     document.getElementById("hud-cash").textContent = GB.ui.won(s.cash);
     document.getElementById("hud-debt-text").textContent = GB.ui.won(s.repaid) + " / " + GB.ui.won(R.debtTotal);
     document.getElementById("hud-debt-fill").style.width = Math.min(100, s.repaid / R.debtTotal * 100) + "%";
+    if (GB.guide) GB.guide.refresh();
   }
 
   function openSettings() {

@@ -21,11 +21,14 @@ GB.assets = (function () {
     bld:   { name: "이웃 가게", fill: "#b9a6c9" },
     bg:    { name: "배경",   fill: "#2f3a63" },
     scr:   { name: "화면",   fill: "#2f3a63" },
+    room:  { name: "정거장 방", fill: "#8a97a8" },
+    obj:   { name: "물건",   fill: "#e9724c" },
   };
 
   // 0단계에서 화면에 자리를 잡아 둔 ID들 (주문서 이름 그대로)
   var USED = {
     title:  ["scr_title", "scr_title_tall"],
+    station: ["room_home", "room_market", "room_potion", "room_dock_up", "room_dock_right", "obj_ship"],
     shop:   ["chr_owner_cook", "chr_owner_tray", "chr_nari_tray", "chr_rock_cook", "chr_rock_stand", "chr_ciel_cook", "chr_ciel_stand",
              "cus_terran_01", "cus_terran_02", "cus_terran_03", "cus_terran_04", "cus_krag_01", "cus_krag_02", "cus_krag_03",
              "cus_lumina_01", "cus_lumina_02", "cus_lumina_03", "walker_tourist", "walker_resident", "walker_miner",

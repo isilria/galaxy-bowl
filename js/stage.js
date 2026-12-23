@@ -27,6 +27,9 @@ GB.stage = (function () {
         pts[e.pointerId] = p;
         if (ids.length === 2 && scene && scene.zoom) {
           var a = pts[ids[0]], b = pts[ids[1]], d = Math.hypot(a.x - b.x, a.y - b.y);
+          var mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+          if (down && down.mx != null && scene.drag) scene.drag(mx - down.mx, my - down.my);   // 두 손가락으로 벌리면서 밀기
+          if (down) { down.mx = mx; down.my = my; }
           if (pinch0 > 0 && d > 0) { scene.zoom(d / pinch0, (a.x + b.x) / 2, (a.y + b.y) / 2); pinch0 = d; dirty = true; }
         } else if (down) {
           if (Math.hypot(p.x - down.x, p.y - down.y) > 8) down.moved = true;
@@ -41,10 +44,11 @@ GB.stage = (function () {
       if (scene && scene.pointer) { scene.pointer("up", p.x, p.y); return; }
       delete pts[e.pointerId];
       if (was && down && !down.moved && !Object.keys(pts).length && scene && scene.tap) scene.tap(p.x, p.y);
-      if (!Object.keys(pts).length) down = null;
+      var rest = Object.keys(pts);
+      if (!rest.length) down = null; else down = { x: pts[rest[0]].x, y: pts[rest[0]].y, lx: pts[rest[0]].x, ly: pts[rest[0]].y, moved: true };   // 두 손가락 중 하나를 떼면 남은 손가락부터 이어서 밀기
     }
     canvas.addEventListener("pointerup", end);
-    canvas.addEventListener("pointercancel", function (e) { delete pts[e.pointerId]; down = null; if (scene && scene.pointer) scene.pointer("up", -999, -999); });
+    canvas.addEventListener("pointercancel", function (e) { delete pts[e.pointerId]; down = null; if (scene && scene.release) scene.release(); if (scene && scene.pointer) scene.pointer("up", -999, -999); });
     canvas.addEventListener("wheel", function (e) {
       if (!scene || !scene.zoom) return;
       e.preventDefault();

@@ -42,12 +42,14 @@ GB.ui = (function () {
   function stack(children) { return el("div", { class: "panel-stack" }, children); }
 
   /* 풍선창: 프로그램 창 안에서만 스르륵 나타남
-     opt = { title, text|html, buttons:[{label, cls, onClick}], dim:true, closable:true, onClose } */
+     opt = { title, text|html, buttons:[{label, cls, onClick}], dim:true, closable:true, onClose,
+             cls: 모양 이름, spot: {x,y,w,h} 이 자리만 밝게 두고 풍선 꼬리를 붙임 (앱 화면 기준 px) } */
   var open = [];
   function balloon(opt) {
     var layer = document.getElementById("balloon-layer");
     var dim = opt.dim === false ? null : el("div", { class: "balloon-dim" });
-    var box = el("div", { class: "balloon", role: "dialog" });
+    var box = el("div", { class: "balloon" + (opt.cls ? " " + opt.cls : ""), role: "dialog" });
+    if (dim && opt.spot) { dim.classList.add("spot"); dim.appendChild(el("i", { style: "left:" + opt.spot.x + "px;top:" + opt.spot.y + "px;width:" + opt.spot.w + "px;height:" + opt.spot.h + "px" })); }
     var api = { close: close };
     if (opt.title) box.appendChild(el("div", { class: "b-title", text: opt.title }));
     if (opt.html || opt.text) box.appendChild(el("div", { class: "b-text", html: opt.html || "", text: opt.html ? undefined : opt.text }));
@@ -67,6 +69,7 @@ GB.ui = (function () {
     }
     if (dim) layer.appendChild(dim);
     layer.appendChild(box);
+    if (opt.spot) placeBy(layer, box, opt.spot);
     requestAnimationFrame(function () { requestAnimationFrame(function () { box.classList.add("show"); dim && dim.classList.add("show"); }); });
     var closed = false;
     function close() {
@@ -79,6 +82,18 @@ GB.ui = (function () {
     }
     open.push(api);
     return api;
+  }
+
+  // 밝힌 자리 옆(가로) 또는 아래(세로)에 풍선을 두고 꼬리를 그 자리로. 화면 밖으로는 안 나가요
+  function placeBy(layer, box, r) {
+    var W = layer.clientWidth, H = layer.clientHeight, w = box.offsetWidth, h = box.offsetHeight, m = 12, x, y, side;
+    if (r.x - w - 30 >= m) { side = "r"; x = r.x - w - 26; } else if (r.x + r.w + w + 30 <= W - m) { side = "l"; x = r.x + r.w + 26; } else { side = "t"; x = r.x + r.w / 2 - w / 2; }
+    x = Math.max(m, Math.min(W - w - m, x));
+    y = side === "t" ? Math.min(H - h - m, r.y + r.h + 26) : Math.max(m, Math.min(H - h - m, r.y + r.h / 2 - h / 2));
+    box.classList.add("by"); box.style.left = x + "px"; box.style.top = y + "px";
+    var tail = el("i", { class: "tail " + side });
+    if (side === "t") { if (y < r.y + r.h - 8) return; tail.style.left = Math.max(30, Math.min(w - 30, r.x + r.w / 2 - x)) + "px"; } else tail.style.top = Math.max(30, Math.min(h - 30, r.y + r.h / 2 - y)) + "px";
+    box.appendChild(tail);
   }
 
   function closeAll() { open.slice().forEach(function (b) { b.close(); }); }

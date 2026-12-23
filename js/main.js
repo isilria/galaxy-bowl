@@ -12,6 +12,7 @@ GB.go = function (name, params) {
     GB.current = next;
     GB.currentName = name;
     app.classList.toggle("at-title", name === "title"); app.classList.toggle("at-hunt", name === "hunt"); app.classList.toggle("at-day", name === "day");
+    if (GB.guide) GB.guide.hud(name);
     GB.assets.preload(next.assetGroup);
     document.getElementById("stage-title").textContent = next.title || "";
     next.enter && next.enter(params || {});
