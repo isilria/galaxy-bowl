@@ -62,9 +62,9 @@ GB.crew = (function () {
     s.did.hire = true; GB.state.save();
   }
   function freeStove(k) {           // 비어 있는 조리대부터. 지점장이 서 있던 자리면 지점장이 비켜 줘요
-    var s = S(), taken = {}, want = k === "dodam" ? ["화구", "화덕"] : ["화덕", "화구"];
+    var s = S(), taken = {}, cold = s.cold ? ["냉각대"] : [], want = k === "dodam" ? ["화구", "화덕"].concat(cold) : D(k).race === "lumina" ? cold.concat(["화덕", "화구"]) : ["화덕", "화구"].concat(cold);
     GB.state.hiredList().forEach(function (x) { if (x !== k) taken[s.staff[x].role] = true; });
-    var r = want.filter(function (w) { return !taken[w]; })[0] || "쉬기", mine = s.ownerRole || "화구";
+    var r = want.filter(function (w) { return !taken[w]; })[0] || "서빙", mine = s.ownerRole || "화구";
     if (r === mine) { var other = ["화구", "화덕"].filter(function (w) { return w !== r && !taken[w]; })[0]; s.ownerRole = other || "서빙"; }
     return r;
   }

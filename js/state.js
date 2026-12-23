@@ -214,7 +214,7 @@ GB.state = (function () {
     return n === 999 ? 0 : n;
   }
 
-  function price(slot) { var d = GB.data.DISH[slot.dish]; return Math.round(d.price * (slot.rate || 1) * (GB.shops.get().pay || 1)); }      // 큰 가게는 번듯해서 같은 요리도 12% 더 받아요
+  function price(slot) { var d = GB.data.DISH[slot.dish]; return Math.round(d.price * (slot.rate || 1) * (GB.shops.get().pay || 1)); }      // 큰 가게는 번듯해서 같은 요리도 25% 더 받아요
 
   // 오늘 메뉴 = 배운 요리 전부 (매일 고르지 않음). 그 종족 요리사가 쉬는 날에는 그 종족 요리가 빠져요. 재료가 없으면 품절로만 표시
   function menu() {

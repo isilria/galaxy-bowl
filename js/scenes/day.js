@@ -110,7 +110,7 @@ GB.scenes.day = (function () {
   function moved(n) {
     var ui = GB.ui, q = GB.shops.LIST[n]; GB.sfx.play("perfect"); GB.guide.plan(); scene.panel();
     var L = n === 2 ? ["자리가 " + GB.shops.seats(2) + "개로 늘었어요. 이제 고용 게시판에서 직원을 구할 수 있어요.", "쓰던 화구와 화덕은 그대로 가져왔어요. 조리도구 가게에 2단 오븐도 새로 들어왔어요."]
-      : ["자리가 " + GB.shops.seats(3) + "개예요. 냉각대가 딸려 있어서 차가운 요리도 낼 수 있어요.", "가게가 번듯해서 같은 요리도 값을 조금 더 받아요. 6구 화구와 3단 큰 오븐도 이제 놓을 수 있어요."];
+      : ["자리가 " + GB.shops.seats(3) + "개예요. 냉각대가 딸려 있어서 차가운 요리도 낼 수 있어요.", "가게가 번듯해서 같은 요리도 값을 더 받아요. 6구 화구와 3단 큰 오븐을 들이면 손님이 더 와요."].concat(GB.state.get().staff.ciel.hired && GB.state.get().staff.ciel.role === "냉각대" ? ["냉각대는 시엘이 맡았어요."] : []);
     ui.balloon({ cls: "cream", title: q.name + "로 이사했어요!", content: ui.el("div", { class: "b-col" }, L.concat(["오늘 저녁에는 구경 온 손님이 조금 더 올 거예요."]).map(function (t) { return ui.el("div", { class: "place-text", text: t }); })), buttons: [{ label: "좋아요", cls: "wood go" }] });
   }
   function boxes(c) {                 // 배치도 좌표. 상자 여섯이 줄지어 가요

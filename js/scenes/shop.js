@@ -133,7 +133,7 @@ GB.scenes.shop = (function () {
     var s = GB.state.get(), R = GB.state.RULES;
     var avg = (s.rep.terran * 0.55 + s.rep.krag * 0.3 + s.rep.lumina * 0.15);
     var repBonus = Math.round(Math.max(0, Math.min(1, (avg - 50) / 40)) * R.repBonusMax);
-    var base = R.baseGuests + GB.shops.get().guests + R.guestsPerDay * (s.day - 1) + repBonus;
+    var base = R.baseGuests + GB.shops.guests() + R.guestsPerDay * (s.day - 1) + repBonus;
     var F = Math.round(base / R.walkInRate);
     var mix = raceMix();
     var rate = 0;
@@ -921,19 +921,19 @@ GB.scenes.shop = (function () {
     rows.push(ui.el("div", { class: "staff-row" }, [ui.el("span", { class: "name", text: "지점장" }),
       ui.segmented(["화구", "화덕", "서빙"].map(function (r) { return { label: r, value: r }; }), s.ownerRole || "화구", function (v) { setRole("owner", v); })]));
     GB.state.hiredList().forEach(function (k) {
-      var opts = D.STAFF[k].role === "서빙" ? ["서빙", "호객", "화구", "쉬기"] : ["화구", "화덕", "서빙", "쉬기"];
+      var opts = D.STAFF[k].role === "서빙" ? ["서빙", "호객", "화구", "쉬기"] : ["화구", "화덕"].concat(s.cold ? ["냉각대"] : [], ["서빙", "쉬기"]);
       rows.push(ui.el("div", { class: "staff-row" }, [ui.el("span", { class: "name", text: D.STAFF[k].name + (GB.crew.off(k) ? " (오늘은 쉬는 날)" : GB.crew.tired(k) ? " (많이 지침)" : "") }),
         ui.segmented(opts.map(function (r) { return { label: r, value: r }; }), s.staff[k].role, function (v) { setRole(k, v); })]));
     });
-    if (!GB.state.hiredList().length) rows.push(ui.text("지금은 지점장 혼자 요리·서빙·치우기를 다 해요. 낮에 고용 게시판에서 직원을 들일 수 있어요."));
+    if (!GB.state.hiredList().length) rows.push(ui.text("지금은 지점장 혼자 요리·서빙·치우기를 다 해요. " + (GB.shops.get().hire ? "낮에 고용 게시판에서 직원을 들일 수 있어요." : "다음 가게로 옮기면 직원을 구할 수 있어요.")));
     return rows;
   }
   function setRole(key, v) {
     var s = GB.state.get();
     var cur = function (k) { return k === "owner" ? (s.ownerRole || "화구") : s.staff[k].role; };
     var set = function (k, r) { if (k === "owner") s.ownerRole = r; else s.staff[k].role = r; };
-    if (v === "화구" || v === "화덕") {       // 조리대는 한 사람만: 겹치면 원래 있던 사람이 비켜 줌
-      ["owner"].concat(GB.state.hiredList()).forEach(function (k) { if (k !== key && cur(k) === v) set(k, k === "owner" ? "서빙" : "쉬기"); });
+    if (stationOf(v)) {       // 조리대는 한 사람만: 겹치면 원래 있던 사람이 비켜 줌
+      ["owner"].concat(GB.state.hiredList()).forEach(function (k) { if (k !== key && cur(k) === v) set(k, "서빙"); });
     }
     set(key, v);
     rt.workers = makeWorkers();

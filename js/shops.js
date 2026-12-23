@@ -16,7 +16,7 @@ GB.shops = (function () {
       spot: { burner: [1, 1], oven: [0, 1], ownerIdle: [3, 1], passKitchen: [4, 1], passHall: [5, 3], serverIdle: [6, 3], doorIn: [3, 5], toilet: null },
       inner: [[6, 1, 6, 2, "inner"], [7, 1, 7, 2, "inner"]] },
     { n: 2, name: "두 번째 가게", place: "복도 식당", next: "헌책방", cols: 12, rows: 8, sx: 5, sy: 1, world: { cols: 22, rows: 16 },
-      move: 1000, rent: 300, guests: -1, hire: true, cap: { cold: 0 }, door: 4, sign: 6,
+      move: 1000, rent: 300, guests: -2, hire: true, cap: { cold: 0 }, door: 4, sign: 6,
       zone: ["KKKKKKKSSSSS", "KKKKKKKSSSSS", "KKKKKKKSSSSS", "HHHHHHHHHWWW", "HHHHHHHHHWWW", "HHHHHHHHHWWW", "HHHHHHHHHHHH", "HHHHHHHHHHHH"],
       furn: [["furn_oven", 0, 0], ["furn_burner", 1, 0], ["furn_prep_table", 2, 0], ["furn_sink", 3, 0], ["furn_dish_rack", 4, 0], ["furn_lantern", 6, 0],
         ["furn_bar_counter", 0, 2], ["furn_bar_counter", 1, 2], ["furn_bar_counter", 2, 2], ["furn_bar_counter", 3, 2], ["furn_bar_counter", 4, 2], ["furn_pass_counter", 5, 2],
@@ -29,7 +29,7 @@ GB.shops = (function () {
       inner: [[6, 0, 7, 0, "inner"], [6, 2, 7, 2, "inner"], [8, 2, 8, 3, "inner"], [9, 2, 9, 3, "inner"], [10, 2, 10, 3, "inner"], [11, 2, 11, 3, "inner"],
         [8, 3, 9, 3, "glass"], [8, 5, 9, 5, "glass"], [9, 5, 9, 6, "glass"], [10, 5, 10, 6, "glass"], [11, 5, 11, 6, "glass"]] },
     { n: 3, name: "큰 가게", place: "광장 식당", next: "", cols: 15, rows: 9, sx: 4, sy: 1, world: { cols: 23, rows: 17 },
-      move: 1800, rent: 500, guests: 10, pay: 1.12, hire: true, cap: { cold: 2 }, door: 5, sign: 8,
+      move: 1800, rent: 500, guests: 7, pay: 1.25, hire: true, cap: { cold: 2 }, door: 5, sign: 8,
       zone: ["KKKKKKKKKKSSSSS", "KKKKKKKKKKSSSSS", "KKKKKKKKKKSSSSS", "HHHHHHHHHHHHWWW", "HHHHHHHHHHHHWWW", "HHHHHHHHHHHHWWW", "HHHHHHHHHHHHHHH", "HHHHHHHHHHHHHHH", "HHHHHHHHHHHHHHH"],
       furn: [["furn_oven", 0, 0], ["furn_burner", 1, 0], ["furn_cold", 2, 0], ["furn_prep_table", 3, 0], ["furn_prep_table", 4, 0], ["furn_sink", 5, 0], ["furn_dish_rack", 6, 0], ["furn_lantern", 8, 0],
         ["furn_bar_counter", 0, 2], ["furn_bar_counter", 1, 2], ["furn_bar_counter", 2, 2], ["furn_bar_counter", 3, 2], ["furn_bar_counter", 4, 2], ["furn_bar_counter", 5, 2], ["furn_bar_counter", 6, 2], ["furn_bar_counter", 7, 2], ["furn_pass_counter", 8, 2],
@@ -64,25 +64,27 @@ GB.shops = (function () {
     bld: { bld_workshop: [18, 2], bld_general_store: [-3, 15], bld_miner_lounge: [14, 15] }, sgn: {} };
 
   /* 조리도구 — 살수록 한 번에 더 많이 만들어요. n = 한 번에 접시 수, shop = 놓을 수 있는 가장 작은 가게
+     guests = 그만큼 많이 만들 수 있어서 더 오는 하루 손님.
      산 도구는 이사할 때 가져가요. 화구 저장 값은 예전 그대로 구 수(2·4·6), 화덕·냉각대는 접시 수 */
   var TOOLS = {
     burner: { name: "화구", st: "burner", key: "burners", lv: [
       { v: 2, n: 1, name: "2구 화구", cost: 0, shop: 1, piece: "furn_burner_2", say: "볶음·굽기·국물 요리를 한 접시씩" },
-      { v: 4, n: 2, name: "4구 화구 레인지", cost: 350, shop: 1, piece: "furn_burner_4", say: "볶음·굽기·국물 요리를 한 번에 두 접시" },
-      { v: 6, n: 3, name: "6구 화구 레인지", cost: 900, shop: 3, piece: "furn_burner_6", say: "볶음·굽기·국물 요리를 한 번에 세 접시" }] },
+      { v: 4, n: 2, name: "4구 화구 레인지", cost: 350, shop: 1, guests: 1, piece: "furn_burner_4", say: "볶음·굽기·국물 요리를 한 번에 두 접시" },
+      { v: 6, n: 3, name: "6구 화구 레인지", cost: 900, shop: 3, guests: 4, piece: "furn_burner_6", say: "볶음·굽기·국물 요리를 한 번에 세 접시" }] },
     oven: { name: "화덕", st: "oven", key: "oven", lv: [
       { v: 1, n: 1, name: "벽돌 화덕", cost: 0, shop: 1, piece: "furn_oven_1", say: "화덕 요리를 한 접시씩" },
-      { v: 2, n: 2, name: "2단 오븐", cost: 300, shop: 2, piece: "furn_oven_2", say: "화덕 요리를 한 번에 두 접시" },
-      { v: 3, n: 3, name: "3단 큰 오븐", cost: 800, shop: 3, piece: "furn_oven_3", say: "화덕 요리를 한 번에 세 접시" }] },
+      { v: 2, n: 2, name: "2단 오븐", cost: 300, shop: 2, guests: 1, piece: "furn_oven_2", say: "화덕 요리를 한 번에 두 접시" },
+      { v: 3, n: 3, name: "3단 큰 오븐", cost: 800, shop: 3, guests: 3, piece: "furn_oven_3", say: "화덕 요리를 한 번에 세 접시" }] },
     cold: { name: "냉각대", st: "cold", key: "cold", lv: [
       { v: 1, n: 1, name: "냉각대", cost: 0, shop: 3, piece: "furn_cold_1", say: "차가운 요리를 한 접시씩 (큰 가게에 딸려 와요)" },
-      { v: 2, n: 2, name: "두 칸 냉각대", cost: 500, shop: 3, piece: "furn_cold_2", say: "차가운 요리를 한 번에 두 접시" }] },
+      { v: 2, n: 2, name: "두 칸 냉각대", cost: 300, shop: 3, guests: 1, piece: "furn_cold_2", say: "차가운 요리를 한 번에 두 접시" }] },
   };
   function S() { return GB.state.get(); }
   function get(n) { return L[Math.max(1, Math.min(3, n || S().shopStage || 1))]; }
   function seats(n) { var q = get(n); return q.bar.length + q.chairs.length; }
   function now(kind) { var T = TOOLS[kind], v = S()[T.key] || 0; return T.lv.filter(function (x) { return x.v === v; })[0] || null; }       // 지금 쓰는 것
   function next(kind) { var T = TOOLS[kind], v = S()[T.key] || 0; return T.lv.filter(function (x) { return x.v > v; })[0] || null; }
+  function guests() { return Object.keys(TOOLS).reduce(function (a, k) { var q = now(k); return a + (q && q.guests || 0); }, get().guests); }      // 가게와 도구 덕에 더 오는(덜 오는) 하루 손님
   function hands(st) { var q = now(st); return q ? q.n : 0; }           // 한 사람이 한 번에 만드는 접시 수
   // 살 수 없는 까닭 (없으면 "")
   function why(kind) { var q = next(kind); return !q ? "제일 좋은 걸 쓰고 있어요" : q.shop > get().n ? L[q.shop].name + "에 놓을 수 있어요" : !q.cost ? "" : S().cash < q.cost ? "돈이 " + GB.ui.won(q.cost - S().cash) + " 모자라요" : ""; }
@@ -96,9 +98,9 @@ GB.shops = (function () {
   function move() {                 // 다음 가게로. 그날 저녁부터 새 가게에서 영업해요
     var s = S(), q = target(); if (!q || s.cash < q.move) return null;
     GB.state.addCash(-q.move); s.shopStage = q.n; s.movedDay = s.day; s.today.facility = (s.today.facility || 0) + q.move;
-    if (q.cap.cold && !s.cold) s.cold = 1;
+    if (q.cap.cold && !s.cold) { s.cold = 1; GB.state.hiredList().forEach(function (k) { if (GB.data.STAFF[k].race === "lumina" && /쉬기|서빙/.test(s.staff[k].role)) s.staff[k].role = "냉각대"; }); }      // 시엘이 새 냉각대를 맡아요
     s.today.guide = null; GB.state.save(); return q;
   }
   function openDay() { return S().movedDay === S().day; }                 // 이사한 날 저녁: 구경 온 손님이 더 와요
-  return { LIST: L, TOOLS: TOOLS, get: get, seats: seats, now: now, next: next, hands: hands, why: why, buy: buy, target: target, move: move, openDay: openDay };
+  return { LIST: L, TOOLS: TOOLS, get: get, seats: seats, now: now, next: next, hands: hands, guests: guests, why: why, buy: buy, target: target, move: move, openDay: openDay };
 })();
