@@ -1010,7 +1010,7 @@ GB.scenes.shop = (function () {
     var ui = GB.ui, f = GB.layout.safe();
     Object.keys(refs).forEach(function (k) { if (k[0] === "#") delete refs[k]; });
     rail.innerHTML = "";
-    var left = f.tlx + refs.plate.offsetWidth + 22, room = f.W - f.r - 58 * f.u - 20 - left, one = Math.max(98, 122 * f.u) + 10 * f.u, max = Math.max(1, Math.floor((room + 10) / one));
+    var left = f.tlx + refs.plate.offsetWidth + 22, room = f.W - f.r - 58 * f.u - 20 - left, one = Math.max(110, 122 * f.u) + 10 * f.u, max = Math.max(1, Math.floor((room + 10) / one));
     rail.style.left = left + "px";
     var ord = function (t) { return t.st === "player" ? -1 : t.st === "queue" ? t.guest.patience / t.guest.patienceMax : 2 + t.guest.patience / t.guest.patienceMax; };
     var live = rt.tickets.filter(function (t) { return t.st !== "done" && t.st !== "served" && !t.cancel; }).sort(function (a, b) { return ord(a) - ord(b); }), hot = live.filter(mineable)[0];

@@ -475,7 +475,7 @@ GB.scenes.battle = (function () {
         add("turn", "방향", function () { b.pend = null; b.mode = b.mode === "face" ? null : "face"; card(); scene.panel(); GB.stage.requestDraw(); }, b.mode === "face");
       }
       // 줄 수에 맞춰 단추 높이를 정해서 위 설정 단추와 안 겹치게
-      var rows = Math.ceil(n / 2), room = f.H - f.t - 56 * f.u - 10 - (f.hole ? f.brx : f.b) - 134 * f.u; acts.style.gridAutoRows = Math.floor(Math.min(68 * f.u, room / Math.max(1, rows) - 8)) + "px";
+      var rows = Math.ceil(n / 2), room = f.H - f.t - 56 * f.u - 10 - (f.hole ? Math.max(f.brx, f.b + 72 * f.u) : f.b) - 134 * f.u; acts.style.gridAutoRows = Math.floor(Math.min(68 * f.u, room / Math.max(1, rows) - 8)) + "px";
       var p = b.pend, big = p && p.kind !== "info" && !b.busy;
       var label = big ? { item: p.kind === "item" ? BD.ITEM[S.items[p.i].id].name + " 쓰기" : "", move: "여기로 이동", foe: p.finish ? "불로 마무리" : p.skill ? BD.SKILL[p.skill].name + " 쓰기" : "공격하기", ally: p.skill ? BD.SKILL[p.skill].name + " 쓰기" : "", self: p.skill ? BD.SKILL[p.skill].name + " 쓰기" : "", crate: p.kind === "crate" && S.cover[R.key(p.x, p.y)] ? BD.COVER[S.cover[R.key(p.x, p.y)].id] + " 부수기" : "" }[p.kind] : "차례 끝내기";
       var icon = !big ? "flag" : p.kind === "move" ? "foot" : p.kind === "item" ? "potion" : p.kind === "crate" ? "blunt" : p.finish ? "fire" : p.skill ? SKICON[p.skill] || "star" : ELICON[u.el] || "sword";

@@ -14,7 +14,7 @@ GB.layout = (function () {
 
   function loadSettings() {
     try { var raw = localStorage.getItem(GB.config.settingsKey); if (raw) settings = Object.assign(settings, JSON.parse(raw)); } catch (e) {}
-    delete settings.layout;
+    delete settings.layout; settings.showIds = false;       // 옛 버전 설정(화면 방향·그림 이름표)은 이제 안 써요
   }
   function saveSettings() { try { localStorage.setItem(GB.config.settingsKey, JSON.stringify(settings)); } catch (e) {} }
 
