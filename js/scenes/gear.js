@@ -40,7 +40,7 @@ GB.scenes.gear = (function () {
   function pickRow(id, a, b, fn, right) { var ui = GB.ui, x = ui.el("button", { type: "button", class: "list-item who-row" }, [GB.bart.icon(id, 42), ui.el("span", { class: "grow" }, [ui.el("b", { text: a }), ui.el("div", { text: b })]), right ? ui.el("b", { text: right }) : null]); x.addEventListener("click", fn); return x; }
 
   var scene = {
-    title: "", assetGroup: "gear",
+    title: "", free: true, assetGroup: "gear",
     enter: function () { if (people().indexOf(who) < 0) who = "owner"; this.panel(); },
     panel: function () {
       var ui = GB.ui, s = S(), g = C.gearOf(who), st = GB.rules.heroStats(who, C.rec(who)), ad = advice(), nodes = [ui.title("장비 공방")];
@@ -60,14 +60,17 @@ GB.scenes.gear = (function () {
       var p = document.getElementById("panel"), y = p.scrollTop; ui.setPanel(nodes); p.scrollTop = scene._keep === who ? y : 0; scene._keep = who;
     },
     update: function () { return true; },
-    draw: function (c, w, h, t) {
+    bg: function (c, w, h, t) {
       var A = GB.sart, im = GB.assets.load("bg_workshop");
       if (im.ok) A.cover(c, im.img, 0, 0, w, h); else {
         A.corridor(c, 0, 0, w, h, t, { floor: 0.7, windows: [[0.1, 0.2, 0.07]] });
         var u = Math.min(w, h); [-1, 1].forEach(function (d) { A.prop.crate(c, w / 2 + d * w * 0.4, h * 0.8, u * 0.16, d < 0 ? "#cf9c62" : "#7fa3a0"); });
         A.box(c, w / 2 - w * 0.3, h * 0.11, w * 0.6, u * 0.03, 4, "#8b5a38", 2.5); ["gear_laser_sword", "gear_cryo_rifle", "gear_energy_shield", "gear_vest"].forEach(function (id, i) { GB.bart.gear(c, id, w / 2 + (i - 1.5) * w * 0.145, h * 0.11 + u * 0.1, u * 0.13); });
       }
-      var tall = h > w * 0.95, s = Math.min(w * 0.62, h * 0.62), x = w / 2, y = h * (tall ? 0.86 : 0.92), g = C.gearOf(who); spots = [];
+      c.fillStyle = "rgba(40,24,30,.22)"; c.fillRect(0, 0, w, h);
+    },
+    draw: function (c, w, h, t) {
+      var A = GB.sart, s = Math.min(w * 0.66, h * 0.74), x = w / 2, y = h * 0.95, g = C.gearOf(who); spots = [];
       A.ell(c, x, y, s * 0.42, s * 0.1, "rgba(255,226,160,.55)"); GB.bart.unit(c, { id: BD.HERO[who].id, key: who, side: 0 }, x, y, s, t, { vx: 0, vy: 1 });
       ["w", "a", "x"].forEach(function (sl, i) {
         var q = Math.min(76, w * 0.17, s * 0.5 - 24), X = i === 1 ? x + s * 0.5 + q * 0.3 : x - s * 0.5 - q * 0.3, Y = y - s * [0.74, 0.5, 0.2][i], it = g[sl]; X = Math.max(q * 0.6, Math.min(w - q * 0.6, X));

@@ -11,7 +11,8 @@ GB.go = function (name, params) {
     if (GB.current && GB.current.leave) GB.current.leave();
     GB.current = next;
     GB.currentName = name;
-    app.classList.toggle("at-title", name === "title"); app.classList.toggle("at-hunt", name === "hunt"); app.classList.toggle("at-day", name === "day"); ["hire", "gear", "potion", "settle"].forEach(function (k) { app.classList.toggle("at-" + k, name === k); });
+    app.classList.toggle("at-title", name === "title"); app.classList.toggle("at-hunt", name === "hunt"); app.classList.toggle("at-day", name === "day"); ["hire", "gear", "potion", "settle", "market", "shop", "cook", "battle", "gather"].forEach(function (k) { app.classList.toggle("at-" + k, name === k); });
+    GB.ui.setOverlay([]); GB.ui.setPanel([]);
     if (GB.guide) GB.guide.hud(name);
     GB.assets.preload(next.assetGroup);
     document.getElementById("stage-title").textContent = next.title || "";
@@ -40,7 +41,7 @@ window.addEventListener("DOMContentLoaded", function () {
   GB.stage.init();
   GB.layout.init();
   GB.layout.onChange(function () {
-    // 배치가 바뀌면 현재 화면의 조작 판을 그 배치에 맞게 다시 그림
+    // 접거나 펴거나 돌리면 지금 화면의 단추를 새 크기에 맞게 다시 그림
     if (GB.current && GB.current.panel) GB.current.panel();
     GB.stage.requestDraw();
   });

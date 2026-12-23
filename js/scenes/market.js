@@ -1,6 +1,6 @@
 /* 시장 — 식재료 사기 (값은 기획서 식재료 표, 시장 재료는 늘 ★2) */
 GB.scenes.market = {
-  title: "시장 · 식재료 사기",
+  title: "", free: true,
   assetGroup: "market",
   cells: [],
   goods: function () {
@@ -56,7 +56,7 @@ GB.scenes.market = {
   },
   layoutCells: function (w, h) {
     var goods = this.goods();
-    var cols = w > h ? 4 : 2, rows = Math.ceil(goods.length / cols);
+    var cols = w > h * 1.25 ? 4 : w > h * 0.7 ? 3 : 2, rows = Math.ceil(goods.length / cols);
     var cw = Math.min(w / cols, h / rows) * 0.86, ch = cw;
     var ox = (w - cols * cw / 0.86) / 2, oy = (h - rows * ch / 0.86) / 2;
     this.cells = goods.map(function (g, i) {
@@ -65,13 +65,21 @@ GB.scenes.market = {
     });
   },
   update: function () { return false; },
+  bg: function (ctx, w, h, t) {
+    var im = GB.assets.load("room_market");
+    if (im.ok) { GB.sart.cover(ctx, im.img, 0, 0, w, h); ctx.fillStyle = "rgba(40,22,30,.38)"; ctx.fillRect(0, 0, w, h); }
+    else { GB.sart.corridor(ctx, 0, 0, w, h, t || 0, { floor: 0.86 }); GB.assets.when("room_market", function () { GB.stage.requestDraw(); }); }
+  },
   draw: function (ctx, w, h) {
     var A = GB.assets, s = GB.state.get();
     this.layoutCells(w, h);
-    this.cells.forEach(function (c) {
-      A.box(ctx, "", c.x, c.y, c.w, c.h);
-      A.draw(ctx, c.g.id, c.x, c.y - c.h * 0.08, c.w * 0.55, c.w * 0.55, { labelSize: 11 });
-      A.label(ctx, c.g.name + " " + GB.ui.won(c.g.price) + " · " + (s.stock[c.g.id] || 0) + "개", c.x, c.y + c.h * 0.36, Math.max(12, c.w * 0.075), c.w * 0.95);
+    this.cells.forEach(function (c) {      // 나무 상자에 담긴 재료 + 값표 (누르면 하나 사요)
+      var x = c.x - c.w / 2, y = c.y - c.h / 2, f = Math.max(13, Math.min(19, c.w * 0.12)), th = f * 2.55, B = GB.sart.box;
+      B(ctx, x + 2, y + 5, c.w, c.h, 16, "rgba(30,14,8,.4)", 0.01); B(ctx, x, y, c.w, c.h, 16, "#c98f58", 3, "#5b3620"); B(ctx, x + 7, y + 7, c.w - 14, c.h - th - 11, 11, "#ffeccb", 2.5, "#8a5b38");
+      GB.bart.ing(ctx, c.g.id, c.x, y + 7 + (c.h - th - 11) / 2, Math.min(c.w * 0.66, (c.h - th) * 0.8));
+      ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = "#2f1808";
+      ctx.font = GB.font(f, 700); ctx.fillText(c.g.name + " " + GB.ui.won(c.g.price), c.x, y + c.h - th * 0.68, c.w - 10);
+      ctx.fillText("창고 " + (s.stock[c.g.id] || 0) + "개", c.x, y + c.h - th * 0.27, c.w - 10);
     });
   },
   tap: function (x, y) {

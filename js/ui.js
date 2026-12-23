@@ -28,12 +28,29 @@ GB.ui = (function () {
     ]);
   }
 
-  // 오른쪽(가로) / 아래쪽(세로) 조작 판 내용 바꾸기
+  // 오른쪽 조작 판 내용 바꾸기 (빈 목록이면 판이 사라져요)
   function setPanel(nodes) {
     var p = document.getElementById("panel");
     p.innerHTML = "";
     nodes.forEach(function (n) { if (n) p.appendChild(n); });
     p.scrollTop = 0;
+    document.getElementById("app").classList.toggle("no-panel", !p.childNodes.length);
+    if (GB.stage) GB.stage.refit();
+  }
+  // 화면 위에 떠 있는 단추들 (영업·전투·낮). 옆 판과 같이 쓰지 않아요
+  function setOverlay(nodes) {
+    var o = document.getElementById("ui"); o.innerHTML = "";
+    (nodes || []).forEach(function (n) { if (n) o.appendChild(n); });
+  }
+  // 동그란 단추: rb("ship", "원정 나가기", fn, "big or")
+  function rb(icon, label, fn, cls, iconSize) {
+    var b = el("button", { type: "button", class: "rb " + (cls || "") }, [icon ? (typeof icon === "string" ? GB.icon(icon, iconSize || (/big/.test(cls) ? 44 : 28)) : icon) : null, label ? el("span", { text: label }) : null]);
+    b.addEventListener("click", function (e) { e.stopPropagation(); fn && fn(e); });
+    return b;
+  }
+  // 오른쪽 위 설정·지점장 단추 (떠 있는 화면용)
+  function utils(guide) {
+    return el("div", { class: "util" }, [rb("gear", "", function () { GB.layout.openSettings(); }, "sq", 27), guide ? GB.guide.button() : null]);
   }
 
   function title(t) { return el("div", { class: "panel-title", text: t }); }
@@ -84,12 +101,12 @@ GB.ui = (function () {
     return api;
   }
 
-  // 밝힌 자리 옆(가로) 또는 아래(세로)에 풍선을 두고 꼬리를 그 자리로. 화면 밖으로는 안 나가요
+  // 밝힌 자리 옆에 풍선을 두고 꼬리를 그 자리로. 안전한 자리 밖으로는 안 나가요
   function placeBy(layer, box, r) {
-    var W = layer.clientWidth, H = layer.clientHeight, w = box.offsetWidth, h = box.offsetHeight, m = 12, x, y, side;
-    if (r.x - w - 30 >= m) { side = "r"; x = r.x - w - 26; } else if (r.x + r.w + w + 30 <= W - m) { side = "l"; x = r.x + r.w + 26; } else { side = "t"; x = r.x + r.w / 2 - w / 2; }
-    x = Math.max(m, Math.min(W - w - m, x));
-    y = side === "t" ? Math.min(H - h - m, r.y + r.h + 26) : Math.max(m, Math.min(H - h - m, r.y + r.h / 2 - h / 2));
+    var f = GB.layout.safe(), W = f.W - f.r, H = f.H - f.b, w = box.offsetWidth, h = box.offsetHeight, m = 0, x, y, side;
+    if (r.x - w - 30 >= f.l) { side = "r"; x = r.x - w - 26; } else if (r.x + r.w + w + 30 <= W - m) { side = "l"; x = r.x + r.w + 26; } else { side = "t"; x = r.x + r.w / 2 - w / 2; }
+    x = Math.max(f.l, Math.min(W - w - m, x));
+    y = side === "t" ? Math.min(H - h - m, r.y + r.h + 26) : Math.max(f.t, Math.min(H - h - m, r.y + r.h / 2 - h / 2));
     box.classList.add("by"); box.style.left = x + "px"; box.style.top = y + "px";
     var tail = el("i", { class: "tail " + side });
     if (side === "t") { if (y < r.y + r.h - 8) return; tail.style.left = Math.max(30, Math.min(w - 30, r.x + r.w / 2 - x)) + "px"; } else tail.style.top = Math.max(30, Math.min(h - 30, r.y + r.h / 2 - y)) + "px";
@@ -140,6 +157,6 @@ GB.ui = (function () {
     return word + (has ? p[0] : p[1]);
   }
 
-  return { el: el, button: button, choice: choice, setPanel: setPanel, title: title, text: text, row: row, stack: stack,
+  return { el: el, button: button, choice: choice, setPanel: setPanel, setOverlay: setOverlay, rb: rb, utils: utils, title: title, text: text, row: row, stack: stack,
            balloon: balloon, confirm: confirm, toast: toast, closeAll: closeAll, segmented: segmented, won: won, josa: josa };
 })();

@@ -43,21 +43,19 @@ GB.scenes.title = {
   },
   update: function () { return true; },
   draw: function (ctx, w, h, t) {
-    // 장부가 가리지 않는 자리에만 그림의 중심을 맞춤
-    var p = document.getElementById("panel"), tall = GB.layout.mode() === "portrait", S = GB.sart;
-    var r = p.getBoundingClientRect(), c = document.getElementById("stage").getBoundingClientRect();
-    var fw = tall ? w : Math.max(w * 0.4, r.left - c.left), fh = tall ? Math.max(h * 0.25, r.top - c.top) : h;
-    var img = GB.assets.load(tall ? "scr_title_tall" : "scr_title");
-    if (img.bad) img = GB.assets.load(tall ? "scr_title" : "scr_title_tall");
-    var fs = Math.min(fw * 0.139, fh * (tall ? 0.15 : 0.13)), cx = tall ? w / 2 - (w < 460 ? 14 : 0) : fw / 2, ly = tall ? Math.max(fs * 0.95, fh * 0.145) : Math.max(fs * 1.1, h * 0.14);
+    // 장부가 가리지 않는 왼쪽에 간판을 맞춤
+    var p = document.getElementById("panel"), S = GB.sart, f = GB.layout.safe(), left = Math.max(f.tlx, 0);
+    var fw = Math.max(w * 0.4, p.offsetLeft), img = GB.assets.load("scr_title");
+    if (img.bad) img = GB.assets.load("scr_title_tall");
+    var fs = Math.min((fw - left) * 0.15, h * 0.13), cx = (left + fw) / 2, ly = Math.max(f.t + fs * 0.9, h * 0.14);
     if (img.ok) {
       ctx.fillStyle = "#2a2440"; ctx.fillRect(0, 0, w, h);
-      S.cover(ctx, img.img, 0, 0, w, tall ? fh + 40 : h);
+      S.cover(ctx, img.img, 0, 0, w, h);
       ctx.fillStyle = S.grad(ctx, 0, 0, 0, ly + fs * 1.6, [[0, "rgba(25,15,40,.55)"], [1, "rgba(25,15,40,0)"]]); ctx.fillRect(0, 0, w, ly + fs * 1.6);
     } else {
-      var ah = tall ? fh + 40 : h, sw = tall ? Math.min(w * 0.72, fh * 0.6) : Math.min(fw * 0.82, h * 0.62), by = tall ? fh - Math.min(16, fh * 0.04) : h * 0.9, wr = tall ? Math.min(w * 0.4, fh * 0.42) : Math.min(fw * 0.4, h * 0.36);
-      S.corridor(ctx, 0, 0, w, ah, t, { night: true, floor: tall ? (by - sw * 0.16) / ah : 0.8, windows: [[(tall ? w / 2 : cx) / w, (by - sw * 0.74 - wr * 0.42) / ah, wr / Math.min(w, ah), true]] });
-      S.place(ctx, "home", tall ? w / 2 : cx, by, sw, t);
+      var sw = Math.min(fw * 0.82, h * 0.62), by = h * 0.9, wr = Math.min(fw * 0.4, h * 0.36);
+      S.corridor(ctx, 0, 0, w, h, t, { night: true, floor: 0.8, windows: [[cx / w, (by - sw * 0.74 - wr * 0.42) / h, wr / Math.min(w, h), true]] });
+      S.place(ctx, "home", cx, by, sw, t);
     }
     S.logo(ctx, GB.config.name, "하모니 정거장점", cx, ly + Math.sin(t * 1.4) * 2, fs);
   },

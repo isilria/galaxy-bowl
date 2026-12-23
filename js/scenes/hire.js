@@ -78,7 +78,7 @@ GB.scenes.hire = (function () {
   }
 
   var scene = {
-    title: "", assetGroup: "hire",
+    title: "", free: true, assetGroup: "hire",
     enter: function (p) { sel = null; tab = p && p.tab || (C.blue().length || (hired().length && !C.applicants().length) ? "team" : "board"); this.panel(); },
     panel: function () {
       var ui = GB.ui, n = C.applicants().length;
@@ -88,11 +88,14 @@ GB.scenes.hire = (function () {
       ].concat(tab === "board" ? board() : team()).concat([ui.el("div", { class: "spacer" }), ui.el("div", { class: "sticky-bottom" }, [ui.button("정거장으로 돌아가기", function () { GB.go("day", { at: "hire" }); }, "small")])]));
     },
     update: function () { return true; },
-    draw: function (c, w, h, t) {
-      var A = GB.sart, B = GB.assets, ppl = C.people(), im = B.load("bg_hire");
+    bg: function (c, w, h, t) {
+      var A = GB.sart, im = GB.assets.load("bg_hire");
       if (im.ok) { A.cover(c, im.img, 0, 0, w, h); c.fillStyle = "rgba(40,24,30,.28)"; c.fillRect(0, 0, w, h); } else A.corridor(c, 0, 0, w, h, t, { floor: 0.86 });
+    },
+    draw: function (c, w, h, t) {
+      var A = GB.sart, B = GB.assets, ppl = C.people();
       // 코르크 게시판
-      var m = Math.min(w, h) * 0.05, bw = Math.min(w - m * 2, h * 1.5), bh = Math.min(h * 0.86, bw * 1.15), bx = (w - bw) / 2, by = Math.max(m * 0.6, (h * 0.9 - bh) / 2);
+      var m = Math.min(w, h) * 0.05, bw = Math.min(w - 4, h * 1.5), bh = Math.min(h - 6, bw * 1.15), bx = (w - bw) / 2, by = (h - bh) / 2;
       A.box(c, bx, by, bw, bh, 16, "#8b5a38", 4); A.box(c, bx + 11, by + 11, bw - 22, bh - 22, 8, "#d9a96c", 3);
       for (var i = 0; i < 40; i++) { c.fillStyle = "rgba(120,70,30,.22)"; c.fillRect(bx + 16 + ((i * 97) % 100) / 100 * (bw - 36), by + 16 + ((i * 53) % 100) / 100 * (bh - 36), 3, 3); }
       var cols = bw > bh * 0.95 ? 3 : 2, rows = Math.ceil(ppl.length / cols), gx = (bw - 34) / cols, gy = (bh - 34) / rows; cards = [];

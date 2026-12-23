@@ -201,14 +201,13 @@ GB.scenes.hunt = (function () {
   }
 
   var scene = {
-    title: "", assetGroup: "hunt",
+    title: "", free: true, assetGroup: "hunt",
     _carry: function () { return carry; }, _where: function (v) { if (v) where = v; return where; },
     _events: EVENTS, _belt: BELT,
     enter: function () {
       var s = GB.state.get(), e = s.exp;
       if (e) s.phase = "원정";
       else { if (!where || BD.AREA[where].day > s.day) where = "pipes"; Object.keys(carry).forEach(function (id) { carry[id] = Math.min(carry[id], GB.state.itemCount(id)); }); pick = pick || { nari: true }; Object.keys(BD.HERO).forEach(function (k) { if (GB.hunt.canJoin(k)) pick[k] = false; }); }
-      document.getElementById("stage-title").textContent = e ? BD.AREA[e.area].name + " · " + Math.min(4, e.i + 1) + "/4번째 방" : "원정 나갈 준비";
       this.panel();
       var on = function () { GB.hunt.traits(function () { if (e.i >= e.rooms.length) GB.hunt.home("done"); }); };
       if (e) { if (e.wait) GB.hunt.pack(e.wait, on); else on(); }
@@ -279,9 +278,12 @@ GB.scenes.hunt = (function () {
       ui.setPanel(nodes);
     },
     update: function () { return true; },
+    bg: function (ctx, w, h, t) {
+      var e = GB.state.get().exp, A = GB.assets, belt = (e ? e.area : where) === "belt", bgid = belt ? "bg_asteroid" : "bg_pipes";
+      if (A.load(bgid).ok) { GB.sart.cover(ctx, A.load(bgid).img, 0, 0, w, h); ctx.fillStyle = "rgba(20,18,48,.42)"; ctx.fillRect(0, 0, w, h); } else if (belt) { GB.sart.space(ctx, 0, 0, w, h, t); rocks(ctx, w, h, t); } else { ctx.fillStyle = "#1c1a38"; ctx.fillRect(0, 0, w, h); GB.drawStars(ctx, w, h, t, 5); }
+    },
     draw: function (ctx, w, h, t) {
-      var s = GB.state.get(), e = s.exp, A = GB.assets, n = 4, vert = h > w * 1.1, belt = (e ? e.area : where) === "belt", bgid = belt ? "bg_asteroid" : "bg_pipes";
-      if (A.load(bgid).ok) { GB.sart.cover(ctx, A.load(bgid).img, 0, 0, w, h); ctx.fillStyle = "rgba(20,18,48,.42)"; ctx.fillRect(0, 0, w, h); } else if (belt) { GB.sart.space(ctx, 0, 0, w, h, t); rocks(ctx, w, h, t); } else GB.drawStars(ctx, w, h, t, 5);
+      var s = GB.state.get(), e = s.exp, A = GB.assets, n = 4, vert = h > w * 1.1, belt = (e ? e.area : where) === "belt";
       var pts = [], sz = Math.min(vert ? h / 6.2 : w / 6, vert ? w / 3 : h / 3);
       for (var i = 0; i < n; i++) { var f = (i + 0.5) / n; pts.push(vert ? { x: w / 2 + (i % 2 ? 1 : -1) * w * 0.17, y: h * (0.9 - f * 0.84) } : { x: w * (0.06 + f * 0.88), y: h * 0.56 + (i % 2 ? -1 : 1) * h * 0.1 }); }
       ctx.save(); ctx.lineCap = "round"; ctx.lineJoin = "round";
@@ -323,12 +325,11 @@ GB.scenes.gather = (function () {
     ui.balloon({ title: all ? "모두 땄어요!" : got.length + "개 땄어요", closable: false, content: ui.el("div", { class: "b-scroll" }, (all ? [ui.text(st.tap ? "서두른 덕에 하나는 아주 깨끗해요." : "서두른 덕에 하나는 아주 싱싱해요.")] : []).concat(glove && loot.length ? [ui.text("수확 장갑 덕에 하나 더 챙겼어요.")] : []).concat(GB.hunt.rows(loot))), buttons: [{ label: "가방에 넣기", cls: "primary", onClick: function () { GB.hunt.pack(loot, function () { GB.hunt.next(); }); } }] });
   }
   var scene = {
-    title: "", assetGroup: "hunt",
+    title: "", free: true, assetGroup: "hunt",
     _debug: { st: function () { return st; } },
     enter: function () {
       var pos = GB.rules.shuffle([[0.2, 0.3], [0.52, 0.22], [0.8, 0.34], [0.3, 0.68], [0.68, 0.72]], Math.random), A = GB.bdata.AREA[GB.state.get().exp ? GB.state.get().exp.area : "pipes"], ids = A.gather;
       st = { tap: !!A.tapGather, t: SEC, go: false, done: false, puffs: [], items: pos.map(function (p, i) { return { u: p[0], v: p[1], id: ids[i % 2], p: 0, wob: 0 }; }) };
-      document.getElementById("stage-title").textContent = st.tap ? "채집 · 톡톡 두드려 캐요" : "채집 · 문질러서 따요";
       this.panel();
     },
     leave: function () { st = null; },
@@ -341,12 +342,16 @@ GB.scenes.gather = (function () {
       st.puffs.forEach(function (p) { p.t += dt * 2; p.x += p.vx * dt; p.y += p.vy * dt; }); st.puffs = st.puffs.filter(function (p) { return p.t < 1; });
       return true;
     },
+    bg: function (ctx, w, h, t) {
+      if (!st) return; var A = GB.assets, id = st.tap ? "bg_asteroid" : "bg_pipes";
+      if (A.load(id).ok) { GB.sart.cover(ctx, A.load(id).img, 0, 0, w, h); ctx.fillStyle = "rgba(20,18,48,.35)"; ctx.fillRect(0, 0, w, h); return; }
+      if (st.tap) { GB.sart.space(ctx, 0, 0, w, h, t); GB.scenes.hunt._rocks(ctx, w, h, t); return; }
+      ctx.fillStyle = "#1c1a38"; ctx.fillRect(0, 0, w, h);
+      for (var i = 0; i < 4; i++) { var y = h * (0.16 + i * 0.24); ctx.fillStyle = "#231a33"; ctx.fillRect(0, y - 4, w, h * 0.12 + 8); ctx.fillStyle = "#b36f45"; ctx.fillRect(0, y, w, h * 0.12); ctx.fillStyle = "rgba(255,226,190,.35)"; ctx.fillRect(0, y + h * 0.02, w, h * 0.02); }
+    },
     draw: function (ctx, w, h, t) {
       if (!st) return;
       var A = GB.assets;
-      if (st.tap) { if (A.load("bg_asteroid").ok) { GB.sart.cover(ctx, A.load("bg_asteroid").img, 0, 0, w, h); ctx.fillStyle = "rgba(20,18,48,.35)"; ctx.fillRect(0, 0, w, h); } else { GB.sart.space(ctx, 0, 0, w, h, t); GB.scenes.hunt._rocks(ctx, w, h, t); } }
-      else if (A.load("bg_pipes").ok) A.draw(ctx, "bg_pipes", w / 2, h / 2, w, h, { showId: false, alpha: 0.7 });
-      else { for (var i = 0; i < 4; i++) { var y = h * (0.16 + i * 0.24); ctx.fillStyle = "#231a33"; ctx.fillRect(0, y - 4, w, h * 0.12 + 8); ctx.fillStyle = "#b36f45"; ctx.fillRect(0, y, w, h * 0.12); ctx.fillStyle = "rgba(255,226,190,.35)"; ctx.fillRect(0, y + h * 0.02, w, h * 0.02); } }
       st.items.forEach(function (m) {
         if (m.fly >= 1) return;
         ctx.save(); ctx.globalAlpha = 1 - (m.fly || 0);
