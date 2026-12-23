@@ -444,6 +444,7 @@ body { -webkit-user-select: none; user-select: none; touch-action: manipulation;
 }
 
 /* ── 4단계: 고용·장비·물약·주간 정산 ─────────────── */
+.list-item .btn { flex: 0 0 auto; white-space: nowrap; } .care-card .panel-row > .btn { flex: 1 1 0; }
 .who-top { display: flex; align-items: center; gap: 12px; font-size: 15px; line-height: 1.45; }
 .who-top .panel-title { margin-bottom: 2px; }
 .gi { flex: 0 0 auto; border-radius: 12px; background: rgba(255,255,255,.12); }

@@ -64,7 +64,7 @@ GB.scenes.gear = (function () {
       var A = GB.sart, im = GB.assets.load("bg_workshop");
       if (im.ok) A.cover(c, im.img, 0, 0, w, h); else {
         A.corridor(c, 0, 0, w, h, t, { floor: 0.7, windows: [[0.1, 0.2, 0.07]] });
-        var u = Math.min(w, h); [-1, 1].forEach(function (d) { A.prop.crate(c, w / 2 + d * w * 0.4, h * 0.8, u * 0.16, d < 0 ? "#cf9c62" : "#7fa3a0"); }); A.prop.drum(c, w * 0.9 - u * 0.2, h * 0.78, u * 0.15, "#e9724c");
+        var u = Math.min(w, h); [-1, 1].forEach(function (d) { A.prop.crate(c, w / 2 + d * w * 0.4, h * 0.8, u * 0.16, d < 0 ? "#cf9c62" : "#7fa3a0"); });
         A.box(c, w / 2 - w * 0.3, h * 0.11, w * 0.6, u * 0.03, 4, "#8b5a38", 2.5); ["gear_laser_sword", "gear_cryo_rifle", "gear_energy_shield", "gear_vest"].forEach(function (id, i) { GB.bart.gear(c, id, w / 2 + (i - 1.5) * w * 0.145, h * 0.11 + u * 0.1, u * 0.13); });
       }
       var tall = h > w * 0.95, s = Math.min(w * 0.62, h * 0.62), x = w / 2, y = h * (tall ? 0.86 : 0.92), g = C.gearOf(who); spots = [];

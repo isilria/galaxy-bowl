@@ -185,7 +185,7 @@ GB.scenes.settle = (function () {
     box.appendChild(ui.el("div", { class: "wk-key" }, [ui.el("i", { class: "in" }), "들어온 돈", ui.el("i", { class: "out" }), "나간 돈"]));
     var add = function (f) { return h.reduce(function (a, x) { return a + f(x); }, 0); };
     box.appendChild(line("매출과 팁", add(function (x) { return x.inn; })));
-    [["재료비", function (x) { return x.ing + x.trip; }], ["광고·시설", function (x) { return x.etc; }], ["장비·물약", function (x) { return x.gear; }], ["직원 급여", function (x) { return x.pay; }], ["임대료·급전", function (x) { return x.rent; }], ["빚", function (x) { return x.debt; }]].forEach(function (q) { var v = add(q[1]); if (v) box.appendChild(line(q[0], -v)); });
+    [["재료비·연료비", function (x) { return x.ing + x.trip; }], ["광고·시설", function (x) { return x.etc; }], ["장비·물약", function (x) { return x.gear; }], ["직원 급여", function (x) { return x.pay; }], ["임대료·급전", function (x) { return x.rent; }], ["빚", function (x) { return x.debt; }]].forEach(function (q) { var v = add(q[1]); if (v) box.appendChild(line(q[0], -v)); });
     if (sum.week) {
       if (sum.slips.length) box.appendChild(ui.el("div", { class: "sec", text: "급여 명세서" }));
       sum.slips.forEach(function (x) { box.appendChild(slip(x)); });
