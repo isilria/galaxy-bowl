@@ -14,7 +14,7 @@ GB.scenes.title = {
           GB.state.load();
           var s = GB.state.get();
           if (s.settledDay === s.day) GB.state.newDay();     // 보고까지 끝난 날이면 다음 날 아침부터
-          GB.go("day");
+          GB.go(s.exp ? "hunt" : "day");                     // 원정 중이었으면 그 방 앞부터
         }, "primary") : null,
         ui.button(has ? "새로 시작" : "시작하기", function () {
           if (has) ui.confirm("새로 시작할까요?", "저장된 진행이 지워지고 1일차부터 시작해요.", "새로 시작", function () { GB.state.reset(); GB.go("day"); });

@@ -1,4 +1,4 @@
-/* 물약 만들기 — 0단계는 자리만 (3단계 전투 때 함께 만듦) */
+/* 물약 만들기 — 자리만 (4단계 장비·물약 때 만듦) */
 GB.scenes.potion = {
   title: "낮 · 물약 만들기",
   assetGroup: "potion",
@@ -7,7 +7,7 @@ GB.scenes.potion = {
     var ui = GB.ui;
     ui.setPanel([
       ui.title("물약 만들기"),
-      ui.text("물약은 주방에서 동작 두 개로 만들어요. 전투를 만드는 3단계 때 함께 넣을 자리예요."),
+      ui.text("물약은 주방에서 동작 두 개로 만들어요. 장비와 함께 다음 단계(4단계)에서 넣을 자리예요."),
       ui.el("div", { class: "spacer" }),
       ui.button("저녁 영업하러 가기", function () { GB.go("shop"); }, "primary"),
     ]);

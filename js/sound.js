@@ -53,6 +53,24 @@ GB.sfx = (function () {
   }
 
   var SOUNDS = {
+    // 전투
+    slash: function () { noise("bandpass", 1800, 5200, 1.4, 0.13, 0.35); tone("sawtooth", 900, 300, 0.1, 0.07); },
+    thud: function () { tone("sine", 170, 55, 0.16, 0.5); noise("lowpass", 900, 200, 1, 0.1, 0.25); },
+    bighit: function () { tone("sine", 200, 45, 0.28, 0.6); noise("bandpass", 2200, 500, 0.8, 0.18, 0.4); },
+    whiff: function () { noise("bandpass", 900, 2600, 1.6, 0.14, 0.14); },
+    shot: function () { tone("square", 1500, 380, 0.12, 0.12); noise("highpass", 3000, 5000, 1, 0.08, 0.12); },
+    fire: function () { noise("lowpass", 1600, 500, 0.8, 0.35, 0.4); tone("sawtooth", 160, 70, 0.25, 0.12); },
+    ice: function () { [2093, 2637, 3136].forEach(function (f, i) { tone("sine", f, f * 0.98, 0.16, 0.1, i * 0.04); }); },
+    steam: function () { noise("highpass", 3500, 6500, 0.6, 0.5, 0.2); },
+    spore: function () { tone("sine", 520, 260, 0.3, 0.12); noise("bandpass", 1400, 700, 2, 0.3, 0.12); },
+    step: function () { tone("triangle", 210, 140, 0.05, 0.14); },
+    ko: function () { [660, 494, 330].forEach(function (f, i) { tone("triangle", f, f * 0.9, 0.12, 0.2, i * 0.07); }); },
+    cheer: function () { [659, 784, 988].forEach(function (f, i) { tone("triangle", f, f, 0.1, 0.18, i * 0.06); }); },
+    shout: function () { tone("sawtooth", 150, 230, 0.25, 0.22); },
+    heal: function () { [880, 1109, 1319].forEach(function (f, i) { tone("sine", f, f, 0.2, 0.14, i * 0.07); }); },
+    foe: function () { tone("triangle", 260, 200, 0.2, 0.2); tone("triangle", 196, 160, 0.25, 0.2, 0.14); },
+    win: function () { [523, 659, 784, 1047].forEach(function (f, i) { tone("triangle", f, f, i === 3 ? 0.4 : 0.14, 0.22, i * 0.12); }); },
+    lose: function () { [392, 349, 294].forEach(function (f, i) { tone("triangle", f, f, 0.3, 0.2, i * 0.2); }); },
     chop: function () { noise("highpass", 2500, 2500, 0.7, 0.05, 0.5); tone("triangle", 220, 120, 0.06, 0.25); },
     sizzle: function () { noise("bandpass", 5200, 3800, 0.8, 0.4, 0.12); },
     bubble: function () { var f = 380 + Math.random() * 380; tone("sine", f, f * 1.6, 0.07, 0.18); },

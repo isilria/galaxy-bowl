@@ -12,7 +12,10 @@ GB.state = (function () {
     rentWeek: 300,             // 1단계 임대료(주)
     wageCookWeek: 450,
     wageServerWeek: 320,
-    fuelExpedition: 40,
+    fuelExpedition: 40,        // 소행성대부터 (배관구역은 걸어가니 공짜)
+    bagSize: 12,               // 원정 가방 칸
+    ingPrice: { 1: 0.8, 2: 1, 3: 1.3 },   // 사냥 재료 품질 배율 (기획서 수치 표): 요리 값에 곱해요
+    roomHeal: 0.3, roomHealLumina: 0.5,   // 방이 끝날 때 잃은 체력 회복
     priceMin: 0.7, priceMax: 1.3,   // 기준가에서 위아래 30%
     tipRate: 0.2,              // 입맛이 맞을 때 팁 20%
     comboMax: 10,              // 연속 서빙: 연속마다 팁 +5%, 10연속에 1.5배까지
@@ -30,9 +33,12 @@ GB.state = (function () {
   function freshToday() {
     return { sales: 0, tips: 0, served: 0, angry: 0, missed: 0, noFood: 0, soldOut: [], ingredient: 0, fuel: 0, ads: 0, facility: 0,
              dayAction: null, loot: [], reviews: [], repDelta: { terran: 0, krag: 0, lumina: 0 }, byRace: { terran: 0, krag: 0, lumina: 0 },
-             dishCount: {}, passers: 0, entered: 0, lowStars: 0, newFamiliar: [], bestCombo: 0 };
+             dishCount: {}, huntDishes: 0, passers: 0, entered: 0, lowStars: 0, newFamiliar: [], bestCombo: 0 };
   }
 
+  function freshParty() {
+    var p = {}; ["owner", "nari", "rock", "ciel"].forEach(function (k) { p[k] = { lv: 1, xp: 0, traits: {} }; }); return p;
+  }
   function fresh() {
     return {
       day: 1,
@@ -53,6 +59,12 @@ GB.state = (function () {
       relaxedCook: false,    // 느긋한 조리 (동작 시간 1.5배)
       mastery: {},           // 요리별 직접 ★3 횟수 { dish: n }
       priceBook: {},         // 요리별 마지막 가격 반응 { dish: { rate, face } }
+      party: freshParty(),   // 원정 파티 레벨·경험치·특기
+      starStock: {},         // 창고 재료 중 ★1·★3 개수 { 재료: {1:n, 3:n} } (나머지는 ★2)
+      exp: null,             // 진행 중인 원정 (방마다 저장)
+      roomStars: {},         // 방 종류별 최고 별 (3개면 자동 전투 가능)
+      rest: {},              // 쓰러진 동료가 쉬는 날 { 이름: 날짜 }
+      tips: {},              // 한 번만 보여 주는 안내
       today: freshToday(),
       shopStage: 1,
     };
@@ -71,6 +83,8 @@ GB.state = (function () {
         s.staff = Object.assign(fresh().staff, old.staff || {});
         s.rep = Object.assign({ terran: 50, krag: 50, lumina: 50 }, old.rep || {});
         s.seen = old.seen || {};
+        s.party = Object.assign(freshParty(), old.party || {});
+        ["starStock", "roomStars", "rest", "tips"].forEach(function (k) { s[k] = old[k] || {}; });
         s.prices = old.prices || {};
         if (Array.isArray(old.menu)) old.menu.forEach(function (m) { if (m.rate && m.rate !== 1) s.prices[m.dish] = m.rate; });   // 0.1.0 메뉴판 가격 이어받기
         delete s.menu;
@@ -89,15 +103,49 @@ GB.state = (function () {
 
   function addCash(n) { s.cash += n; GB.layout && GB.layout.refreshHud(); }
   function newDay() {
-    s.day += 1; s.phase = "낮";
+    s.day += 1; s.phase = "낮"; s.exp = null;
     s.today = freshToday();
     save();
   }
 
   // 재료 넣기 (시장·원정). 처음 얻은 재료는 기록해 두면 그 재료 요리가 열려요
-  function addStock(id, n) {
+  function addStock(id, n, star) {
     s.stock[id] = (s.stock[id] || 0) + n;
     if (n > 0) s.seen[id] = true;
+    if (star && star !== 2) { var q = s.starStock[id] = s.starStock[id] || {}; q[star] = (q[star] || 0) + n; }
+  }
+  // 재료 쓰기: 좋은 재료부터. 사냥 재료의 평균 ★을 돌려줘요 (사냥 재료가 없으면 2)
+  function takeFor(d) {
+    var ING = GB.data.ING, sum = 0, cnt = 0;
+    Object.keys(d.need).forEach(function (id) {
+      for (var i = 0; i < d.need[id]; i++) {
+        var q = s.starStock[id] || {}, mid = (s.stock[id] || 0) - (q[1] || 0) - (q[3] || 0), star = q[3] > 0 ? 3 : mid > 0 ? 2 : q[1] > 0 ? 1 : 2;
+        s.stock[id] -= 1; if (star !== 2) q[star] -= 1;
+        if (ING[id].where) { sum += star; cnt++; }
+      }
+    });
+    return cnt ? Math.round(sum / cnt) : 2;
+  }
+  function starsOf(id) { var q = s.starStock[id] || {}; return { 1: q[1] || 0, 3: q[3] || 0, 2: Math.max(0, (s.stock[id] || 0) - (q[1] || 0) - (q[3] || 0)) }; }
+
+  // ── 원정 파티 성장 (다음 레벨까지 지금 레벨 × 50, 1장은 레벨 10까지) ──
+  var MAXLV = 10, TRAIT_LV = [3, 6, 10];
+  function week() { return Math.min(4, Math.ceil(s.day / 7)); }
+  function gainXp(k, n) {
+    var p = s.party[k], up = 0;
+    p.xp += n;
+    while (p.lv < MAXLV && p.xp >= p.lv * 50) { p.xp -= p.lv * 50; p.lv++; up++; }
+    if (p.lv >= MAXLV) p.xp = 0;
+    return up;
+  }
+  function pendingTraits() {          // 아직 안 고른 특기
+    var out = [];
+    Object.keys(s.party).forEach(function (k) { TRAIT_LV.forEach(function (l) { if (s.party[k].lv >= l && !s.party[k].traits[l]) out.push({ k: k, lv: l }); }); });
+    return out;
+  }
+  function shopTrait(k) {             // 요리 쪽 특기 하나마다 가게 손놀림 15% 빨라짐
+    var p = s.party[k]; if (!p) return 1;
+    return 1 + 0.15 * TRAIT_LV.filter(function (l) { return p.traits[l] === "shop"; }).length;
   }
 
   function hasCook(race) {
@@ -202,7 +250,7 @@ GB.state = (function () {
     RULES: RULES,
     get: function () { return s; },
     save: save, load: load, reset: reset, hasSave: hasSave, addCash: addCash, newDay: newDay,
-    addStock: addStock, unlocked: unlocked, lockReason: lockReason, servings: servings, price: price,
+    addStock: addStock, takeFor: takeFor, starsOf: starsOf, week: week, gainXp: gainXp, pendingTraits: pendingTraits, shopTrait: shopTrait, unlocked: unlocked, lockReason: lockReason, servings: servings, price: price,
     menu: menu, setRate: setRate, plates: plates, shopping: shopping, newlyKnown: newlyKnown,
     hasCook: hasCook, hiredList: hiredList, weeklyWages: weeklyWages, familiar: familiar, addMastery: addMastery,
   };

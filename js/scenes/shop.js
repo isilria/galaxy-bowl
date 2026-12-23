@@ -212,10 +212,20 @@ GB.scenes.shop = (function () {
   }
   function cusId(race) { var a = D.RACES[race].cus; return a[Math.floor(Math.random() * a.length)]; }
 
+  // 고용 전 나리가 원정을 도왔으면 돈 대신 저녁 한 그릇 (나리가 좋아할 만한, 제일 싼 요리)
+  function treatNari(s) {
+    if (!s.today.nariHelped || s.today.nariFed) return null;
+    var d = GB.state.menu().map(function (m) { return D.DISH[m.dish]; }).filter(function (x) { return GB.state.servings(x) > 0; }).sort(function (a, b) { return a.cost - b.cost; })[0];
+    s.today.nariFed = true;
+    if (!d) return null;
+    GB.state.takeFor(d);
+    return d.name;
+  }
   function openShop() {
     var s = GB.state.get(), f = forecast();
     rt.phase = "open"; rt.t = 0;
     rt.fc = f;
+    var treat = treatNari(s);
     rt.hadStock = {};          // 문 열 때 재료가 있던 요리만 '중간에 품절'로 셈
     GB.state.menu().forEach(function (m) { if (GB.state.servings(D.DISH[m.dish]) > 0) rt.hadStock[m.dish] = true; });
     var V = Math.max(25, Math.min(60, Math.round(f.passers / 3.5)));
@@ -232,7 +242,7 @@ GB.scenes.shop = (function () {
     s.today.passers = f.passers;
     s.phase = "저녁 영업";
     GB.layout.refreshHud();
-    GB.ui.toast("가게 문을 열었어요! 오후 6시", 1400);
+    GB.ui.toast(treat ? "나리에게 " + GB.ui.josa(treat, "을/를") + " 대접하고 문을 열었어요!" : "가게 문을 열었어요! 오후 6시", treat ? 2200 : 1400);
     scene.panel();
   }
 
@@ -321,8 +331,9 @@ GB.scenes.shop = (function () {
       return;
     }
     var d = pick.best.d;
-    Object.keys(d.need).forEach(function (id) { s.stock[id] -= d.need[id]; });
-    var t = { id: rt.nextId++, guest: g, dish: d, price: GB.state.price(pick.best.m), rate: pick.best.m.rate, taste: pick.best.taste,
+    var ingQ = GB.state.takeFor(d);            // 사냥 재료 ★에 따라 값이 0.8~1.3배
+    if (Object.keys(d.need).some(function (id) { return D.ING[id].where; })) s.today.huntDishes = (s.today.huntDishes || 0) + 1;
+    var t = { id: rt.nextId++, guest: g, dish: d, ingQ: ingQ, price: Math.round(GB.state.price(pick.best.m) * GB.state.RULES.ingPrice[ingQ]), rate: pick.best.m.rate, taste: pick.best.taste,
               st: "queue", by: null, t: 0, stars: 0, claimed: null };
     rt.tickets.push(t);
     g.ticket = t; g.state = "waiting"; g.bubble = { text: pick.best.face.icon + " " + short(d.name), t: 1.8 };
@@ -444,7 +455,7 @@ GB.scenes.shop = (function () {
   function cookPlan(wk, list) {
     var st = list[0].dish.st, spot = SPOT[st];
     list.forEach(function (t) { t.st = "cook"; t.by = wk; t.t = 0; });
-    var dur = Math.max.apply(null, list.map(function (t) { return t.dish.time; })) / wk.info.speed * (1 + 0.12 * (list.length - 1));
+    var dur = Math.max.apply(null, list.map(function (t) { return t.dish.time; })) / (wk.info.speed * GB.state.shopTrait(wk.key)) * (1 + 0.12 * (list.length - 1));
     wk.plan = [
       { to: spot },
       { wait: dur, onTick: function (p) { list.forEach(function (t) { t.t = p; }); } },
@@ -505,7 +516,7 @@ GB.scenes.shop = (function () {
   }
 
   function updateWorker(wk, dt) {
-    if (wk.path.length) { stepMove(wk, dt, 2.2 * wk.info.speed); return; }
+    if (wk.path.length) { stepMove(wk, dt, 2.2 * wk.info.speed * GB.state.shopTrait(wk.key)); return; }
     if (!wk.plan.length) { chooseJob(wk); return; }
     var p = wk.plan[0];
     if (p.to) { wk.plan.shift(); goTo(wk, p.to); return; }
@@ -908,6 +919,7 @@ GB.scenes.shop = (function () {
         ui.el("div", { class: "menu-top" }, [
           ui.el("span", { class: "grow name", text: t.dish.name }),
           ui.el("span", { class: "tag", text: D.RACES[g.race].name + " · " + D.PERSONA[g.persona].name }),
+          t.ingQ === 3 ? ui.el("span", { class: "tag fam", text: "★3 재료" }) : null,
           GB.state.familiar(t.dish.id) ? ui.el("span", { class: "tag fam", text: "★ 익숙" }) : null,
           t.st === "queue" ? ui.button("직접", function () {
             t.st = "player";

@@ -9,7 +9,7 @@ GB.scenes.day = {
     this.panel();
   },
   panel: function () {
-    var ui = GB.ui, s = GB.state.get(), R = GB.state.RULES;
+    var ui = GB.ui, s = GB.state.get();
     function pick(action, scene) { s.today.dayAction = action; GB.go(scene); }
     // 지점장 아침 한마디: 새로 배운 요리, 재료가 모자라면 먼저 알려 줌
     var fresh = this._fresh || [];
@@ -24,13 +24,13 @@ GB.scenes.day = {
       ui.text("낮에는 한 가지만 할 수 있어요. 저녁엔 가게 문을 열어요."),
       ui.el("div", { class: "choices" }, [
       ui.choice("🛒", "시장 가기", "식재료를 사 와요", function () { pick("시장", "market"); }),
-      ui.choice("🚀", "원정 나가기", "배관구역에서 재료 사냥 · 연료 " + ui.won(R.fuelExpedition), function () {
-        if (s.cash < R.fuelExpedition) { ui.toast("연료비가 모자라요"); return; }
-        GB.state.addCash(-R.fuelExpedition); s.today.fuel += R.fuelExpedition; pick("원정", "battle");
-      }),
+      ui.choice("🐾", "원정 나가기", "배관구역에서 재료 사냥 · 공짜", function () { GB.go("hunt"); }),
       ui.choice("🧪", "물약 만들기", "원정에 가져갈 회복 물약", function () { pick("물약", "potion"); }),
       ui.choice("☕", "쉬기", "바로 저녁 영업으로", function () { pick("쉬기", "shop"); }),
       ]),
+      ui.el("div", { class: "spacer" }),
+      // 다음 할 일 큰 버튼: 재료가 모자라면 시장, 넉넉하면 원정
+      ui.el("div", { class: "sticky-bottom" }, [have < expect ? ui.button("시장 가기", function () { pick("시장", "market"); }, "primary") : ui.button("원정 나가기", function () { GB.go("hunt"); }, "primary")]),
     ]);
   },
   update: function () { return true; },

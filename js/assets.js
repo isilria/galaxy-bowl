@@ -44,7 +44,8 @@ GB.assets = (function () {
              "dish_pebble_fry", "dish_geode_bread", "dish_lava_stew", "dish_salt_crab", "dish_moon_jelly", "dish_cloud_candy",
              "dish_crystal_tart", "dish_nebula_ice", "dish_king_crab_steam"],
     battle: ["bg_pipes", "chr_owner_attack", "chr_rock_attack", "chr_ciel_attack", "chr_nari_attack",
-             "mon_pipe_rat", "mon_spore_puff", "mon_rust_snail", "cover_crate", "cover_pipe_big"],
+             "mon_pipe_rat", "mon_spore_puff", "mon_rust_snail", "mon_steam_toad", "cover_crate", "cover_pipe_big"],
+    hunt:   ["scr_expedition_map", "bg_pipes", "ing_pipe_moss", "ing_spore_mushroom", "ing_rust_snail", "ing_pipe_rat_meat", "ing_nebula_honey"],
     market: ["ing_star_rice", "ing_meat", "ing_oil", "ing_ice_crystal", "ing_nebula_honey", "ing_crystal_fruit", "ing_float_egg", "ing_tube_milk"],
     potion: ["item_moss_potion", "item_honey_potion", "item_crystal_potion"],
   };

@@ -49,7 +49,8 @@ GB.scenes.settle = (function () {
     var s = GB.state.get(), R = GB.state.RULES, T = s.today, L = [];
     var earn = T.sales + T.tips;
     L.push("주인님, " + s.day + "일차 보고드려요. 손님 " + T.served + "명이 드시고 가셨고, " + GB.ui.won(earn) + " 벌었어요." +
-      (T.bestCombo >= 2 ? " 오늘 최고 연속은 " + T.bestCombo + "번이에요." : ""));
+      (T.bestCombo >= 2 ? " 오늘 최고 연속은 " + T.bestCombo + "번이에요." : "") +
+      (T.huntDishes ? " 사냥해 온 재료로 만든 요리는 " + T.huntDishes + "접시 나갔어요." : ""));
     var b = bottleneck(s, T);
     L.push(b.problem);
     L.push(b.fix);

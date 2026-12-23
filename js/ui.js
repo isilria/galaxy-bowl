@@ -53,6 +53,7 @@ GB.ui = (function () {
     if (opt.html || opt.text) box.appendChild(el("div", { class: "b-text", html: opt.html || "", text: opt.html ? undefined : opt.text }));
     if (opt.content) box.appendChild(opt.content);
     var btns = opt.buttons || [{ label: "알겠어요", cls: "primary" }];
+    if (!btns.length && opt.closable !== false) btns = [{ label: "닫기" }];      // 닫기는 엄지가 닿는 아래쪽에도
     if (btns.length) {
       var bar = el("div", { class: "b-buttons" });
       btns.forEach(function (b) {

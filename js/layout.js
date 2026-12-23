@@ -36,6 +36,7 @@ GB.layout = (function () {
     mode = next;
     app.classList.toggle("layout-portrait", mode === "portrait");
     app.classList.toggle("layout-landscape", mode === "landscape");
+    app.classList.toggle("compact", mode === "portrait" && (parseFloat(app.style.height) || vh) < 720);   // 접은 폰처럼 짧은 세로 화면
     if (changed) listeners.forEach(function (fn) { fn(mode); });
     GB.stage && GB.stage.resize();
   }
@@ -50,7 +51,7 @@ GB.layout = (function () {
 
   function openSettings() {
     var ui = GB.ui;
-    var content = ui.el("div", { style: "display:flex;flex-direction:column;gap:12px" }, [
+    var content = ui.el("div", { class: "b-scroll", style: "gap:12px" }, [
       ui.el("div", { class: "panel-text", text: "화면 배치" }),
       ui.segmented([
         { label: "자동", value: "auto" }, { label: "세로", value: "portrait" }, { label: "가로", value: "landscape" },
@@ -61,17 +62,23 @@ GB.layout = (function () {
       ui.el("div", { class: "panel-text", text: "소리 크기" }),
       ui.segmented([{ label: "작게", value: 0.3 }, { label: "보통", value: 0.6 }, { label: "크게", value: 1 }], settings.volume == null ? 0.6 : settings.volume,
         function (v) { settings.volume = v; saveSettings(); GB.sfx.play("coin"); }),
-      ui.el("div", { class: "panel-text", text: "전투 손 동작 (위력 조금 오르내림)" }),
+      ui.el("div", { class: "panel-text", text: "전투 손 동작 (원에 맞춰 눌러 위력 0.85~1.2배)" }),
       ui.segmented([{ label: "끄기", value: false }, { label: "켜기", value: true }], settings.handMotion,
         function (v) { settings.handMotion = v; saveSettings(); }),
+      ui.el("div", { class: "panel-text", text: "전투 연출" }),
+      ui.segmented([{ label: "항상", value: "all" }, { label: "내 차례만", value: "mine" }, { label: "빠르게", value: "off" }], settings.btFx || "all",
+        function (v) { settings.btFx = v; saveSettings(); }),
+      ui.el("div", { class: "panel-text", text: "모두 움직이면 차례 저절로 끝내기" }),
+      ui.segmented([{ label: "켜기", value: true }, { label: "끄기", value: false }], settings.btAutoEnd !== false,
+        function (v) { settings.btAutoEnd = v; saveSettings(); }),
       ui.el("div", { class: "panel-text", text: "그림 자리 이름(ID) 보기" }),
       ui.segmented([{ label: "보기", value: true }, { label: "숨기기", value: false }], settings.showIds,
         function (v) { settings.showIds = v; saveSettings(); GB.stage.requestDraw(); }),
       ui.el("div", { class: "panel-text", text: "화면 바로 가기 (만드는 중 확인용)" }),
       ui.el("div", { class: "panel-row" }, [
-        ui.button("가게", function () { box.close(); GB.go("shop"); }, "small"),
+        ui.button("가게", function () { box.close(); if (GB.hunt) GB.hunt.bank(); GB.go("shop"); }, "small"),
         ui.button("조리", function () { box.close(); GB.go("cook", { from: "jump" }); }, "small"),
-        ui.button("전투", function () { box.close(); GB.go("battle"); }, "small"),
+        ui.button("전투 연습", function () { box.close(); if (GB.currentName !== "battle") GB.go("battle", { practice: true, back: GB.state.get().exp ? "hunt" : "day" }); }, "small"),
         ui.button("보고", function () { box.close(); GB.go("settle"); }, "small"),
       ]),
       ui.el("div", { class: "panel-text", text: "시험용 직원 (고용 게시판은 4단계)" }),
@@ -107,7 +114,7 @@ GB.layout = (function () {
   return {
     init: init, apply: apply, refreshHud: refreshHud,
     mode: function () { return mode; },
-    settings: function () { return settings; },
+    settings: function () { return settings; }, saveSettings: saveSettings,
     onChange: function (fn) { listeners.push(fn); },
   };
 })();
