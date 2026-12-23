@@ -117,9 +117,18 @@ GB.state = (function () {
     } catch (e) {}
     return false;
   }
-  function reset() { s = fresh(); try { localStorage.removeItem(WEEK_KEY); } catch (e) {} save(); }
+  // 맛보기 판: 나리·바위돌이 있고 장비와 물약을 조금 가진 채로 그날 아침부터
+  function trySetup(d) {
+    s.day = d; s.cash = 1500; s.repaid = 800 * Math.min(3, Math.floor((d - 1) / 7)); s.party.owner.lv = s.party.nari.lv = 3;
+    ["nari", "rock"].forEach(function (k) { GB.crew.hire(k); s.staff[k].hiredDay = 1; });
+    GB.crew.wear(GB.crew.buyGear("gear_laser_sword"), "owner"); GB.crew.wear(GB.crew.buyGear("gear_vest"), "nari");
+    [["item_honey_potion", 2], ["item_lava_potion", 1], ["item_cover_kit", 1]].forEach(function (q) { addItem(q[0], 2, q[1]); });
+    [["ing_star_rice", 14], ["ing_float_egg", 10], ["ing_oil", 10], ["ing_tube_milk", 8], ["ing_meat", 6], ["ing_pipe_moss", 5]].forEach(function (q) { addStock(q[0], q[1]); });
+    s.cash = 1500; s.today.gear = 0; s.did.hire = s.did.gear = s.did.potion = true; snapWeek();
+  }
+  function reset() { s = fresh(); if (GB.config.tryDay) { trySetup(GB.config.tryDay); save(); return; } try { localStorage.removeItem(WEEK_KEY); } catch (e) {} save(); }
   // 한 주의 첫 아침을 따로 저장해 두고, 가게를 잃으면 거기서 다시 해요
-  var WEEK_KEY = "galaxyBowl.week.v0";
+  var WEEK_KEY = GB.config.tryDay ? "galaxyBowl.tryweek.v0" : "galaxyBowl.week.v0";
   function snapWeek() { try { localStorage.setItem(WEEK_KEY, JSON.stringify(s)); } catch (e) {} }
   function weekSnap() { try { var r = localStorage.getItem(WEEK_KEY); return r ? JSON.parse(r) : null; } catch (e) { return null; } }
   function backToWeek() { var r = weekSnap(); if (!r) return false; try { localStorage.setItem(GB.config.saveKey, JSON.stringify(r)); } catch (e) {} return load(); }

@@ -44,5 +44,6 @@ window.addEventListener("DOMContentLoaded", function () {
     if (GB.current && GB.current.panel) GB.current.panel();
     GB.stage.requestDraw();
   });
+  if (GB.config.tryDay && !GB.state.hasSave()) GB.state.reset();
   GB.go("title");
 });

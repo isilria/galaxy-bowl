@@ -19,6 +19,10 @@ GB.config = {
   assetExt: [".png", ".webp", ".jpg"],
 };
 
+// 맛보기: 주소 끝에 ?try=9 를 붙이면 9일차부터 해 보는 판이 열려요. 저장 자리가 따로라 하던 게임은 그대로예요
+GB.config.tryDay = Math.min(27, +((/[?&]try=(\d+)/.exec(window.location.search) || [])[1] || 0));
+if (GB.config.tryDay) GB.config.saveKey = "galaxyBowl.try.v0";
+
 // 캔버스 글꼴 (CSS의 --font-body / --font-title 과 같은 순서)
 GB.FONT_BODY = '"SebangGothic", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif';
 GB.FONT_TITLE = '"DancingPeople", "Jua", ' + GB.FONT_BODY;   // 춤추는사람들 파일이 없으면 주아

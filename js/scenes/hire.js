@@ -9,7 +9,7 @@ GB.scenes.hire = (function () {
     var d = D.STAFF[k], h = GB.bdata.HERO[k];
     return [["손맛", dots(d.skill)], ["속도", dots(d.speed / 1.55)], ["체력", h ? dots(h.hp / 120) : dots(0.4)], ["전투", h ? dots(h.atk / 14) : "가게 일만"]];
   }
-  function whenOpen(k) { var n = D.STAFF[k].need; return (n.rep ? D.RACES[n.rep[0]].name + " 평판 " + n.rep[1] + "이 되거나 " : "") + n.day + "일차부터"; }
+  function whenOpen(k) { var n = D.STAFF[k].need; return (n.rep ? D.RACES[n.rep[0]].name + " 평판 " + n.rep[1] + " 또는 " : "") + n.day + "일차부터"; }
 
   function bar(label, v, cls) {
     var ui = GB.ui, f = ui.el("div", { class: "pbar-fill " + cls }); f.style.width = Math.max(4, v) + "%";
