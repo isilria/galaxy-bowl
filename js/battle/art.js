@@ -210,7 +210,7 @@ GB.bart = (function () {
     px = px || 44; var cv = document.createElement("canvas"); cv.width = cv.height = px * 2; cv.className = "gi"; cv.style.width = cv.style.height = px + "px";
     function paint() { var c = cv.getContext("2d"); if (!c) return; c.clearRect(0, 0, px * 2, px * 2); if (who) { c.save(); c.beginPath(); c.arc(px, px, px - 2, 0, 7); c.fillStyle = "#ffe0b0"; c.fill(); c.clip(); portrait(c, who, px, px * 2 * 0.98, px * 1.9, 1); c.restore(); c.beginPath(); c.arc(px, px, px - 2, 0, 7); c.lineWidth = 4; c.strokeStyle = "#7a4a2a"; c.stroke(); } else (/^gear_/.test(id) ? gear : /^ing_/.test(id) ? ing : item)(c, id, px, px, px * 1.8); }
     paint(); var id2 = who ? "face_" + who + "_normal" : id;
-    if (!GB.assets.load(id2).ok) [250, 900].forEach(function (ms) { setTimeout(function () { if (GB.assets.load(id2).ok) paint(); }, ms); });
+    GB.assets.when(id2, paint);
     return cv;
   }
   // 사람 얼굴: face_<이름>_normal 그림이 있으면 그 그림, 없으면 코드로 그린 상반신 (x 가운데, y 아래, s 크기)
@@ -298,7 +298,8 @@ GB.bart = (function () {
       var im = GB.assets.load("face_" + u.key + "_normal"); if (!im.ok) return false;
       c.save(); c.beginPath(); c.arc(n / 2, n / 2, n / 2, 0, 7); c.clip(); GB.sart.cover(c, im.img, 0, 0, n, n); c.restore(); return true;
     }
-    return paint() ? cv : null;
+    if (!paint() && !u.side) GB.assets.when("face_" + u.key + "_normal", function () { if (cv.isConnected) paint(); });
+    return u.side ? (GB.spr.ready(u.key, "b") ? cv : null) : GB.assets.load("face_" + u.key + "_normal").bad ? null : cv;
   }
   return { badge: badge, gear: gear, item: item, icon: icon, portrait: portrait, unit: unit, cover: cover, shield: shield, ing: ing, INGCOL: ING };
 })();

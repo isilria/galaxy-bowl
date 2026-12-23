@@ -160,5 +160,11 @@ GB.assets = (function () {
     if (text) label(ctx, text, x, y, 13, w - 10);
   }
 
-  return { box: box, KIND: KIND, USED: USED, load: load, preload: preload, draw: draw, label: label, roundRect: roundRect, kindOf: kindOf };
+  // 그림이 늦게 오면 그때 다시 그리기 (느린 인터넷에서 얼굴 자리가 빈 채로 남지 않게)
+  function when(id, fn) {
+    var rec = load(id), n = 0; if (rec.ok) return;
+    (function look() { if (rec.ok) fn(); else if (!rec.bad && n++ < 60) setTimeout(look, 250); })();
+  }
+
+  return { when: when, box: box, KIND: KIND, USED: USED, load: load, preload: preload, draw: draw, label: label, roundRect: roundRect, kindOf: kindOf };
 })();

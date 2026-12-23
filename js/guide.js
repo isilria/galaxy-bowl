@@ -70,6 +70,7 @@ GB.guide = (function () {
   function drawFace(cv) {
     var c = cv.getContext("2d"), n = cv.width, im = GB.assets.load("face_owner_normal");
     c.clearRect(0, 0, n, n); c.save(); c.beginPath(); c.arc(n / 2, n / 2, n / 2 - 3, 0, 7); c.fillStyle = "#ffe0b0"; c.fill(); c.clip();
+    if (!im.ok) GB.assets.when("face_owner_normal", function () { drawFace(cv); });
     if (im.ok) GB.sart.cover(c, im.img, 0, 0, n, n); else GB.bart.unit(c, { id: "chr_owner_stand", key: "owner" }, n / 2, n * 1.5, n * 1.48, 1, { vx: 0, vy: 1 });
     c.restore(); c.beginPath(); c.arc(n / 2, n / 2, n / 2 - 3, 0, 7); c.lineWidth = 6; c.strokeStyle = "#7a4a2a"; c.stroke();
   }

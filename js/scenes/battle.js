@@ -377,6 +377,7 @@ GB.scenes.battle = (function () {
     R.alive(b.S, 0).forEach(function (u) { chip(u, (u.uid === b.sel && !b.enemy ? "on " : "") + (u.acted || u.sleep ? "done" : "")); });
     h.appendChild(GB.ui.el("span", { class: "bt-sep", text: "▸" }));
     R.order(b.S).forEach(function (u) { chip(u, "mon" + (u.elite ? " elite" : "")); });
+    if (R.order(b.S).some(function (u) { return GB.spr.waiting(u.key, "b"); })) { clearTimeout(b.hudT); b.hudT = setTimeout(function () { if (b && dom.hud === h) hud(); }, 400); }      // 몬스터 그림이 오면 얼굴로 바꾸기
   }
   function info(u) {
     var ui = GB.ui, rows = [["체력", u.hp + " / " + u.max], ["공격 · 방어", Math.round(u.atk) + " · " + u.def], ["이동력 · 사거리", R.mvOf(u) + "칸 · " + (u.shape === "box" ? "둘레 칸" : u.rng + "칸" + (u.shape === "line" ? " (일자)" : ""))]];
