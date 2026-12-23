@@ -285,7 +285,8 @@ GB.scenes.settle = (function () {
       else GB.bart.unit(ctx, { id: "chr_owner_stand", key: "owner" }, px, py, Math.min(ch * 0.98, cw * 1.9), t, { vx: 0, vy: 1, bare: true });
       // 말풍선
       var bx = portrait ? w * 0.05 : w * 0.36, by = portrait ? h * 0.05 : h * 0.08;
-      var bw = portrait ? w * 0.9 : w * 0.6, bh = portrait ? h * 0.36 : h * 0.5;
+      var bw = portrait ? w * 0.9 : w * 0.6, bh = portrait ? h * 0.36 : h * 0.5, tiny = !portrait && w < 520;
+      if (tiny) { bx = w * 0.33; by = h * 0.04; bw = w * 0.64; bh = h * 0.66; }          // 좁은 화면: 말풍선을 키우고 달력 대신 한 줄로
       ctx.save();
       ctx.fillStyle = "#fffaf0"; ctx.strokeStyle = "rgba(80,50,20,.5)"; ctx.lineWidth = 2;
       A.roundRect(ctx, bx, by, bw, bh, 22); ctx.fill(); ctx.stroke();
@@ -307,10 +308,12 @@ GB.scenes.settle = (function () {
       // 빚 막대 + 28일 달력
       var mw = w * 0.5, mx = portrait ? w * 0.44 : w * 0.42, my = portrait ? h * 0.52 : h * 0.66;
       if (portrait) { mw = w * 0.52; }
+      if (tiny) { mw = w * 0.56; mx = w * 0.38; my = h * 0.82; }
       if (home.ok) { ctx.fillStyle = "rgba(24,18,44,.78)"; A.roundRect(ctx, mx - 10, my - 32, mw + 20, h - my + 26, 14); ctx.fill(); }      // 그림 위에서도 숫자가 잘 보이게
       A.label(ctx, "갚은 빚 " + GB.ui.won(s.repaid) + " / " + GB.ui.won(R.debtTotal), mx + mw / 2, my - 16, 14);
       ctx.fillStyle = "rgba(255,255,255,.16)"; A.roundRect(ctx, mx, my, mw, 16, 8); ctx.fill();
       ctx.fillStyle = "#ffc98a"; A.roundRect(ctx, mx, my, Math.max(16, mw * s.repaid / R.debtTotal), 16, 8); ctx.fill();
+      if (tiny) { var due = R.dueDays.concat([R.lastDay]).filter(function (d) { return d >= s.day; })[0]; A.label(ctx, s.day + "일차" + (due == null ? "" : due === s.day ? " · 오늘이 갚는 날" : " · 다음 갚는 날 " + due + "일차"), mx + mw / 2, my + 34, 14); return; }
       var cell = Math.min(mw / 7.4, (h - my - 40) / 4.6), ox = mx + (mw - cell * 7.2) / 2, oy = my + 30;
       for (var d = 1; d <= 28; d++) {
         var c = (d - 1) % 7, r = Math.floor((d - 1) / 7), x = ox + c * cell * 1.03, y = oy + r * cell * 1.03;
