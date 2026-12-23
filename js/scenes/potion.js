@@ -56,7 +56,7 @@ GB.scenes.potion = (function () {
     update: function () { return true; },
     draw: function (c, w, h, t) {
       var A = GB.sart, im = GB.assets.load("bg_potion"), u = Math.min(w, h);
-      if (im.ok) A.cover(c, im.img, 0, 0, w, h); else { A.corridor(c, 0, 0, w, h, t, { floor: 0.74 }); c.fillStyle = "rgba(120,90,170,.28)"; c.fillRect(0, 0, w, h); A.glow(c, w / 2, h * 0.6, u * 0.6, "120,240,170", 0.25); }
+      if (im.ok) { A.cover(c, im.img, 0, 0, w, h); c.fillStyle = "rgba(40,24,50,.28)"; c.fillRect(0, 0, w, h); } else { A.corridor(c, 0, 0, w, h, t, { floor: 0.74 }); c.fillStyle = "rgba(120,90,170,.28)"; c.fillRect(0, 0, w, h); A.glow(c, w / 2, h * 0.6, u * 0.6, "120,240,170", 0.25); }
       // 선반: 가진 물약과 도구
       var ids = Object.keys(BD.ITEM), cols = w > h * 1.1 ? 6 : 4, rows = Math.ceil(ids.length / cols), sw = Math.min(w * 0.94, h * 1.25), cw = sw / cols, ch = Math.min(h * 0.86 / rows, cw * 1.12), x0 = (w - sw) / 2, y0 = Math.max(6, (h - ch * rows) * 0.42);
       A.box(c, x0 - 8, y0 - 6, sw + 16, ch * rows + 14, 14, "#7d5236", 4); A.box(c, x0 - 1, y0 + 1, sw + 2, ch * rows, 8, "#4c3f68", 2.5);

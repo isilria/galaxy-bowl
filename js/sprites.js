@@ -1,0 +1,125 @@
+/* 3D로 빚어 2D처럼 찍은 움직임 그림 (주인공 넷, 1장 손님 열, 몬스터 여덟)
+   - 그림은 assets/spr/<이름>_<묶음>.webp 한 장에 모여 있고, 어느 칸인지는 js/sprites-data.js 에 있어요 (3d_test/source/pack.py 가 만들어요)
+   - 묶음: s 영업, b 전투. 칸 이름은 '동작_방향_번호' (예: w_se_3 = 오른쪽 아래로 걷기 넷째 장)
+   - 그림이 아직 안 왔거나 없는 사람이면 false를 돌려줘서, 부르는 쪽이 옛 자리 그림을 그려요 */
+GB.spr = (function () {
+  var D = GB.sprData || { v: "", who: {} }, cache = {}, INK = "#2a1b24";
+  function has(who, set) { return !!(D.who[who] && D.who[who][set]); }
+  function load(who, set) {
+    var k = who + "_" + set; if (cache[k]) return cache[k];
+    var r = cache[k] = { ok: false, bad: false, img: null }; if (!has(who, set)) { r.bad = true; return r; }
+    var im = new Image();
+    im.onload = function () { r.img = im; r.ok = true; if (GB.stage) GB.stage.requestDraw(); };
+    im.onerror = function () { r.bad = true; };
+    im.src = GB.config.assetDir + "spr/" + k + ".webp?v=" + D.v;
+    return r;
+  }
+  function ready(who, set) { return has(who, set) && load(who, set).ok; }
+  function waiting(who, set) { if (!has(who, set)) return false; var r = load(who, set); return !r.ok && !r.bad; }   // 오는 중 (잠깐 비워 둠)
+  function frame(who, set, f) { return D.who[who][set][f]; }
+
+  /* 한 장 그리기. x, y = 발밑, u = 1단위 크기(px). o: flip 좌우 뒤집기, sy 숨쉬기, flash 번쩍, back(ctx)·front(ctx) 뒤·앞에 덧그리기 */
+  function draw(ctx, who, set, f, x, y, u, o) {
+    var r = load(who, set), m = r.ok && frame(who, set, f); if (!m) return false;
+    o = o || {}; var k = u / 100;
+    ctx.save(); ctx.translate(x, y); if (o.flip || o.sy) ctx.scale(o.flip ? -1 : 1, o.sy || 1);
+    if (o.back) o.back(ctx, m, k);
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(r.img, m[0], m[1], m[2], m[3], m[4] * k, m[5] * k, m[2] * k, m[3] * k);
+    if (o.flash > 0) { ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha *= Math.min(1, o.flash) * 0.75; ctx.drawImage(r.img, m[0], m[1], m[2], m[3], m[4] * k, m[5] * k, m[2] * k, m[3] * k); ctx.restore(); }
+    if (o.front) o.front(ctx, m, k);
+    ctx.restore(); return true;
+  }
+
+  // ── 영업 화면 사람 ─────────────────────
+  // 가는 쪽: gx+ 오른쪽 아래, gy+ 왼쪽 아래, gx− 왼쪽 위, gy− 오른쪽 위
+  function dirOf(dx, dy) { return Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? "se" : "nw") : dy > 0 ? "sw" : "ne"; }
+  function side(d) { return { v: d === "nw" || d === "ne" ? "ne" : "se", flip: d === "sw" || d === "nw" }; }
+  var SCALE = 0.52;      // 1단위 = 바닥 칸 너비의 0.52배 (3D 방을 만들 때도 이 비율)
+
+  // ── 전투 ───────────────────────────
+  var HERO = { owner: 1, nari: 1, rock: 1, ciel: 1 };
+  var AT = { hero: [0.16, 0.32, 0.43, 0.5, 0.6, 0.76, 0.9], mon: [0.12, 0.26, 0.36, 0.42, 0.5, 0.62, 0.78, 0.92] }, HIT = { hero: 0.5, mon: 0.42 };
+  function near(a, t) { var b = 0; a.forEach(function (q, i) { if (Math.abs(q - t) < Math.abs(a[b] - t)) b = i; }); return b; }
+  function gunOf(who, w) { return w ? /pistol|rifle/.test(w) : who === "ciel"; }
+  /* act = { k: m 이동 · a 공격 · h 맞음 · t 기술 · j 신남 · spore · curl, p 0~1, el } */
+  function battle(ctx, u, x, y, s, t, o) {
+    var who = u.key, hero = !u.side && HERO[who]; if (u.side ? who in HERO : !hero) return false;
+    if (!ready(who, "b")) return waiting(who, "b");
+    var v = o.vy > 0 || (!o.vx && !o.vy) ? "d" : o.vy < 0 ? "u" : "s", flip = v === "s" && o.vx < 0, a = o.act || {}, p = a.p || 0, f, sy = 1, S = D.who[who].b, w = o.weapon, still = false;
+    var seed = (u.uid ? String(u.uid).length * 7 + String(u.uid).charCodeAt(String(u.uid).length - 1) : 0);
+    if (hero) {
+      if (o.sleep) { f = "z_" + v; sy = 1 + 0.02 * Math.sin(t * 1.7); still = true; }
+      else if (a.k === "m") f = "m_" + v + "_" + Math.floor(p * 6) % 6;
+      else if (a.k === "a" && gunOf(who, w) && a.gun !== false) f = "g_" + v + "_" + (p < 0.24 ? 0 : p < 0.55 ? 1 : 2);
+      else if (a.k === "a") f = "a_" + v + "_" + near(AT.hero, swing(p, HIT.hero));
+      else if (a.k === "h") f = "h_" + v + "_" + (p < 0.6 ? 0 : 1);
+      else if (a.k === "t") f = "t_" + v;
+      else if (a.k === "j") { f = "j_" + Math.floor(t * 6 + seed) % 4; flip = false; }
+      else { f = "r_" + v; sy = 1 + 0.014 * Math.sin(t * 2.8 + seed); }
+    } else {
+      var i4 = Math.floor(t * 4 + seed) % 4;
+      if (o.curl === 2 && S["roll_" + v + "_0"]) f = "roll_" + v + "_" + Math.floor(t * 16) % 6;
+      else if (a.k === "curl" && S["curl_d_0"]) f = "curl_" + v + "_" + Math.min(2, Math.floor(p * 3));
+      else if (o.curl && S["curl_d_0"]) f = "curl_" + v + "_2";
+      else if (o.dizzy && S["dizzy_d_0"]) { f = "dizzy_d_" + i4; flip = false; }
+      else if (a.k === "m") f = "m_" + v + "_" + Math.floor(p * 6) % 6;
+      else if (a.k === "a") f = "a_" + v + "_" + near(AT.mon, swing(p, HIT.mon));
+      else if (a.k === "h") f = "h_" + v + "_" + (p < 0.4 ? 0 : p < 0.75 ? 1 : 2);
+      else if (a.k === "spore" && S["spore_d_0"]) f = "spore_" + v + "_" + Math.min(7, Math.floor(p * 8));
+      else f = o.sleep ? "r_" + v + "_0" : "r_" + v + "_" + i4;
+      if (o.sleep) sy = 1 + 0.02 * Math.sin(t * 1.7);
+    }
+    var hold = hero && !o.bare && !still && !(who === "rock" && !w);
+    function wpn(c, m, k) { var up = a.k === "t" || a.k === "j", bx = m[8], by = m[9]; if (/^[rm]/.test(f) && v !== "s" && !gunOf(who, w)) { bx = v === "d" ? -0.5 : 0.5; by = -0.8; } held(c, who, w, m[6] * k, m[7] * k, up ? -0.3 : bx, up ? -0.95 : by, 100 * k); }      // 두 팔을 들 때와 우리를 보고 설 때는 날이 보이게 위로
+    var ok = draw(ctx, who, "b", f, x, y, s * 0.58, { flip: flip, sy: sy, flash: o.flash,
+      back: hold && function (c, m, k) { if (m.length > 9 && m[10]) wpn(c, m, k); }, front: hold && function (c, m, k) { if (m.length > 9 && !m[10]) wpn(c, m, k); } });
+    if (ok && hero && a.k === "a" && !gunOf(who, w) && p > 0.24 && p < 0.52) arc(ctx, x, y - s * 0.38, s, o.vx, o.vy, (p - 0.24) / 0.28, w, who);
+    return ok;
+  }
+  function swing(p, hit) { return p < 0.32 ? p / 0.32 * hit : hit + (p - 0.32) / 0.68 * (1 - hit); }   // 맞는 순간(0.32)에 휘두른 장면이 오게
+
+  // 손에 든 무기: (x, y) 손, (dx, dy) 뻗는 쪽(짧으면 우리 쪽이나 저쪽을 향한 것), u 1단위
+  function held(c, who, id, x, y, dx, dy, u) {
+    var n = Math.hypot(dx, dy) || 1, a = Math.atan2(dy, dx), gun = gunOf(who, id), lw = u * 0.032; c.save(); c.translate(x, y); c.rotate(a); c.lineCap = "round"; c.lineJoin = "round";
+    function box(x0, y0, w, h, r, col) { GB.assets.roundRect(c, x0, y0, w, h, r); c.fillStyle = col; c.fill(); c.lineWidth = lw; c.strokeStyle = INK; c.stroke(); }
+    if (gun) {
+      if (dx < 0) c.scale(1, -1);
+      var long = /rifle/.test(id || ""), hot = /heat/.test(id || ""), L = Math.max(0.14, (long ? 0.62 : 0.34) * n) * u, col = hot ? "#e9724c" : "#8fd9ff";
+      box(-u * 0.02, -u * 0.02, u * 0.09, u * 0.13, u * 0.03, "#5b6478"); box(-u * (long ? 0.16 : 0.05), -u * 0.09, L, u * 0.13, u * 0.035, col); box(L - u * (long ? 0.18 : 0.07), -u * 0.065, u * 0.10, u * 0.08, u * 0.02, "#e9eef4");
+      if (long) box(u * 0.02, -u * 0.15, u * 0.16, u * 0.06, u * 0.02, "#3f63a8");
+    } else {
+      var big = /sword/.test(id || ""), g = big ? "120,220,255" : who === "nari" ? "110,240,214" : "255,170,90", B = Math.max(0.2, (big ? 0.72 : 0.56) * Math.max(0.35, n)) * u, w = u * (big ? 0.12 : 0.10);
+      c.beginPath(); c.moveTo(u * 0.1, 0); c.lineTo(B, 0); c.lineWidth = w * 2.1; c.strokeStyle = "rgba(" + g + ",.35)"; c.stroke(); c.lineWidth = w + lw * 1.6; c.strokeStyle = INK; c.stroke(); c.lineWidth = w; c.strokeStyle = "rgb(" + g + ")"; c.stroke(); c.lineWidth = w * 0.42; c.strokeStyle = "#fffbe8"; c.stroke();
+      box(-u * 0.10, -u * 0.035, u * 0.17, u * 0.07, u * 0.025, "#4a4458"); box(u * 0.05, -u * 0.07, u * 0.05, u * 0.14, u * 0.02, "#ffcf5a");
+    }
+    c.restore();
+  }
+  // 휘두른 자리에 남는 빛
+  function arc(c, x, y, s, vx, vy, p, w, who) {
+    var a = Math.atan2(vy || 0, vx || 0), r = s * 0.62, col = /sword/.test(w || "") ? "150,230,255" : who === "nari" ? "150,250,228" : who === "rock" ? "255,240,200" : "255,205,140";
+    c.save(); c.translate(x + (vx || 0) * s * 0.12, y + (vy || 0) * s * 0.12); c.rotate(a); c.globalAlpha *= Math.sin(p * Math.PI) * 0.9; c.scale(1, 0.85);
+    var a0 = -1.15 + p * 0.5, a1 = -0.2 + p * 1.5;
+    c.beginPath(); c.arc(0, 0, r, a0, a1); c.arc(-s * 0.13, 0, r * 0.93, a1, a0, true); c.closePath(); c.fillStyle = "rgba(" + col + ",.9)"; c.fill(); c.lineWidth = s * 0.018; c.strokeStyle = "#fff"; c.stroke(); c.restore();
+  }
+
+  // ── 얼굴 ───────────────────────────
+  var FACE = {};      // 얼굴 그림이 따로 있는 사람 (assets/face_이름_표정.webp)
+  (D.faces || []).forEach(function (k) { FACE[k] = 1; });
+  /* 몬스터 작은 얼굴: 앞모습 그림에서 얼굴 둘레만 잘라 동그라미에 담아요 */
+  function monFace(c, who, x, y, r) {
+    if (!ready(who, "b")) return false;
+    var m = frame(who, "b", "r_d_0"), im = load(who, "b").img, z = (D.who[who].f || [0, -60, 60]), k = r / z[2];
+    c.save(); c.beginPath(); c.arc(x, y, r, 0, 7); c.clip(); c.imageSmoothingQuality = "high"; c.drawImage(im, m[0], m[1], m[2], m[3], x + (m[4] - z[0]) * k, y + (m[5] - z[1]) * k, m[2] * k, m[3] * k); c.restore(); return true;
+  }
+  var SETS = { shop: ["owner", "nari", "rock", "ciel"], battle: ["owner", "nari", "rock", "ciel"] };
+  function preload(group) {
+    var s = GB.state && GB.state.get && GB.state.get();
+    if (group === "shop") { SETS.shop.forEach(function (k) { if (k === "owner" || (s && s.staff && s.staff[k] && s.staff[k].hired)) load(k, "s"); }); Object.keys(D.who).forEach(function (k) { if (/^cus_/.test(k)) load(k, "s"); }); }
+    // 전투 그림은 커서 데려가는 사람과 이번 원정에 나오는 몬스터만
+    if (group === "hunt" || group === "gear") SETS.battle.forEach(function (k) { if (k === "owner" || k === "nari" || (s && s.staff && s.staff[k] && s.staff[k].hired)) load(k, "b"); });
+    if (group === "hunt" && s && s.exp && s.exp.rooms) s.exp.rooms.forEach(function (r) { (r.mons || []).forEach(function (m) { load(m.k || m, "b"); }); });
+    if (group === "station") load("owner", "b");
+  }
+  return { has: has, load: load, ready: ready, waiting: waiting, draw: draw, frame: frame, dirOf: dirOf, side: side, SCALE: SCALE, battle: battle, held: held, monFace: monFace, preload: preload, hasFace: function (k) { return !!FACE[k]; } };
+})();

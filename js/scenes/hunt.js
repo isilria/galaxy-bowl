@@ -281,7 +281,7 @@ GB.scenes.hunt = (function () {
     update: function () { return true; },
     draw: function (ctx, w, h, t) {
       var s = GB.state.get(), e = s.exp, A = GB.assets, n = 4, vert = h > w * 1.1, belt = (e ? e.area : where) === "belt", bgid = belt ? "bg_asteroid" : "bg_pipes";
-      if (A.load(bgid).ok) A.draw(ctx, bgid, w / 2, h / 2, w, h, { showId: false, alpha: 0.5 }); else if (belt) { GB.sart.space(ctx, 0, 0, w, h, t); rocks(ctx, w, h, t); } else GB.drawStars(ctx, w, h, t, 5);
+      if (A.load(bgid).ok) { GB.sart.cover(ctx, A.load(bgid).img, 0, 0, w, h); ctx.fillStyle = "rgba(20,18,48,.42)"; ctx.fillRect(0, 0, w, h); } else if (belt) { GB.sart.space(ctx, 0, 0, w, h, t); rocks(ctx, w, h, t); } else GB.drawStars(ctx, w, h, t, 5);
       var pts = [], sz = Math.min(vert ? h / 6.2 : w / 6, vert ? w / 3 : h / 3);
       for (var i = 0; i < n; i++) { var f = (i + 0.5) / n; pts.push(vert ? { x: w / 2 + (i % 2 ? 1 : -1) * w * 0.17, y: h * (0.9 - f * 0.84) } : { x: w * (0.06 + f * 0.88), y: h * 0.56 + (i % 2 ? -1 : 1) * h * 0.1 }); }
       ctx.save(); ctx.lineCap = "round"; ctx.lineJoin = "round";
@@ -344,7 +344,7 @@ GB.scenes.gather = (function () {
     draw: function (ctx, w, h, t) {
       if (!st) return;
       var A = GB.assets;
-      if (st.tap) { if (A.load("bg_asteroid").ok) A.draw(ctx, "bg_asteroid", w / 2, h / 2, w, h, { showId: false, alpha: 0.7 }); else { GB.sart.space(ctx, 0, 0, w, h, t); GB.scenes.hunt._rocks(ctx, w, h, t); } }
+      if (st.tap) { if (A.load("bg_asteroid").ok) { GB.sart.cover(ctx, A.load("bg_asteroid").img, 0, 0, w, h); ctx.fillStyle = "rgba(20,18,48,.35)"; ctx.fillRect(0, 0, w, h); } else { GB.sart.space(ctx, 0, 0, w, h, t); GB.scenes.hunt._rocks(ctx, w, h, t); } }
       else if (A.load("bg_pipes").ok) A.draw(ctx, "bg_pipes", w / 2, h / 2, w, h, { showId: false, alpha: 0.7 });
       else { for (var i = 0; i < 4; i++) { var y = h * (0.16 + i * 0.24); ctx.fillStyle = "#231a33"; ctx.fillRect(0, y - 4, w, h * 0.12 + 8); ctx.fillStyle = "#b36f45"; ctx.fillRect(0, y, w, h * 0.12); ctx.fillStyle = "rgba(255,226,190,.35)"; ctx.fillRect(0, y + h * 0.02, w, h * 0.02); } }
       st.items.forEach(function (m) {

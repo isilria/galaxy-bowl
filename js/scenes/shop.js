@@ -248,13 +248,13 @@ GB.scenes.shop = (function () {
   }
 
   function spawnWalker(direct, closedWalker) {
-    var race = pickRace(raceMix());
+    var race = pickRace(raceMix()), who = cusId(race);        // 지나가는 사람도 손님 열 명 중 하나. 들어와도 같은 사람이에요
     var lane = LANES[Math.floor(Math.random() * LANES.length)];
     var fromLeft = Math.random() < 0.5;
-    var w = { uid: rt.nextId++, race: race, persona: pickPersona(race), id: walkerId(race), gx: fromLeft ? -1 : WORLD.cols, gy: lane,
+    var w = { uid: rt.nextId++, race: race, persona: pickPersona(race), id: walkerId(race), who: who, gx: fromLeft ? -1 : WORLD.cols, gy: lane,
               lane: lane, dir: fromLeft ? 1 : -1, state: "pass", path: [], direct: direct, checked: !!closedWalker,
               speed: 1.2 + Math.random() * 0.5, phase: Math.random() * 6, facing: fromLeft ? 1 : -1 };
-    if (direct) { w.state = "toDoor"; w.id = cusId(race); w.path = [{ gx: SPOT.doorOut.gx, gy: lane }].concat(path({ gx: SPOT.doorOut.gx, gy: lane }, SPOT.doorOut)); rt.stats.entered++; }
+    if (direct) { w.state = "toDoor"; w.id = who; w.path = [{ gx: SPOT.doorOut.gx, gy: lane }].concat(path({ gx: SPOT.doorOut.gx, gy: lane }, SPOT.doorOut)); rt.stats.entered++; }
     else w.path = [{ gx: fromLeft ? WORLD.cols + 1 : -2, gy: lane }];
     rt.walkers.push(w);
     return w;
@@ -277,7 +277,7 @@ GB.scenes.shop = (function () {
     var p = Math.min(0.95, walkRate(w.race, calling()) * rt.k);
     if (Math.random() >= p) return;
     rt.stats.entered++;
-    w.id = cusId(w.race);                  // 들어오는 사람은 손님 그림으로 바뀜
+    w.id = w.who;                          // 들어오는 사람은 손님 그림으로 바뀜
     w.state = "toDoor";
     w.path = path({ gx: Math.round(w.gx), gy: w.lane }, SPOT.doorOut);
   }
@@ -495,7 +495,7 @@ GB.scenes.shop = (function () {
     wk.plan.push({ fn: function () {
       wk.carry = null;
       if (t.cancel || g.state !== "waiting") { t.st = "done"; return; }
-      t.st = "served"; g.state = "eating"; g.timer = 6 + Math.random() * 3; g.bubble = { text: "★".repeat(t.stars), t: 1.6 };
+      t.st = "served"; g.state = "eating"; g.wow = t.stars >= 3 ? 1.2 : 0; g.timer = 6 + Math.random() * 3; g.bubble = { text: "★".repeat(t.stars), t: 1.6 };
       addCombo(t, g);
       rt.dirty = true;
     } });
@@ -513,6 +513,7 @@ GB.scenes.shop = (function () {
     var tgt = ent.path[0];
     var dx = tgt.gx - ent.gx, dy = tgt.gy - ent.gy, d = Math.hypot(dx, dy), v = speed * dt;
     if (Math.abs(dx - dy) > 0.01) ent.facing = dx - dy > 0 ? 1 : -1;
+    if (d > 0.01) ent.way = GB.spr.dirOf(dx, dy);
     if (d <= v) { ent.gx = tgt.gx; ent.gy = tgt.gy; ent.path.shift(); return !ent.path.length; }
     ent.gx += dx / d * v; ent.gy += dy / d * v;
     return false;
@@ -555,7 +556,7 @@ GB.scenes.shop = (function () {
         }
         break;
       case "eating":
-        g.timer -= dt; if (g.timer <= 0) finishMeal(g);
+        g.timer -= dt; g.wow -= dt; if (g.timer <= 0) finishMeal(g);
         break;
       case "toilet":
         if (stepMove(g, dt, 1.6)) { g.timer -= dt; if (g.timer <= 0) leave(g, null); }
@@ -723,10 +724,41 @@ GB.scenes.shop = (function () {
     }
   }
 
+  // 자리에서 보는 쪽: 다찌는 주방 쪽, 탁자 자리는 탁자 쪽
+  var SEATWAY = {}; SEATS.forEach(function (s) { SEATWAY[s.i] = s.kind === "bar" ? "ne" : ["se", "nw", "se", "nw", "sw", "ne"][s.i - 6]; });
+  /* 3D로 빚은 움직임 그림으로 그리기. 그림이 없는 직원(도담·조약돌·반디)이면 false
+     보통 그림은 오른쪽 아래(se)·오른쪽 위(ne)만 있고 왼쪽은 뒤집어 써요 */
+  function sprite(ctx, ent, id, opt, c, t) {
+    var who = ent.key || ent.who || id, S = GB.spr, u = cam.tw * S.SCALE, y = c.y + cam.tw * 0.08, seed = (ent.uid || 0) * 1.7 + (ent.key ? ent.key.length : 0);
+    if (!S.has(who, "s")) return false;
+    if (!S.ready(who, "s")) return S.waiting(who, "s");
+    var d = S.side(ent.way || "se"), f, sy = 1, step = function (n, v) { return Math.floor(t * v + seed) % n; }, o = {};
+    if (opt.seated) {
+      d = S.side(SEATWAY[ent.seat.i]);
+      if (ent.state === "eating" && !(ent.wow > 0)) f = "e_" + d.v + "_" + step(6, 5);
+      else { f = "s_" + d.v + "_" + (ent.state === "eating" ? "surprised" : ent.patience < ent.patienceMax * 0.3 ? "angry" : ent.bubble && /★|♪|😊/.test(ent.bubble.text) ? "happy" : "normal"); sy = 1 + 0.012 * Math.sin(t * 2.4 + seed); }
+    } else if (ent.path.length) f = (opt.carry ? "c_" : "w_") + d.v + "_" + step(8, 9);
+    else if (opt.carry) f = "c_" + d.v + "_0";
+    else if (opt.cook) { d = S.side("ne"); f = "k_ne_" + step(8, 9); }
+    else if (opt.wave) { d = S.side("se"); f = "v_se_" + step(4, 7); }
+    else { d = ent.key ? S.side(ent.way === "sw" || ent.way === "nw" ? "sw" : "se") : d; f = d.v === "ne" ? "i_ne" : "i_se_" + (opt.mood || "normal"); sy = 1 + 0.012 * Math.sin(t * 2.4 + seed); }
+    o.flip = d.flip; o.sy = sy;
+    if (opt.carry) {
+      var plate = function (g, m, k) {
+        if (m.length < 9) return; var X = m[6] * k, Y = m[7] * k; g.save(); if (o.flip) { g.translate(X, 0); g.scale(-1, 1); g.translate(-X, 0); }
+        if (opt.carry === "dirty") { g.fillStyle = "#f3efe6"; g.strokeStyle = "#4a3a34"; g.lineWidth = Math.max(1, u * 0.03); g.beginPath(); g.ellipse(X, Y - u * 0.06, u * 0.2, u * 0.1, 0, 0, 7); g.fill(); g.stroke(); }
+        else GB.assets.draw(g, opt.carry, X, Y + u * 0.06, u * 0.56, u * 0.5, { anchor: "bottom", shape: "round", showId: false });
+        g.restore();
+      };
+      o.back = function (g, m, k) { if (m[8]) plate(g, m, k); }; o.front = function (g, m, k) { if (!m[8]) plate(g, m, k); };
+    }
+    return S.draw(ctx, who, "s", f, c.x, y, u, o);
+  }
   function person(ctx, ent, id, opt) {
     opt = opt || {};
     var A = GB.assets, c = cellCenter(ent.gx, ent.gy);
     var seated = opt.seated, bob = opt.bob || 0;
+    if (GB.spr.has(ent.key || ent.who || id, "s")) { shadow(ctx, c, seated ? 0.8 : 1); if (sprite(ctx, ent, id, opt, c, opt.t || 0)) return; }
     shadow(ctx, c, seated ? 0.8 : 1);
     var w = cam.tw * 0.42, h = cam.tw * 0.82;
     A.draw(ctx, id, c.x, c.y + cam.tw * 0.08 - (seated ? cam.tw * 0.14 : 0) + bob, w, h,
@@ -1138,20 +1170,23 @@ GB.scenes.shop = (function () {
           ctx.beginPath(); ctx.ellipse(c.x, c.y - cam.tw * 0.3, cam.tw * 0.12, cam.tw * 0.06, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.restore();
         } });
       });
+      // 손님을 부르는 동안 할 일이 없으면 지점장이 가게 앞에 나가서 손을 흔들어요 (그림만. 일감이 오면 바로 주방)
+      var out = rt.callT > 0 && GB.spr.ready("owner", "s") && rt.workers.filter(function (wk) { return wk.key === "owner" && !wk.path.length && !wk.cooking && !wk.carry; })[0];
       rt.workers.forEach(function (wk) {
+        if (wk === out) return;
         push(wk.gx, wk.gy, wk.gx + wk.gy + 0.6, function () {
           var walking = wk.path.length > 0;
           var id = walking || wk.carry ? wk.info.walkId : wk.info.cookId;
-          person(ctx, wk, id, { bob: walking ? -Math.abs(Math.sin(t * 10)) * 2 : 0, carry: wk.carry, label: wk.info.name, fill: "#e98a6a" });
+          person(ctx, wk, id, { bob: walking ? -Math.abs(Math.sin(t * 10)) * 2 : 0, carry: wk.carry, label: wk.info.name, fill: "#e98a6a", t: t, cook: !!wk.cooking, wave: wk.role === "호객", mood: rt.combo >= 3 ? "happy" : null });
           if (wk.cooking && !walking) {
             var c = cellCenter(wk.gx, wk.gy), p = wk.cooking[0].t || 0;
             ctx.save(); ctx.globalAlpha = 0.6; ctx.fillStyle = "#fff";
-            for (var i = 0; i < 3; i++) { ctx.beginPath(); ctx.arc(c.x - cam.tw * 0.5 + i * 6, c.y - cam.tw * 0.5 - ((t * 20 + i * 9) % 18), 3, 0, Math.PI * 2); ctx.fill(); }
+            for (var i = 0; i < 3; i++) { ctx.beginPath(); ctx.arc(c.x + cam.tw * (GB.spr.ready(wk.key, "s") ? 0.42 : -0.5) + i * 6, c.y - cam.tw * 0.5 - ((t * 20 + i * 9) % 18), 3, 0, Math.PI * 2); ctx.fill(); }
             ctx.restore();
             ctx.save(); ctx.fillStyle = "rgba(20,20,40,.75)"; A.roundRect(ctx, c.x - cam.tw * 0.3, c.y - cam.tw * 1.0, cam.tw * 0.6, 7, 3.5); ctx.fill();
             ctx.fillStyle = "#ffd08a"; A.roundRect(ctx, c.x - cam.tw * 0.3, c.y - cam.tw * 1.0, Math.max(5, cam.tw * 0.6 * p), 7, 3.5); ctx.fill(); ctx.restore();
           }
-          if (wk.role === "호객" && !walking) {
+          if (wk.role === "호객" && !walking && !GB.spr.ready(wk.key, "s")) {
             var cc = cellCenter(wk.gx, wk.gy);
             ctx.save(); ctx.font = GB.font(Math.max(14, cam.tw * 0.34)); ctx.textAlign = "center"; ctx.fillText(Math.sin(t * 10) > 0 ? "👋" : "🙌", cc.x + cam.tw * 0.3, cc.y - cam.tw * 0.8); ctx.restore();
           }
@@ -1161,8 +1196,8 @@ GB.scenes.shop = (function () {
         var cs = SPOT.caller;
         outer.push({ d: cs.gx + cs.gy + 0.7, f: function () {
           var c = cellCenter(cs.gx, cs.gy);
-          ctx.save(); ctx.font = GB.font(Math.max(16, cam.tw * 0.4)); ctx.textAlign = "center";
-          ctx.fillText(Math.sin(t * 12) > 0 ? "👋" : "🙌", c.x, c.y - cam.tw * 0.9); ctx.restore();
+          if (out) { shadow(ctx, c, 1); GB.spr.draw(ctx, "owner", "s", "v_se_" + Math.floor(t * 7) % 4, c.x, c.y + cam.tw * 0.08, cam.tw * GB.spr.SCALE); }
+          else { ctx.save(); ctx.font = GB.font(Math.max(16, cam.tw * 0.4)); ctx.textAlign = "center"; ctx.fillText(Math.sin(t * 12) > 0 ? "👋" : "🙌", c.x, c.y - cam.tw * 0.9); ctx.restore(); }
           A.label(ctx, "어서 오세요!", c.x, c.y - cam.tw * 1.4, 12);
         } });
       }
@@ -1170,12 +1205,12 @@ GB.scenes.shop = (function () {
         var seated = (g.state === "reading" || g.state === "waiting" || g.state === "eating") && !g.path.length;
         push(g.gx, g.gy, g.gx + g.gy + 0.62, function () {
           var bob = g.path.length ? -Math.abs(Math.sin(t * 10 + g.uid)) * 3 : g.state === "eating" ? Math.sin(t * 8 + g.uid) * 1.5 : 0;
-          person(ctx, g, g.id, { seated: seated, bob: bob, fill: D.RACES[g.race].color, label: D.RACES[g.race].name });
+          person(ctx, g, g.id, { seated: seated, bob: bob, fill: D.RACES[g.race].color, label: D.RACES[g.race].name, t: t });
         });
       });
       rt.walkers.forEach(function (wk) {
         outer.push({ d: wk.gx + wk.gy + 0.6, f: function () {
-          person(ctx, wk, wk.id, { bob: -Math.abs(Math.sin(t * 9 + wk.phase)) * 3, fill: shade(D.RACES[wk.race].color, wk.state === "toDoor" ? 0 : -0.3), label: D.RACES[wk.race].name });
+          person(ctx, wk, wk.id, { bob: -Math.abs(Math.sin(t * 9 + wk.phase)) * 3, fill: shade(D.RACES[wk.race].color, wk.state === "toDoor" ? 0 : -0.3), label: D.RACES[wk.race].name, t: t });
         } });
       });
       outer.push({ d: SIGN.gx + SIGN.gy + 0.5, f: function () {           // 입간판

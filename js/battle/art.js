@@ -214,8 +214,8 @@ GB.bart = (function () {
     return cv;
   }
   // 사람 얼굴: face_<이름>_normal 그림이 있으면 그 그림, 없으면 코드로 그린 상반신 (x 가운데, y 아래, s 크기)
-  function portrait(ctx, k, x, y, s, t) {
-    var im = GB.assets.load("face_" + k + "_normal");
+  function portrait(ctx, k, x, y, s, t, mood) {
+    var im = GB.assets.load("face_" + k + "_" + (mood || "normal")); if (!im.ok && mood) im = GB.assets.load("face_" + k + "_normal");
     if (im.ok) { GB.sart.cover(ctx, im.img, x - s / 2, y - s, s, s); return; }
     hero(ctx, k, x, y + s * 0.52, s * 1.5, t || 1, { vx: 0, vy: 1, bare: true });
   }
@@ -225,10 +225,12 @@ GB.bart = (function () {
     ctx.save();
     if (o.alpha != null) ctx.globalAlpha = o.alpha;
     ell(ctx, x, y - s * 0.01, s * 0.3, s * 0.1, "rgba(0,0,0,.32)");
-    var rec = GB.assets.load(u.id);
+    var w = u.side ? null : GB.crew ? GB.crew.weaponOf(u.key) : null, rec;
+    if (GB.spr && GB.spr.battle(ctx, u, x, y, s, t, Object.assign({ weapon: w }, o))) { ctx.restore(); return; }      // 3D로 빚은 움직임 그림
+    rec = GB.assets.load(u.id);
     if (rec.ok) GB.assets.draw(ctx, u.id, x, y, s * 0.95, s * 1.05, { anchor: "bottom", fit: true, showId: false, flip: o.vx < 0 });
     else if (u.side) MON[u.key](ctx, x, y, s, t, o);
-    else hero(ctx, u.key, x, y, s, t, Object.assign({ weapon: GB.crew ? GB.crew.weaponOf(u.key) : null }, o));
+    else hero(ctx, u.key, x, y, s, t, Object.assign({ weapon: w }, o));
     if (o.flash > 0) { ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = o.flash * 0.6; ell(ctx, x, y - s * 0.35, s * 0.3, s * 0.35, "#fff"); }
     ctx.restore();
   }
@@ -287,5 +289,16 @@ GB.bart = (function () {
     else { ell(ctx, x, y, s * 0.3, s * 0.32, c, lw); ell(ctx, x - s * 0.1, y - s * 0.1, s * 0.07, s * 0.08, "rgba(255,255,255,.6)"); }
   }
 
-  return { gear: gear, item: item, icon: icon, portrait: portrait, unit: unit, cover: cover, shield: shield, ing: ing, INGCOL: ING };
+  // 차례 막대의 동그란 작은 얼굴 (우리 편·몬스터). 그림이 없으면 null
+  function badge(u, px) {
+    var cv = document.createElement("canvas"), n = px * 2; cv.width = cv.height = n; cv.style.width = cv.style.height = px + "px";
+    function paint() {
+      var c = cv.getContext("2d"); if (!c) return false; c.clearRect(0, 0, n, n);
+      if (u.side) return GB.spr.monFace(c, u.key, n / 2, n / 2, n / 2);
+      var im = GB.assets.load("face_" + u.key + "_normal"); if (!im.ok) return false;
+      c.save(); c.beginPath(); c.arc(n / 2, n / 2, n / 2, 0, 7); c.clip(); GB.sart.cover(c, im.img, 0, 0, n, n); c.restore(); return true;
+    }
+    return paint() ? cv : null;
+  }
+  return { badge: badge, gear: gear, item: item, icon: icon, portrait: portrait, unit: unit, cover: cover, shield: shield, ing: ing, INGCOL: ING };
 })();

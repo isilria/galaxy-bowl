@@ -272,6 +272,8 @@ body { -webkit-user-select: none; user-select: none; touch-action: manipulation;
 .bt-face.on { border-color: #ffe08a; box-shadow: 0 0 0 3px rgba(255,224,138,.5); }
 .bt-face.done { opacity: .5; }
 .bt-face.mon { border-color: #ff8f9c; font-size: 19px; }
+.bt-face.pic { overflow: hidden; } .bt-face.pic canvas { display: block; }
+.dok-face { display: block; width: 108px; height: 108px; margin: 2px auto 6px; border-radius: 50%; background: #ffe0b0; border: 3px solid #7a4a2a; }
 .bt-face.elite { border-color: #ffd36b; }
 .in-battle #body { gap: 6px; padding: 0 6px 6px; }
 .in-battle #stage-title { display: none; }
@@ -476,3 +478,6 @@ body { -webkit-user-select: none; user-select: none; touch-action: manipulation;
 .allchart { border-radius: 12px; background: rgba(0,0,0,.25); padding: 6px; } .allchart svg { display: block; width: 100%; height: auto; }
 .area2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .layout-portrait.at-hire #panel, .layout-portrait.at-gear #panel, .layout-portrait.at-potion #panel, .layout-portrait.at-settle #panel { max-height: 60%; }
+/* 좁은 화면: 장비 이름이 한 글자씩 꺾이거나 위쪽 톱니가 잘리지 않게 */
+.at-gear .list .list-item { flex-wrap: wrap; } .at-gear .list .list-item .grow { min-width: 8.5em; }
+.layout-portrait #hud { gap: 6px; padding-left: 10px; padding-right: 10px; } .layout-portrait .hud-debt { min-width: 62px; }

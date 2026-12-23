@@ -28,7 +28,7 @@ GB.scenes.settle = (function () {
   function needAsk() { var s = GB.state.get(); return s.settledDay !== s.day && sum.due > 0 && s.cash - billSum() < sum.due && !s.loan && !sum.last; }
   function askLoan(done) {
     var s = GB.state.get(), R = GB.state.RULES, ui = GB.ui, short = sum.due - (s.cash - billSum()), can = short <= R.loanGet;
-    ui.balloon({ title: "갚을 돈이 " + ui.won(short) + " 모자라요", closable: false,
+    ui.balloon({ title: "갚을 돈이 " + ui.won(short) + " 모자라요", closable: false, content: GB.spr.hasFace("dok") ? ui.el("img", { class: "dok-face", src: GB.config.assetDir + "face_dok_normal.webp", alt: "도크" }) : null,
       text: can ? "도크가 급전 " + ui.won(R.loanGet) + "을 빌려준대요. 다음 주에 " + ui.won(R.loanBack) + "을 갚으면 돼요. 1장에서 한 번만 빌릴 수 있어요." + (s.lates ? " 이번에 못 갚으면 가게를 잃어요." : " 안 빌리면 이번 한 번은 도크가 봐주지만, 다음 갚는 날에 연체료 " + ui.won(R.lateFee) + "이 붙어요.")
         : "급전 " + ui.won(R.loanGet) + "을 빌려도 모자라요." + (s.lates ? "" : " 이번 한 번은 도크가 봐줘요. 다음 갚는 날에 연체료 " + ui.won(R.lateFee) + "이 붙어요."),
       buttons: can ? [{ label: s.lates ? "안 빌리기" : "한 번 봐달라기", onClick: done }, { label: "급전 빌리기", cls: "primary", onClick: function () { s.loan = { day: s.day + 7, amt: R.loanBack }; s.today.loan = R.loanGet; GB.state.addCash(R.loanGet); done(); } }] : [{ label: "알겠어요", cls: "primary", onClick: done }] });
@@ -162,6 +162,13 @@ GB.scenes.settle = (function () {
     scene.panel();
   }
 
+  // 보고할 때 지점장 표정: 번 날은 웃고, 밑진 날은 놀란 얼굴, 손님을 많이 놓친 날은 찡그린 얼굴
+  function ownerMood() {
+    if (!sum || !rep) return "";
+    var T = GB.state.get().today, net = sum.rows.reduce(function (a, r) { return a + r.v; }, 0);
+    if (view.i === 0 && rep.length > 1) return net > 0 ? "_happy" : "";
+    return T.angry >= 4 ? "_angry" : net < 0 ? "_surprised" : view.i === rep.length - 1 ? "_happy" : "";
+  }
   function line(k, v, cls) { return GB.ui.el("div", { class: "list-item" + (cls ? " " + cls : "") }, [GB.ui.el("span", { text: k }), GB.ui.el("span", { class: v < 0 ? "neg" : "pos", text: (v < 0 ? "−" : "+") + GB.ui.won(Math.abs(v)) })]); }
   function total(k, v) { return GB.ui.el("div", { class: "list-item total" }, [GB.ui.el("span", { text: k }), GB.ui.el("span", { text: (v < 0 ? "−" : "") + GB.ui.won(Math.abs(v)) })]); }
   function dayTab() {
@@ -266,13 +273,15 @@ GB.scenes.settle = (function () {
     },
     draw: function (ctx, w, h, t) {
       var A = GB.assets, s = GB.state.get(), R = GB.state.RULES;
-      GB.drawStars(ctx, w, h, t, 9);
+      var home = A.load("room_home");                  // 뒤에는 우리 가게. 말풍선과 지점장이 잘 보이게 살짝 어둡게
+      if (home.ok) { GB.sart.cover(ctx, home.img, 0, 0, w, h); ctx.fillStyle = "rgba(24,16,40,.42)"; ctx.fillRect(0, 0, w, h); } else GB.drawStars(ctx, w, h, t, 9);
       var portrait = h > w * 0.9;
       // 지점장 (전신 그림 자리) — 주인에게 보고하는 장면
       var ch = Math.min(h * (portrait ? 0.46 : 0.78), w * 0.42), cw = ch * 0.55;
       var px = portrait ? w * 0.2 : w * 0.18, py = h * 0.96;
       ctx.save(); ctx.fillStyle = "rgba(0,0,0,.25)"; ctx.beginPath(); ctx.ellipse(px, py, cw * 0.6, cw * 0.15, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
-      if (A.load("chr_owner_stand").ok) A.draw(ctx, "chr_owner_stand", px, py + Math.sin(t * 2) * 2, cw, ch, { anchor: "bottom", fit: true, showId: false });
+      var mood = "chr_owner_stand" + ownerMood(); if (!A.load(mood).ok) mood = "chr_owner_stand";
+      if (A.load(mood).ok) { ctx.save(); ctx.translate(px, py); ctx.scale(1, 1 + 0.008 * Math.sin(t * 2.2)); A.draw(ctx, mood, 0, 0, cw * 1.35, ch, { anchor: "bottom", fit: true, showId: false }); ctx.restore(); }
       else GB.bart.unit(ctx, { id: "chr_owner_stand", key: "owner" }, px, py, Math.min(ch * 0.98, cw * 1.9), t, { vx: 0, vy: 1, bare: true });
       // 말풍선
       var bx = portrait ? w * 0.05 : w * 0.36, by = portrait ? h * 0.05 : h * 0.08;
@@ -298,6 +307,7 @@ GB.scenes.settle = (function () {
       // 빚 막대 + 28일 달력
       var mw = w * 0.5, mx = portrait ? w * 0.44 : w * 0.42, my = portrait ? h * 0.52 : h * 0.66;
       if (portrait) { mw = w * 0.52; }
+      if (home.ok) { ctx.fillStyle = "rgba(24,18,44,.78)"; A.roundRect(ctx, mx - 10, my - 32, mw + 20, h - my + 26, 14); ctx.fill(); }      // 그림 위에서도 숫자가 잘 보이게
       A.label(ctx, "갚은 빚 " + GB.ui.won(s.repaid) + " / " + GB.ui.won(R.debtTotal), mx + mw / 2, my - 16, 14);
       ctx.fillStyle = "rgba(255,255,255,.16)"; A.roundRect(ctx, mx, my, mw, 16, 8); ctx.fill();
       ctx.fillStyle = "#ffc98a"; A.roundRect(ctx, mx, my, Math.max(16, mw * s.repaid / R.debtTotal), 16, 8); ctx.fill();

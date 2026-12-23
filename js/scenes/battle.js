@@ -39,11 +39,12 @@ GB.scenes.battle = (function () {
 
   // ── 일어난 일 차례로 보여 주기 ─────────────
   function play(evs, done) { b.queue = b.queue.concat(evs); b.after = done; b.busy = true; b.pend = null; b.hyp = null; card(); }
+  var CAST = { taunt: 1, cheer: 1, heal: 1, bite: 1, cleanse: 1, veil: 1, sauce: 1, cover: 1, brace: 1, fullcourse: 1 };      // 두 팔을 드는 기술
   function dur(e) {
     switch (e.t) {
       case "move": return 0.11 * e.path.length + 0.04;
       case "hit": return e.over ? 0.5 : 0.52;
-      case "ko": return 0.45; case "phase": return 0.62; case "spore": return 0.5; case "fog": return 0.4; case "skill": return 0.32;
+      case "ko": return 0.45; case "phase": return 0.62; case "spore": return 0.5; case "fog": return 0.4; case "skill": return CAST[e.id] ? 0.46 : 0.32;
       case "heal": return 0.42; case "text": return 0.18; case "aware": return 0.5; case "crate": return 0.42; case "gather": return 0.4; case "item": return 0.42; case "flee": return 0.5; case "curl": return 0.4; case "crash": return 0.5; case "wall": case "bait": return 0.3; case "push": return 0.14; case "sleep": return 0.35; case "over": return 0.7;
       default: return 0.04;
     }
@@ -98,6 +99,7 @@ GB.scenes.battle = (function () {
     var v = b.V[e.u], J = GB.ui.josa, a = nm(e.a), t = nm(e.u);
     if (e.kind === "veil") { pop(e.u, "빛 장막이 막음", "#fff2b0"); v.veil = 0; GB.sfx.play("ice"); logLine("빛 장막이 " + a + "의 공격을 막았어요"); return; }
     v.hp = e.hp; if (e.woke) v.sleep = false;
+    if (e.kind !== "graze" && b.V[e.u] !== b.V[e.a]) v.act = { k: "h", p: 0, from: e };
     v.flash = 1; v.shake = e.kind === "graze" ? 0.4 : e.kind === "crit" ? 1.5 : 1;
     var way = e.dir === "front" ? "" : DIRNAME[e.dir] + "! ";
     pop(e.u, e.kind === "graze" ? "스침 " + e.dmg : (e.kind === "crit" ? "치명타 " : way) + e.dmg, e.kind === "graze" ? "#e8ecff" : e.kind === "crit" ? "#ff8f6b" : e.dir === "back" ? "#ff9aa6" : "#ffe08a", e.kind !== "graze");
@@ -109,6 +111,17 @@ GB.scenes.battle = (function () {
   }
   function stepAnim(e, p) {
     var v = e.u && b.V[e.u];
+    if (v) {                        // 움직임 그림(js/sprites.js)에 지금 하는 동작을 알려 줘요
+      if (e.t === "move") v.act = { k: "m", p: (p * e.path.length * 0.55) % 1 };
+      else if (e.t === "skill" && CAST[e.id]) v.act = { k: "t", p: p };
+      else if (e.t === "spore" || e.t === "curl") v.act = { k: e.t, p: p };
+      else if (e.t === "ko") v.act = { k: "h", p: p * 0.7 };
+      else if (e.t === "crash") v.act = null;
+    }
+    if (e.t === "hit" || e.t === "crate") {
+      var who = b.V[e.a || e.u], U = R.get(b.S, e.a || e.u); who.act = { k: "a", p: p, gun: U && U.side || !!e.gun || e.skill !== "tray" && R.weaponSpec(U).rng > 1 && !e.skill };
+      if (v && v.act && v.act.from === e) v.act.p = Math.max(0, (p - 0.32) / 0.68);
+    }
     if (e.t === "move") {
       var n = e.path.length, q = Math.min(n, p * n), i = Math.min(n - 1, Math.floor(q)), f = q - i, fr = i ? e.path[i - 1] : { x: e.sx, y: e.sy }, to = e.path[i];
       v.x = fr.x + (to.x - fr.x) * Math.min(1, f); v.y = fr.y + (to.y - fr.y) * Math.min(1, f); v.hop = Math.abs(Math.sin(q * Math.PI)) * 0.08;
@@ -126,6 +139,7 @@ GB.scenes.battle = (function () {
   }
   function finishAnim(e) {
     var v = e.u && b.V[e.u], J = GB.ui.josa;
+    if (v) v.act = null; if (e.a && b.V[e.a]) b.V[e.a].act = null;
     if (e.t === "move") { var l = e.path[e.path.length - 1]; if (l) { v.x = l.x; v.y = l.y; } v.fx = e.fx; v.fy = e.fy; v.hop = 0; if (e.roll) v.curl = 0; }
     if (e.t === "flee") { v.alpha = 0; v.dying = false; }
     if (e.t === "push") { v.x = e.x; v.y = e.y; }
@@ -354,7 +368,8 @@ GB.scenes.battle = (function () {
     h.appendChild(GB.ui.el("span", { class: "bt-turn", text: b.enemy ? "몬스터 차례" : b.S.turn + "차례" }));
     function chip(u, cls) {
       var hurt = Math.max(0, b.V[u.uid] ? b.V[u.uid].hp : u.hp) / u.max;
-      var c = GB.ui.el("button", { type: "button", class: "bt-face " + cls, "aria-label": u.name, text: u.side ? EMO[u.key] : FACE[u.key] });
+      var c = GB.ui.el("button", { type: "button", class: "bt-face " + cls, "aria-label": u.name, text: u.side ? EMO[u.key] : FACE[u.key] }), pic = GB.bart.badge(u, 32);
+      if (pic) { c.textContent = ""; c.appendChild(pic); c.classList.add("pic"); }
       if (!u.side) c.style.background = "linear-gradient(0deg, " + FCOL[u.key] + " " + hurt * 100 + "%, rgba(0,0,0,.45) " + hurt * 100 + "%)";
       c.addEventListener("click", function () { info(u); });
       h.appendChild(c);
@@ -549,7 +564,7 @@ GB.scenes.battle = (function () {
   function floor(ctx, w, h) {
     var cs = g.cs, W = cs * g.cols, H = cs * g.rows, A = GB.assets;
     ctx.save(); ctx.fillStyle = "#191633"; A.roundRect(ctx, g.ox - 5, g.oy - 5, W + 10, H + 10, 14); ctx.fill();
-    if (A.load(b.bg).ok) { A.draw(ctx, b.bg, g.ox + W / 2, g.oy + H / 2, W, H, { showId: false }); ctx.fillStyle = "rgba(20,18,48,.25)"; ctx.fillRect(g.ox, g.oy, W, H); }
+    if (A.load(b.bg).ok) { GB.sart.cover(ctx, A.load(b.bg).img, g.ox, g.oy, W, H); ctx.fillStyle = "rgba(20,18,48,.3)"; ctx.fillRect(g.ox, g.oy, W, H); }
     for (var r = 0; r < g.rows; r++) for (var c = 0; c < g.cols; c++) {
       var x = g.ox + c * cs, y = g.oy + r * cs, n = (c * 7 + r * 13) % 5;
       if (!A.load(b.bg).ok && b.belt) { A.roundRect(ctx, x + 1, y + 1, cs - 2, cs - 2, cs * 0.2); ctx.fillStyle = (c + r) % 2 ? "#6b5f63" : "#75686a"; ctx.fill(); if (n < 2) { ctx.fillStyle = "rgba(40,28,40,.28)"; ctx.beginPath(); ctx.ellipse(x + cs * (0.35 + n * 0.3), y + cs * (0.6 - n * 0.2), cs * 0.16, cs * 0.1, 0, 0, 7); ctx.fill(); } if (n === 3) { ctx.fillStyle = "rgba(255,240,210,.2)"; ctx.fillRect(x + cs * 0.2, y + cs * 0.25, 3, 3); ctx.fillRect(x + cs * 0.7, y + cs * 0.65, 4, 4); } }
@@ -557,7 +572,7 @@ GB.scenes.battle = (function () {
         ctx.fillStyle = "rgba(255,255,255,.07)"; ctx.fillRect(x + 4, y + 3, cs - 8, 2);
         if (n === 0) { ctx.fillStyle = "rgba(255,190,130,.13)"; ctx.fillRect(x + cs * 0.2, y + cs * 0.42, cs * 0.6, cs * 0.05); ctx.fillRect(x + cs * 0.2, y + cs * 0.55, cs * 0.6, cs * 0.05); }
         if (n === 3) { ctx.fillStyle = "rgba(130,220,150,.16)"; ctx.beginPath(); ctx.ellipse(x + cs * 0.72, y + cs * 0.74, cs * 0.16, cs * 0.1, 0, 0, 7); ctx.fill(); }
-      } else { ctx.strokeStyle = "rgba(255,255,255,.18)"; ctx.lineWidth = 1; ctx.strokeRect(x + 0.5, y + 0.5, cs - 1, cs - 1); }
+      } else { ctx.fillStyle = (c + r) % 2 ? "rgba(255,255,255,.10)" : "rgba(255,255,255,.04)"; A.roundRect(ctx, x + 1, y + 1, cs - 2, cs - 2, cs * 0.12); ctx.fill(); ctx.strokeStyle = "rgba(255,255,255,.34)"; ctx.lineWidth = 1.2; ctx.stroke(); }
     }
     ctx.restore();
   }
@@ -643,7 +658,7 @@ GB.scenes.battle = (function () {
     // 바라보는 쪽 세모
     ctx.save(); ctx.globalAlpha = v.alpha; var tx = c.x + d.x * cs * 0.43, ty = c.y + cs * 0.1 + d.y * cs * 0.4, an = Math.atan2(d.y, d.x), ts = cs * 0.12; ctx.beginPath(); ctx.moveTo(tx + Math.cos(an) * ts, ty + Math.sin(an) * ts); ctx.lineTo(tx + Math.cos(an + 2.2) * ts, ty + Math.sin(an + 2.2) * ts); ctx.lineTo(tx + Math.cos(an - 2.2) * ts, ty + Math.sin(an - 2.2) * ts); ctx.closePath(); ctx.fillStyle = x.side ? "#ff6f80" : "#ffe08a"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = "#231a33"; ctx.stroke(); ctx.restore();
     var acted = !x.side && x.acted && x.ap <= 0 && !b.busy;
-    GB.bart.unit(ctx, x, sx, foot - (v.hop || 0) * cs, cs * (x.elite ? 1.1 : 1), t, { vx: d.x, vy: d.y, sleep: v.sleep, curl: v.curl, dizzy: v.dizzy, alpha: v.alpha * (acted ? 0.72 : 1), flash: v.flash });
+    GB.bart.unit(ctx, x, sx, foot - (v.hop || 0) * cs, cs * (x.elite ? 1.1 : 1), t, { vx: d.x, vy: d.y, sleep: v.sleep, curl: v.curl, dizzy: v.dizzy, act: !x.side && b.S.over === "win" && !b.busy ? { k: "j" } : v.act, alpha: v.alpha * (acted ? 0.72 : 1), flash: v.flash });
   }
   function drawBar(ctx, x, v, c) {       // 체력 막대와 숫자 (화살표 위에)
     var cs = g.cs;

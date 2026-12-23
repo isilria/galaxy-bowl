@@ -90,7 +90,7 @@ GB.scenes.hire = (function () {
     update: function () { return true; },
     draw: function (c, w, h, t) {
       var A = GB.sart, B = GB.assets, ppl = C.people(), im = B.load("bg_hire");
-      if (im.ok) A.cover(c, im.img, 0, 0, w, h); else A.corridor(c, 0, 0, w, h, t, { floor: 0.86 });
+      if (im.ok) { A.cover(c, im.img, 0, 0, w, h); c.fillStyle = "rgba(40,24,30,.28)"; c.fillRect(0, 0, w, h); } else A.corridor(c, 0, 0, w, h, t, { floor: 0.86 });
       // 코르크 게시판
       var m = Math.min(w, h) * 0.05, bw = Math.min(w - m * 2, h * 1.5), bh = Math.min(h * 0.86, bw * 1.15), bx = (w - bw) / 2, by = Math.max(m * 0.6, (h * 0.9 - bh) / 2);
       A.box(c, bx, by, bw, bh, 16, "#8b5a38", 4); A.box(c, bx + 11, by + 11, bw - 22, bh - 22, 8, "#d9a96c", 3);

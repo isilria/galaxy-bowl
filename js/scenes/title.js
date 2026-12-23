@@ -48,7 +48,7 @@ GB.scenes.title = {
     var r = p.getBoundingClientRect(), c = document.getElementById("stage").getBoundingClientRect();
     var fw = tall ? w : Math.max(w * 0.4, r.left - c.left), fh = tall ? Math.max(h * 0.25, r.top - c.top) : h;
     var img = GB.assets.load(tall ? "scr_title_tall" : "scr_title");
-    if (!img.ok) img = GB.assets.load(tall ? "scr_title" : "scr_title_tall");
+    if (img.bad) img = GB.assets.load(tall ? "scr_title" : "scr_title_tall");
     var fs = Math.min(fw * 0.139, fh * (tall ? 0.15 : 0.13)), cx = tall ? w / 2 - (w < 460 ? 14 : 0) : fw / 2, ly = tall ? Math.max(fs * 0.95, fh * 0.145) : Math.max(fs * 1.1, h * 0.14);
     if (img.ok) {
       ctx.fillStyle = "#2a2440"; ctx.fillRect(0, 0, w, h);

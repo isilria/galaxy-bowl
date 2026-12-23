@@ -88,7 +88,7 @@ tall:{w:600,h:876,halls: [R(0,272,24,326,852),R(0,24,250,576,298),R(0,24,562,576
     if (eng) S.glow(c, eng.x + eng.w / 2, eng.y + eng.h * 0.56, eng.w * 0.5, "150,235,255", 0.22 + 0.16 * Math.sin(t * 3));
     var ppl = w.folk.map(function (f, i) { var v = !w.halls.some(function (q) { return q.w > q.h && f[1] > q.y && f[1] <= q.y + q.h; }), d = Math.sin(t * 0.45 + i * 1.9) * (f[3] == null ? 14 : f[3]); return { y: f[1] + (v ? d : 0), x: f[0] + (v ? 0 : d), f: FOLK[f[2]] }; });
     ppl.push({ x: w.boss[0], y: w.boss[1] + 4, boss: true });
-    ppl.sort(function (a, b) { return a.y - b.y; }).forEach(function (p) { if (p.boss) GB.bart.unit(c, { id: "chr_owner_stand", key: "owner" }, p.x, p.y, 60, t, { vx: 0, vy: 1 }); else S.folk(c, p.x, p.y, 38, p.f[0], p.f[1], t, p.f[2]); });
+    ppl.sort(function (a, b) { return a.y - b.y; }).forEach(function (p) { if (p.boss) GB.bart.unit(c, { id: "chr_owner_stand", key: "owner" }, p.x, p.y, 60, t, { vx: 0, vy: 1, bare: true }); else S.folk(c, p.x, p.y, 38, p.f[0], p.f[1], t, p.f[2]); });
     var dk = w.go.dock, p = S.shipSpot(dk), f = o.fly || 0, e = f * f;
     if (f) S.glow(c, p.x + (dk.open === "right" ? e * 420 - 30 : 0), p.y - p.s * 0.1 - (dk.open === "right" ? e * 40 : e * 420) + 14, p.s * 0.6, "255,190,90", 0.7 * (1 - e));
     S.ship(c, p.x + (dk.open === "right" ? e * 420 : 0), p.y + p.s * 0.05 - (dk.open === "right" ? f * 26 : f * 20 + e * 420), p.s * (1 - e * 0.45), t, f > 0.05);
