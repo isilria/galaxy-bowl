@@ -262,3 +262,6 @@ button { font-family: inherit; color: inherit; margin: 0; cursor: pointer; }
 /* 접은 듀오: 옆 판 맨 아래 줄은 오른쪽 아래 카메라 구멍 자리를 비켜요 */
 .hole:not(.at-title) .sticky-bottom > :last-child, .hole:not(.at-title) #panel > .btn:last-child { margin-right: 62px; }
 .short .tool-row { padding: 6px 9px; gap: 7px; } .short .tool-row .btn { padding-left: 9px; padding-right: 9px; min-width: 0; }
+/* 낮 화면 큰 단추: 지도 아래 줄 안에 들어가서 우주선을 안 가려요 */
+.rb.wide { flex-direction: row; width: auto; height: calc(72px * var(--u)); padding: 0 calc(22px * var(--u)) 0 calc(18px * var(--u)); border-radius: calc(26px * var(--u)); gap: calc(9px * var(--u)); }
+.rb.wide span:not(.ic) { font-family: var(--font-title); font-weight: 400; font-size: max(18px, calc(23px * var(--u))); letter-spacing: 0; white-space: nowrap; }

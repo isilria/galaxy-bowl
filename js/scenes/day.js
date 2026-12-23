@@ -124,7 +124,7 @@ GB.scenes.day = (function () {
     plates = []; tags = [];
     var hot = box || waiting ? null : f.hot, big = view.w > 760 && view.h > 520, u = GB.layout.u(), S0 = GB.layout.safe();
     // 떠 있는 단추(정보표·설정·쪽지·큰 단추)를 피해서 이름표를 놓아요
-    var keep = [{ x: 0, y: 0, w: S0.tlx + 250 * u, h: S0.t + 54 * u }, { x: view.w - S0.r - 58 * u, y: 0, w: S0.r + 58 * u, h: S0.try + 58 * u }, { x: 0, y: view.h - low(), w: view.w, h: low() }, { x: view.w - S0.brx - 126 * u, y: view.h - S0.b - 128 * u, w: S0.brx + 126 * u, h: S0.b + 128 * u }];
+    var keep = [{ x: 0, y: 0, w: S0.tlx + 250 * u, h: S0.t + 54 * u }, { x: view.w - S0.r - 58 * u, y: 0, w: S0.r + 58 * u, h: S0.try + 58 * u }, { x: 0, y: view.h - low(), w: view.w, h: low() }, { x: view.w - S0.brx - 200 * u, y: view.h - S0.b - 78 * u, w: S0.brx + 200 * u, h: S0.b + 78 * u }];
     var hitKeep = function (q) { return keep.filter(function (z) { return q.x < z.x + z.w && z.x < q.x + q.w && q.y < z.y + z.h && z.y < q.y + q.h; })[0]; };
     keys().forEach(function (k) {
       var r = rectOf(k), vx = Math.max(0, Math.min(view.w, r.x + r.w) - Math.max(0, r.x)), vy = Math.max(0, Math.min(view.h, r.y + r.h) - Math.max(0, r.y));
@@ -148,7 +148,7 @@ GB.scenes.day = (function () {
       var cx = q.r.x + q.r.w / 2, cy = q.r.y + q.r.h / 2, w = c.measureText(nameOf(q.k)).width + 50, h = 42;
       q.a = Math.atan2(cy - view.h / 2, cx - view.w / 2); q.w = w; q.h = h;
       q.x = Math.max(S0.l, Math.min(view.w - w - S0.r, cx - w / 2)); q.y = Math.max(S0.t + 62 * u, Math.min(view.h - low() - h - 6, cy - h / 2));
-      if (hitKeep(q)) q.y = Math.min(q.y, view.h - S0.b - 128 * u - h - 6);
+      if (hitKeep(q)) q.y = Math.min(q.y, view.h - low() - h - 6);
     });
     tags.sort(function (a, b) { return a.y - b.y; });
     for (var n = 0; n < 6; n++) tags.forEach(function (a, i) { tags.forEach(function (b, j) { if (j <= i || Math.abs(a.x + a.w / 2 - b.x - b.w / 2) > (a.w + b.w) / 2 + 4) return; var o = a.y + a.h + 6 - b.y; if (o > 0 && b.y + b.h + 6 > a.y) { if (b.y + o + b.h <= view.h - low() - 6 && !hitKeep({ x: b.x, y: b.y + o, w: b.w, h: b.h })) b.y += o; else a.y -= o; } }); });
@@ -202,7 +202,7 @@ GB.scenes.day = (function () {
       ui.setOverlay([
         ui.el("div", { class: "plate" }, [ui.el("span", { text: s.day + "일차 낮" }), ui.el("b", { text: ui.won(s.cash) })]), ui.utils(false),
         ui.el("div", { class: "corner-l" }, [note]),
-        ui.el("div", { class: "corner-r" }, [ui.rb(f.hot === "market" ? "market" : "ship", f.hot === "market" ? "시장으로 가기" : "원정 나가기", function () { if (box || waiting) return; go(f.hot); }, "big or")]),
+        ui.el("div", { class: "corner-r" }, [ui.rb(f.hot === "market" ? "market" : "ship", f.hot === "market" ? "시장으로 가기" : "원정 나가기", function () { if (box || waiting) return; go(f.hot); }, "wide or", 34)]),
       ]);
     },
     resize: function (w, h) {

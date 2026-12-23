@@ -91,17 +91,18 @@ GB.scenes.shop = (function () {
   function at3(x, y, z) { var p = iso(SX + x, SY + y); p.y -= (z || 0) * 86.6 * K3(); return p; }      // 가게 칸 + 높이(단위) → 화면
   function SPANX() { return (SHOP.cols + SHOP.rows) / 2 + 1.2; }      // 가게가 차지하는 너비·높이 (칸 너비 배수)
   function SPANY() { return (SHOP.cols + SHOP.rows) / 4 + 2.55; }
-  function fit(w, h) {
+  function fit(w, h, moved) {      // moved: 손으로 밀거나 키운 때. 그때만 화면 끝에 걸린 자리를 새 위치로 기억해요
     cam.w = w; cam.h = h; if (!Q) { setup(); return; }
     // 그림은 화면 끝까지. 가게가 단추·주문표·옆 판에 안 가리는 자리의 가운데로 와요
     var f = GB.layout.safe(), p = document.getElementById("panel"), open = !!rt && rt.phase === "open", pw = !open && p && p.childNodes.length ? p.offsetWidth + f.r : 0, rw = w - pw;
     if (room3()) {      // 3D 방: 방과 거리가 화면 끝까지 차고, 가게는 가린 두께(pad)를 뺀 자리 가운데에
-      var P = GB.room.pad; P.l = f.l; P.t = f.t + (open ? (h < 540 ? 40 : 24) : 44) * f.u; P.r = open ? f.r + 58 * f.u : pw; P.b = f.b + (open ? 30 : 0) * f.u;
-      var vw = Math.max(80, w - P.l - P.r), vh = Math.max(80, h - P.t - P.b), X3 = GB.room.ext(Q.n), min = Math.max(w / (X3.l + X3.r - 0.2), h / (X3.t + X3.b - 0.1));      // 방 그림이 화면보다 작아지지 않게
-      cam.fitTw = Math.max(Math.min(vw / SPANX(), vh / SPANY()), min); cam.tw = Math.max(cam.fitTw * cam.zoom, min);
+      var P = GB.room.pad; P.l = f.l; P.t = f.t + 44 * f.u; P.r = open ? f.r + 58 * f.u : pw; P.b = f.b + (open ? 30 : 0) * f.u;
+      var vw = Math.max(80, w - P.l - P.r), vh = Math.max(80, h - P.t - P.b), X3 = GB.room.ext(Q.n), RAIL = open ? f.t + 124 * f.u : 0, HIDE = 1.1, min = Math.max(w / (X3.l + X3.r - 0.2), h / (X3.t + X3.b - 0.1));      // 방 그림이 화면보다 작아지지 않게
+      cam.fitTw = Math.max(open ? Math.min(vw / SPANX(), (h - RAIL - P.b) / (SPANY() - HIDE)) : Math.min(vw / SPANX(), vh / SPANY()), min); cam.tw = Math.max(cam.fitTw * cam.zoom, min);
+      if (open) { P.t = Math.max(f.t, RAIL - HIDE * cam.fitTw); vh = Math.max(80, h - P.t - P.b); }      // 영업 중: 매달린 주문표가 뒷벽 위쪽만 가리고 주방은 안 가리게 내려요
       var o0 = iso(SX, SY).x - cam.ox, o1 = iso(SX, SY).y - cam.oy, bx = P.l + vw / 2 - ((SHOP.cols - SHOP.rows) / 4 + 0.05) * cam.tw, by = P.t + vh / 2 - ((SHOP.cols + SHOP.rows) / 8 - 0.15) * cam.tw;      // 가게 왼쪽 뒤 모서리의 자리
       var px = Math.max(w - (X3.r - 0.02) * cam.tw, Math.min((X3.l - 0.02) * cam.tw, bx + cam.panX)), py = Math.max(h - (X3.b - 0.02) * cam.tw, Math.min((X3.t - 0.01) * cam.tw, by + cam.panY));
-      cam.panX = px - bx; cam.panY = py - by; cam.ox = px - o0; cam.oy = py - o1; return;
+      if (moved) { cam.panX = px - bx; cam.panY = py - by; } cam.ox = px - o0; cam.oy = py - o1; return;
     }
     var z = 7.55 / SPANY();
     cam.fitTw = (open ? Math.min(h * 0.116, w * 0.081) : Math.min(h * 0.108, rw * 0.098)) * z;
@@ -196,7 +197,7 @@ GB.scenes.shop = (function () {
   }
   function openShop() {
     var s = GB.state.get(), f = forecast();
-    rt.phase = "open"; rt.t = 0; s.today.worked = GB.crew.working();
+    rt.phase = "open"; rt.t = 0; cam.zoom = 1; cam.panX = cam.panY = 0;      // 준비 때 밀어 둔 자리는 잊고 가운데서 시작 s.today.worked = GB.crew.working();
     rt.fc = f;
     var treat = treatNari(s);
     rt.hadStock = {};          // 문 열 때 재료가 있던 요리만 '중간에 품절'로 셈
@@ -606,7 +607,7 @@ GB.scenes.shop = (function () {
   // 가구: 그림이 있으면 그림(맨 아래 점을 칸 앞 꼭짓점에), 없으면 칸에 맞춘 마름모 상자
   function pieceId(f) {
     var x = f.gx - SX, y = f.gy - SY, T = GB.shops.TOOLS[f.id.slice(5)];
-    if (T) { var id = GB.shops.now(f.id.slice(5)).piece; return GB.room.has(id) ? id : f.id === "furn_oven" ? "furn_stove_fire" : "furn_stove_burner"; }
+    if (T) { var kd = f.id.slice(5), id = (GB.shops.now(kd) || GB.shops.TOOLS[kd].lv[0]).piece; return GB.room.has(id) ? id : f.id === "furn_oven" ? "furn_stove_fire" : "furn_stove_burner"; }
     if (f.id === "furn_bar_counter") return f.id + "_" + x;
     if (f.id === "furn_plant") return f.id + "_" + (x ? 1 : 0);
     if (f.id === "furn_shelf") return f.id + "_" + (x === 8 || x === 11 ? 0 : 1);
@@ -1129,12 +1130,12 @@ GB.scenes.shop = (function () {
       var r = cam.zoom / z0;
       cam.panX = (cam.panX - (x - cam.w / 2)) * r + (x - cam.w / 2);
       cam.panY = (cam.panY - (y - cam.h / 2)) * r + (y - cam.h / 2);
-      fit(cam.w, cam.h);
+      fit(cam.w, cam.h, true);
     },
     drag: function (dx, dy) {
       cam.panX = Math.max(-cam.w * cam.zoom, Math.min(cam.w * cam.zoom, cam.panX + dx));
       cam.panY = Math.max(-cam.h * cam.zoom, Math.min(cam.h * cam.zoom, cam.panY + dy));
-      fit(cam.w, cam.h);
+      fit(cam.w, cam.h, true);
     },
     update: function (dt) {
       if (!rt) return false;
