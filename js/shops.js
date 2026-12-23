@@ -29,7 +29,7 @@ GB.shops = (function () {
       inner: [[6, 0, 7, 0, "inner"], [6, 2, 7, 2, "inner"], [8, 2, 8, 3, "inner"], [9, 2, 9, 3, "inner"], [10, 2, 10, 3, "inner"], [11, 2, 11, 3, "inner"],
         [8, 3, 9, 3, "glass"], [8, 5, 9, 5, "glass"], [9, 5, 9, 6, "glass"], [10, 5, 10, 6, "glass"], [11, 5, 11, 6, "glass"]] },
     { n: 3, name: "큰 가게", place: "광장 식당", next: "", cols: 15, rows: 9, sx: 4, sy: 1, world: { cols: 23, rows: 17 },
-      move: 1800, rent: 500, guests: 7, pay: 1.25, hire: true, cap: { cold: 2 }, door: 5, sign: 8,
+      move: 1800, rent: 500, guests: 4, pay: 1.25, hire: true, cap: { cold: 2 }, door: 5, sign: 8,
       zone: ["KKKKKKKKKKSSSSS", "KKKKKKKKKKSSSSS", "KKKKKKKKKKSSSSS", "HHHHHHHHHHHHWWW", "HHHHHHHHHHHHWWW", "HHHHHHHHHHHHWWW", "HHHHHHHHHHHHHHH", "HHHHHHHHHHHHHHH", "HHHHHHHHHHHHHHH"],
       furn: [["furn_oven", 0, 0], ["furn_burner", 1, 0], ["furn_cold", 2, 0], ["furn_prep_table", 3, 0], ["furn_prep_table", 4, 0], ["furn_sink", 5, 0], ["furn_dish_rack", 6, 0], ["furn_lantern", 8, 0],
         ["furn_bar_counter", 0, 2], ["furn_bar_counter", 1, 2], ["furn_bar_counter", 2, 2], ["furn_bar_counter", 3, 2], ["furn_bar_counter", 4, 2], ["furn_bar_counter", 5, 2], ["furn_bar_counter", 6, 2], ["furn_bar_counter", 7, 2], ["furn_pass_counter", 8, 2],
