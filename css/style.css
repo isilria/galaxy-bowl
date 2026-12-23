@@ -430,3 +430,7 @@ body { -webkit-user-select: none; user-select: none; touch-action: manipulation;
 /* 다른 화면의 지점장 얼굴 단추 */
 .guide-btn { position: relative; padding: 0; overflow: visible; } .guide-btn canvas { width: 34px; height: 34px; }
 .guide-btn b { position: absolute; right: -5px; bottom: -6px; padding: 1px 5px; border-radius: 9px; background: #d9583f; color: #fff; font-size: 13px; line-height: 1.3; }
+
+/* 우리말은 낱말 가운데에서 줄이 바뀌지 않게 */
+.balloon, .todo, .guide-note, .place-text { word-break: keep-all; overflow-wrap: anywhere; }
+.layout-portrait.at-day .hud-debt { padding-left: 8px; }
