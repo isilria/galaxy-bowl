@@ -28,14 +28,23 @@ GB.state = (function () {
     fancySignCost: 300,
     callBonus: 0.06,           // 직접 호객 +6%p
     flyerCost: 40, flyerGuests: 2,
+    // ── 4단계: 한 주 돌리기 ──
+    lateFee: 200,              // 연체: 한 번은 봐주고 다음 갚는 날에 ₵200이 붙어요
+    loanGet: 1000, loanBack: 1200,          // 도크의 급전 (1장에서 한 번)
+    bagPlus: 4, bagCost: 150,               // 가방 넓히기 12 → 16칸
+    fat: { evening: 10, trip: 15, night: -15, rest: -40, off: -10, fell: 20, tired: 70 },   // 피로
+    mor: { start: 60, work: -1, tips: { 0: -2, 0.1: 1, 0.2: 3 }, praise: 5, meal: [1, 4, 8], tired: -5, low: 30, high: 80 },   // 사기
   };
 
   function freshToday() {
-    return { sales: 0, tips: 0, served: 0, angry: 0, missed: 0, noFood: 0, soldOut: [], ingredient: 0, fuel: 0, ads: 0, facility: 0,
+    return { gear: 0, items: 0, sales: 0, tips: 0, served: 0, angry: 0, missed: 0, noFood: 0, soldOut: [], ingredient: 0, fuel: 0, ads: 0, facility: 0,
              dayAction: null, loot: [], reviews: [], repDelta: { terran: 0, krag: 0, lumina: 0 }, byRace: { terran: 0, krag: 0, lumina: 0 },
              dishCount: {}, huntDishes: 0, passers: 0, entered: 0, lowStars: 0, newFamiliar: [], bestCombo: 0 };
   }
 
+  function freshStaff() {
+    var o = {}; Object.keys(GB.data.STAFF).forEach(function (k) { if (k !== "owner") o[k] = { hired: false, role: k === "rock" ? "화덕" : GB.data.STAFF[k].role === "서빙" ? "서빙" : "화구" }; }); return o;
+  }
   function freshParty() {
     var p = {}; ["owner", "nari", "rock", "ciel"].forEach(function (k) { p[k] = { lv: 1, xp: 0, traits: {} }; }); return p;
   }
@@ -50,7 +59,16 @@ GB.state = (function () {
       seen: {},              // 한 번이라도 얻은 재료 (사냥 재료 요리 열림)
       prices: {},            // 요리별 가격 배율 (처음 한 번 정하면 계속 유지, 없으면 기준가 1.0)
       known: [],             // 지점장이 "오늘부터 낼 수 있어요" 하고 알려 준 요리
-      staff: { nari: { hired: false, role: "서빙" }, rock: { hired: false, role: "화덕" }, ciel: { hired: false, role: "화구" } },
+      staff: freshStaff(),   // hiredDay = 고용한 날 (첫 주 주급은 일한 날만큼)
+      cond: {},              // 피로·사기 { 이름: { fat, mor, tips } } (처음 볼 때 만들어요)
+      tipShare: 0.1,         // 직원과 나눌 팁 (0 / 0.1 / 0.2)
+      lates: 0, lateFee: 0,  // 연체한 횟수, 다음 갚는 날에 붙을 연체료
+      loan: null,            // 급전 { day: 갚을 날, amt }
+      hist: [],              // 날마다 장부 한 줄
+      gear: [],              // 가진 장비 [{ u: 번호, id, lv, on: 입은 사람 }]
+      items: {},             // 물약·도구 { id: {1:n, 2:n, 3:n} }
+      bag: 0,                // 가방 넓히기 (더해진 칸)
+      did: {},               // 해 본 것 (지점장 안내가 새 기능을 한 번씩 알려 줘요)
       rep: { terran: 50, krag: 50, lumina: 50 },   // 종족별 평판 0~100
       sign: "dish_float_friedrice",                 // 입간판에 적은 오늘의 메뉴
       fancySign: false,
@@ -80,11 +98,11 @@ GB.state = (function () {
         var old = JSON.parse(raw), base = fresh();
         s = Object.assign(base, old);
         s.today = Object.assign(freshToday(), old.today || {});
-        s.staff = Object.assign(fresh().staff, old.staff || {});
+        s.staff = freshStaff(); Object.keys(old.staff || {}).forEach(function (k) { if (s.staff[k]) Object.assign(s.staff[k], old.staff[k]); });
         s.rep = Object.assign({ terran: 50, krag: 50, lumina: 50 }, old.rep || {});
         s.seen = old.seen || {};
         s.party = Object.assign(freshParty(), old.party || {});
-        ["starStock", "roomStars", "rest", "tips"].forEach(function (k) { s[k] = old[k] || {}; });
+        ["starStock", "roomStars", "rest", "tips", "cond", "items", "did"].forEach(function (k) { s[k] = old[k] || {}; });
         s.prices = old.prices || {};
         if (Array.isArray(old.menu)) old.menu.forEach(function (m) { if (m.rate && m.rate !== 1) s.prices[m.dish] = m.rate; });   // 0.1.0 메뉴판 가격 이어받기
         delete s.menu;
@@ -93,19 +111,27 @@ GB.state = (function () {
           Object.keys(st0).forEach(function (id) { s.stock[id] = Math.max(s.stock[id] || 0, st0[id]); });
           if (old.stock) Object.keys(old.stock).forEach(function (id) { if (old.stock[id] > 0) s.seen[id] = true; });
         }
+        if (!old.hist && !weekSnap()) snapWeek();           // 0.3.2 저장: 지금부터 '이번 주 다시' 자리를 만들어 둠
         return true;
       }
     } catch (e) {}
     return false;
   }
-  function reset() { s = fresh(); save(); }
+  function reset() { s = fresh(); try { localStorage.removeItem(WEEK_KEY); } catch (e) {} save(); }
+  // 한 주의 첫 아침을 따로 저장해 두고, 가게를 잃으면 거기서 다시 해요
+  var WEEK_KEY = "galaxyBowl.week.v0";
+  function snapWeek() { try { localStorage.setItem(WEEK_KEY, JSON.stringify(s)); } catch (e) {} }
+  function weekSnap() { try { var r = localStorage.getItem(WEEK_KEY); return r ? JSON.parse(r) : null; } catch (e) { return null; } }
+  function backToWeek() { var r = weekSnap(); if (!r) return false; try { localStorage.setItem(GB.config.saveKey, JSON.stringify(r)); } catch (e) {} return load(); }
   function hasSave() { try { return !!localStorage.getItem(GB.config.saveKey); } catch (e) { return false; } }
 
   function addCash(n) { s.cash += n; GB.layout && GB.layout.refreshHud(); }
   function newDay() {
     s.day += 1; s.phase = "낮"; s.exp = null;
     s.today = freshToday();
+    if (GB.crew) GB.crew.morning();
     save();
+    if (s.day % 7 === 1) snapWeek();
   }
 
   // 재료 넣기 (시장·원정). 처음 얻은 재료는 기록해 두면 그 재료 요리가 열려요
@@ -180,9 +206,9 @@ GB.state = (function () {
 
   function price(slot) { var d = GB.data.DISH[slot.dish]; return Math.round(d.price * (slot.rate || 1)); }
 
-  // 오늘 메뉴 = 배운 요리 전부 (매일 고르지 않음). 재료가 없으면 품절로만 표시
+  // 오늘 메뉴 = 배운 요리 전부 (매일 고르지 않음). 그 종족 요리사가 쉬는 날에는 그 종족 요리가 빠져요. 재료가 없으면 품절로만 표시
   function menu() {
-    return GB.data.DISHES.filter(unlocked).map(function (d) { return { dish: d.id, rate: s.prices[d.id] || 1 }; });
+    return GB.data.DISHES.filter(function (d) { return unlocked(d) && GB.crew.cookHere(d.cook); }).map(function (d) { return { dish: d.id, rate: s.prices[d.id] || 1 }; });
   }
   function setRate(dishId, rate) { if (Math.abs(rate - 1) < 0.001) delete s.prices[dishId]; else s.prices[dishId] = rate; }
 
@@ -241,10 +267,18 @@ GB.state = (function () {
     return !was && familiar(id);   // 방금 익숙해졌으면 true
   }
 
-  function weeklyWages() {
-    var D = GB.data.STAFF;
-    return hiredList().reduce(function (a, k) { return a + D[k].wage; }, 0);
+  // 이번 주에 나갈 주급 (첫 주는 일한 날만큼)
+  function wageOf(k) {
+    var w = GB.data.STAFF[k].wage, h = s.staff[k].hiredDay, end = Math.ceil(s.day / 7) * 7;
+    return h && h > end - 6 ? Math.round(w * (end - h + 1) / 7) : w;
   }
+  function weeklyWages() { return hiredList().reduce(function (a, k) { return a + wageOf(k); }, 0); }
+
+  // ── 물약·도구 ──
+  function itemCount(id) { var q = s.items[id] || {}; return (q[1] || 0) + (q[2] || 0) + (q[3] || 0); }
+  function addItem(id, star, n) { var q = s.items[id] = s.items[id] || {}; q[star || 2] = (q[star || 2] || 0) + (n || 1); }
+  function takeItem(id) { var q = s.items[id] || {}, st = q[3] > 0 ? 3 : q[2] > 0 ? 2 : q[1] > 0 ? 1 : 0; if (st) q[st]--; return st; }      // 좋은 것부터
+  function bagSize() { return RULES.bagSize + (s.bag || 0); }
 
   return {
     RULES: RULES,
@@ -252,6 +286,7 @@ GB.state = (function () {
     save: save, load: load, reset: reset, hasSave: hasSave, addCash: addCash, newDay: newDay,
     addStock: addStock, takeFor: takeFor, starsOf: starsOf, week: week, gainXp: gainXp, pendingTraits: pendingTraits, shopTrait: shopTrait, unlocked: unlocked, lockReason: lockReason, servings: servings, price: price,
     menu: menu, setRate: setRate, plates: plates, shopping: shopping, newlyKnown: newlyKnown,
-    hasCook: hasCook, hiredList: hiredList, weeklyWages: weeklyWages, familiar: familiar, addMastery: addMastery,
+    hasCook: hasCook, hiredList: hiredList, weeklyWages: weeklyWages, wageOf: wageOf, itemCount: itemCount, addItem: addItem, takeItem: takeItem, bagSize: bagSize,
+    snapWeek: snapWeek, weekSnap: weekSnap, backToWeek: backToWeek, familiar: familiar, addMastery: addMastery,
   };
 })();

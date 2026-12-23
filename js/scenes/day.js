@@ -1,11 +1,12 @@
 /* 낮 — 정거장 배치도에서 갈 곳 고르기 (2026-12-23 시안 '밀어 보기')
    끌면 밀리고, 두 손가락·휠로 키우고, 갈 곳을 누르면 그 방만 밝아지면서 풍선창이 나와요.
    화면 밖에 있는 갈 곳은 가장자리 화살표로 알려 주고, 누르면 그쪽으로 옮겨 가요.
-   이름표는 갈 수 있는 네 곳에만 달아요. */
+   이름표는 갈 수 있는 여섯 곳에만 달아요. 고용 게시판·장비 공방·물약 공방은 들렀다 돌아올 수 있고(낮 행동을 안 써요),
+   시장·원정·우리 가게(쉬기)는 고르면 저녁으로 이어져요. */
 GB.scenes.day = (function () {
-  var NAME = { home: "우리 가게", market: "시장", potion: "물약 공방", dock: "도킹 스테이션" };
-  var ORDER = ["market", "dock", "potion", "home"];
-  var cam = { x: 0, y: 0, k: 1 }, move = null, sized = "", view = { w: 0, h: 0 }, tags = [], plates = [], fly = 0, flying = null, box = null, waiting = null, bg = null;
+  var NAME = { home: "우리 가게", market: "시장", potion: "물약 공방", dock: "도킹 스테이션", hire: "고용 게시판", gear: "장비 공방" };
+  var ORDER = ["market", "dock", "potion", "gear", "hire", "home"], VISIT = { potion: 1, gear: 1, hire: 1 };
+  var cam = { x: 0, y: 0, k: 1 }, move = null, sized = "", view = { w: 0, h: 0 }, tags = [], plates = [], fly = 0, from = null, flying = null, box = null, waiting = null, bg = null;
 
   function world() { return GB.station.WORLD[GB.layout.mode() === "portrait" ? "tall" : "wide"]; }
   function wname() { return GB.layout.mode() === "portrait" ? "tall" : "wide"; }
@@ -27,13 +28,16 @@ GB.scenes.day = (function () {
     var expect = GB.forecast ? GB.forecast().expect : 8, have = GB.state.plates(), lack = Math.max(0, expect - have), s = GB.state.get();
     return { expect: expect, have: have, lack: lack, hot: lack > 0 && s.cash >= 5 ? "market" : "dock" };
   }
-  function sub(k, f) { return k === "market" ? (f.lack ? f.lack + "접시 모자라요" : "재료는 넉넉해요") : k === "dock" ? "원정 나가기" : k === "potion" ? "아직 준비 중" : "바로 저녁 영업"; }
+  function sub(k, f) { return k === "market" ? (f.lack ? f.lack + "접시 모자라요" : "재료는 넉넉해요") : k === "dock" ? "원정 나가기" : k === "potion" ? (items() ? "물약·도구 " + items() + "개" : "물약 만들기") : k === "gear" ? "장비 사고 강화" : k === "hire" ? hireSub() : "바로 저녁 영업"; }
+  function items() { var s = GB.state.get(); return Object.keys(s.items).reduce(function (a, id) { return a + GB.state.itemCount(id); }, 0); }
+  function hireSub() { var b = GB.crew.blue().length, n = GB.crew.applicants().length; return b ? "고민 있는 직원 " + b + "명" : n ? "지원자 " + n + "명" : "직원 " + GB.state.hiredList().length + "명"; }
 
   function go(k) {
     var s = GB.state.get();
     if (flying) return;
     if (k === "market") { s.today.dayAction = "시장"; GB.go("market"); }
-    else if (k === "home") { s.today.dayAction = "쉬기"; GB.go("shop"); }
+    else if (k === "home") { s.today.dayAction = "쉬기"; if (!s.today.rested) { s.today.rested = true; GB.crew.restDay(); } GB.go("shop"); }
+    else if (VISIT[k]) GB.go(k);
     else if (k === "dock") {                       // 우주선이 떠난 다음 원정 준비로
       var r = rectOf("dock"), far = r.x < 0 || r.y < 0 || r.x + r.w > view.w || r.y + r.h > view.h;
       flying = { t: 0 }; GB.sfx.play("steam");
@@ -52,11 +56,14 @@ GB.scenes.day = (function () {
   function open(k) {
     if (GB.current !== scene) return;
     var ui = GB.ui, s = GB.state.get(), f = info(), r = rectOf(k), st = document.getElementById("stage").getBoundingClientRect(), ap = document.getElementById("app").getBoundingClientRect();
+    var no = GB.hunt.canJoin("owner"), belt = s.day >= GB.bdata.AREA.belt.day, fat = GB.crew.cond("owner").fat, hs = GB.crew.applicants();
     var T = {
       market: ["시장 가기", (f.lack ? "오늘 손님은 " + f.expect + "명쯤인데 재료는 " + f.have + "접시예요. 모자란 재료를 사고 저녁 영업으로 가요." : "재료는 넉넉해요. 더 사 두고 싶으면 들렀다가 저녁 영업으로 가요."), [["가진 돈", ui.won(s.cash)]], "시장으로 가기"],
-      dock: ["원정 나가기", "꼬마 우주선을 타고 배관구역으로 가서 재료를 사냥해요. 다녀오면 저녁 영업이에요.", [["연료비", "없음"], ["같이 가는 사람", GB.hunt.canJoin("nari") ? "지점장 혼자" : "나리"]], "출발하기"],
-      potion: ["물약 공방", "아직 문을 열지 않았어요. 앞으로 여기서 원정에 가져갈 물약을 만들게 돼요.", [], ""],
-      home: ["우리 가게", "낮에는 쉬고 바로 저녁 영업을 준비해요.", [["오늘 손님", f.expect + "명쯤"], ["재료", f.have + "접시"]], "영업 준비하기"],
+      dock: ["원정 나가기", no ? "지점장이 오늘은 푹 쉬어야 해요. 원정은 내일 가요." : "꼬마 우주선을 타고 재료를 사냥해요. " + (belt ? "배관구역과 소행성대 중에서 골라요." : "소행성대는 8일차에 열려요.") + " 다녀오면 저녁 영업이에요.", [["갈 곳", belt ? "두 곳" : "배관구역"], ["지점장 피로", String(fat)]], no ? "" : "출발하기"],
+      potion: ["물약 공방", "원정에 가져갈 물약을 만들고 도구를 챙겨요. 들렀다가 다른 데도 갈 수 있어요.", [["가진 것", items() + "개"], ["가진 돈", ui.won(s.cash)]], "들어가기"],
+      gear: ["장비 공방", "무기와 옷을 사서 입히고, 사냥 재료로 강화해요. 들렀다가 다른 데도 갈 수 있어요.", [["가진 장비", s.gear.length + "개"], ["가진 돈", ui.won(s.cash)]], "들어가기"],
+      hire: ["고용 게시판", hs.length ? ui.josa(hs.map(function (q) { return GB.data.STAFF[q].name; }).join("·"), "이/가") + " 지원했어요. 직원 칭찬과 식사도 여기서 챙겨요." : "직원 피로와 사기를 보고 칭찬과 식사를 챙겨요. 새 지원자는 아직 없어요.", [["직원", GB.state.hiredList().length + "명"], ["지원자", hs.length + "명"]], "들어가기"],
+      home: ["우리 가게", "낮에는 쉬고 바로 저녁 영업을 준비해요. 쉬면 모두 피로가 40 줄어요.", [["지점장 피로", String(fat)], ["오늘 손님", f.expect + "명쯤"], ["재료", f.have + "접시"]], "영업 준비하기"],
     }[k];
     box = ui.balloon({
       cls: "cream", title: T[0], spot: { x: r.x + st.left - ap.left, y: r.y + st.top - ap.top, w: r.w, h: r.h },
@@ -74,13 +81,13 @@ GB.scenes.day = (function () {
     var hot = box || waiting ? null : f.hot, big = view.w > 700;
     ORDER.forEach(function (k) {
       var r = rectOf(k), vx = Math.max(0, Math.min(view.w, r.x + r.w) - Math.max(0, r.x)), vy = Math.max(0, Math.min(view.h, r.y + r.h) - Math.max(0, r.y));
-      if (vx * vy < r.w * r.h * 0.42 || vx < 96 || vy < 56) { tags.push({ k: k, r: r }); return; }
+      if (vx * vy < r.w * r.h * 0.42 || vx < 84 || vy < 56) { tags.push({ k: k, r: r }); return; }
       var s2 = sub(k, f), t1 = big ? 22 : 19, t2 = big ? 16 : 15, h = big ? 56 : 50;
       c.font = GB.font(t2); var w = c.measureText(s2).width; c.font = GB.font(t1, 400, true); w = Math.max(w, c.measureText(NAME[k]).width) + 26;
-      w = Math.min(w, Math.max(vx, 110) - 6);
+      w = Math.min(w, Math.max(vx, 104) - 4);
       var x = Math.max(4, Math.min(view.w - w - 4, r.x + r.w * (k === "dock" && GB.layout.mode() !== "portrait" ? 0.35 : 0.5) - w / 2)), y = Math.min(r.y + r.h, view.h) - h - 6;
       y = Math.max(y, r.y + 4);
-      pill(c, x, y, w, h, k === "potion" ? "#ddd3c4" : k === hot ? "#ffbe72" : "#fff8ea", k === hot ? "#7a3a0e" : null, 14);
+      pill(c, x, y, w, h, k === hot ? "#ffbe72" : "#fff8ea", k === hot ? "#7a3a0e" : null, 14);
       txt(c, NAME[k], x + w / 2, y + h * 0.34, t1, true); txt(c, s2, x + w / 2, y + h * 0.73, t2);
       plates.push({ k: k, x: x, y: y, w: w, h: h });
       if (k === hot) { var pw = big ? 118 : 104, ph = big ? 32 : 28; var py = Math.max(6, r.y - 4); if (py + ph < y) { pill(c, Math.max(4, Math.min(view.w - pw - 4, r.x + r.w / 2 - pw / 2)), py, pw, ph, "#d9583f", "#6e1f12"); txt(c, "지점장 추천", Math.max(4 + pw / 2, Math.min(view.w - 4 - pw / 2, r.x + r.w / 2)), py + ph / 2 + 1, big ? 17 : 15, true, "#fff"); } }
@@ -94,6 +101,14 @@ GB.scenes.day = (function () {
     });
     tags.sort(function (a, b) { return a.y - b.y; });
     for (var n = 0; n < 6; n++) tags.forEach(function (a, i) { tags.forEach(function (b, j) { if (j <= i || Math.abs(a.x + a.w / 2 - b.x - b.w / 2) > (a.w + b.w) / 2 + 4) return; var o = a.y + a.h + 6 - b.y; if (o > 0 && b.y + b.h + 6 > a.y) { if (b.y + o + b.h <= view.h - 8) b.y += o; else a.y -= o; } }); });
+    // 화살표가 이름표를 가리면 가장 가까운 빈자리로 비켜요
+    var over = function (a, b, m) { return a.x < b.x + b.w + m && b.x < a.x + a.w + m && a.y < b.y + b.h + m && b.y < a.y + a.h + m; };
+    tags.forEach(function (q) {
+      if (!plates.some(function (p) { return over(q, p, -8); })) return;
+      var L = []; plates.concat(tags).forEach(function (p) { if (p === q) return; [[p.x - q.w - 6, q.y], [p.x + p.w + 6, q.y], [q.x, p.y - q.h - 6], [q.x, p.y + p.h + 6], [p.x - q.w - 6, p.y], [p.x + p.w + 6, p.y]].forEach(function (z) { L.push({ x: z[0], y: z[1], w: q.w, h: q.h }); }); });
+      var ok = L.filter(function (z) { return z.x >= 4 && z.y >= 4 && z.x + z.w <= view.w - 4 && z.y + z.h <= view.h - 4 && !plates.some(function (p) { return over(z, p, 2); }) && !tags.some(function (t) { return t !== q && over(z, t, 2); }); }).sort(function (m, n) { return Math.hypot(m.x - q.x, m.y - q.y) - Math.hypot(n.x - q.x, n.y - q.y); })[0];
+      if (ok) { q.x = ok.x; q.y = ok.y; }
+    });
     tags.forEach(function (q) {
       var hotTag = q.k === hot; pill(c, q.x, q.y, q.w, q.h, hotTag ? "#ffbe72" : "#fff8ea", hotTag ? "#7a3a0e" : null);
       var left = Math.cos(q.a) < -0.35, ax = left ? q.x + 21 : q.x + q.w - 21;
@@ -103,16 +118,28 @@ GB.scenes.day = (function () {
   }
   function hit(q, x, y, e) { return x >= q.x - e && x <= q.x + q.w + e && y >= q.y - e && y <= q.y + q.h + e; }
 
+  // 아침 소식: 소행성대가 열린 날, 고민하는 직원, 쉬어야 하는 사람 (하루 한 번)
+  function news(s) {
+    if (s.today.news) return; s.today.news = true;
+    var ui = GB.ui, C = GB.crew, L = [], b = C.blue()[0], off = C.team().filter(C.off), J = ui.josa, nm = function (k) { return GB.data.STAFF[k].name; };
+    if (s.day >= GB.bdata.AREA.belt.day && !s.tips.belt) { s.tips.belt = true; L.push("도크가 우주선을 고쳐 줬어요! 이제 소행성대에도 갈 수 있어요. 연료비는 한 번에 ₵40이고, 크라그 손님이 좋아하는 재료가 나와요."); }
+    if (off.length) L.push(J(off.map(nm).join("·"), "은/는") + " 오늘 하루 쉬어요." + (off.indexOf("owner") >= 0 ? " 원정은 못 가고, 저녁 가게는 볼 수 있어요." : ""));
+    if (b) L.push(J(nm(b), "이/가") + " “그만둘까…” 하고 중얼거려요. 고용 게시판에서 칭찬이나 직원 식사를 챙겨 주세요.");
+    GB.state.save();
+    if (L.length) setTimeout(function () { if (GB.current === scene && !box && !waiting) ui.balloon({ cls: "cream", title: "아침 소식", content: ui.el("div", { class: "b-col" }, L.map(function (t) { return ui.el("div", { class: "place-text", text: t }); })), buttons: [{ label: "알겠어요", cls: "wood go" }] }); }, 700);
+  }
+
   var scene = {
     title: "",
     assetGroup: "station",
-    enter: function () {
-      var s = GB.state.get(); s.phase = "낮";
+    enter: function (p) {
+      var s = GB.state.get(); s.phase = "낮"; from = p && p.at || null;
       var first = !s.known.length, fresh = GB.state.newlyKnown();
       box = null; waiting = null; move = null; flying = null; fly = 0; sized = "";
       GB.guide.plan(); GB.state.save();
       this.panel();
       if (!first && fresh.length) setTimeout(function () { if (GB.current === scene) GB.ui.toast("오늘부터 " + GB.ui.josa(fresh.map(function (id) { return GB.data.DISH[id].name; }).join(", "), "을/를") + " 낼 수 있어요!", 2600); }, 500);
+      news(s);
     },
     leave: function () { flying = null; waiting = null; },
     panel: function () {
@@ -126,7 +153,7 @@ GB.scenes.day = (function () {
     resize: function (w, h) {
       var was = view.w + "x" + view.h; view.w = w; view.h = h;
       if (box) { box.close(); box = null; }
-      if (sized !== wname()) { sized = wname(); cam.k = baseK(); var c = center(info().hot); cam.x = c.x; cam.y = c.y; }      // 처음엔 추천하는 곳이 가운데
+      if (sized !== wname()) { sized = wname(); cam.k = baseK(); var c = center(from || info().hot); cam.x = c.x; cam.y = c.y; }      // 처음엔 추천하는 곳이 가운데
       else if (was !== w + "x" + h) { cam.k = Math.max(cam.k, fit() * 0.96); clamp(cam); }
     },
     update: function (dt) {

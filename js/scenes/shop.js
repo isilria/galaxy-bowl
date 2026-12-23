@@ -149,7 +149,7 @@ GB.scenes.shop = (function () {
   function makeWorkers() {
     var s = GB.state.get(), list = [];
     list.push(worker("owner", s.ownerRole || "화구"));
-    GB.state.hiredList().forEach(function (k) { if (s.staff[k].role !== "쉬기") list.push(worker(k, s.staff[k].role)); });
+    GB.state.hiredList().forEach(function (k) { if (s.staff[k].role !== "쉬기" && !GB.crew.off(k)) list.push(worker(k, s.staff[k].role)); });
     return list;
   }
   function worker(key, role) {
@@ -181,6 +181,7 @@ GB.scenes.shop = (function () {
     var sd = s.sign && D.DISH[s.sign];
     if (sd && sd.taste[race] >= 2 && GB.state.unlocked(sd)) r += R.signBonus;
     if (isCalling) r += R.callBonus;
+    GB.crew.working().forEach(function (k) { r += D.STAFF[k].lure || 0; });
     return r;
   }
   function calling() {
@@ -223,7 +224,7 @@ GB.scenes.shop = (function () {
   }
   function openShop() {
     var s = GB.state.get(), f = forecast();
-    rt.phase = "open"; rt.t = 0;
+    rt.phase = "open"; rt.t = 0; s.today.worked = GB.crew.working();
     rt.fc = f;
     var treat = treatNari(s);
     rt.hadStock = {};          // 문 열 때 재료가 있던 요리만 '중간에 품절'로 셈
@@ -293,6 +294,7 @@ GB.scenes.shop = (function () {
     rt.walkers = rt.walkers.filter(function (x) { return x !== w; });
     var R = D.RACES[w.race], P = D.PERSONA[w.persona];
     var pat = R.patience * P.patience * (0.9 + Math.random() * 0.2);
+    if (GB.crew.working().some(function (k) { return D.STAFF[k].calm === w.race; })) pat *= 1.15;       // 같은 종족 직원이 있으면 더 기다려 줘요
     var g = { uid: w.uid, race: w.race, persona: w.persona, id: w.id, gx: w.gx, gy: w.gy, seat: seat, state: "toSeat",
               path: [SPOT.doorIn].concat(path(SPOT.doorIn, seat.c)), patience: pat, patienceMax: pat, timer: 0, bubble: null, phase: w.phase, facing: 1 };
     rt.guests.push(g);
@@ -411,7 +413,7 @@ GB.scenes.shop = (function () {
   // 화구: 동시에 올릴 수 있는 팬 수 = 산 화구 수. 한 사람이 같이 볼 수 있는 팬은 2구 1개, 4구 2개, 6구 3개
   function burnersFree() { var n = GB.state.get().burners || 2; return n - rt.tickets.filter(function (t) { return t.st === "cook" && t.dish.st === "burner"; }).length; }
   function burnerHands() { return 1 + Math.floor(((GB.state.get().burners || 2) - 2) / 2); }
-  function canCook(wk, d) { return d.cook === "any" || wk.info.race === d.cook; }
+  function canCook(wk, d) { return d.cook === "any" || (wk.info.race === d.cook && wk.info.role === "요리사"); }
   function stationFree(st, except) { return !rt.workers.some(function (w) { return w !== except && w.station === st; }); }
   function hasServer() { return rt.workers.some(function (w) { return w.role === "서빙" && w.key !== "owner"; }); }
 
@@ -425,14 +427,15 @@ GB.scenes.shop = (function () {
       if (ready) { deliverPlan(wk, ready); return; }
     }
     // 2) 요리 (조리대에 선 사람. 지점장은 비어 있는 조리대도 씀)
-    if (wk.station || isOwner) {
+    var raceCook = wk.info.role === "요리사" && wk.info.race !== "terran";      // 종족 요리는 자리와 상관없이 그 종족 요리사가 만들어요
+    if (wk.station || isOwner || raceCook) {
       var batch = wk.info.batch || 1, mine = [];
       var burnFree = burnersFree(), hands = burnerHands();
       rt.tickets.forEach(function (t) {
         if (mine.length >= Math.max(batch, hands) || t.st !== "queue" || t.cancel || !canCook(wk, t.dish)) return;
         var st = t.dish.st;
         if (st === "cold" && GB.state.get().shopStage < 2) return;
-        if (wk.station ? st === wk.station : stationFree(st, wk)) {
+        if (t.dish.cook !== "any" ? true : wk.station ? st === wk.station : isOwner && stationFree(st, wk)) {
           if (mine.length && mine[0].dish.st !== st) return;
           if (st === "burner" && (mine.length >= Math.max(batch, hands) || mine.length >= burnFree)) return;   // 화구 수만큼만 동시에
           if (st !== "burner" && mine.length >= batch) return;
@@ -455,14 +458,14 @@ GB.scenes.shop = (function () {
   function cookPlan(wk, list) {
     var st = list[0].dish.st, spot = SPOT[st];
     list.forEach(function (t) { t.st = "cook"; t.by = wk; t.t = 0; });
-    var dur = Math.max.apply(null, list.map(function (t) { return t.dish.time; })) / (wk.info.speed * GB.state.shopTrait(wk.key)) * (1 + 0.12 * (list.length - 1));
+    var dur = Math.max.apply(null, list.map(function (t) { return t.dish.time; })) / GB.crew.speed(wk.key) * (1 + 0.12 * (list.length - 1));
     wk.plan = [
       { to: spot },
       { wait: dur, onTick: function (p) { list.forEach(function (t) { t.t = p; }); } },
       { fn: function () {
         list.forEach(function (t) {
           if (t.cancel) { GB.ui.toast("손님이 가 버려서 " + t.dish.name + "는 버렸어요", 1400); t.st = "done"; return; }
-          t.st = "ready"; t.stars = roll(wk.info.skill, t.dish.id); t.readyBy = wk;
+          t.st = "ready"; t.stars = roll(GB.crew.skill(wk.key), t.dish.id); t.readyBy = wk;
         });
         GB.sfx.play("ding", 0.5);
         wk.cooking = null;
@@ -516,7 +519,7 @@ GB.scenes.shop = (function () {
   }
 
   function updateWorker(wk, dt) {
-    if (wk.path.length) { stepMove(wk, dt, 2.2 * wk.info.speed * GB.state.shopTrait(wk.key)); return; }
+    if (wk.path.length) { stepMove(wk, dt, 2.2 * GB.crew.speed(wk.key)); return; }
     if (!wk.plan.length) { chooseJob(wk); return; }
     var p = wk.plan[0];
     if (p.to) { wk.plan.shift(); goTo(wk, p.to); return; }
@@ -875,11 +878,11 @@ GB.scenes.shop = (function () {
     rows.push(ui.el("div", { class: "staff-row" }, [ui.el("span", { class: "name", text: "지점장" }),
       ui.segmented(["화구", "화덕", "서빙"].map(function (r) { return { label: r, value: r }; }), s.ownerRole || "화구", function (v) { setRole("owner", v); })]));
     GB.state.hiredList().forEach(function (k) {
-      var opts = k === "nari" ? ["서빙", "호객", "화구", "쉬기"] : ["화구", "화덕", "서빙", "쉬기"];
-      rows.push(ui.el("div", { class: "staff-row" }, [ui.el("span", { class: "name", text: D.STAFF[k].name }),
+      var opts = D.STAFF[k].role === "서빙" ? ["서빙", "호객", "화구", "쉬기"] : ["화구", "화덕", "서빙", "쉬기"];
+      rows.push(ui.el("div", { class: "staff-row" }, [ui.el("span", { class: "name", text: D.STAFF[k].name + (GB.crew.off(k) ? " (오늘은 쉬는 날)" : GB.crew.tired(k) ? " (많이 지침)" : "") }),
         ui.segmented(opts.map(function (r) { return { label: r, value: r }; }), s.staff[k].role, function (v) { setRole(k, v); })]));
     });
-    if (!GB.state.hiredList().length) rows.push(ui.text("직원은 4단계 고용 게시판에서 들여요. 지금은 지점장 혼자 요리·서빙·치우기를 다 해요. 설정의 '시험용 직원 데려오기'로 미리 볼 수 있어요."));
+    if (!GB.state.hiredList().length) rows.push(ui.text("지금은 지점장 혼자 요리·서빙·치우기를 다 해요. 낮에 고용 게시판에서 직원을 들일 수 있어요."));
     return rows;
   }
   function setRole(key, v) {
@@ -1010,6 +1013,8 @@ GB.scenes.shop = (function () {
         nodes.push(menuChips());
         if (GB.state.menu().some(function (m) { return !GB.state.familiar(m.dish); }))
           nodes.push(ui.text("★ 붙은 요리는 손에 익어서 맡겨도 ★2 이상이에요. 영업 중 주문 옆 '직접'으로 ★3을 " + R.familiarAt + "번 내면 익어요."));
+        var C = GB.crew, off = C.team().filter(function (k) { return k !== "owner" && C.off(k); }), low = C.team().filter(function (k) { return C.tired(k) && off.indexOf(k) < 0; }), nm = function (a) { return a.map(function (k) { return D.STAFF[k].name; }).join("·"); };
+        if (off.length || low.length) nodes.push(ui.text((off.length ? "😴 " + ui.josa(nm(off), "은/는") + " 오늘 쉬어요. " : "") + (low.length ? "😪 " + ui.josa(nm(low), "이/가") + " 많이 지쳐서 솜씨가 떨어져요." : "")));
         var sd = s.sign && D.DISH[s.sign];
         nodes.push(ui.text("🪧 입간판: " + (sd ? sd.name : "없음") + " · 지점장: " + ownerRole + (staffN ? " · 직원 " + staffN + "명" : "") + (s.fancySign ? " · 예쁜 입간판" : "")));
         nodes.push(ui.el("div", { class: "spacer" }));

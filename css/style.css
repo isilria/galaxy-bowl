@@ -442,3 +442,36 @@ body { -webkit-user-select: none; user-select: none; touch-action: manipulation;
   .at-day.layout-landscape #panel > .btn.wood.go { font-size: 21px; padding-left: 12px; padding-right: 12px; }
   .at-day.layout-landscape .guide-face { width: 56px; height: 56px; } .at-day.layout-landscape.short .guide-face { width: 46px; height: 46px; }
 }
+
+/* ── 4단계: 고용·장비·물약·주간 정산 ─────────────── */
+.who-top { display: flex; align-items: center; gap: 12px; font-size: 15px; line-height: 1.45; }
+.who-top .panel-title { margin-bottom: 2px; }
+.gi { flex: 0 0 auto; border-radius: 12px; background: rgba(255,255,255,.12); }
+.gi.empty { width: 40px; height: 40px; display: grid; place-items: center; font-size: 20px; }
+.who-row { width: 100%; border: none; color: #fff; font-family: inherit; text-align: left; cursor: pointer; transition: background .2s, transform .15s var(--ease-soft); }
+.who-row:hover { background: rgba(255,255,255,.16); }
+.who-row:active { transform: scale(.98); }
+.who-row.hl { background: rgba(255,184,107,.28); box-shadow: inset 0 0 0 2px #ffb86b; }
+.who-row.poor .gi { opacity: .5; }
+.who-row > b { white-space: nowrap; color: #ffe2b8; }
+.list-item .grow > b { font-size: 16px; } .list-item .grow > div { font-size: 14px; line-height: 1.4; margin-top: 1px; }
+.need { color: #ffd59e; font-weight: 700; }
+.stat4 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.stat4 > div { display: flex; justify-content: space-between; align-items: center; gap: 6px; padding: 8px 10px; border-radius: 12px; background: rgba(255,255,255,.1); font-size: 15px; }
+.stat4 b { color: #ffd59e; letter-spacing: 1px; white-space: nowrap; font-size: 14px; }
+.care-card { align-items: flex-start; }
+.care-card .grow { display: flex; flex-direction: column; gap: 6px; }
+.care { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.care .pbar { height: 11px; } .care b { min-width: 26px; text-align: right; }
+.care-card .panel-row { margin-top: 2px; }
+.slip { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; background: #fff6e4; color: #2a1606; font-size: 14px; line-height: 1.4; border-left: 6px dotted #d9a96c; }
+.slip b { font-size: 16px; } .slip .sum { white-space: nowrap; color: #a4520c; } .slip .gi { background: rgba(122,74,42,.14); }
+.wk { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; padding: 10px 8px 8px; border-radius: 12px; background: rgba(0,0,0,.25); font-size: 14px; font-weight: 700; text-align: center; }
+.wk .bars { height: 92px; display: flex; align-items: flex-end; justify-content: center; gap: 3px; margin-bottom: 4px; }
+.wk .bars i { display: block; width: 11px; min-height: 2px; border-radius: 4px 4px 0 0; }
+.wk i.in, .wk-key i.in { background: #8be8a8; } .wk i.out, .wk-key i.out { background: #ff9aa6; }
+.wk-key { display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 700; }
+.wk-key i { width: 14px; height: 14px; border-radius: 4px; display: inline-block; } .wk-key i:not(:first-child) { margin-left: 10px; }
+.allchart { border-radius: 12px; background: rgba(0,0,0,.25); padding: 6px; } .allchart svg { display: block; width: 100%; height: auto; }
+.area2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.layout-portrait.at-hire #panel, .layout-portrait.at-gear #panel, .layout-portrait.at-potion #panel, .layout-portrait.at-settle #panel { max-height: 60%; }

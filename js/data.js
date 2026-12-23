@@ -69,12 +69,22 @@ GB.data = (function () {
   var DISH = {}; DISHES.forEach(function (d) { DISH[d.id] = d; });
   var STATION = { burner: "화구", oven: "화덕", cold: "냉각대" };
 
-  // 직원 (고용은 4단계 고용 게시판에서. 지금은 설정의 '시험용 직원 데려오기'로 확인)
+  /* 직원과 지원자 여섯. need = 고용 게시판에 나오는 조건 (평판이 되거나 그날이 되면)
+     fight: 원정에 같이 갈 수 있는 사람. 나머지 셋은 가게 일만 해요 */
   var STAFF = {
     owner: { name: "지점장", race: "terran", cookId: "chr_owner_cook", walkId: "chr_owner_tray", speed: 1.0, skill: 0.5, wage: 0 },
-    nari:  { name: "나리", race: "terran", cookId: "chr_nari_tray", walkId: "chr_nari_tray", speed: 1.35, skill: 0.35, wage: 320, role: "서빙" },
-    rock:  { name: "바위돌", race: "krag", cookId: "chr_rock_cook", walkId: "chr_rock_stand", speed: 0.8, skill: 0.75, wage: 450, role: "요리사", batch: 2 },
-    ciel:  { name: "시엘", race: "lumina", cookId: "chr_ciel_cook", walkId: "chr_ciel_stand", speed: 1.0, skill: 0.7, wage: 450, role: "요리사" },
+    nari:  { name: "나리", race: "terran", cookId: "chr_nari_tray", walkId: "chr_nari_tray", speed: 1.35, skill: 0.35, wage: 320, role: "서빙", fight: true, like: "dish_float_friedrice",
+             need: { day: 2 }, hello: "손이 빨라요! 원정도 계속 같이 갈래요.", perk: "접시를 빨리 날라요 · 원정에서 응원" },
+    dodam: { name: "도담", race: "terran", cookId: "chr_dodam_cook", walkId: "chr_dodam_stand", speed: 1.15, skill: 0.5, wage: 380, role: "요리사", like: "dish_station_set",
+             need: { day: 4 }, hello: "볶음은 자신 있어요. 원정은 무서워서 가게만 볼게요.", perk: "화구 요리가 빨라요 · 가게 일만" },
+    rock:  { name: "바위돌", race: "krag", cookId: "chr_rock_cook", walkId: "chr_rock_stand", speed: 0.8, skill: 0.75, wage: 450, role: "요리사", batch: 2, fight: true, like: "dish_pebble_fry",
+             need: { day: 8, rep: ["krag", 56] }, hello: "…화덕, 맡겨 주시오.", perk: "화덕 요리를 두 접시씩 · 원정에서 앞을 막아요" },
+    pebble:{ name: "조약돌", race: "krag", cookId: "chr_pebble_stand", walkId: "chr_pebble_stand", speed: 0.95, skill: 0.3, wage: 270, role: "서빙", like: "dish_geode_bread",
+             need: { day: 11, rep: ["krag", 64] }, hello: "느려도 접시는 안 깨뜨려!", perk: "크라그 손님이 15% 더 기다려 줘요 · 가게 일만", calm: "krag" },
+    ciel:  { name: "시엘", race: "lumina", cookId: "chr_ciel_cook", walkId: "chr_ciel_stand", speed: 1.0, skill: 0.7, wage: 450, role: "요리사", fight: true, like: "dish_nebula_toast",
+             need: { day: 15, rep: ["lumina", 60] }, hello: "디저트라면 저예요! 앗, 접시…", perk: "달콤한 요리 솜씨 · 원정에서 치유" },
+    bandi: { name: "반디", race: "lumina", cookId: "chr_bandi_stand", walkId: "chr_bandi_stand", speed: 1.5, skill: 0.3, wage: 340, role: "서빙", like: "dish_nebula_toast",
+             need: { day: 18, rep: ["lumina", 66] }, hello: "제 머리칼 빛나죠? 손님도 금방 모여요.", perk: "제일 빨라요 · 들어오는 손님 +1%p · 가게 일만", lure: 0.01 },
   };
 
   // 손님 한 줄 리뷰 (만족도 구간별)

@@ -28,7 +28,9 @@ GB.assets = (function () {
   // 0단계에서 화면에 자리를 잡아 둔 ID들 (주문서 이름 그대로)
   var USED = {
     title:  ["scr_title", "scr_title_tall"],
-    station: ["room_home", "room_market", "room_potion", "room_dock_up", "room_dock_right", "obj_ship"],
+    hire:   ["bg_hire", "face_owner_smile", "chr_dodam_stand", "chr_pebble_stand", "chr_bandi_stand"],
+    gear:   ["bg_workshop", "gear_laser_sword", "gear_energy_shield", "gear_heat_pistol"],
+    station: ["room_lounge", "room_cargo", "room_home", "room_market", "room_potion", "room_dock_up", "room_dock_right", "obj_ship"],
     shop:   ["chr_owner_cook", "chr_owner_tray", "chr_nari_tray", "chr_rock_cook", "chr_rock_stand", "chr_ciel_cook", "chr_ciel_stand",
              "cus_terran_01", "cus_terran_02", "cus_terran_03", "cus_terran_04", "cus_krag_01", "cus_krag_02", "cus_krag_03",
              "cus_lumina_01", "cus_lumina_02", "cus_lumina_03", "walker_tourist", "walker_resident", "walker_miner",
@@ -46,11 +48,11 @@ GB.assets = (function () {
              "dish_gravity_noodle", "dish_moss_bibimbap", "dish_pebble_croquette", "dish_comet_dumpling", "dish_snail_butter", "dish_pipe_skewer",
              "dish_pebble_fry", "dish_geode_bread", "dish_lava_stew", "dish_salt_crab", "dish_moon_jelly", "dish_cloud_candy",
              "dish_crystal_tart", "dish_nebula_ice", "dish_king_crab_steam"],
-    battle: ["bg_pipes", "chr_owner_attack", "chr_rock_attack", "chr_ciel_attack", "chr_nari_attack",
+    battle: ["bg_pipes", "bg_asteroid", "mon_rock_crab", "mon_pebble_dillo", "mon_lava_pepper", "mon_dust_bunny", "chr_owner_attack", "chr_rock_attack", "chr_ciel_attack", "chr_nari_attack",
              "mon_pipe_rat", "mon_spore_puff", "mon_rust_snail", "mon_steam_toad", "cover_crate", "cover_pipe_big"],
     hunt:   ["scr_expedition_map", "bg_pipes", "ing_pipe_moss", "ing_spore_mushroom", "ing_rust_snail", "ing_pipe_rat_meat", "ing_nebula_honey"],
     market: ["ing_star_rice", "ing_meat", "ing_oil", "ing_ice_crystal", "ing_nebula_honey", "ing_crystal_fruit", "ing_float_egg", "ing_tube_milk"],
-    potion: ["item_moss_potion", "item_honey_potion", "item_crystal_potion"],
+    potion: ["bg_potion", "item_honey_potion", "item_rice_potion", "item_lava_potion", "item_crystal_potion", "item_moss_potion", "item_mushroom_potion", "item_snail_potion", "item_lunchbox", "item_smoke", "item_bait", "item_cover_kit"],
   };
 
   function kindOf(id) { var k = String(id).split("_")[0]; return KIND[k] || { name: "그림", fill: "#7a7f9a" }; }

@@ -1,6 +1,6 @@
-/* 정거장 배치도 (낮 화면) — 갈 곳 넷 + 사이사이 생활 공간, 복도, 주민들
+/* 정거장 배치도 (낮 화면) — 갈 곳 여섯 + 사이사이 생활 공간, 복도, 주민들
    GB.station.WORLD.wide / tall : 가로·세로 화면용 배치. 좌표는 배치도 안의 칸(px)
-     go    = 갈 수 있는 곳 (home 우리 가게 / market 시장 / potion 물약 공방 / dock 도킹 스테이션)
+     go    = 갈 수 있는 곳 (home 우리 가게 / market 시장 / potion 물약 공방 / dock 도킹 스테이션 / hire 고용 게시판(휴게실) / gear 장비 공방(창고))
      rooms = 구경만 하는 곳 (이름표 없음), halls = 복도, doors = 문 [가운데x, 벽y, 너비]
      folk  = 주민 [x, y, 생김새, 걷는 폭(없으면 14)], boss = 지점장, panels = 태양 전지판
    방 그림 파일: room_home, room_market, room_potion, room_dock_up(세로), room_dock_right(가로), obj_ship,
@@ -25,18 +25,23 @@ GB.station = (function () {
   function R(k, x, y, x2, y2, o) { return Object.assign({ k: k, x: x, y: y, w: x2 - x, h: y2 - y }, o); }
   const WORLD = {
 wide:{w:1100,h:512,halls: [R(0,26,226,1074,276),R(0,330,60,372,470),R(0,728,30,770,480)],
- go:{home:R('home',30,281,262,494),market:R('market',470,20,654,221),potion:R('potion',884,26,1062,221),dock:R('dock',775,281,1072,496,{open:'right'})},
- rooms: [R('quarters',30,52,164,221),R('garden',170,24,325,221),R('bath',268,281,325,420),R('tea',377,58,464,221),R('medic',660,64,723,221),R('cargo',377,281,486,440),R('lounge',492,281,634,494),R('control',640,281,723,424),R('engine',775,40,878,221)],
+ go:{home:R('home',30,281,262,494),market:R('market',470,20,654,221),potion:R('potion',884,26,1062,221),dock:R('dock',775,281,1072,496,{open:'right'}),hire:R('lounge',492,281,634,494),gear:R('cargo',377,281,486,440)},
+ rooms: [R('quarters',30,52,164,221),R('garden',170,24,325,221),R('bath',268,281,325,420),R('tea',377,58,464,221),R('medic',660,64,723,221),R('control',640,281,723,424),R('engine',775,40,878,221)],
  doors:[[146,278,34,0],[562,223,34,0],[973,223,34,0],[923,278,34,0],[97,223,24,0],[247,223,24,0],[296,278,20,0],[420,223,22,0],[691,223,20,0],[431,278,24,0],[563,278,26,0],[681,278,22,0],[826,223,24,0]],
  folk:[[70,268,'rock'],[205,262,''],[300,270,'glow'],[351,120,'b'],[351,400,'rock'],[410,266,'glow2'],[612,268,'c'],[748,110,'glow'],[749,350,''],[748,455,'d'],[860,266,'rock2'],[1030,268,'glow2']],boss:[498,268],
  panels:[[60,28,90,18],[268,452,54,30],[392,452,86,36],[646,440,74,44],[380,28,78,22],[660,32,58,24]]},
 tall:{w:600,h:876,halls: [R(0,272,24,326,852),R(0,24,250,576,298),R(0,24,562,576,610)],
- go:{dock:R('dock',22,22,267,245,{open:'up'}),market:R('market',331,303,560,484),potion:R('potion',22,615,222,792),home:R('home',331,615,578,852)},
- rooms: [R('engine',331,70,440,245),R('control',446,104,560,245),R('garden',22,303,146,440),R('quarters',152,303,267,424),R('cargo',22,446,130,557),R('bath',136,430,267,557),R('medic',331,490,440,557),R('tea',446,490,560,557),R('miner',52,798,267,862)],
+ go:{dock:R('dock',22,22,267,245,{open:'up'}),hire:R('lounge',136,430,267,557),gear:R('cargo',22,446,130,557),market:R('market',331,303,560,484),potion:R('potion',22,615,222,792),home:R('home',331,615,578,852)},
+ rooms: [R('engine',331,70,440,245),R('control',446,104,560,245),R('garden',22,303,146,440),R('quarters',152,303,267,424),R('medic',331,490,440,557),R('tea',446,490,560,557),R('bath',52,798,267,862)],
  doors:[[144,248,36,0],[446,300,34,0],[122,612,34,0],[454,612,36,0],[385,248,26,0],[503,248,24,0],[84,300,24,0],[210,300,24,0],[76,560,24,0],[201,560,24,0],[385,560,24,0],[503,560,24,0]],
  folk:[[70,290,'rock'],[232,288,'glow'],[299,130,''],[299,400,'d'],[420,290,'c'],[545,290,'glow2'],[90,602,''],[560,602,'rock2'],[299,700,'glow'],[299,810,'rock'],[430,602,'b'],[205,602,'d']],boss:[299,520],
  panels:[[350,30,190,30],[450,72,100,24],[226,622,40,150]]}};
   var FOLK = { "": ["#ffdfc2", "#5fa8d9"], b: ["#ffe3cb", "#8be8a8"], c: ["#e8b98f", "#ffcf5a"], d: ["#ffdfc2", "#e08a63"], rock: ["#a9b3a6", "#8a5a3c", "rock"], rock2: ["#b9a99a", "#5fa8a0", "rock"], glow: ["#9ee6f2", "#7b86e8", "glow"], glow2: ["#c9b6ff", "#fff1d8", "glow"] };
+  // 구경하는 방이던 곳에 생긴 갈 곳: 휴게실 벽의 게시판, 창고의 작업대
+  var SIGN = {
+    lounge: function (c, r) { var w = Math.min(84, r.w * 0.66), h = w * 0.62, x = r.x + r.w / 2 - w / 2, y = r.y + 10; box(c, x, y, w, h, 5, "#d9a96c", 3); [[0.08, 0.14, "#fffaf0"], [0.38, 0.1, "#ffe08a"], [0.68, 0.16, "#cfeff5"], [0.2, 0.56, "#ffd3c4"], [0.55, 0.54, "#fffaf0"]].forEach(function (q) { box(c, x + w * q[0], y + h * q[1], w * 0.23, h * 0.32, 2, q[2], 1.6); ell(c, x + w * (q[0] + 0.115), y + h * q[1] + 2, 2.4, 2.4, "#d9583f", 1); }); },
+    cargo: function (c, r) { var w = Math.min(86, r.w * 0.8), x = r.x + r.w / 2 - w / 2, y = r.y + r.h * 0.46; box(c, x, r.y + 8, w, r.h * 0.26, 4, "#8b5a38", 2.4); ["gear_laser_sword", "gear_energy_shield", "gear_heat_pistol"].forEach(function (id, i) { GB.bart.gear(c, id, x + w * (0.2 + i * 0.3), r.y + 8 + r.h * 0.13, 25); }); box(c, x, y, w, 12, 3, "#e2a866", 2.4); box(c, x + 5, y + 12, w - 10, 20, 2, "#a86c42", 2.4); box(c, x + w * 0.58, y - 11, 22, 11, 2, "#6d7a88", 2); line(c, [[x + 14, y - 3], [x + 30, y - 13]], 4, "#8b5a38"); },
+  };
   function rr(c, r, e, k) { GB.assets.roundRect(c, r.x - e, r.y - e, r.w + e * 2, r.h + e * 2, k); }
 
   // 움직이지 않는 그림 한 장 (미리 그려 두고 밀 때는 이걸 옮기기만 해요)
@@ -61,8 +66,8 @@ tall:{w:600,h:876,halls: [R(0,272,24,326,852),R(0,24,250,576,298),R(0,24,562,576
       c.fillStyle = "rgba(48,40,80,.2)"; c.fillRect(r.x, r.y, r.w, r.h); c.restore(); box(c, r.x, r.y, r.w, r.h, 7, null, 3);
     });
     go.forEach(function (r) {
-      S.room(c, r.k, r, 1.3);
-      if (r.k === "potion") { rr(c, r, 0, 10); c.fillStyle = "rgba(60,50,75,.42)"; c.fill(); } else box(c, r.x, r.y, r.w, r.h, 10, null, 5, "#fff4dc");
+      if (FILL[r.k]) { var im = GB.assets.load(S.roomId(r.k, r)); c.save(); rr(c, r, 0, 10); c.clip(); if (im.ok) S.cover(c, im.img, r.x, r.y, r.w, r.h); else FILL[r.k](c, r, 1.3); c.restore(); SIGN[r.k](c, r); } else S.room(c, r.k, r, 1.3);
+      box(c, r.x, r.y, r.w, r.h, 10, null, 5, "#fff4dc");
     });
     w.doors.forEach(function (d) { box(c, d[0] - d[2] / 2, d[1] - 6, d[2], 12, 4, "#ffd38a", 2.2); });
   }

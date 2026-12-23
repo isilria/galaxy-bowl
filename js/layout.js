@@ -83,17 +83,6 @@ GB.layout = (function () {
         ui.button("전투 연습", function () { box.close(); if (GB.currentName !== "battle") GB.go("battle", { practice: true, back: GB.state.get().exp ? "hunt" : "day" }); }, "small"),
         ui.button("보고", function () { box.close(); GB.go("settle"); }, "small"),
       ]),
-      ui.el("div", { class: "panel-text", text: "시험용 직원 (고용 게시판은 4단계)" }),
-      ui.el("div", { class: "panel-row" }, [
-        ui.button(GB.state.hiredList().length ? "직원 돌려보내기" : "시험용 직원 데려오기", function () {
-          var s = GB.state.get(), on = !GB.state.hiredList().length;
-          Object.keys(s.staff).forEach(function (k) { s.staff[k].hired = on; });
-          if (on) { s.staff.nari.role = "서빙"; s.staff.rock.role = "화덕"; s.staff.ciel.role = "쉬기"; }
-          GB.state.save(); box.close();
-          ui.toast(on ? "나리·바위돌·시엘이 왔어요. 영업 준비 화면에서 자리를 정해요" : "직원들이 돌아갔어요");
-          if (GB.currentName === "shop") GB.go("shop");
-        }, "small"),
-      ]),
       ui.el("div", { class: "panel-row" }, [
         ui.button("처음부터 다시", function () {
           box.close();

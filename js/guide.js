@@ -4,15 +4,14 @@
 GB.guide = (function () {
   var EXPAND = 2000;            // 가게 넓히기(2단계) 값 — 기획서. 넓히기는 개발 5단계에서 열려요
   function S() { return GB.state.get(); }
-  function net() { var T = S().today; return T.sales + T.tips - T.ingredient - T.fuel - T.ads - T.facility; }   // 오늘 남긴 돈
+  function net() { var T = S().today; return T.sales + T.tips - T.ingredient - T.fuel - T.ads - T.facility - T.gear - T.items; }   // 오늘 남긴 돈
 
   // 다음 갚는 날과 그날 필요한 돈 (빚 + 임대료 + 주급)
   function due() {
-    var s = S(), R = GB.state.RULES, d = R.dueDays.filter(function (x) { return x >= s.day; })[0];
-    var day = d || Math.max(R.lastDay, s.day), debt = d ? R.duePay : R.debtTotal - s.repaid;
-    var rent = s.shopStage >= 2 ? 600 : R.rentWeek, need = debt + rent + GB.state.weeklyWages();
-    if (s.settledDay === s.day && day === s.day) return { day: day, need: 0, more: 0, left: 0, debt: debt, rent: rent };
-    return { day: day, left: day - s.day, need: need, more: Math.max(0, need - s.cash), debt: debt, rent: rent };
+    var s = S(), R = GB.state.RULES, C = GB.crew, d = R.dueDays.filter(function (x) { return x >= s.day; })[0];
+    var day = d || Math.max(R.lastDay, s.day), q = C.dueOn(day), bills = C.bills(day), other = bills.reduce(function (a, b) { return a + b.v; }, 0), need = q.debt + q.fee + other;
+    if (s.settledDay === s.day && day === s.day) return { day: day, need: 0, more: 0, left: 0, debt: q.debt, fee: q.fee, bills: bills };
+    return { day: day, left: day - s.day, need: need, more: Math.max(0, need - s.cash), debt: q.debt, fee: q.fee, bills: bills };
   }
   function when(n) { return n === 0 ? "오늘" : n === 1 ? "내일" : n + "일 뒤"; }
 
@@ -21,11 +20,22 @@ GB.guide = (function () {
     var menu = GB.state.menu().map(function (m) { return m.dish; });
     var fresh = menu.filter(function (id) { var u = D.DISH[id].unlock; return u.day === s.day && s.day > 1; })[0];
     var learn = menu.filter(function (id) { return !GB.state.familiar(id) && GB.state.servings(D.DISH[id]) > 0; }).sort(function (a, b) { return (s.mastery[b] || 0) - (s.mastery[a] || 0); })[0];
-    var second = fresh ? { k: "sell", id: fresh } : s.day % 2 === 0 && learn ? { k: "star", id: learn, from: s.mastery[learn] || 0 } : { k: "serve", n: Math.max(3, Math.round(expect * 0.7)) };
+    var tryIt = tryNew(s, d);
+    var second = tryIt ? { k: "do", id: tryIt } : fresh ? { k: "sell", id: fresh } : s.day % 2 === 0 && learn ? { k: "star", id: learn, from: s.mastery[learn] || 0 } : { k: "serve", n: Math.max(3, Math.round(expect * 0.7)) };
     // 갚는 날까지 하루에 얼마씩 남기면 되는지. 이미 넉넉하면 가게 넓히기 쪽으로
     var goal = d.more > 0 ? d.more / (d.left + 1) : Math.max(0, EXPAND + d.need - s.cash) / 10;
     var earn = Math.max(50, Math.min(600, Math.ceil(goal / 5) * 5));
     return { day: s.day, ing: expect, second: second, earn: earn, done: {} };
+  }
+  // 새로 열린 것을 한 번씩 권해요 (해 보면 다시 안 나와요)
+  var DO = { potion: "물약 하나 만들어 보기", hire: "고용 게시판에서 직원 구하기", gear: "장비 하나 사 입기", belt: "소행성대에 다녀오기" };
+  function tryNew(s, d) {
+    var spare = s.cash - d.need, D = s.did;
+    if (s.day >= 8 && !D.belt && s.cash >= 40) return "belt";
+    if (!D.hire && GB.crew.applicants().length && (s.day >= 8 || spare > 200)) return "hire";
+    if (!D.potion && s.day >= 2 && s.cash >= 60) return "potion";
+    if (!D.gear && s.day >= 5 && spare >= 180) return "gear";
+    return null;
   }
   function plan() {
     var T = S().today;
@@ -36,11 +46,11 @@ GB.guide = (function () {
   function todos() {
     var s = S(), T = s.today, g = plan(), D = GB.data, have = GB.state.plates(), q = g.second, josa = GB.ui.josa;
     if (have >= g.ing || T.served >= g.ing) g.done.ing = true;
-    if (q.k === "sell" ? T.dishCount[q.id] > 0 : q.k === "star" ? (s.mastery[q.id] || 0) > q.from : T.served >= q.n) g.done.second = true;
+    if (q.k === "do" ? s.did[q.id] : q.k === "sell" ? T.dishCount[q.id] > 0 : q.k === "star" ? (s.mastery[q.id] || 0) > q.from : T.served >= q.n) g.done.second = true;
     if (net() >= g.earn) g.done.earn = true; else if (T.served) g.done.earn = false;
     return [
       { text: g.done.ing ? "재료 넉넉히 챙기기" : "재료 " + (g.ing - have) + "접시 더 구하기", done: !!g.done.ing },
-      { text: q.k === "sell" ? "새 요리 " + D.DISH[q.id].name + " 팔기" : q.k === "star" ? D.DISH[q.id].name + " 직접 ★3 만들기" : "손님 " + q.n + "명 대접하기", done: !!g.done.second },
+      { text: q.k === "do" ? DO[q.id] : q.k === "sell" ? "새 요리 " + D.DISH[q.id].name + " 팔기" : q.k === "star" ? D.DISH[q.id].name + " 직접 ★3 만들기" : "손님 " + q.n + "명 대접하기", done: !!g.done.second },
       { text: "오늘 " + GB.ui.won(g.earn) + " 남기기", done: !!g.done.earn },
     ];
   }
@@ -75,12 +85,18 @@ GB.guide = (function () {
     var d = due(), ui = GB.ui;
     ui.balloon({ cls: "cream", title: "지점장 안내", content: ui.el("div", { class: "b-col" }, [
       ui.el("div", { class: "guide-sub", text: S().day + "일차 할 일" }), todoList(), goalList(),
-      ui.el("div", { class: "guide-note", text: d.day + "일차에는 빚 " + ui.won(d.debt) + "과 임대료 " + ui.won(d.rent) + (GB.state.weeklyWages() ? ", 직원 주급 " + ui.won(GB.state.weeklyWages()) : "") + "이 나가요." }),
-    ]), buttons: [{ label: "알겠어요", cls: "wood go" }] });
+      ui.el("div", { class: "guide-note", text: d.day + "일차에는 " + (d.debt ? "빚 " + ui.won(d.debt) + (d.fee ? "(연체료 " + ui.won(d.fee) + " 더)" : "") + ", " : "") + d.bills.map(function (b) { return b.name.replace("이번 주 ", "").replace(" (주급 + 팁 나눔)", "") + " " + ui.won(b.v); }).join(", ") + "이 나가요." }),
+    ]), buttons: (S().repaid < GB.state.RULES.debtTotal && S().cash >= 100 ? [{ label: "빚 미리 갚기", cls: "wood", onClick: function () { payBox(); } }] : []).concat([{ label: "알겠어요", cls: "wood go" }]) });
+  }
+  // 빚은 언제든 더 갚아도 돼요 (이자가 없어서 손해는 없고, 손에 돈이 줄어요)
+  function payBox(done) {
+    var ui = GB.ui, s = S(), left = GB.state.RULES.debtTotal - s.repaid, d = due();
+    var amts = [100, 500, 1000, 3000].filter(function (n) { return n <= s.cash && n <= left; }); if (left <= s.cash && amts.indexOf(left) < 0) amts.push(left);
+    var box = ui.balloon({ title: "빚 미리 갚기", content: ui.el("div", { class: "b-col" }, [ui.text("이자가 없어서 일찍 갚아도 손해는 없어요. 다만 " + d.day + "일차에 " + ui.won(d.need) + "이 꼭 필요하니 그만큼은 남겨 두세요. 가진 돈은 " + ui.won(s.cash) + "이에요."), ui.row(amts.map(function (n) { return ui.button(ui.won(n), function () { box.close(); GB.crew.payDebt(n); ui.toast("빚 " + ui.won(n) + "을 갚았어요. 이제 " + ui.won(GB.state.RULES.debtTotal - s.repaid) + " 남았어요", 2200); GB.sfx.play("coin"); refresh(); if (done) done(); }, "small primary"); }))]), buttons: [{ label: "안 갚기" }] });
   }
   // 위쪽 지점장 얼굴 단추: 시작 화면·낮 화면·전투에서는 숨김
   function hud(name) {
-    var b = document.getElementById("btn-guide"), show = ["market", "hunt", "shop", "settle"].indexOf(name) >= 0;
+    var b = document.getElementById("btn-guide"), show = ["market", "hunt", "shop", "settle", "hire", "gear", "potion"].indexOf(name) >= 0;
     b.style.display = show ? "" : "none";
     if (show) { drawFace(b.querySelector("canvas")); refresh(); }
   }
@@ -89,5 +105,5 @@ GB.guide = (function () {
     b.querySelector("b").textContent = todos().filter(function (q) { return q.done; }).length + "/3";
   }
   window.addEventListener("DOMContentLoaded", function () { document.getElementById("btn-guide").addEventListener("click", open); hud("title"); });
-  return { plan: plan, todos: todos, goals: goals, due: due, face: face, todoList: todoList, goalList: goalList, open: open, hud: hud, refresh: refresh };
+  return { plan: plan, todos: todos, goals: goals, due: due, face: face, todoList: todoList, goalList: goalList, open: open, payBox: payBox, hud: hud, refresh: refresh };
 })();

@@ -160,8 +160,19 @@ GB.scenes.cook = (function () {
   }
   var STATION_OF = { grill: "pan", fry: "fryer", boil: "pot", freeze: "cold", bgstart: "bg" };
 
+  // 물약: 조리 동작 두 개씩 (물약 공방에서 '직접 만들기')
+  var BREW = {
+    item_honey_potion:    [["stir", "꿀과 얼음 가루 섞기", { ing: "ing_nebula_honey", b: "ing_ice_crystal", laps: 3 }], ["boil", "약한 불에 달이기", { ing: "ing_nebula_honey" }]],
+    item_rice_potion:     [["mince", "별쌀 곱게 빻기", { ing: "ing_star_rice" }], ["stir", "꿀물에 풀기", { ing: "ing_star_rice", b: "ing_nebula_honey", laps: 3 }]],
+    item_lava_potion:     [["slice", "용암 고추 썰기", { ing: "ing_lava_pepper", cuts: 3 }], ["boil", "부글부글 끓이기", { ing: "ing_lava_pepper" }]],
+    item_crystal_potion:  [["mince", "결정 과일 으깨기", { ing: "ing_crystal_fruit" }], ["freeze", "흔들어 차갑게", { ing: "ing_crystal_fruit" }]],
+    item_moss_potion:     [["scrub", "이끼 깨끗이 씻기", { ing: "ing_pipe_moss" }], ["stir", "우유에 섞기", { ing: "ing_pipe_moss", b: "ing_tube_milk", laps: 3 }]],
+    item_mushroom_potion: [["mince", "버섯 잘게 다지기", { ing: "ing_spore_mushroom" }], ["boil", "진하게 달이기", { ing: "ing_spore_mushroom" }]],
+    item_snail_potion:    [["twist", "달팽이 살살 꺼내기", { ing: "ing_rust_snail" }], ["stir", "기름에 끈끈하게 젓기", { ing: "ing_rust_snail", b: "ing_oil", laps: 3 }]],
+  };
+
   function stepsFor(dishId) {
-    var r = R[dishId];
+    var r = R[dishId] || BREW[dishId];
     if (!r) {   // 혹시 빠진 요리: 섞기 → 굽기 → 담기
       var d = GB.data.DISH[dishId], ing = d ? Object.keys(d.need)[0] : "ing_star_rice";
       r = [["stir", "섞기", { ing: ing, laps: 2 }], ["grill", "굽기", { ing: ing, flips: 1 }], ["plate", "담기", { ing: ing }]];
@@ -266,7 +277,7 @@ GB.scenes.cook = (function () {
 
   // ── 동작 만들기
   function makeMotion(step, L) {
-    var o = step.opt, slow = relaxed() ? 1.5 : 1;
+    var o = step.opt, slow = (relaxed() ? 1.5 : 1) * (GB.crew.tired("owner") ? 0.85 : 1);     // 지점장이 많이 지치면 시간이 조금 짧아져요
     var m = { kind: step.kind, t: 0, done: false, res: null, need: STATION_OF[step.kind] || null };
     m.placed = !m.need;
     m.ing = o.ing || "ing_star_rice"; m.col = ICOL[m.ing] || "#e0c48a";
@@ -1365,8 +1376,8 @@ GB.scenes.cook = (function () {
   var st = null, STEPS = [], L = null, parked = {};
   function api() { return GB.shopApi || null; }
   function newSt(uid, dishId, name) {
-    var d = GB.data.DISH[dishId];
-    return { uid: uid || null, dish: dishId, name: name || (d ? d.name : "요리"), steps: stepsFor(dishId), results: [], finished: false, flash: null, i: 0, gap: 0, sparks: [], hit: 0 };
+    var d = GB.data.DISH[dishId] || GB.bdata.ITEM[dishId];
+    return { brew: !!BREW[dishId], uid: uid || null, dish: dishId, name: name || (d ? d.name : "요리"), steps: stepsFor(dishId), results: [], finished: false, flash: null, i: 0, gap: 0, sparks: [], hit: 0 };
   }
   function useSt(x, fresh) {
     st = x; STEPS = x.steps; scene._dish = x.dish;
@@ -1435,16 +1446,19 @@ GB.scenes.cook = (function () {
     st.gap = 0.9;   // 잠깐 평가를 보여 주고 다음 동작
     scene.panel();
   }
+  // 물약이면 물약 그림, 요리면 요리 그림
+  function pic(ctx, x, y, w, h, o) { if (st.brew) GB.bart.item(ctx, st.dish, x, y, Math.min(w, h)); else A().draw(ctx, st.dish, x, y, w, h, o); }
   function finishDish() {
-    var sc = st.sc, me = st;
+    var sc = st.sc, me = st; if (me.brew) GB.scenes.potion.made(me.dish, sc);
     setTimeout(function () {
       if (st !== me || GB.current !== scene) return;
       var count = function (k) { return st.results.filter(function (x) { return x === k; }).length; };
       GB.ui.balloon({
         title: st.name + " 완성 " + "★".repeat(sc),
-        text: "완벽 " + count("완벽") + " · 좋음 " + count("좋음") + " · 아쉬움 " + count("아쉬움") + (st.delivered ? " · 배식구에 올렸어요" : ""),
+        text: "완벽 " + count("완벽") + " · 좋음 " + count("좋음") + " · 아쉬움 " + count("아쉬움") + (st.delivered ? " · 배식구에 올렸어요" : "") + (st.brew && sc === 3 ? " · 효과가 1.25배예요" : st.brew && sc === 1 ? " · 효과가 조금 약해요" : ""),
         closable: false,
         buttons: (function () {
+          if (st.brew) return [{ label: "공방으로 돌아가기", cls: "primary", onClick: function () { GB.go("potion", { done: st.dish, star: sc }); } }];
           if (!st.uid) return [{ label: "가게로 가기", cls: "primary", onClick: function () { GB.go("shop", {}); } }];
           var n = nextId();
           return n != null
@@ -1496,7 +1510,7 @@ GB.scenes.cook = (function () {
       p = p || {};
       st = null;
       if (p.uid && parked[p.uid]) { var x = parked[p.uid]; delete parked[p.uid]; useSt(x); return; }
-      useSt(newSt(p.uid, p.dish || "dish_comet_dumpling", p.name), true);
+      useSt(newSt(p.uid, p.brew || p.dish || "dish_comet_dumpling", p.name), true);
     },
     leave: function () { park(); },
     resize: function (w, h) {
@@ -1528,14 +1542,14 @@ GB.scenes.cook = (function () {
         list,
         olist ? ui.el("div", { class: "sec", text: "다른 주문 (누르면 바꿔 만들어요)" }) : null,
         olist,
-        st.finished ? ui.text("다 됐어요! 접시에 담는 중…") : ui.el("div", { class: "boss-note" }, [ui.el("div", { class: "who", text: cur.name }), ui.el("div", { text: hintOf(cur) })]),
+        st.finished ? ui.text(st.brew ? "다 됐어요! 병에 담는 중…" : "다 됐어요! 접시에 담는 중…") : ui.el("div", { class: "boss-note" }, [ui.el("div", { class: "who", text: cur.name }), ui.el("div", { text: hintOf(cur) })]),
         ui.el("div", { class: "spacer" }),
         ui.el("div", { class: "sticky-bottom" }, [
           ui.segmented([{ label: "보통", value: false }, { label: "느긋하게", value: true }], !!s.relaxedCook, function (v) { s.relaxedCook = v; GB.state.save(); }),
           st.uid ? ui.row([
             ui.button("가게 보기", function () { GB.go("shop", {}); }, "small"),
             st.finished ? null : ui.button("지점장에게 맡기기", function () { st.dead = true; api() && api().giveBack(st.uid); goNextOrShop(); }, "small"),
-          ].filter(Boolean)) : (st.finished ? null : ui.button("가게로 돌아가기", function () { GB.go("shop", {}); }, "small")),
+          ].filter(Boolean)) : (st.finished ? null : ui.button(st.brew ? "그만두기 (재료는 못 돌려받아요)" : "가게로 돌아가기", function () { if (st.brew) GB.go("potion"); else GB.go("shop", {}); }, "small")),
         ]),
       ]);
       scene._sig = orderSig();
@@ -1590,7 +1604,7 @@ GB.scenes.cook = (function () {
       if (L.strip) drawStrip(ctx, w, t);
       var H = L.top - L.strip, y0 = L.strip;
       var th = H * 0.8, tx = Math.max(th * 0.7, L.portrait ? w * 0.14 : w * 0.08);
-      a.draw(ctx, st.dish, tx, y0 + H * 0.5, th * 1.3, th, { shape: "round", fit: true, labelSize: 11 });
+      pic(ctx, tx, y0 + H * 0.5, th * 1.3, th, { shape: "round", fit: true, labelSize: 11 });
       ctx.save(); ctx.fillStyle = "#fff"; ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.font = GB.font(Math.max(16, Math.min(24, w * 0.04)));
       ctx.fillText(st.name, tx + th * 0.8, y0 + H * 0.34); ctx.restore();
       STEPS.forEach(function (sp, k) {
@@ -1600,8 +1614,8 @@ GB.scenes.cook = (function () {
       });
       if (st.finished) {   // 완성: 접시에 툭 떨어지며 살짝 튕김
         var p = st.serve, bounce = p < 0.6 ? (1 - p / 0.6) * L.s * 0.4 : Math.abs(Math.sin((p - 0.6) * 10)) * (1 - p) * L.s * 0.06;
-        plateDraw(ctx, L.cx, L.cy + L.s * 0.08, L.s * 0.38);
-        a.draw(ctx, st.dish, L.cx, L.cy - bounce, L.s * 0.6, L.s * 0.48, { shape: "round", fit: true });
+        if (!st.brew) plateDraw(ctx, L.cx, L.cy + L.s * 0.08, L.s * 0.38);
+        pic(ctx, L.cx, L.cy - bounce, L.s * 0.6, L.s * 0.48, { shape: "round", fit: true });
         for (var k2 = 0; k2 < 8; k2++) { var an = k2 / 8 * Math.PI * 2 + t; ctx.save(); ctx.globalAlpha = 0.6 * p; ctx.fillStyle = "#ffe9a8"; ctx.beginPath(); ctx.arc(L.cx + Math.cos(an) * L.s * 0.36, L.cy + Math.sin(an) * L.s * 0.24, 5, 0, Math.PI * 2); ctx.fill(); ctx.restore(); }
         a.label(ctx, st.name + " " + "★".repeat(st.sc || 2), L.cx, L.cy + L.s * 0.42, 16);
       } else if (st.m) {
@@ -1625,7 +1639,7 @@ GB.scenes.cook = (function () {
       }
     },
   };
-  scene._kinds = KINDS; scene._recipes = R;
+  scene._kinds = KINDS; scene._recipes = R; scene._brews = BREW;
   scene._parked = function () { return parked; }; scene._switchTo = switchTo;
   scene._layout = function () { return L; }; scene._st = function () { return st; }; scene._steps = function () { return STEPS; };
   return scene;
