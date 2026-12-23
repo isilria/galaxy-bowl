@@ -47,7 +47,7 @@ window.addEventListener("DOMContentLoaded", function () {
   });
   if (GB.config.tryDay && !GB.state.hasSave()) GB.state.reset();
   if (GB.config.lab) {      // 조작 시험판은 그 주소로 왔을 때만 불러와요
-    var sc = document.createElement("script"); sc.src = "js/lab.js?v=" + GB.config.version + "b"; sc.onload = function () { GB.go("lab"); }; sc.onerror = function () { GB.go("title"); }; document.head.appendChild(sc); return;
+    var sc = document.createElement("script"); sc.src = "js/lab.js?v=" + GB.config.version; sc.onload = function () { GB.go("lab"); }; sc.onerror = function () { GB.go("title"); }; document.head.appendChild(sc); return;
   }
   GB.go("title");
 });
