@@ -206,7 +206,7 @@ GB.scenes.battle = (function () {
   function goTo(u, k) { var p = R.un(k); return p.x === u.x && p.y === u.y ? [] : R.move(b.S, u, p.x, p.y) || []; }
   function confirm() {
     var p = b.pend, u = sel(); if (!p || b.busy || !u) return;
-    var ev = [];
+    var ev = [], tips = GB.state.get().tips; tips.n = (tips.n || 0) + 1; if (tips.n >= 12) tips.again = true;
     if (p.kind === "move") ev = goTo(u, p.k);
     else if (p.kind === "foe") {
       var t = R.get(b.S, p.t);
@@ -280,7 +280,7 @@ GB.scenes.battle = (function () {
       else {
         rows.push(["big " + c.dir, (p.skill ? BD.SKILL[p.skill].name + " · " : "") + DIRNAME[c.dir] + "에서 · 명중 " + Math.round(c.hit * 100) + "%"]);
         rows.push(["", "피해 " + (c.lo === c.hi ? c.lo : c.lo + "~" + c.hi) + (c.hits > 1 ? " ×" + c.hits : "") + " · 치명타 " + Math.round(c.crit * 100) + "%" + (c.weak ? " · 약점!" : "") + (c.shell ? " · 껍데기" : "") + (c.cover ? " · 엄폐 " + (c.cover === "full" ? "−50%" : "−25%") : "")]);
-        rows.push(["loot", (c.lo * c.hits >= t.hp ? "쓰러뜨리면 " : "체력 " + t.hp + "/" + t.max + " · 쓰러뜨리면 ") + nm0 + " " + starText(star) + (star < 3 && how.el === "slash" ? " (치명타면 ★★★)" : "")]);
+        rows.push(["loot", "잡으면 " + nm0 + " " + starText(star) + (star < 3 && how.el === "slash" ? " · 치명타면 ★★★" : "")]);
       }
     } else if (p.kind === "info") {
       var m = R.get(b.S, p.t), M = BD.MON[m.key]; pos = m;
@@ -297,7 +297,7 @@ GB.scenes.battle = (function () {
     } else if (p.kind === "crate") { pos = { x: p.x, y: p.y }; rows = [["big", "상자 부수기"], ["", "남은 튼튼함 " + b.S.cover[R.key(p.x, p.y)].hp + " · 피해 " + u.atk]]; }
     el.innerHTML = "";
     rows.forEach(function (r) { el.appendChild(GB.ui.el("div", { class: "bt-row " + r[0], text: r[1] })); });
-    if (p.kind !== "info") el.appendChild(GB.ui.el("div", { class: "bt-row again", text: "한 번 더 누르면 실행" }));
+    if (p.kind !== "info" && !GB.state.get().tips.again) el.appendChild(GB.ui.el("div", { class: "bt-row again", text: "한 번 더 누르면 실행" }));   // 몇 번 해 보면 안 나와요
     var low = toView(pos.x, pos.y).r >= g.rows / 2;
     el.classList.toggle("bottom", !low); el.classList.add("show");
   }
