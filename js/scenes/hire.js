@@ -9,7 +9,7 @@ GB.scenes.hire = (function () {
     var d = D.STAFF[k], h = GB.bdata.HERO[k];
     return [["손맛", dots(d.skill)], ["속도", dots(d.speed / 1.55)], ["체력", h ? dots(h.hp / 120) : dots(0.4)], ["전투", h ? dots(h.atk / 14) : "가게 일만"]];
   }
-  function whenOpen(k) { var n = D.STAFF[k].need; return (n.rep ? D.RACES[n.rep[0]].name + " 평판 " + n.rep[1] + " 또는 " : "") + n.day + "일차부터"; }
+  function whenOpen(k) { var n = D.STAFF[k].need; return (n.rep ? D.RACES[n.rep[0]].name + " 평판 " + n.rep[1] + " 또는 " : "") + n.day + "일차부터" + (GB.shops.get().hire ? "" : ", 이사한 뒤"); }
 
   function bar(label, v, cls) {
     var ui = GB.ui, f = ui.el("div", { class: "pbar-fill " + cls }); f.style.width = Math.max(4, v) + "%";
@@ -24,7 +24,7 @@ GB.scenes.hire = (function () {
       ui.el("div", { class: "boss-note" }, [ui.el("div", { text: "“" + d.hello + "”" })]),
       ui.el("div", { class: "stat4" }, stats(k).map(function (q) { return ui.el("div", {}, [ui.el("span", { text: q[0] }), ui.el("b", { text: q[1] })]); })),
       ui.text(d.perk),
-      open.length ? ui.text("고용하면 바로 열리는 요리: " + open.map(function (x) { return x.name; }).join(", ") + (d.race === "lumina" ? ". 차가운 요리 셋은 가게를 넓혀 냉각대가 생기면 열려요." : "")) : null,
+      open.length ? ui.text("고용하면 바로 열리는 요리: " + open.map(function (x) { return x.name; }).join(", ") + (d.race === "lumina" && !s.cold ? ". 차가운 요리 셋은 큰 가게에 냉각대가 생기면 열려요." : "")) : null,
       ui.button("고용하기", function () {
         var after = GB.guide.due();
         ui.confirm(ui.josa(d.name, "을/를") + " 고용할까요?", "주급은 " + ui.won(d.wage) + "이고 7일째마다 나가요." + (part ? " 이번 주는 일한 날만큼 " + ui.won(part) + "이에요." : "") + " " + after.day + "일차에 나갈 돈이 모두 " + ui.won(after.need + (part || d.wage)) + "이 돼요.", "고용하기", function () {
@@ -37,7 +37,7 @@ GB.scenes.hire = (function () {
     var ui = GB.ui, a = C.applicants(), wait = C.people().filter(function (k) { return !S().staff[k].hired && !C.open(k); });
     if (sel && !S().staff[sel].hired) return detail(sel).concat([ui.button("다른 지원자 보기", function () { sel = null; scene.panel(); GB.stage.requestDraw(); }, "small")]);
     return [
-      ui.text(a.length ? "지원자가 " + a.length + "명 왔어요. 누르면 자세히 볼 수 있어요." : "지금은 새 지원자가 없어요."),
+      ui.text(!GB.shops.get().hire ? "여기는 좁아서 지점장 혼자 일해요. 두 번째 가게로 이사하면 직원을 뽑을 수 있어요." : a.length ? "지원자가 " + a.length + "명 왔어요. 누르면 자세히 볼 수 있어요." : "지금은 새 지원자가 없어요."),
       a.length ? ui.el("div", { class: "list" }, a.map(function (k) { var d = D.STAFF[k]; return row(k, d.name, D.RACES[d.race].name + " · " + d.role + " · 주급 " + ui.won(d.wage), function () { sel = k; GB.sfx.play("tap"); scene.panel(); GB.stage.requestDraw(); }); })) : null,
       wait.length ? ui.el("div", { class: "sec", text: "곧 올 사람" }) : null,
       wait.length ? ui.el("div", { class: "list" }, wait.map(function (k) { return ui.el("div", { class: "list-item" }, [ui.el("span", { text: D.STAFF[k].name + " (" + D.STAFF[k].role + ")" }), ui.el("span", { text: whenOpen(k) })]); })) : null,

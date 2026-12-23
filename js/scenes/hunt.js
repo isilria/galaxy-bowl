@@ -243,7 +243,7 @@ GB.scenes.hunt = (function () {
       // 잡아 온 재료로 저녁에 만들려면 시장 재료도 있어야 해요 (낮에는 한 가지만 하니까 미리 알려 줌)
       var can = [], lack = [];
       D.DISHES.forEach(function (d) {
-        if (!GB.crew.cookHere(d.cook) || (d.unlock.stage2 && s.shopStage < 2) || !Object.keys(d.need).some(function (id) { return D.ING[id].where; }) || Object.keys(d.need).some(function (id) { return D.ING[id].where && D.ING[id].where !== A.name; })) return;
+        if (!GB.crew.cookHere(d.cook) || (d.unlock.cold && !s.cold) || !Object.keys(d.need).some(function (id) { return D.ING[id].where; }) || Object.keys(d.need).some(function (id) { return D.ING[id].where && D.ING[id].where !== A.name; })) return;
         var no = Object.keys(d.need).filter(function (id) { return D.ING[id].market && (s.stock[id] || 0) < d.need[id]; });
         if (no.length) lack.push(d.name + "(" + no.map(function (id) { return D.ING[id].name; }).join("·") + ")"); else can.push(d.name);
       });

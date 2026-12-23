@@ -108,7 +108,7 @@ GB.scenes.settle = (function () {
       fix: burnerTip(s) || "손님이 몰릴 때 주문 옆 '직접'을 눌러 같이 만들어 주시면 훨씬 빨라져요." });
     if (T.missed) C.push({ n: T.missed,
       problem: "오늘 막힌 곳은 자리예요. " + T.missed + "명이 자리가 없어서 돌아가셨어요.",
-      fix: "손님이 넘치니까 가격을 조금 올려도 괜찮아요. '준비 바꾸기'에서 바꿀 수 있어요." });
+      fix: GB.shops.target() ? GB.shops.target().name + "로 이사하면 자리가 " + GB.shops.seats(GB.shops.target().n) + "개예요. 이사 비용은 " + GB.ui.won(GB.shops.target().move) + "이에요." : "손님이 넘치니까 가격을 조금 올려도 괜찮아요. '준비 바꾸기'에서 바꿀 수 있어요." });
     if (T.noFood && !T.soldOut.length) {
       var pricey = menu.filter(function (m) { var pb = s.priceBook[m.dish]; return pb && pb.face === "no"; })[0];
       var lacking = leastHappyRace(s, T);
@@ -137,11 +137,10 @@ GB.scenes.settle = (function () {
         : "손님이 좋아하시니 가격을 조금 올려 봐도 괜찮을 것 같아요." };
   }
 
-  // 화구를 더 살 수 있고 돈도 있으면, 기다림의 고칠 방법으로 화구를 권해요
+  // 돈이 있고 놓을 자리도 있으면, 기다림의 고칠 방법으로 더 큰 조리도구를 권해요
   function burnerTip(s) {
-    var R = GB.state.RULES, nb = s.burners || 2, next = (R.burnerShop || []).filter(function (b) { return b.n > nb; })[0];
-    if (!next || s.cash < next.cost + 200) return null;
-    return next.name + "(" + GB.ui.won(next.cost) + ")를 들이면 제가 한 번에 여러 접시를 만들 수 있어요. '준비 바꾸기'의 주방 화구에서 살 수 있어요.";
+    var k = ["burner", "oven"].filter(function (x) { var q = GB.shops.next(x); return q && !GB.shops.why(x) && s.cash >= q.cost + 200; })[0], q = k && GB.shops.next(k);
+    return q ? q.name + "(" + GB.ui.won(q.cost) + ")" + GB.ui.josa(q.name, "을/를").slice(q.name.length) + " 들이면 한 번에 " + q.n + "접시씩 만들 수 있어요. 낮에 조리도구 가게에서 살 수 있어요." : null;
   }
   var RACE_TIP = { terran: "따뜻한 국물 요리를 내면 좋아하실 거예요.", krag: "짜고 바삭한 요리가 있으면 좋아하실 거예요.", lumina: "달고 차가운 요리를 찾으세요." };
   function leastHappyRace(s, T) {

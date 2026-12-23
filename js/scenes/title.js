@@ -9,7 +9,7 @@ GB.scenes.title = {
     var s = GB.state.get(), R = GB.state.RULES, day = s.settledDay === s.day ? s.day + 1 : s.day;
     var due = R.dueDays.filter(function (d) { return d >= day; })[0];
     return { day: day, where: s.exp ? "원정" : "낮", cash: s.cash, repaid: s.repaid, total: R.debtTotal,
-             due: due ? due + "일차 · " + GB.ui.won(R.duePay) : R.lastDay + "일차 · " + GB.ui.won(R.debtTotal - s.repaid) };
+             due: due ? due + "일차 · " + GB.ui.won(R.duePay[due]) : R.lastDay + "일차 · " + GB.ui.won(R.debtTotal - s.repaid) };
   },
   panel: function () {
     var ui = GB.ui, has = GB.state.hasSave(), R = GB.state.RULES, b = this.book();

@@ -36,7 +36,7 @@ GB.data = (function () {
   /* 요리 21가지
      need: 재료 {id: 개수}, st: 조리대(burner 화구 / oven 화덕 / cold 냉각대), cook: 누가(any / krag / lumina)
      taste: 종족별 입맛 0 안 맞음 · 1 보통 · 2 딱 맞음 (기획서 종족 입맛에서 정한 1단계 기준값)
-     unlock: { day } 그날부터 / { ing } 그 재료를 처음 얻으면 / { cook } 그 종족 요리사가 있으면 / { stage2 } 냉각대(2단계 확장) */
+     unlock: { day } 그날부터 / { ing } 그 재료를 처음 얻으면 / { cook } 그 종족 요리사가 있으면 / { cold } 냉각대가 있으면 (큰 가게) */
   var D = function (id, name, tier, need, st, cook, cost, price, taste, unlock, time) {
     return { id: id, name: name, tier: tier, need: need, st: st, cook: cook, cost: cost, price: price, taste: taste, unlock: unlock, time: time };
   };
@@ -59,10 +59,10 @@ GB.data = (function () {
     D("dish_geode_bread", "정동석 빵", 3, { ing_star_rice: 2, ing_mineral_salt: 1, ing_oil: 1 }, "oven", "krag", 16, 50, { terran: 1, krag: 2, lumina: 0 }, { cook: "krag" }, 15),
     D("dish_lava_stew", "용암 스튜", 3, { ing_gravel_potato: 1, ing_lava_pepper: 1, ing_meat: 1 }, "oven", "krag", 18, 60, { terran: 1, krag: 2, lumina: 0 }, { cook: "krag" }, 16),
     D("dish_salt_crab", "운석 갑각 소금구이", 3, { ing_meteor_crab: 2, ing_mineral_salt: 1 }, "oven", "krag", 29, 90, { terran: 1, krag: 2, lumina: 0 }, { cook: "krag" }, 18),
-    D("dish_moon_jelly", "달빛 젤리 푸딩", 3, { ing_nebula_honey: 1, ing_ice_crystal: 1 }, "cold", "lumina", 17, 55, { terran: 1, krag: 0, lumina: 2 }, { cook: "lumina", stage2: true }, 13),
-    D("dish_cloud_candy", "구름 솜사탕", 3, { ing_ice_crystal: 1, ing_nebula_honey: 1, ing_spore_mushroom: 1 }, "cold", "lumina", 23, 60, { terran: 1, krag: 0, lumina: 2 }, { cook: "lumina", stage2: true }, 14),
+    D("dish_moon_jelly", "달빛 젤리 푸딩", 3, { ing_nebula_honey: 1, ing_ice_crystal: 1 }, "cold", "lumina", 17, 55, { terran: 1, krag: 0, lumina: 2 }, { cook: "lumina", cold: true }, 13),
+    D("dish_cloud_candy", "구름 솜사탕", 3, { ing_ice_crystal: 1, ing_nebula_honey: 1, ing_spore_mushroom: 1 }, "cold", "lumina", 23, 60, { terran: 1, krag: 0, lumina: 2 }, { cook: "lumina", cold: true }, 14),
     D("dish_crystal_tart", "결정 과일 타르트", 3, { ing_crystal_fruit: 1, ing_star_rice: 1, ing_oil: 1 }, "oven", "lumina", 21, 65, { terran: 1, krag: 0, lumina: 2 }, { cook: "lumina" }, 15),
-    D("dish_nebula_ice", "성운꿀 결정 빙수", 3, { ing_ice_crystal: 1, ing_nebula_honey: 1, ing_crystal_fruit: 1 }, "cold", "lumina", 31, 85, { terran: 1, krag: 0, lumina: 2 }, { cook: "lumina", stage2: true }, 15),
+    D("dish_nebula_ice", "성운꿀 결정 빙수", 3, { ing_ice_crystal: 1, ing_nebula_honey: 1, ing_crystal_fruit: 1 }, "cold", "lumina", 31, 85, { terran: 1, krag: 0, lumina: 2 }, { cook: "lumina", cold: true }, 15),
 
     D("dish_king_crab_steam", "철갑 대왕게 통찜", 4, { ing_king_crab: 2, ing_mineral_salt: 1, ing_lava_pepper: 1 }, "oven", "krag", 91, 220, { terran: 2, krag: 2, lumina: 1 }, { ing: "ing_king_crab", cook: "krag" }, 22),
   ];

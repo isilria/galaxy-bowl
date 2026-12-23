@@ -51,10 +51,10 @@ GB.crew = (function () {
   function blue() { return GB.state.hiredList().filter(function (k) { return cond(k).mor < R().mor.low; }); }
 
   // ── 고용 게시판 ──
-  function open(k) { var s = S(), n = D(k).need || {}; return s.day >= (n.day || 0) || !!(n.rep && s.rep[n.rep[0]] >= n.rep[1]); }
+  function open(k) { var s = S(), n = D(k).need || {}; if (!GB.shops.get().hire) return false; return s.day >= (n.day || 0) || !!(n.rep && s.rep[n.rep[0]] >= n.rep[1]); }
   function people() { return Object.keys(GB.data.STAFF).filter(function (k) { return k !== "owner"; }); }
   function applicants() { return people().filter(function (k) { return !S().staff[k].hired && open(k) && !(S().staff[k].leftDay >= S().day); }); }
-  function opens(k) { var d = D(k); return d.role === "요리사" ? GB.data.DISHES.filter(function (x) { return x.unlock.cook === d.race && !x.unlock.stage2 && !x.unlock.ing; }) : []; }
+  function opens(k) { var d = D(k); return d.role === "요리사" ? GB.data.DISHES.filter(function (x) { return x.unlock.cook === d.race && (!x.unlock.cold || S().cold) && !x.unlock.ing; }) : []; }
   function hire(k) {
     var s = S(), st = s.staff[k];
     st.hired = true; st.hiredDay = s.day; delete st.leftDay; s.cond[k] = { fat: k === "nari" ? cond(k).fat : 0, mor: R().mor.start, tips: 0 };
@@ -95,7 +95,7 @@ GB.crew = (function () {
   function bills(day) {             // 그날 나갈 돈 (임대료, 주급, 급전)
     var s = S(), out = [];
     if (day % 7 === 0) {
-      out.push({ name: "이번 주 임대료", v: s.shopStage >= 2 ? 600 : R().rentWeek });
+      out.push({ name: "이번 주 임대료", v: GB.shops.get().rent });
       var w = slips().reduce(function (a, x) { return a + x.sum; }, 0); if (w) out.push({ name: "직원 급여 (주급 + 팁 나눔)", v: w, slip: true });
       if (s.loan && s.loan.day <= day) out.push({ name: "도크에게 빌린 급전", v: s.loan.amt, loan: true });
     }
@@ -105,7 +105,7 @@ GB.crew = (function () {
     var s = S(), left = R().debtTotal - s.repaid;
     if (left <= 0) return { debt: 0, fee: 0 };
     if (day >= R().lastDay) return { debt: left, fee: s.lateFee || 0 };
-    if (R().dueDays.indexOf(day) >= 0) return { debt: Math.min(left, R().duePay), fee: s.lateFee || 0 };
+    if (R().dueDays.indexOf(day) >= 0) return { debt: Math.min(left, R().duePay[day]), fee: s.lateFee || 0 };
     return { debt: 0, fee: 0 };
   }
   function payDebt(n) { var s = S(); n = Math.min(n, s.cash, R().debtTotal - s.repaid); if (n <= 0) return 0; GB.state.addCash(-n); s.repaid += n; s.today.extraPay = (s.today.extraPay || 0) + n; GB.state.save(); GB.layout.refreshHud(); return n; }

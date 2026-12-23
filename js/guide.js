@@ -1,8 +1,7 @@
-/* 지점장 안내 — 오늘 할 일 셋 + 빚(갚는 날)과 가게 넓히기까지 남은 돈
+/* 지점장 안내 — 오늘 할 일 셋 + 빚(갚는 날)과 다음 가게 이사까지 남은 돈
    낮 화면에서는 아래 판에 늘 보이고, 다른 화면에서는 위쪽 지점장 얼굴을 누르면 풍선창으로 나와요.
    할 일은 그날 처음 볼 때 정해서 state.today.guide 에 저장해요 (하루 동안 안 바뀜) */
 GB.guide = (function () {
-  var EXPAND = 2000;            // 가게 넓히기(2단계) 값 — 기획서. 넓히기는 개발 5단계에서 열려요
   function S() { return GB.state.get(); }
   function net() { var T = S().today; return T.sales + T.tips - T.ingredient - T.fuel - T.ads - T.facility - T.gear - T.items; }   // 오늘 남긴 돈
 
@@ -23,14 +22,15 @@ GB.guide = (function () {
     var tryIt = tryNew(s, d);
     var second = tryIt ? { k: "do", id: tryIt } : fresh ? { k: "sell", id: fresh } : s.day % 2 === 0 && learn ? { k: "star", id: learn, from: s.mastery[learn] || 0 } : { k: "serve", n: Math.max(3, Math.round(expect * 0.7)) };
     // 갚는 날까지 하루에 얼마씩 남기면 되는지. 이미 넉넉하면 가게 넓히기 쪽으로
-    var goal = d.more > 0 ? d.more / (d.left + 1) : Math.max(0, EXPAND + d.need - s.cash) / 10;
+    var goal = d.more > 0 ? d.more / (d.left + 1) : Math.max(0, (GB.shops.target() ? GB.shops.target().move : 0) + d.need - s.cash) / 10;
     var earn = Math.max(50, Math.min(600, Math.ceil(goal / 5) * 5));
     return { day: s.day, ing: expect, second: second, earn: earn, done: {} };
   }
   // 새로 열린 것을 한 번씩 권해요 (해 보면 다시 안 나와요)
-  var DO = { potion: "물약 하나 만들어 보기", hire: "고용 게시판에서 직원 구하기", gear: "장비 하나 사 입기", belt: "소행성대에 다녀오기" };
+  var DO = { move: "다음 가게로 이사하기", tools: "조리도구 가게 구경하기", potion: "물약 하나 만들어 보기", hire: "고용 게시판에서 직원 구하기", gear: "장비 하나 사 입기", belt: "소행성대에 다녀오기" };
   function tryNew(s, d) {
     var spare = s.cash - d.need, D = s.did;
+    var to = GB.shops.target(); if (to && spare >= to.move + 100) return "move";
     if (s.day >= 8 && !D.belt && s.cash >= 40) return "belt";
     if (!D.hire && GB.crew.applicants().length && (s.day >= 8 || spare > 200)) return "hire";
     if (!D.potion && s.day >= 2 && s.cash >= 60) return "potion";
@@ -46,7 +46,7 @@ GB.guide = (function () {
   function todos() {
     var s = S(), T = s.today, g = plan(), D = GB.data, have = GB.state.plates(), q = g.second, josa = GB.ui.josa;
     if (have >= g.ing || T.served >= g.ing) g.done.ing = true;
-    if (q.k === "do" ? s.did[q.id] : q.k === "sell" ? T.dishCount[q.id] > 0 : q.k === "star" ? (s.mastery[q.id] || 0) > q.from : T.served >= q.n) g.done.second = true;
+    if (q.k === "do" ? (q.id === "move" ? s.movedDay === s.day : s.did[q.id]) : q.k === "sell" ? T.dishCount[q.id] > 0 : q.k === "star" ? (s.mastery[q.id] || 0) > q.from : T.served >= q.n) g.done.second = true;
     if (net() >= g.earn) g.done.earn = true; else if (T.served) g.done.earn = false;
     return [
       { text: g.done.ing ? "재료 넉넉히 챙기기" : "재료 " + (g.ing - have) + "접시 더 구하기", done: !!g.done.ing },
@@ -55,10 +55,10 @@ GB.guide = (function () {
     ];
   }
   function goals() {
-    var s = S(), d = due(), more = Math.max(0, EXPAND - s.cash);
+    var s = S(), d = due(), to = GB.shops.target(), more = to ? Math.max(0, to.move - s.cash) : 0;
     return [
       { name: "빚·임대료", text: d.more > 0 ? when(d.left) + " " + GB.ui.won(d.more) + " 더" : when(d.left) + " · 다 모았어요", rate: d.need ? Math.min(1, s.cash / d.need) : 1 },
-      { name: "가게 넓히기", text: s.shopStage >= 2 ? "넓혔어요" : more > 0 ? GB.ui.won(more) + " 더" : "다 모았어요", rate: s.shopStage >= 2 ? 1 : Math.min(1, s.cash / EXPAND) },
+      to ? { name: to.name + "로 이사", text: more > 0 ? GB.ui.won(more) + " 더" : "다 모았어요", rate: Math.min(1, s.cash / to.move) } : { name: "이사", text: "제일 큰 가게예요", rate: 1 },
     ];
   }
 
