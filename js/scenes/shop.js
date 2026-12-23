@@ -126,8 +126,18 @@ GB.scenes.shop = (function () {
   var cam = { tw: 40, ox: 0, oy: 0, zoom: 1, fitTw: 40, w: 0, h: 0, panX: 0, panY: 0 };
   function iso(gx, gy) { return { x: cam.ox + (gx - gy) * cam.tw / 2, y: cam.oy + (gx + gy) * cam.tw / 4 }; }
   function cellCenter(gx, gy) { return iso(gx + 0.5, gy + 0.5); }
+  function R3() { return GB.room && GB.room.ready(); }
+  function K3() { return cam.tw * 0.52 / 100; }
+  function at3(x, y, z) { var p = iso(SX + x, SY + y); p.y -= (z || 0) * 86.6 * K3(); return p; }      // 가게 칸 + 높이(단위) → 화면
   function fit(w, h) {
     cam.w = w; cam.h = h;
+    if (GB.room && GB.room.on()) {      // 3D 방: 방과 거리가 화면 끝까지 차고, 가게는 판에 안 가린 자리(pad) 가운데에
+      var P = GB.room.pad, vw = Math.max(80, w - P.l - P.r), vh = Math.max(80, h - P.t - P.b), min = Math.max(w / 21.6, h / 13.2);      // 방 그림이 화면보다 작아지지 않게
+      cam.fitTw = Math.max(Math.min(vw / 11.2, vh / 7.55), min); cam.tw = Math.max(cam.fitTw * cam.zoom, min);
+      var o0 = iso(SX, SY).x - cam.ox, o1 = iso(SX, SY).y - cam.oy, bx = P.l + vw / 2 - 1.05 * cam.tw, by = P.t + vh / 2 - 2.35 * cam.tw;      // 가게 왼쪽 뒤 모서리의 자리
+      var px = Math.max(w - 10.9 * cam.tw, Math.min(10.9 * cam.tw, bx + cam.panX)), py = Math.max(h - 8.3 * cam.tw, Math.min(4.98 * cam.tw, by + cam.panY));
+      cam.panX = px - bx; cam.panY = py - by; cam.ox = px - o0; cam.oy = py - o1; return;
+    }
     // 가게 + 앞 거리(gx 3~19, gy 0~12)가 들어오게
     var x0 = 4, x1 = 18.5, y0 = 0.5, y1 = 13.2;
     var spanX = ((x1 - y0) - (x0 - y1)) / 2;
@@ -613,6 +623,7 @@ GB.scenes.shop = (function () {
   // 칸 사이 벽 하나를 그 경계선 위에 그림
   function edgeWall(ctx, seg) {
     var a = seg.a, b = seg.b, hgt = seg.h * cam.tw, p1, p2;
+    if (R3()) { var ver = a.gx !== b.gx, q = ver ? iso(Math.max(a.gx, b.gx), a.gy + 0.5) : iso(a.gx + 0.5, Math.max(a.gy, b.gy)); GB.room.piece(ctx, "w_" + seg.kind + (ver ? "_y" : "_x"), q.x, q.y, K3()); return; }
     if (a.gx !== b.gx) { var x = Math.max(a.gx, b.gx); p1 = { gx: x, gy: a.gy }; p2 = { gx: x, gy: a.gy + 1 }; }
     else { var y = Math.max(a.gy, b.gy); p1 = { gx: a.gx, gy: y }; p2 = { gx: a.gx + 1, gy: y }; }
     var col = seg.kind === "glass" ? "#bfe6f2" : seg.kind === "lip" ? "#b38a5f" : seg.kind === "side" ? "#c8b28f" : "#d9c6a2";
@@ -636,7 +647,21 @@ GB.scenes.shop = (function () {
   }
 
   // 가구: 그림이 있으면 그림(맨 아래 점을 칸 앞 꼭짓점에), 없으면 칸에 맞춘 마름모 상자
+  function pieceId(f) {
+    var x = f.gx - SX, y = f.gy - SY;
+    if (f.id === "furn_bar_counter") return f.id + "_" + x;
+    if (f.id === "furn_plant") return f.id + "_" + (x ? 1 : 0);
+    if (f.id === "furn_shelf") return f.id + "_" + (x === 8 ? 0 : 1);
+    if (f.id === "furn_crate") return f.id + "_" + (x === 8 ? 0 : 1);
+    return f.id;
+  }
+  function piece3(ctx, id, gx, gy) { var c = cellCenter(gx, gy); GB.room.piece(ctx, id, c.x, c.y, K3()); }
   function furniture(ctx, f) {
+    if (R3()) {
+      piece3(ctx, pieceId(f), f.gx, f.gy);
+      if (f.id === "furn_stove_burner" && cam.zoom >= 1.4) { var lc = cellCenter(f.gx, f.gy); GB.assets.label(ctx, (GB.state.get().burners || 2) + "구 화구", lc.x, lc.y - cam.tw * 0.85, 12); }
+      return;
+    }
     var A = GB.assets, rec = A.load(f.id), c = cellCenter(f.gx, f.gy), front = iso(f.gx + 1, f.gy + 1);
     var hgt = cam.tw * 0.42 * f.h;
     ctx.save(); ctx.fillStyle = "rgba(0,0,0,.16)";
@@ -664,7 +689,14 @@ GB.scenes.shop = (function () {
     return "#a9825f";
   }
 
+  var SIGN3 = { bld_teahouse: [-2.5, 6.12, 2.67], bld_workshop: [15.55, 4.12, 1.54] };
   function building(ctx, b) {
+    if (R3()) {
+      var o = { bld_workshop: [15, 2], bld_general_store: [-3, 14], bld_miner_lounge: [13, 14] }[b.id], sg = SIGN3[b.id], q;
+      if (o) { q = iso(SX + o[0], SY + o[1]); GB.room.piece(ctx, b.id, q.x, q.y, K3()); }
+      if (sg) { q = at3(sg[0], sg[1], sg[2]); GB.room.sign(ctx, b.name, q.x, q.y, K3(), 34); }
+      return;
+    }
     var A = GB.assets, rec = A.load(b.id), hgt = b.h * cam.tw;
     var p00 = iso(b.x0, b.y0), p10 = iso(b.x1, b.y0), p11 = iso(b.x1, b.y1), p01 = iso(b.x0, b.y1);
     if (rec.ok) {
@@ -729,7 +761,7 @@ GB.scenes.shop = (function () {
   /* 3D로 빚은 움직임 그림으로 그리기. 그림이 없는 직원(도담·조약돌·반디)이면 false
      보통 그림은 오른쪽 아래(se)·오른쪽 위(ne)만 있고 왼쪽은 뒤집어 써요 */
   function sprite(ctx, ent, id, opt, c, t) {
-    var who = ent.key || ent.who || id, S = GB.spr, u = cam.tw * S.SCALE, y = c.y + cam.tw * 0.08, seed = (ent.uid || 0) * 1.7 + (ent.key ? ent.key.length : 0);
+    var who = ent.key || ent.who || id, S = GB.spr, u = cam.tw * S.SCALE, y = c.y + (R3() ? 0 : cam.tw * 0.08), seed = (ent.uid || 0) * 1.7 + (ent.key ? ent.key.length : 0);
     if (!S.has(who, "s")) return false;
     if (!S.ready(who, "s")) return S.waiting(who, "s");
     var d = S.side(ent.way || "se"), f, sy = 1, step = function (n, v) { return Math.floor(t * v + seed) % n; }, o = {};
@@ -1127,7 +1159,9 @@ GB.scenes.shop = (function () {
       if (!rt) return;
       var A = GB.assets, s = GB.state.get(), gx, gy;
       ctx.fillStyle = "#2a3050"; ctx.fillRect(0, 0, w, h);
-      var hasBg = stationWall(ctx);
+      var r3 = R3(), hasBg = r3;
+      if (GB.room && GB.room.on() && !r3) { GB.room.load(); return; }      // 방 그림이 오는 중: 옛 상자 그림이 번쩍이지 않게 잠깐 비워 둬요
+      if (r3) GB.room.shell(ctx, iso(SX, SY), K3()); else hasBg = stationWall(ctx);
       // 1) 거리 바닥 (가게·건물 자리 빼고)
       if (!hasBg) for (gy = 1; gy < WORLD.rows; gy++) for (gx = 0; gx < WORLD.cols; gx++) {
         if (zoneAt(gx, gy) || inBuilding(gx, gy)) continue;
@@ -1135,14 +1169,14 @@ GB.scenes.shop = (function () {
       }
       // 2) 가게 바닥 (bg_shop_room 그림이 있으면 그 그림)
       var room = A.load("bg_shop_room");
-      if (room.ok) {
+      if (r3) { /* 바닥과 뒷벽은 방 그림에 있어요 */ } else if (room.ok) {
         var ra = iso(SX, SY + SHOP.rows), rb = iso(SX + SHOP.cols, SY), rtop = iso(SX, SY).y - cam.tw * 1.7, rbot = iso(SX + SHOP.cols, SY + SHOP.rows).y;
         ctx.drawImage(room.img, ra.x, rtop, rb.x - ra.x, rbot - rtop);
       } else for (gy = SY; gy < SY + SHOP.rows; gy++) for (gx = SX; gx < SX + SHOP.cols; gx++) tile(ctx, gx, gy, floorColor(zoneAt(gx, gy), gx, gy), "rgba(0,0,0,.12)");
       // 3) 가게 뒤 이웃 건물 + 가게 바깥 높은 벽 두 면
       building(ctx, BUILDINGS[0]);
       var wallH = cam.tw * 1.7;
-      if (!room.ok) {
+      if (!room.ok && !r3) {
         wallFace(ctx, { gx: SX, gy: SY + SHOP.rows }, { gx: SX, gy: SY }, wallH, "#e6d6b6");
         wallFace(ctx, { gx: SX, gy: SY }, { gx: SX + SHOP.cols, gy: SY }, wallH, "#f0e2c4");
         [2.2, 9.2].forEach(function (x) {
@@ -1153,19 +1187,37 @@ GB.scenes.shop = (function () {
         });
       }
       var nm = up(iso(SX + 5.5, SY), wallH * 0.85);
-      A.label(ctx, "은하 한 그릇 · 하모니점", nm.x, nm.y, Math.max(12, cam.tw * 0.24));
+      if (r3) { nm = at3(9.05, 0.13, 2.5); GB.room.sign(ctx, "은하 한 그릇", nm.x, nm.y, K3(), 33, 190); }
+      else A.label(ctx, "은하 한 그릇 · 하모니점", nm.x, nm.y, Math.max(12, cam.tw * 0.24));
       // 4) 깊이 순서로: 가게 안(칸막이·가구·사람) → 오른쪽 이웃 → 거리(사람·입간판) → 길 건너 건물
       var inner = [], outer = [];
       var push = function (gx0, gy0, d, f) { (gy0 < SY + SHOP.rows - 0.3 && gx0 > SX - 0.6 && gx0 < SX + SHOP.cols && gy0 > SY - 0.6 ? inner : outer).push({ d: d, f: f }); };
       WALL_SEGS.forEach(function (seg) {
         if (seg.h <= 0) return;
         var d = seg.a.gx !== seg.b.gx ? Math.max(seg.a.gx, seg.b.gx) + seg.a.gy : seg.a.gx + Math.max(seg.a.gy, seg.b.gy);
-        inner.push({ d: d + 0.02, f: function () { edgeWall(ctx, seg); } });
+        inner.push({ d: d + (r3 ? 0.01 : 0.02), f: function () { edgeWall(ctx, seg); } });
       });
-      FURN.forEach(function (f) { inner.push({ d: f.gx + f.gy + 0.5, f: function () { furniture(ctx, f); } }); });
+      FURN.forEach(function (f) {
+        if (r3 && f.id === "furn_chair") {      // 의자는 앉는 판과 등받이가 따로: 등받이가 앞쪽인 자리는 사람 다음에
+          var w3 = SEATWAY[SEATS.filter(function (q) { return q.c.gx === f.gx && q.c.gy === f.gy; })[0].i], fr = w3 === "ne" || w3 === "nw";
+          inner.push({ d: f.gx + f.gy + 0.5, f: function () { if (!fr) piece3(ctx, "furn_chairback_" + w3, f.gx, f.gy); piece3(ctx, "furn_chair_" + w3, f.gx, f.gy); } });
+          if (fr) inner.push({ d: f.gx + f.gy + 0.7, f: function () { piece3(ctx, "furn_chairback_" + w3, f.gx, f.gy); } });
+          return;
+        }
+        inner.push({ d: f.gx + f.gy + 0.5, f: function () { furniture(ctx, f); } });
+      });
+      if (r3) {
+        [[-0.5, 7.7], [12.7, 6.3], [3.2, 12.75], [8.2, 12.75], [-3.6, 12.75]].forEach(function (q) { outer.push({ d: SX + SY + q[0] + q[1], f: function () { var p = at3(q[0], q[1]); GB.room.piece(ctx, "prop_lamp", p.x, p.y, K3()); } }); });
+        outer.push({ d: SX + SY + 20.1, f: function () { var p = at3(12.6, 7.5); GB.room.piece(ctx, "prop_pots", p.x, p.y, K3()); } });
+        [[7, 3, "w_post"], [8, 3, "w_post"], [9, 4, "w_post"], [9, 5, "w_post"], [4, 8, "w_door"], [5, 8, "w_door"], [12, 8, "w_post"]].forEach(function (q) { inner.push({ d: SX + SY + q[0] + q[1] - 0.45, f: function () { var p = at3(q[0], q[1]); GB.room.piece(ctx, q[2], p.x, p.y, K3()); } }); });
+      }
       Object.keys(rt.dirtySeats).forEach(function (i) {          // 손님이 먹고 간 그릇
         var seat = SEATS[i], c = cellCenter(seat.c.gx, seat.c.gy);
-        inner.push({ d: seat.c.gx + seat.c.gy + 0.55, f: function () {
+        inner.push({ d: seat.c.gx + seat.c.gy + (r3 && /^s/.test(SEATWAY[i]) ? 1.55 : 0.55), f: function () {
+          if (r3) {      // 빈 접시는 그 자리 앞 상 위에
+            var wy = SEATWAY[i], v = { se: [1, 0], nw: [-1, 0], sw: [0, 1], ne: [0, -1] }[wy], p = iso(seat.c.gx + 0.5 + v[0] * 0.68, seat.c.gy + 0.5 + v[1] * 0.68); p.y -= (seat.kind === "bar" ? 1.02 : 0.68) * 86.6 * K3();
+            c = { x: p.x, y: p.y + cam.tw * 0.3 };
+          }
           ctx.save(); ctx.fillStyle = "#f3efe6"; ctx.strokeStyle = "#8a7d6a";
           ctx.beginPath(); ctx.ellipse(c.x, c.y - cam.tw * 0.3, cam.tw * 0.12, cam.tw * 0.06, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.restore();
         } });
@@ -1196,7 +1248,7 @@ GB.scenes.shop = (function () {
         var cs = SPOT.caller;
         outer.push({ d: cs.gx + cs.gy + 0.7, f: function () {
           var c = cellCenter(cs.gx, cs.gy);
-          if (out) { shadow(ctx, c, 1); GB.spr.draw(ctx, "owner", "s", "v_se_" + Math.floor(t * 7) % 4, c.x, c.y + cam.tw * 0.08, cam.tw * GB.spr.SCALE); }
+          if (out) { shadow(ctx, c, 1); GB.spr.draw(ctx, "owner", "s", "v_se_" + Math.floor(t * 7) % 4, c.x, c.y + (R3() ? 0 : cam.tw * 0.08), cam.tw * GB.spr.SCALE); }
           else { ctx.save(); ctx.font = GB.font(Math.max(16, cam.tw * 0.4)); ctx.textAlign = "center"; ctx.fillText(Math.sin(t * 12) > 0 ? "👋" : "🙌", c.x, c.y - cam.tw * 0.9); ctx.restore(); }
           A.label(ctx, "어서 오세요!", c.x, c.y - cam.tw * 1.4, 12);
         } });
@@ -1216,7 +1268,8 @@ GB.scenes.shop = (function () {
       outer.push({ d: SIGN.gx + SIGN.gy + 0.5, f: function () {           // 입간판
         furniture(ctx, { id: s.fancySign ? "furn_signboard_fancy" : "furn_signboard", gx: SIGN.gx, gy: SIGN.gy, h: 1.1 });
         var sd = s.sign && D.DISH[s.sign], c = cellCenter(SIGN.gx, SIGN.gy);
-        if (sd) A.label(ctx, "🪧 " + sd.name, c.x, c.y - cam.tw * 0.78, Math.max(11, cam.tw * 0.2));
+        if (sd && r3) { var sp = at3(SIGN.gx - SX + 0.5, SIGN.gy - SY + 0.62, 0.72), wd = sd.name.split(" "), z3 = 24; wd.slice(0, 3).forEach(function (q, i) { GB.room.sign(ctx, q, sp.x, sp.y + (i - (Math.min(3, wd.length) - 1) / 2) * 25 * K3(), K3(), q.length > 4 ? 18 : z3, 74); }); }
+        else if (sd) A.label(ctx, "🪧 " + sd.name, c.x, c.y - cam.tw * 0.78, Math.max(11, cam.tw * 0.2));
       } });
       inner.sort(function (a, b) { return a.d - b.d; });
       inner.forEach(function (it) { it.f(); });
@@ -1239,11 +1292,11 @@ GB.scenes.shop = (function () {
         var y = c.y - cam.tw * 1.4 - (1.6 - f.t) * 24;
         ctx.strokeText(f.text, c.x, y); ctx.fillText(f.text, c.x, y); ctx.restore();
       });
-      // 구역 이름표
-      [["주방", 3, 0.3], ["창고", 9.5, 0.6], ["화장실", 10.5, 4.5], ["홀", 2.5, 4.5]].forEach(function (z) {
+      // 구역 이름표 (3D 방은 보면 아니까 없이)
+      if (!r3) [["주방", 3, 0.3], ["창고", 9.5, 0.6], ["화장실", 10.5, 4.5], ["홀", 2.5, 4.5]].forEach(function (z) {
         var p = iso(SX + z[1], SY + z[2]); A.label(ctx, z[0], p.x, p.y, 13);
       });
-      var st = cellCenter(1, 10.4); A.label(ctx, "정거장 거리", st.x, st.y, 13);
+      var st = cellCenter(1, 10.4); if (!r3) A.label(ctx, "정거장 거리", st.x, st.y, 13);
       if (rt.phase === "prep") A.label(ctx, "영업 준비 중 · 끌어서 옮기고 휠·두 손가락으로 확대", w / 2, h - 18, 13, w - 20);
       if (rt.phase === "open") A.label(ctx, clockText() + (rt.speed === 0 ? " · 멈춤" : rt.speed > 1 ? " · " + rt.speed + "배" : ""), w - 74, 22, 14);
       if (rt.phase === "open" && rt.combo > 0) A.label(ctx, "연속 " + rt.combo + (rt.combo >= 2 ? " · 팁 ×" + comboMult(rt.combo).toFixed(2).replace(/0$/, "") : ""), w - 74, 48, 14);

@@ -6,6 +6,12 @@
 - 에셋 주문서: Claude Doc "은하 한 그릇 에셋 주문서" (https://claude.ai/artifact/2skdgpL4ua45EJhD7AjTPV)
 - 저장소: https://github.com/isilria/galaxy-bowl · 웹앱: https://isilria.github.io/galaxy-bowl/
 
+## 0-9. 3D 가게 방과 새 우주선 (0.4.1 다음 버전)
+- 그림: `assets/spr/room_shell.webp`(방과 거리 한 장), `room_furn.webp`(가구, 의자, 벽 조각, 이웃 건물, 가로등), `ship.webp`(우주선 열세 장). 표는 `js/room-data.js`, 그리는 코드는 `js/room.js`. 만드는 스크립트는 3d_test/source 의 room*.py, ship.py, pack_room.py.
+- `js/scenes/shop.js`: `R3()`가 참이면 3D 방으로 그려요. 그림이 끝내 안 오면 옛 상자 그림으로 돌아가요. 가구 칸이나 자리를 옮기면 `pieceId`, 가로등·기둥 자리표(그리기 안의 배열)도 같이 봐야 해요. 방 바닥과 뒷벽은 한 장 그림이라 구역(주방·창고·화장실) 모양을 바꾸면 다시 찍어야 해요.
+- `GB.room.pad = {l,t,r,b}`: 화면 위에 떠 있는 판이 가게를 가리면 그 두께(px)를 넣어요. 방은 화면 끝까지 차고 가게만 남은 자리 가운데로 와요. 바꾼 뒤에는 장면의 `resize(w, h)`를 한 번 불러요.
+- 우주선: `GB.room.ship(ctx, x, y, s, t, {f, open})`. f 0 내려앉음 → 0.55까지 떠오르며 돌기 → 1 날아가기. 떠나는 시간은 `GB.room.FLY`(1.5초).
+
 ## 0-8. 0.4.1에서 바뀐 것 (3D로 빚은 캐릭터·몬스터, 방 배경 그림)
 
 규칙과 저장은 그대로이고 그림만 바뀌었어요. 0.4.0까지의 저장은 그대로 이어져요.
