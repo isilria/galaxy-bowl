@@ -30,7 +30,8 @@ GB.assets = (function () {
     title:  [],                               // 시작 화면·도킹장·전투 배경은 화면 모양과 구역에 따라 한 장만 써서, 그릴 때 그것만 불러와요
     hire:   ["bg_hire", "face_owner_normal", "face_nari_normal", "face_rock_normal", "face_ciel_normal", "chr_dodam_stand", "chr_pebble_stand", "chr_bandi_stand"],
     gear:   ["bg_workshop", "gear_laser_sword", "gear_energy_shield", "gear_heat_pistol"],
-    station: ["face_owner_normal", "room_lounge", "room_cargo", "room_home", "room_market", "room_potion", "obj_ship"],
+    tools:  ["bg_tools"],
+    station: ["face_owner_normal", "room_lounge", "room_cargo", "room_home", "room_market", "room_potion", "room_tools", "room_shop1", "room_shop1_next", "room_shop2", "room_shop2_empty", "room_shop2_next", "room_shop3", "room_shop3_empty", "obj_ship"],
     shop:   ["chr_owner_cook", "chr_owner_tray", "chr_nari_tray", "chr_rock_cook", "chr_rock_stand", "chr_ciel_cook", "chr_ciel_stand",
              "cus_terran_01", "cus_terran_02", "cus_terran_03", "cus_terran_04", "cus_krag_01", "cus_krag_02", "cus_krag_03",
              "cus_lumina_01", "cus_lumina_02", "cus_lumina_03", "walker_tourist", "walker_resident", "walker_miner",

@@ -33,6 +33,7 @@ GB.guide = (function () {
     var to = GB.shops.target(); if (to && spare >= to.move + 100) return "move";
     if (s.day >= 8 && !D.belt && s.cash >= 40) return "belt";
     if (!D.hire && GB.crew.applicants().length && (s.day >= 8 || spare > 200)) return "hire";
+    if (!D.tools && s.day >= 3 && spare >= 350) return "tools";
     if (!D.potion && s.day >= 2 && s.cash >= 60) return "potion";
     if (!D.gear && s.day >= 5 && spare >= 180) return "gear";
     return null;
@@ -102,7 +103,7 @@ GB.guide = (function () {
   }
   function count() { return todos().filter(function (q) { return q.done; }).length + "/3"; }
   function hud(name) {
-    var b = document.getElementById("btn-guide"), show = ["market", "hunt", "shop", "settle", "hire", "gear", "potion"].indexOf(name) >= 0;
+    var b = document.getElementById("btn-guide"), show = ["market", "hunt", "shop", "settle", "hire", "gear", "tools", "potion"].indexOf(name) >= 0;
     b.style.display = show ? "" : "none";
     if (show) { drawFace(b.querySelector("canvas")); refresh(); }
   }

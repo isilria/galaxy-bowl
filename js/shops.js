@@ -16,7 +16,7 @@ GB.shops = (function () {
       spot: { burner: [1, 1], oven: [0, 1], ownerIdle: [3, 1], passKitchen: [4, 1], passHall: [5, 3], serverIdle: [6, 3], doorIn: [3, 5], toilet: null },
       inner: [[6, 1, 6, 2, "inner"], [7, 1, 7, 2, "inner"]] },
     { n: 2, name: "두 번째 가게", place: "복도 식당", next: "헌책방", cols: 12, rows: 8, sx: 5, sy: 1, world: { cols: 22, rows: 16 },
-      move: 1000, rent: 300, guests: -1.5, hire: true, cap: { cold: 0 }, door: 4, sign: 6,
+      move: 1000, rent: 300, guests: -1, hire: true, cap: { cold: 0 }, door: 4, sign: 6,
       zone: ["KKKKKKKSSSSS", "KKKKKKKSSSSS", "KKKKKKKSSSSS", "HHHHHHHHHWWW", "HHHHHHHHHWWW", "HHHHHHHHHWWW", "HHHHHHHHHHHH", "HHHHHHHHHHHH"],
       furn: [["furn_oven", 0, 0], ["furn_burner", 1, 0], ["furn_prep_table", 2, 0], ["furn_sink", 3, 0], ["furn_dish_rack", 4, 0], ["furn_lantern", 6, 0],
         ["furn_bar_counter", 0, 2], ["furn_bar_counter", 1, 2], ["furn_bar_counter", 2, 2], ["furn_bar_counter", 3, 2], ["furn_bar_counter", 4, 2], ["furn_pass_counter", 5, 2],
