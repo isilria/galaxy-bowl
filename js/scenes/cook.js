@@ -1486,11 +1486,11 @@ GB.scenes.cook = (function () {
     var cw = w < 520 ? 100 : 124, gap = 8, x0 = lw, fit = Math.max(1, Math.floor((w - x0 - 6) / (cw + gap)));
     st._chips = [];
     list.slice(0, fit).forEach(function (c, i) {
-      var over = i === fit - 1 && list.length > fit, x = x0 + i * (cw + gap), y = 2, hh = 43;
+      var over = fit > 1 && i === fit - 1 && list.length > fit, x = x0 + i * (cw + gap), y = 2, hh = 43;
       ctx.save();
       GB.sart.box(ctx, x, y, cw, hh, 11, c.id === st.uid ? "#ffe3b0" : "#fff8ea", 2.5, c.id === st.uid ? "#d9583f" : "#5b3620");
       ctx.fillStyle = "#3a2010"; ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.font = GB.font(14);
-      var nm = over ? "+" + (list.length - fit + 1) + "개 더" : (parked[c.id] ? "⏸ " : "") + (c.name.length > 6 ? c.name.slice(0, 6) : c.name);
+      var nm = over ? "+" + (list.length - fit + 1) + "개 더" : (parked[c.id] ? "⏸ " : "") + c.name;
       ctx.fillText(nm, x + 9, y + 15, cw - 16);
       if (!over) {
         ctx.fillStyle = "#e4cfa9"; a.roundRect(ctx, x + 9, y + 28, cw - 18, 8, 4); ctx.fill();
@@ -1507,15 +1507,15 @@ GB.scenes.cook = (function () {
     assetGroup: "cook",
     enter: function (p) {
       p = p || {};
-      st = null;
+      st = null; GB.ui.setPanel([GB.ui.title("")]); GB.stage.setScene(scene);      // 옆 판을 뺀 조리대 크기부터 정하고 동작을 만들어요
       if (p.uid && parked[p.uid]) { var x = parked[p.uid]; delete parked[p.uid]; useSt(x); return; }
       useSt(newSt(p.uid, p.brew || p.dish || "dish_comet_dumpling", p.name), true);
     },
     leave: function () { park(); },
     resize: function (w, h) {
       if (!st) return;
-      L = layout(w, h);
-      if (!st.finished && st.m && !st.m.done && st.m.t < 0.05 && st.m.placed !== true) st.m = makeMotion(STEPS[st.i], L);
+      var moved = !L || Math.abs(L.w - w) > 1 || Math.abs(L.h - h) > 1; L = layout(w, h);
+      if (!st.finished && st.m && !st.m.done && (moved || st.m.t < 0.05 && st.m.placed !== true)) st.m = makeMotion(STEPS[st.i], L);
     },
     panel: function () {
       if (!st) return;

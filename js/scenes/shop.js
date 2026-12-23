@@ -134,7 +134,7 @@ GB.scenes.shop = (function () {
     // 그림은 화면 끝까지. 가게가 단추·주문표·옆 판에 안 가리는 자리의 가운데로 와요
     var f = GB.layout.safe(), p = document.getElementById("panel"), open = !!rt && rt.phase === "open", pw = !open && p && p.childNodes.length ? p.offsetWidth + f.r : 0, rw = w - pw;
     if (GB.room && GB.room.on()) {      // 3D 방: 방과 거리가 화면 끝까지 차고, 가게는 가린 두께(pad)를 뺀 자리 가운데에
-      var P = GB.room.pad; P.l = f.l; P.t = f.t + (open ? 20 : 44) * f.u; P.r = open ? f.r + 58 * f.u : pw; P.b = f.b + (open ? 30 : 0) * f.u;
+      var P = GB.room.pad; P.l = f.l; P.t = f.t + (open ? (h < 540 ? 40 : 24) : 44) * f.u; P.r = open ? f.r + 58 * f.u : pw; P.b = f.b + (open ? 30 : 0) * f.u;
       var vw = Math.max(80, w - P.l - P.r), vh = Math.max(80, h - P.t - P.b), min = Math.max(w / 21.6, h / 13.2);      // 방 그림이 화면보다 작아지지 않게
       cam.fitTw = Math.max(Math.min(vw / 11.2, vh / 7.55), min); cam.tw = Math.max(cam.fitTw * cam.zoom, min);
       var o0 = iso(SX, SY).x - cam.ox, o1 = iso(SX, SY).y - cam.oy, bx = P.l + vw / 2 - 1.05 * cam.tw, by = P.t + vh / 2 - 2.35 * cam.tw;      // 가게 왼쪽 뒤 모서리의 자리
@@ -362,7 +362,6 @@ GB.scenes.shop = (function () {
       }
     });
   }
-  function short(name) { return name.length > 6 ? name.slice(0, 6) : name; }
 
   function rep(race, n) { var s = GB.state.get(); s.today.repDelta[race] = (s.today.repDelta[race] || 0) + n; }
 
@@ -824,7 +823,7 @@ GB.scenes.shop = (function () {
 
   // 주문한 요리 그림 동그라미: 둘레 고리가 남은 인내심. 바 자리 손님 것은 홀 쪽 아래에 둬서 요리사 얼굴을 안 가려요
   function dishBubbles(ctx, list) {
-    var R = Math.max(16, cam.tw * 0.29), put = [];
+    var R = Math.max(14.5, cam.tw * 0.255), put = [];
     list.sort(function (a, b) { return a.bar !== b.bar ? (a.bar ? -1 : 1) : a.bar ? a.x - b.x : b.x - a.x; });
     list.forEach(function (q) {
       q.y0 = q.y; var go = true, n = 0;
@@ -1326,14 +1325,15 @@ GB.scenes.shop = (function () {
       outer.forEach(function (it) { it.f(); });
       building(ctx, BUILDINGS[2]); building(ctx, BUILDINGS[3]);
       // 5) 머리 위 말풍선 (맨 위)
-      var ords = [];
+      var ords = [], says = [];
       rt.guests.forEach(function (g) {
         var seated = !g.path.length;
-        if (g.bubble) bubble(ctx, g, g.bubble.text, { seated: seated });
-        else if (g.state === "waiting" && g.ticket) { var c = cellCenter(g.gx, g.gy); var bar = g.seat.kind === "bar"; ords.push({ bar: bar, x: c.x - (bar ? cam.tw * 0.42 : 0), y: c.y + (bar ? cam.tw * 0.2 : -cam.tw * 1.3 - 6), hx: c.x - (bar ? cam.tw * 0.08 : 0), hy: c.y - cam.tw * (bar ? 0.12 : 0.86), dish: g.ticket.dish.id, r: Math.max(0, g.patience / g.patienceMax), done: g.ticket.st === "ready" || g.ticket.st === "carry" }); }
-        else if (g.state === "reading") bubble(ctx, g, "📖", { seated: true });
+        if (g.bubble) says.push([g, seated]);
+        if (g.state === "waiting" && g.ticket) { var c = cellCenter(g.gx, g.gy); var bar = g.seat.kind === "bar"; ords.push({ bar: bar, x: c.x - (bar ? cam.tw * 0.42 : 0), y: c.y + (bar ? cam.tw * 0.2 : -cam.tw * 1.3 - 6), hx: c.x - (bar ? cam.tw * 0.08 : 0), hy: c.y - cam.tw * (bar ? 0.12 : 0.86), dish: g.ticket.dish.id, r: Math.max(0, g.patience / g.patienceMax), done: g.ticket.st === "ready" || g.ticket.st === "carry" }); }
+        else if (g.state === "reading" && !g.bubble) bubble(ctx, g, "📖", { seated: true });
       });
       dishBubbles(ctx, ords);
+      says.forEach(function (q) { bubble(ctx, q[0], q[0].bubble.text, { seated: q[1] }); });
       rt.walkers.forEach(function (wk) { if (wk.bubble) bubble(ctx, wk, wk.bubble.text); });
       rt.floats.forEach(function (f) {
         var c = cellCenter(f.gx, f.gy);

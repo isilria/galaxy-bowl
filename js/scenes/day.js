@@ -76,7 +76,7 @@ GB.scenes.day = (function () {
 
   // 화면에 그리는 이름표·화살표 (배치도를 키워도 글자 크기는 그대로)
   function pill(c, x, y, w, h, fill, ink, r) { GB.sart.box(c, x, y, w, h, r == null ? h / 2 : r, fill, 3, ink || "#7a4a2a"); }
-  function txt(c, s, x, y, size, title, col) { c.font = GB.font(size, title ? 400 : 700, title); c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = col || "#3a2010"; c.fillText(s, x, y); }
+  function txt(c, s, x, y, size, title, col, max) { c.font = GB.font(size, title ? 400 : 700, title); c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = col || "#3a2010"; c.fillText(s, x, y, max || undefined); }
   function labels(c, f) {
     plates = []; tags = [];
     var hot = box || waiting ? null : f.hot, big = view.w > 760 && view.h > 520, u = GB.layout.u(), S0 = GB.layout.safe();
@@ -95,7 +95,7 @@ GB.scenes.day = (function () {
       var z = hitKeep({ x: x, y: y, w: w, h: h });
       if (z) { if (z.y > 0) y = Math.max(r.y + 4, z.y - h - 4); else if (z.y + z.h + h + 4 < r.y + r.h) y = z.y + z.h + 4; else x = z.x > 0 ? z.x - w - 4 : z.x + z.w + 4; }
       pill(c, x, y, w, h, k === hot ? "#ffbe72" : "#fff8ea", k === hot ? "#7a3a0e" : null, 14);
-      txt(c, NAME[k], x + w / 2, y + h * 0.34, t1, true); txt(c, s2, x + w / 2, y + h * 0.73, t2);
+      txt(c, NAME[k], x + w / 2, y + h * 0.34, t1, true); txt(c, s2, x + w / 2, y + h * 0.73, t2, false, null, w - 10);
       plates.push({ k: k, x: x, y: y, w: w, h: h });
       if (k === hot) { var pw = big ? 118 : 104, ph = big ? 32 : 28; var py = Math.max(S0.t, r.y - 4); if (py + ph < y && !hitKeep({ x: r.x + r.w / 2 - pw / 2, y: py, w: pw, h: ph })) { pill(c, Math.max(4, Math.min(view.w - pw - 4, r.x + r.w / 2 - pw / 2)), py, pw, ph, "#d9583f", "#6e1f12"); txt(c, "지점장 추천", Math.max(4 + pw / 2, Math.min(view.w - 4 - pw / 2, r.x + r.w / 2)), py + ph / 2 + 1, big ? 17 : 15, true, "#fff"); } }
     });
