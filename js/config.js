@@ -16,6 +16,9 @@ GB.config = {
 // 맛보기: 주소 끝에 ?try=9 를 붙이면 9일차부터 해 보는 판이 열려요. 저장 자리가 따로라 하던 게임은 그대로예요
 GB.config.tryDay = Math.min(27, +((/[?&]try=(\d+)/.exec(window.location.search) || [])[1] || 0));
 if (GB.config.tryDay) GB.config.saveKey = "galaxyBowl.try.v0";
+// 조작 시험판: ?lab=1 (js/lab.js). 여기도 저장 자리가 따로예요
+GB.config.lab = /[?&]lab=1/.test(window.location.search);
+if (GB.config.lab) GB.config.saveKey = "galaxyBowl.lab.v0";
 
 // 캔버스 글꼴 (CSS의 --font-body / --font-title 과 같은 순서)
 GB.FONT_BODY = '"SebangGothic", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif';

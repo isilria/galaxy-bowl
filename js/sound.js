@@ -97,7 +97,17 @@ GB.sfx = (function () {
     combo10: function () { [784, 988, 1175, 1568, 1976].forEach(function (f, i) { tone("triangle", f, f, 0.2, 0.22, i * 0.07); }); },
   };
 
+  // 이어지는 소리 (꾹 누르는 힘, 늘어나는 반죽): hum(높이, 크기), 끝낼 때 hum(0)
+  var hm = null;
+  function hum(fq, g) {
+    var v = vol(), a = ac; if (!a || a.state !== "running" || (!hm && !(fq && v))) return;
+    if (!hm) { hm = { o: a.createOscillator(), g: a.createGain() }; hm.o.type = "triangle"; hm.g.gain.value = 0.0001; hm.o.connect(hm.g); hm.g.connect(a.destination); hm.o.start(); }
+    if (fq) hm.o.frequency.setTargetAtTime(fq, a.currentTime, 0.03);
+    hm.g.gain.setTargetAtTime(fq ? Math.max(0.0001, (g || 0.1) * v) : 0.0001, a.currentTime, 0.04);
+  }
+
   return {
+    hum: hum,
     play: function (name, gain) {
       var v = vol(); if (!v || !SOUNDS[name]) return;
       var a = ctx(); if (!a || a.state !== "running") return;
