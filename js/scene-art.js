@@ -178,6 +178,7 @@ GB.sart = (function () {
   }
   // 우리 우주선: 그릇 모양 꼬마 배달선 (바닥 가운데 x, y, 너비 s)
   function ship(c, x, y, s, t, fly) {
+    if (GB.room && GB.room.shipWait()) return; if (GB.room && GB.room.ship(c, x, y, s, t, { f: 0 })) return;
     var im = GB.assets.load("obj_ship"); if (im.ok) { ell(c, x, y, s * 0.42, s * 0.09, "rgba(20,12,20,.38)"); GB.assets.draw(c, "obj_ship", x, y + Math.sin((t || 0) * 1.8) * s * 0.012, s, s, { anchor: "bottom", fit: true, showId: false }); return; }
     var lw = Math.max(2, s * 0.022), b = Math.sin((t || 0) * 1.8) * s * 0.012; ell(c, x, y, s * 0.42, s * 0.09, "rgba(20,12,20,.38)"); if (!fly) { [-0.27, 0, 0.27].forEach(function (d) { line(c, [[x + d * s * 0.8, y - s * 0.2], [x + d * s, y - s * 0.01]], s * 0.06, INK); line(c, [[x + d * s * 0.8, y - s * 0.2], [x + d * s, y - s * 0.02]], s * 0.032, "#aeb9c6"); ell(c, x + d * s, y - s * 0.005, s * 0.055, s * 0.022, "#aeb9c6", lw * 0.7); }); }
     y += b - s * 0.02;
@@ -195,7 +196,7 @@ GB.sart = (function () {
   }
 
   // 도킹 스테이션에서 우주선이 서 있는 자리 (움직이니까 따로 그려요)
-  function shipSpot(r) { return r.open === "right" ? { x: r.x + r.w * 0.35, y: r.y + r.h * 0.55, s: Math.min(r.w * 0.52, r.h * 0.5) } : { x: r.x + r.w * 0.5, y: r.y + r.h * 0.64, s: Math.min(r.w * 0.4, r.h * 0.72) }; }
+  function shipSpot(r) { return r.open === "right" ? { x: r.x + r.w * 0.49, y: r.y + r.h * 0.6, s: Math.min(r.w * 0.46, r.h * 0.62) } : { x: r.x + r.w * 0.5, y: r.y + r.h * 0.66, s: Math.min(r.w * 0.46, r.h * 0.62) }; }
 
   var ROOM = {
     home: function (c, r, t) {

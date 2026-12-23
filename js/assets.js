@@ -74,7 +74,7 @@ GB.assets = (function () {
     return rec;
   }
 
-  function preload(group) { (USED[group] || []).forEach(load); if (GB.spr) GB.spr.preload(group); }
+  function preload(group) { (USED[group] || []).forEach(load); if (GB.spr) GB.spr.preload(group); if (GB.room && /^(shop|station)$/.test(group)) { GB.room.load(); GB.room.shipReady(); } }
 
   function roundRect(ctx, x, y, w, h, r) {
     r = Math.max(0, Math.min(r, w / 2, h / 2));

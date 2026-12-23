@@ -174,7 +174,7 @@ GB.scenes.day = (function () {
         cam.x = move.from.x + (move.to.x - move.from.x) * e; cam.y = move.from.y + (move.to.y - move.from.y) * e;
         if (move.t >= 1) { var d = move.done; move = null; if (d) d(); }
       }
-      if (flying && !move) { flying.t += dt; fly = Math.min(1, flying.t / 0.85); if (fly >= 1 && !flying.gone) { flying.gone = true; GB.go("hunt"); } }
+      if (flying && !move) { flying.t += dt; fly = Math.min(1, flying.t / (GB.room ? GB.room.FLY : 0.85)); if (fly >= 1 && !flying.gone) { flying.gone = true; GB.go("hunt"); } }
       return true;
     },
     draw: function (c, w, h, t) {

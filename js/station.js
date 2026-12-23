@@ -90,6 +90,8 @@ tall:{w:600,h:876,halls: [R(0,272,24,326,852),R(0,24,250,576,298),R(0,24,562,576
     ppl.push({ x: w.boss[0], y: w.boss[1] + 4, boss: true });
     ppl.sort(function (a, b) { return a.y - b.y; }).forEach(function (p) { if (p.boss) GB.bart.unit(c, { id: "chr_owner_stand", key: "owner" }, p.x, p.y, 60, t, { vx: 0, vy: 1, bare: true }); else S.folk(c, p.x, p.y, 38, p.f[0], p.f[1], t, p.f[2]); });
     var dk = w.go.dock, p = S.shipSpot(dk), f = o.fly || 0, e = f * f;
+    if (GB.room && GB.room.shipWait()) return;
+    if (GB.room && GB.room.ship(c, p.x, p.y, p.s, t, { f: f, open: dk.open })) return;      // 3D로 빚은 배. 아래는 그림이 없을 때
     if (f) S.glow(c, p.x + (dk.open === "right" ? e * 420 - 30 : 0), p.y - p.s * 0.1 - (dk.open === "right" ? e * 40 : e * 420) + 14, p.s * 0.6, "255,190,90", 0.7 * (1 - e));
     S.ship(c, p.x + (dk.open === "right" ? e * 420 : 0), p.y + p.s * 0.05 - (dk.open === "right" ? f * 26 : f * 20 + e * 420), p.s * (1 - e * 0.45), t, f > 0.05);
   }
