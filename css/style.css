@@ -18,7 +18,7 @@
   --good: #8be8a8;
   --radius: 16px;
   --font-body: "SebangGothic", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif;
-  --font-title: "DancingPeople", "SebangGothic", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  --font-title: "DancingPeople", "Jua", "SebangGothic", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
   --ease-soft: cubic-bezier(.2, .9, .25, 1.15);
 }
 
@@ -314,3 +314,45 @@ body { -webkit-user-select: none; user-select: none; touch-action: manipulation;
 .in-battle .toast { bottom: auto; top: 58px; }
 .layout-portrait.at-hunt #panel { max-height: 60%; }
 .layout-portrait.at-day #panel { max-height: 52%; }
+
+/* ── 시작 화면: 그림 + 가게 장부 ───────────────── */
+#app.at-title { background: #2a2440; }
+.at-title #hud { position: absolute; top: env(safe-area-inset-top); right: env(safe-area-inset-right); z-index: 6; padding: 12px; }
+.at-title .hud-left, .at-title .hud-debt { display: none; }
+.at-title .icon-btn { width: 48px; height: 48px; border-radius: 15px; background: #fff8ea; color: #7a4a2a; border: 3px solid #7a4a2a; box-shadow: 0 4px 0 rgba(40,20,10,.45); }
+.at-title .icon-btn svg { width: 27px; height: 27px; }
+.at-title #body { position: relative; padding: 0; gap: 0; }
+.at-title #stage-wrap { border: none; border-radius: 0; background: none; }
+.at-title #panel {
+  position: absolute; gap: 0; padding: 22px 24px 24px; border-radius: 24px; color: #3a2010;
+  background: #fff8ea; border: 3px solid #7a4a2a; box-shadow: 0 10px 28px rgba(15,8,25,.5);
+}
+.at-title.layout-landscape #panel { right: 4%; top: 50%; width: clamp(330px, 39%, 460px); max-height: calc(100% - 24px); transform: translateY(-50%); }
+.at-title.layout-portrait #panel { left: 12px; right: 12px; bottom: 12px; max-height: 64%; }
+.ledger-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-family: var(--font-title); font-size: 25px; padding-bottom: 12px; border-bottom: 2px solid #d7b98d; margin-bottom: 8px; }
+.ledger-head .day { font-size: 21px; color: #a4520c; white-space: nowrap; }
+.ledger-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 37px; font-size: 18px; font-weight: 700; }
+.ledger-row b { font-size: 20px; white-space: nowrap; }
+.ledger-text { font-size: 18px; line-height: 1.5; font-weight: 700; margin: 2px 0 6px; }
+.ledger-bar { height: 17px; margin: 8px 0 18px; border-radius: 9px; border: 2px solid #7a4a2a; background: #e4cfa9; overflow: hidden; flex: 0 0 auto; }
+.ledger-bar i { display: block; height: 100%; min-width: 15px; background: linear-gradient(180deg, #ffbe72, #ee8a3c); border-right: 2px solid #7a4a2a; }
+.ledger-btns { display: flex; flex-direction: column; gap: 14px; }
+.btn.wood { min-height: 56px; border-radius: 19px; font-family: var(--font-title); font-weight: 400; font-size: 22px; color: #3a2010; border: 3px solid #7a4a2a; background: linear-gradient(180deg, #fffaf0, #f6e6c8); box-shadow: 0 5px 0 #a87c50; }
+.btn.wood:active { transform: translateY(4px); box-shadow: 0 1px 0 #a87c50; }
+.btn.wood.go { min-height: 70px; font-size: 28px; border-color: #7a3a0e; background: linear-gradient(180deg, #ffbe72, #ee8a3c); box-shadow: 0 5px 0 #9c4f16; }
+.btn.wood.go:active { box-shadow: 0 1px 0 #9c4f16; }
+/* 접은 폰처럼 짧은 화면, 폰을 눕힌 화면 */
+.at-title.compact #panel { padding: 14px 18px 18px; max-height: 70%; }
+.at-title.compact .ledger-row { min-height: 31px; }
+.at-title.compact .ledger-bar { margin: 6px 0 12px; }
+.at-title.compact .ledger-btns { flex-direction: row; gap: 10px; }
+.at-title.compact .ledger-btns .btn { flex: 1 1 0; padding: 8px 6px; min-height: 58px; font-size: 20px; }
+.at-title.compact .ledger-btns .btn.go { flex-grow: 1.5; font-size: 24px; }
+.at-title.short #panel { padding: 12px 18px 16px; right: 74px; }
+.at-title.short .ledger-head { padding-bottom: 6px; margin-bottom: 4px; font-size: 22px; }
+.at-title.short .ledger-row { min-height: 30px; } .at-title.short .ledger-bar { margin: 6px 0 12px; }
+.at-title.short .ledger-btns { flex-direction: row; gap: 10px; }
+.at-title.short .ledger-btns .btn { flex: 1 1 0; min-height: 54px; padding: 6px; font-size: 20px; }
+.at-title.short .ledger-btns .btn.go { flex-grow: 1.4; font-size: 23px; }
+.at-title .version { margin-top: 12px; text-align: center; font-size: 15px; font-weight: 700; color: #6b4327; }
+.at-title.compact .version, .at-title.short .version { display: none; }

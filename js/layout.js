@@ -37,6 +37,7 @@ GB.layout = (function () {
     app.classList.toggle("layout-portrait", mode === "portrait");
     app.classList.toggle("layout-landscape", mode === "landscape");
     app.classList.toggle("compact", mode === "portrait" && (parseFloat(app.style.height) || vh) < 720);   // 접은 폰처럼 짧은 세로 화면
+    app.classList.toggle("short", mode === "landscape" && (parseFloat(app.style.height) || vh) < 500);   // 폰을 눕힌 화면
     if (changed) listeners.forEach(function (fn) { fn(mode); });
     GB.stage && GB.stage.resize();
   }

@@ -11,7 +11,7 @@ GB.go = function (name, params) {
     if (GB.current && GB.current.leave) GB.current.leave();
     GB.current = next;
     GB.currentName = name;
-    app.classList.toggle("at-hunt", name === "hunt"); app.classList.toggle("at-day", name === "day");
+    app.classList.toggle("at-title", name === "title"); app.classList.toggle("at-hunt", name === "hunt"); app.classList.toggle("at-day", name === "day");
     GB.assets.preload(next.assetGroup);
     document.getElementById("stage-title").textContent = next.title || "";
     next.enter && next.enter(params || {});

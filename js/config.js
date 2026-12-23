@@ -5,7 +5,7 @@ GB.scenes = GB.scenes || {};   // 화면들 (js/scenes/*.js 가 여기에 등록
 
 GB.config = {
   name: "은하 한 그릇",
-  version: "0.3.0",          // 3단계 칸 위 전투 (배관구역 원정)
+  version: "0.3.1",          // 시작 화면 새 배치 (가게 장부)
   // 화면 가로/세로 비율이 이 값보다 작으면 '세로 배치'(접은 폰·일반 폰 세로)
   // 크면 '가로 배치'(펼친 폰·폰 가로·PC). 기기에서 어색하면 이 숫자만 바꾸면 돼요.
   portraitRatio: 0.8,
@@ -21,5 +21,5 @@ GB.config = {
 
 // 캔버스 글꼴 (CSS의 --font-body / --font-title 과 같은 순서)
 GB.FONT_BODY = '"SebangGothic", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif';
-GB.FONT_TITLE = '"DancingPeople", ' + GB.FONT_BODY;
+GB.FONT_TITLE = '"DancingPeople", "Jua", ' + GB.FONT_BODY;   // 춤추는사람들 파일이 없으면 주아
 GB.font = function (size, weight, title) { return (weight || 700) + " " + Math.round(size) + "px " + (title ? GB.FONT_TITLE : GB.FONT_BODY); };

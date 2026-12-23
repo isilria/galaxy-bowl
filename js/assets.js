@@ -25,7 +25,7 @@ GB.assets = (function () {
 
   // 0단계에서 화면에 자리를 잡아 둔 ID들 (주문서 이름 그대로)
   var USED = {
-    title:  ["scr_title", "chr_owner_stand", "chr_nari_stand", "chr_rock_stand", "chr_ciel_stand"],
+    title:  ["scr_title", "scr_title_tall"],
     shop:   ["chr_owner_cook", "chr_owner_tray", "chr_nari_tray", "chr_rock_cook", "chr_rock_stand", "chr_ciel_cook", "chr_ciel_stand",
              "cus_terran_01", "cus_terran_02", "cus_terran_03", "cus_terran_04", "cus_krag_01", "cus_krag_02", "cus_krag_03",
              "cus_lumina_01", "cus_lumina_02", "cus_lumina_03", "walker_tourist", "walker_resident", "walker_miner",

@@ -1,52 +1,64 @@
-/* 타이틀 화면 */
+/* 시작 화면 — 가게 그림 + '우리 가게 장부' (2026-12-23 시안 3안)
+   그림 파일: scr_title(가로), scr_title_tall(세로). 없으면 js/scene-art.js 가 코드로 그려요 */
 GB.scenes.title = {
   title: "",
   assetGroup: "title",
   enter: function () { this.panel(); },
+  // 이어 하기를 누르면 가게 될 날 (보고까지 끝난 날이면 다음 날)
+  book: function () {
+    var s = GB.state.get(), R = GB.state.RULES, day = s.settledDay === s.day ? s.day + 1 : s.day;
+    var due = R.dueDays.filter(function (d) { return d >= day; })[0];
+    return { day: day, where: s.exp ? "원정" : "낮", cash: s.cash, repaid: s.repaid, total: R.debtTotal,
+             due: due ? due + "일차 · " + GB.ui.won(R.duePay) : R.lastDay + "일차 · " + GB.ui.won(R.debtTotal - s.repaid) };
+  },
   panel: function () {
-    var ui = GB.ui, has = GB.state.hasSave();
+    var ui = GB.ui, has = GB.state.hasSave(), R = GB.state.RULES, b = this.book();
+    function row(k, v) { return ui.el("div", { class: "ledger-row" }, [ui.el("span", { text: k }), ui.el("b", { text: v })]); }
+    function cont() {
+      GB.state.load();
+      var s = GB.state.get();
+      if (s.settledDay === s.day) GB.state.newDay();     // 보고까지 끝난 날이면 다음 날 아침부터
+      GB.go(s.exp ? "hunt" : "day");                     // 원정 중이었으면 그 방 앞부터
+    }
+    function begin() { GB.state.reset(); GB.go("day"); }
     ui.setPanel([
-      ui.title(GB.config.name),
-      ui.text("하모니 정거장 복도 구석의 작은 식당 \"은하 한 그릇 하모니점\". 화면에 나오지 않는 주인인 당신이 지점장과 함께 4주 안에 빚 ₵11,000을 갚아야 해요."),
-      ui.el("div", { class: "spacer" }),
-      ui.stack([
-        has ? ui.button("이어 하기", function () {
-          GB.state.load();
-          var s = GB.state.get();
-          if (s.settledDay === s.day) GB.state.newDay();     // 보고까지 끝난 날이면 다음 날 아침부터
-          GB.go(s.exp ? "hunt" : "day");                     // 원정 중이었으면 그 방 앞부터
-        }, "primary") : null,
-        ui.button(has ? "새로 시작" : "시작하기", function () {
-          if (has) ui.confirm("새로 시작할까요?", "저장된 진행이 지워지고 1일차부터 시작해요.", "새로 시작", function () { GB.state.reset(); GB.go("day"); });
-          else { GB.state.reset(); GB.go("day"); }
-        }, has ? "" : "primary"),
-      ]),
-      ui.text("버전 " + GB.config.version + " · 그림은 아직 자리만 있어요"),
-    ]);
+      ui.el("div", { class: "ledger-head" }, [ui.el("span", { text: "우리 가게 장부" }), has ? ui.el("span", { class: "day", text: b.day + "일차 " + b.where }) : null]),
+    ].concat(has ? [
+      row("가진 돈", ui.won(b.cash)),
+      row("갚은 빚", ui.won(b.repaid) + " / " + ui.won(b.total)),
+      row("다음 갚는 날", b.due),
+      ui.el("div", { class: "ledger-bar" }, [ui.el("i", { style: "width:" + Math.min(100, b.repaid / b.total * 100) + "%" })]),
+    ] : [
+      ui.el("div", { class: "ledger-text", text: "지점장과 함께 4주 안에 가게 빚을 모두 갚아요." }),
+      row("처음 가진 돈", ui.won(R.startCash)),
+      row("갚을 빚", ui.won(R.debtTotal)),
+      ui.el("div", { style: "height:14px;flex:0 0 auto" }),
+    ]).concat([
+      ui.el("div", { class: "ledger-btns" }, has ? [
+        ui.button("이어 하기", cont, "wood go"),
+        ui.button("새로 시작", function () { ui.confirm("새로 시작할까요?", "저장된 진행이 지워지고 1일차부터 시작해요.", "새로 시작", begin); }, "wood"),
+      ] : [ui.button("시작하기", begin, "wood go")]),
+      ui.el("div", { class: "version", text: "버전 " + GB.config.version }),
+    ]));
   },
   update: function () { return true; },
   draw: function (ctx, w, h, t) {
-    var A = GB.assets;
-    A.draw(ctx, "scr_title", w / 2, h / 2, w, h, { showId: false, alpha: 0.55 });
-    GB.drawStars(ctx, w, h, t);
-    A.label(ctx, "scr_title (배경 자리)", w / 2, 22, 12);
-    // 로고 (춤추는사람들 글꼴로 만들 예정)
-    var fs = Math.min(w * 0.12, h * 0.14);
-    ctx.save();
-    ctx.font = GB.font(fs, 400, true);
-    ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    var bob = Math.sin(t * 1.6) * 4;
-    ctx.fillStyle = "rgba(0,0,0,.35)"; ctx.fillText(GB.config.name, w / 2 + 3, h * 0.3 + 4 + bob);
-    ctx.fillStyle = "#ffd59e"; ctx.fillText(GB.config.name, w / 2, h * 0.3 + bob);
-    ctx.font = GB.font(Math.max(14, fs * 0.24));
-    ctx.fillStyle = "#fff"; ctx.fillText("우주정거장 식당 경영", w / 2, h * 0.3 + fs * 0.75 + bob);
-    ctx.restore();
-    // 직원 넷 (전신 그림 자리)
-    var ids = ["chr_nari_stand", "chr_owner_stand", "chr_rock_stand", "chr_ciel_stand"];
-    var ch = Math.min(h * 0.38, w * 0.3), cw = ch * 0.55, gap = Math.min(w / 4.4, cw * 1.5);
-    ids.forEach(function (id, i) {
-      var x = w / 2 + (i - 1.5) * gap, y = h * 0.93 + Math.sin(t * 2 + i) * 2;
-      A.draw(ctx, id, x, y, cw * (id === "chr_rock_stand" ? 1.25 : 1), ch * (id === "chr_rock_stand" ? 1.1 : 1), { anchor: "bottom", shape: "char", labelSize: 11 });
-    });
+    // 장부가 가리지 않는 자리에만 그림의 중심을 맞춤
+    var p = document.getElementById("panel"), tall = GB.layout.mode() === "portrait", S = GB.sart;
+    var r = p.getBoundingClientRect(), c = document.getElementById("stage").getBoundingClientRect();
+    var fw = tall ? w : Math.max(w * 0.4, r.left - c.left), fh = tall ? Math.max(h * 0.25, r.top - c.top) : h;
+    var img = GB.assets.load(tall ? "scr_title_tall" : "scr_title");
+    if (!img.ok) img = GB.assets.load(tall ? "scr_title" : "scr_title_tall");
+    var fs = Math.min(fw * 0.139, fh * (tall ? 0.15 : 0.13)), cx = tall ? w / 2 - (w < 460 ? 14 : 0) : fw / 2, ly = tall ? Math.max(fs * 0.95, fh * 0.145) : Math.max(fs * 1.1, h * 0.14);
+    if (img.ok) {
+      ctx.fillStyle = "#2a2440"; ctx.fillRect(0, 0, w, h);
+      S.cover(ctx, img.img, 0, 0, w, tall ? fh + 40 : h);
+      ctx.fillStyle = S.grad(ctx, 0, 0, 0, ly + fs * 1.6, [[0, "rgba(25,15,40,.55)"], [1, "rgba(25,15,40,0)"]]); ctx.fillRect(0, 0, w, ly + fs * 1.6);
+    } else {
+      var ah = tall ? fh + 40 : h, sw = tall ? Math.min(w * 0.72, fh * 0.6) : Math.min(fw * 0.82, h * 0.62), by = tall ? fh - Math.min(16, fh * 0.04) : h * 0.9, wr = tall ? Math.min(w * 0.4, fh * 0.42) : Math.min(fw * 0.4, h * 0.36);
+      S.corridor(ctx, 0, 0, w, ah, t, { night: true, floor: tall ? (by - sw * 0.16) / ah : 0.8, windows: [[(tall ? w / 2 : cx) / w, (by - sw * 0.74 - wr * 0.42) / ah, wr / Math.min(w, ah), true]] });
+      S.place(ctx, "home", tall ? w / 2 : cx, by, sw, t);
+    }
+    S.logo(ctx, GB.config.name, "하모니 정거장점", cx, ly + Math.sin(t * 1.4) * 2, fs);
   },
 };
