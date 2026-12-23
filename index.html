@@ -9,73 +9,60 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="은하 한 그릇">
 <title>은하 한 그릇</title>
-<meta name="claude:search" content="우주정거장 식당 경영 게임 웹앱. 단면으로 보이는 가게(주방·다찌·테이블·창고·화장실)와 정거장 거리, 지나가는 사람이 입간판·호객으로 들어와 메뉴를 보고 주문하고, 지점장과 직원이 요리해 나르고, 영업이 끝나면 지점장이 하루 보고를 해요. 낮에는 배관구역으로 원정을 나가 칸 위에서 턴제로 싸우고, 잡은 재료로 그날 저녁을 차려요. 그림은 아직 색 도형 자리예요.">
+<meta name="claude:search" content="우주정거장 식당 경영 게임 웹앱. 단면으로 보이는 가게(주방·다찌·테이블·창고·화장실)와 정거장 거리, 지나가는 사람이 입간판·호객으로 들어와 메뉴를 보고 주문하고, 지점장과 직원이 요리해 나르고, 영업이 끝나면 지점장이 하루 보고를 해요. 낮에는 배관구역으로 원정을 나가 칸 위에서 턴제로 싸우고, 잡은 재료로 그날 저녁을 차려요. 늘 가로 화면이고, 폰을 세로로 쥐면 눕혀 그려요.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon.svg">
 <link rel="stylesheet" href="fonts/jua/jua.css">
-<link rel="stylesheet" href="css/style.css?v=0.4.1c">
+<link rel="stylesheet" href="css/style.css?v=0.5.0">
 </head>
 <body>
 <div id="viewport">
-  <div id="app" class="layout-landscape">
+  <div id="app">
+    <section id="stage-wrap"><canvas id="stage"></canvas></section>
     <header id="hud">
-      <div class="hud-left">
-        <div id="hud-day" class="hud-chip">1일차 · 낮</div>
-        <div id="hud-cash" class="hud-chip cash">₵200</div>
-      </div>
-      <div class="hud-debt" id="hud-debt">
-        <div class="debt-label"><span>빚</span><span id="hud-debt-text">₵0 / ₵11,000</span></div>
-        <div class="debt-bar"><div class="debt-fill" id="hud-debt-fill"></div></div>
-      </div>
-      <div class="hud-right">
-        <button class="icon-btn guide-btn" id="btn-guide" aria-label="지점장 안내"><canvas width="88" height="88"></canvas><b></b></button>
-        <button class="icon-btn" id="btn-settings" aria-label="설정">
-          <svg viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M12 8.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8Zm8.4 4.6.02-1.2-.02-1.2 2-1.6a.5.5 0 0 0 .12-.62l-1.9-3.3a.5.5 0 0 0-.6-.22l-2.4.96a7.7 7.7 0 0 0-2.06-1.2L15.2 2.4a.5.5 0 0 0-.5-.4h-3.8a.5.5 0 0 0-.5.4l-.36 2.52c-.74.3-1.43.7-2.06 1.2l-2.4-.96a.5.5 0 0 0-.6.22l-1.9 3.3a.5.5 0 0 0 .12.62l2 1.6L5.2 12l.02 1.2-2 1.6a.5.5 0 0 0-.12.62l1.9 3.3c.12.22.38.3.6.22l2.4-.96c.63.5 1.32.9 2.06 1.2l.36 2.52c.04.24.25.4.5.4h3.8c.25 0 .46-.16.5-.4l.36-2.52c.74-.3 1.43-.7 2.06-1.2l2.4.96c.22.08.48 0 .6-.22l1.9-3.3a.5.5 0 0 0-.12-.62l-2-1.6Z"/></svg>
-        </button>
-      </div>
+      <div class="plate"><span id="hud-day">1일차 · 낮</span><b id="hud-cash">₵200</b></div>
+      <button class="rb sq guide-btn" id="btn-guide" aria-label="지점장 안내"><canvas width="128" height="128"></canvas><b></b></button>
+      <button class="rb sq" id="btn-settings" aria-label="설정"></button>
     </header>
-    <main id="body">
-      <section id="stage-wrap">
-        <canvas id="stage"></canvas>
-        <div id="stage-title"></div>
-      </section>
-      <aside id="panel"></aside>
-    </main>
+    <aside id="panel"></aside>
+    <div id="ui"></div>
+    <div id="stage-title" hidden></div>
     <div id="balloon-layer"></div>
   </div>
 </div>
-<script src="js/config.js?v=0.4.1c"></script>
-<script src="js/assets.js?v=0.4.1c"></script>
-<script src="js/data.js?v=0.4.1c"></script>
-<script src="js/ui.js?v=0.4.1c"></script>
-<script src="js/shops.js?v=0.4.1c"></script>
-<script src="js/state.js?v=0.4.1c"></script>
-<script src="js/layout.js?v=0.4.1c"></script>
-<script src="js/sound.js?v=0.4.1c"></script>
-<script src="js/stage.js?v=0.4.1c"></script>
-<script src="js/battle/data.js?v=0.4.1c"></script>
-<script src="js/battle/rules.js?v=0.4.1c"></script>
-<script src="js/sprites-data.js?v=0.4.1c"></script>
-<script src="js/sprites.js?v=0.4.1c"></script>
-<script src="js/battle/art.js?v=0.4.1c"></script>
-<script src="js/room-data.js?v=0.4.1c"></script>
-<script src="js/room.js?v=0.4.1c"></script>
-<script src="js/scene-art.js?v=0.4.1c"></script>
-<script src="js/station.js?v=0.4.1c"></script>
-<script src="js/crew.js?v=0.4.1c"></script>
-<script src="js/guide.js?v=0.4.1c"></script>
-<script src="js/scenes/title.js?v=0.4.1c"></script>
-<script src="js/scenes/day.js?v=0.4.1c"></script>
-<script src="js/scenes/market.js?v=0.4.1c"></script>
-<script src="js/scenes/hire.js?v=0.4.1c"></script>
-<script src="js/scenes/gear.js?v=0.4.1c"></script>
-<script src="js/scenes/potion.js?v=0.4.1c"></script>
-<script src="js/scenes/shop.js?v=0.4.1c"></script>
-<script src="js/scenes/cook.js?v=0.4.1c"></script>
-<script src="js/scenes/battle.js?v=0.4.1c"></script>
-<script src="js/scenes/hunt.js?v=0.4.1c"></script>
-<script src="js/scenes/settle.js?v=0.4.1c"></script>
-<script src="js/main.js?v=0.4.1c"></script>
+<script src="js/config.js?v=0.5.0"></script>
+<script src="js/assets.js?v=0.5.0"></script>
+<script src="js/data.js?v=0.5.0"></script>
+<script src="js/ui.js?v=0.5.0"></script>
+<script src="js/icons.js?v=0.5.0"></script>
+<script src="js/shops.js?v=0.5.0"></script>
+<script src="js/state.js?v=0.5.0"></script>
+<script src="js/layout.js?v=0.5.0"></script>
+<script src="js/sound.js?v=0.5.0"></script>
+<script src="js/stage.js?v=0.5.0"></script>
+<script src="js/battle/data.js?v=0.5.0"></script>
+<script src="js/battle/rules.js?v=0.5.0"></script>
+<script src="js/sprites-data.js?v=0.5.0"></script>
+<script src="js/sprites.js?v=0.5.0"></script>
+<script src="js/battle/art.js?v=0.5.0"></script>
+<script src="js/room-data.js?v=0.5.0"></script>
+<script src="js/room.js?v=0.5.0"></script>
+<script src="js/scene-art.js?v=0.5.0"></script>
+<script src="js/station.js?v=0.5.0"></script>
+<script src="js/crew.js?v=0.5.0"></script>
+<script src="js/guide.js?v=0.5.0"></script>
+<script src="js/scenes/title.js?v=0.5.0"></script>
+<script src="js/scenes/day.js?v=0.5.0"></script>
+<script src="js/scenes/market.js?v=0.5.0"></script>
+<script src="js/scenes/hire.js?v=0.5.0"></script>
+<script src="js/scenes/gear.js?v=0.5.0"></script>
+<script src="js/scenes/potion.js?v=0.5.0"></script>
+<script src="js/scenes/shop.js?v=0.5.0"></script>
+<script src="js/scenes/cook.js?v=0.5.0"></script>
+<script src="js/scenes/battle.js?v=0.5.0"></script>
+<script src="js/scenes/hunt.js?v=0.5.0"></script>
+<script src="js/scenes/settle.js?v=0.5.0"></script>
+<script src="js/main.js?v=0.5.0"></script>
 </body>
 </html>

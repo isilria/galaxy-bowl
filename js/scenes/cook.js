@@ -1471,31 +1471,30 @@ GB.scenes.cook = (function () {
 
   function orderSig() { return api() && st && st.uid ? api().tickets().map(function (t) { return t.id + t.st; }).join(",") + "|" + Object.keys(parked).join(",") : ""; }
   // 맨 위 주문 줄: 가게 시계 · 연속 · 주문 칩(인내심 막대). 누르면 그 주문으로 바꿔 만들어요
+  function holePad() { var f = GB.layout.safe(); return Math.max(0, f.tlx - GB.stage.region().x); }      // 왼쪽 위 카메라 구멍 자리
   function drawStrip(ctx, w, t) {
     var a = A(), A2 = api(); if (!A2) return;
-    ctx.save(); ctx.fillStyle = "rgba(10,12,30,.55)"; ctx.fillRect(0, 0, w, L.strip); ctx.restore();
     var cmb = A2.combo(), l1 = A2.clock(), l2 = (A2.running() ? "" : "멈춤 · ") + (cmb ? "연속 " + cmb : "가게 " + (relaxed() ? GB.state.RULES.cookFlowRelaxed : GB.state.RULES.cookFlow) + "배");
     ctx.save(); ctx.fillStyle = "#fff"; ctx.textAlign = "left"; ctx.textBaseline = "middle";
-    ctx.font = GB.font(13); ctx.fillText(l1, 10, 15);
-    ctx.fillStyle = cmb >= 5 ? "#ffd36b" : "#fff"; ctx.fillText(l2, 10, 33);
-    var lw = Math.max(ctx.measureText(l1).width, ctx.measureText(l2).width) + 20;
+    var pad = holePad(); ctx.font = GB.font(15); ctx.fillText(l1, pad + 4, 13);
+    ctx.fillStyle = cmb >= 5 ? "#ffd36b" : "#fff"; ctx.fillText(l2, pad + 4, 33);
+    var lw = Math.max(ctx.measureText(l1).width, ctx.measureText(l2).width) + 16 + pad;
     ctx.restore();
     var list = A2.tickets(), cur = list.filter(function (x) { return x.id === st.uid; });
     var rest = list.filter(function (x) { return x.id !== st.uid; }).sort(function (p, q) { return (parked[q.id] ? 1 : 0) - (parked[p.id] ? 1 : 0) || p.ratio - q.ratio; });
     list = cur.concat(rest);
-    var cw = w < 520 ? 84 : 104, gap = 6, x0 = lw, fit = Math.max(1, Math.floor((w - x0 - 6) / (cw + gap)));
+    var cw = w < 520 ? 100 : 124, gap = 8, x0 = lw, fit = Math.max(1, Math.floor((w - x0 - 6) / (cw + gap)));
     st._chips = [];
     list.slice(0, fit).forEach(function (c, i) {
-      var over = i === fit - 1 && list.length > fit, x = x0 + i * (cw + gap), y = 4, hh = 38;
+      var over = fit > 1 && i === fit - 1 && list.length > fit, x = x0 + i * (cw + gap), y = 2, hh = 43;
       ctx.save();
-      ctx.fillStyle = c.id === st.uid ? "rgba(255,211,107,.22)" : "rgba(255,255,255,.1)"; a.roundRect(ctx, x, y, cw, hh, 9); ctx.fill();
-      if (c.id === st.uid) { ctx.strokeStyle = "#ffd36b"; ctx.lineWidth = 2; ctx.stroke(); }
-      ctx.fillStyle = "#fff"; ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.font = GB.font(12);
-      var nm = over ? "+" + (list.length - fit + 1) + "개 더" : (parked[c.id] ? "⏸ " : "") + (c.name.length > 6 ? c.name.slice(0, 6) : c.name);
-      ctx.fillText(nm, x + 7, y + 13);
+      GB.sart.box(ctx, x, y, cw, hh, 11, c.id === st.uid ? "#ffe3b0" : "#fff8ea", 2.5, c.id === st.uid ? "#d9583f" : "#5b3620");
+      ctx.fillStyle = "#3a2010"; ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.font = GB.font(14);
+      var nm = over ? "+" + (list.length - fit + 1) + "개 더" : (parked[c.id] ? "⏸ " : "") + c.name;
+      ctx.fillText(nm, x + 9, y + 15, cw - 16);
       if (!over) {
-        ctx.fillStyle = "rgba(255,255,255,.2)"; ctx.fillRect(x + 7, y + 26, cw - 14, 5);
-        ctx.fillStyle = c.ratio > 0.5 ? "#8be8a8" : c.ratio > 0.25 ? "#ffd36b" : "#ff7a8a"; ctx.fillRect(x + 7, y + 26, (cw - 14) * c.ratio, 5);
+        ctx.fillStyle = "#e4cfa9"; a.roundRect(ctx, x + 9, y + 28, cw - 18, 8, 4); ctx.fill();
+        ctx.fillStyle = c.ratio > 0.5 ? "#5fb56a" : c.ratio > 0.25 ? "#f0a03c" : "#e04f45"; a.roundRect(ctx, x + 9, y + 28, Math.max(8, (cw - 18) * c.ratio), 8, 4); ctx.fill();
         if (c.ratio <= 0.25 && Math.sin(t * 10) > 0) { ctx.strokeStyle = "#ff7a8a"; ctx.lineWidth = 2; a.roundRect(ctx, x, y, cw, hh, 9); ctx.stroke(); }
       }
       ctx.restore();
@@ -1504,19 +1503,19 @@ GB.scenes.cook = (function () {
   }
 
   var scene = {
-    title: "",
+    title: "", free: true,
     assetGroup: "cook",
     enter: function (p) {
       p = p || {};
-      st = null;
+      st = null; GB.ui.setPanel([GB.ui.title("")]); GB.stage.setScene(scene);      // 옆 판을 뺀 조리대 크기부터 정하고 동작을 만들어요
       if (p.uid && parked[p.uid]) { var x = parked[p.uid]; delete parked[p.uid]; useSt(x); return; }
       useSt(newSt(p.uid, p.brew || p.dish || "dish_comet_dumpling", p.name), true);
     },
     leave: function () { park(); },
     resize: function (w, h) {
       if (!st) return;
-      L = layout(w, h);
-      if (!st.finished && st.m && !st.m.done && st.m.t < 0.05 && st.m.placed !== true) st.m = makeMotion(STEPS[st.i], L);
+      var moved = !L || Math.abs(L.w - w) > 1 || Math.abs(L.h - h) > 1; L = layout(w, h);
+      if (!st.finished && st.m && !st.m.done && (moved || st.m.t < 0.05 && st.m.placed !== true)) st.m = makeMotion(STEPS[st.i], L);
     },
     panel: function () {
       if (!st) return;
@@ -1594,16 +1593,20 @@ GB.scenes.cook = (function () {
       if (ty === "down" && st.bg && !st.bg.res && L && dist(x, y, L.bgX, L.bgY) < L.bgR * 1.3) { collectBg(); return; }   // 언제든 눌러 꺼내기
       if (st.gap <= 0 && st.m) st.m.ptr(ty, x, y);
     },
+    bg: function (ctx, w, h) {
+      var im = A().load("room_home"); ctx.fillStyle = "#3b2a33"; ctx.fillRect(0, 0, w, h);
+      if (im.ok) { GB.sart.cover(ctx, im.img, 0, 0, w, h); ctx.fillStyle = "rgba(44,28,36,.8)"; ctx.fillRect(0, 0, w, h); }
+    },
     draw: function (ctx, w, h, t) {
       if (!st) return;
       if (!L || L.w !== w || L.h !== h) L = layout(w, h);
       var a = A();
-      ctx.save(); var g = ctx.createLinearGradient(0, 0, 0, h); g.addColorStop(0, "#2a2f4a"); g.addColorStop(1, "#1a1d30"); ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
-      ctx.fillStyle = "rgba(255,255,255,.05)"; ctx.fillRect(0, L.top - 2, w, 2); ctx.restore();
+      // 조리대: 나무 틀 안의 어두운 상판
+      GB.sart.box(ctx, 2, L.top, w - 4, h - L.top - 2, 18, "rgba(52,36,46,.72)", 3, "#c98f58");
       // 위: 목표 요리 + 단계 점
       if (L.strip) drawStrip(ctx, w, t);
       var H = L.top - L.strip, y0 = L.strip;
-      var th = H * 0.8, tx = Math.max(th * 0.7, L.portrait ? w * 0.14 : w * 0.08);
+      var th = H * 0.8, tx = Math.max(th * 0.7, L.portrait ? w * 0.14 : w * 0.08) + (holePad() ? holePad() * 0.8 : 0);
       pic(ctx, tx, y0 + H * 0.5, th * 1.3, th, { shape: "round", fit: true, labelSize: 11 });
       ctx.save(); ctx.fillStyle = "#fff"; ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.font = GB.font(Math.max(16, Math.min(24, w * 0.04)));
       ctx.fillText(st.name, tx + th * 0.8, y0 + H * 0.34); ctx.restore();

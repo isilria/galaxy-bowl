@@ -16,7 +16,7 @@ GB.shops = (function () {
       spot: { burner: [1, 1], oven: [0, 1], ownerIdle: [3, 1], passKitchen: [4, 1], passHall: [5, 3], serverIdle: [6, 3], doorIn: [3, 5], toilet: null },
       inner: [[6, 1, 6, 2, "inner"], [7, 1, 7, 2, "inner"]] },
     { n: 2, name: "두 번째 가게", place: "복도 식당", next: "헌책방", cols: 12, rows: 8, sx: 5, sy: 1, world: { cols: 22, rows: 16 },
-      move: 1000, rent: 300, guests: 2, hire: true, cap: { cold: 0 }, door: 4, sign: 6,
+      move: 1000, rent: 300, guests: -1.5, hire: true, cap: { cold: 0 }, door: 4, sign: 6,
       zone: ["KKKKKKKSSSSS", "KKKKKKKSSSSS", "KKKKKKKSSSSS", "HHHHHHHHHWWW", "HHHHHHHHHWWW", "HHHHHHHHHWWW", "HHHHHHHHHHHH", "HHHHHHHHHHHH"],
       furn: [["furn_oven", 0, 0], ["furn_burner", 1, 0], ["furn_prep_table", 2, 0], ["furn_sink", 3, 0], ["furn_dish_rack", 4, 0], ["furn_lantern", 6, 0],
         ["furn_bar_counter", 0, 2], ["furn_bar_counter", 1, 2], ["furn_bar_counter", 2, 2], ["furn_bar_counter", 3, 2], ["furn_bar_counter", 4, 2], ["furn_pass_counter", 5, 2],
@@ -29,7 +29,7 @@ GB.shops = (function () {
       inner: [[6, 0, 7, 0, "inner"], [6, 2, 7, 2, "inner"], [8, 2, 8, 3, "inner"], [9, 2, 9, 3, "inner"], [10, 2, 10, 3, "inner"], [11, 2, 11, 3, "inner"],
         [8, 3, 9, 3, "glass"], [8, 5, 9, 5, "glass"], [9, 5, 9, 6, "glass"], [10, 5, 10, 6, "glass"], [11, 5, 11, 6, "glass"]] },
     { n: 3, name: "큰 가게", place: "광장 식당", next: "", cols: 15, rows: 9, sx: 4, sy: 1, world: { cols: 23, rows: 17 },
-      move: 2000, rent: 500, guests: 6, hire: true, cap: { cold: 2 }, door: 5, sign: 8,
+      move: 1800, rent: 500, guests: 10, pay: 1.12, hire: true, cap: { cold: 2 }, door: 5, sign: 8,
       zone: ["KKKKKKKKKKSSSSS", "KKKKKKKKKKSSSSS", "KKKKKKKKKKSSSSS", "HHHHHHHHHHHHWWW", "HHHHHHHHHHHHWWW", "HHHHHHHHHHHHWWW", "HHHHHHHHHHHHHHH", "HHHHHHHHHHHHHHH", "HHHHHHHHHHHHHHH"],
       furn: [["furn_oven", 0, 0], ["furn_burner", 1, 0], ["furn_cold", 2, 0], ["furn_prep_table", 3, 0], ["furn_prep_table", 4, 0], ["furn_sink", 5, 0], ["furn_dish_rack", 6, 0], ["furn_lantern", 8, 0],
         ["furn_bar_counter", 0, 2], ["furn_bar_counter", 1, 2], ["furn_bar_counter", 2, 2], ["furn_bar_counter", 3, 2], ["furn_bar_counter", 4, 2], ["furn_bar_counter", 5, 2], ["furn_bar_counter", 6, 2], ["furn_bar_counter", 7, 2], ["furn_pass_counter", 8, 2],
@@ -57,7 +57,7 @@ GB.shops = (function () {
     burner: { name: "화구", st: "burner", key: "burners", lv: [
       { v: 2, n: 1, name: "2구 화구", cost: 0, shop: 1, piece: "furn_burner_2", say: "볶음·굽기·국물 요리를 한 접시씩" },
       { v: 4, n: 2, name: "4구 화구 레인지", cost: 350, shop: 1, piece: "furn_burner_4", say: "볶음·굽기·국물 요리를 한 번에 두 접시" },
-      { v: 6, n: 3, name: "6구 화구 레인지", cost: 900, shop: 2, piece: "furn_burner_6", say: "볶음·굽기·국물 요리를 한 번에 세 접시" }] },
+      { v: 6, n: 3, name: "6구 화구 레인지", cost: 900, shop: 3, piece: "furn_burner_6", say: "볶음·굽기·국물 요리를 한 번에 세 접시" }] },
     oven: { name: "화덕", st: "oven", key: "oven", lv: [
       { v: 1, n: 1, name: "벽돌 화덕", cost: 0, shop: 1, piece: "furn_oven_1", say: "화덕 요리를 한 접시씩" },
       { v: 2, n: 2, name: "2단 오븐", cost: 300, shop: 2, piece: "furn_oven_2", say: "화덕 요리를 한 번에 두 접시" },

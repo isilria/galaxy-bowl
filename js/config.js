@@ -5,13 +5,7 @@ GB.scenes = GB.scenes || {};   // 화면들 (js/scenes/*.js 가 여기에 등록
 
 GB.config = {
   name: "은하 한 그릇",
-  version: "0.4.1",          // 3D로 빚은 캐릭터·몬스터 움직임 그림, 방 배경 그림
-  // 화면 가로/세로 비율이 이 값보다 작으면 '세로 배치'(접은 폰·일반 폰 세로)
-  // 크면 '가로 배치'(펼친 폰·폰 가로·PC). 기기에서 어색하면 이 숫자만 바꾸면 돼요.
-  portraitRatio: 0.8,
-  // 설정에서 배치를 강제로 고를 때 PC 화면 안에 보여 줄 틀 비율 (가로/세로)
-  framePortrait: 9 / 16,
-  frameLandscape: 16 / 10,
+  version: "0.5.0",          // 가로 화면 기준 새 디자인 (화면 가득, 떠 있는 단추, 카메라 구멍 비키기)
   saveKey: "galaxyBowl.save.v0",
   settingsKey: "galaxyBowl.settings.v0",
   // 그림 파일을 찾을 폴더. 파일 이름 = 에셋 주문서의 ID (예: assets/chr_owner_stand.png)

@@ -224,7 +224,7 @@ GB.scenes.settle = (function () {
   function stars(v) { var n = Math.round(v / 20); return "★".repeat(n) + "☆".repeat(5 - n); }
 
   var scene = {
-    title: "",
+    title: "", free: true,
     assetGroup: "report",
     enter: function () {
       var self = this; sum = compute(); rep = null; view = { i: 0, shown: 0 }; tab = "day";
@@ -270,10 +270,12 @@ GB.scenes.settle = (function () {
       if (rep && view.shown < rep[view.i].length) view.shown = Math.min(rep[view.i].length, view.shown + dt * 38);
       return true;
     },
+    bg: function (ctx, w, h, t) {
+      var home = GB.assets.load("room_home");                  // 뒤에는 우리 가게. 말풍선과 지점장이 잘 보이게 살짝 어둡게
+      if (home.ok) { GB.sart.cover(ctx, home.img, 0, 0, w, h); ctx.fillStyle = "rgba(24,16,40,.42)"; ctx.fillRect(0, 0, w, h); } else { ctx.fillStyle = "#1c1a38"; ctx.fillRect(0, 0, w, h); GB.drawStars(ctx, w, h, t, 9); }
+    },
     draw: function (ctx, w, h, t) {
       var A = GB.assets, s = GB.state.get(), R = GB.state.RULES;
-      var home = A.load("room_home");                  // 뒤에는 우리 가게. 말풍선과 지점장이 잘 보이게 살짝 어둡게
-      if (home.ok) { GB.sart.cover(ctx, home.img, 0, 0, w, h); ctx.fillStyle = "rgba(24,16,40,.42)"; ctx.fillRect(0, 0, w, h); } else GB.drawStars(ctx, w, h, t, 9);
       var portrait = h > w * 0.9;
       // 지점장 (전신 그림 자리) — 주인에게 보고하는 장면
       var ch = Math.min(h * (portrait ? 0.46 : 0.78), w * 0.42), cw = ch * 0.55;
@@ -287,7 +289,7 @@ GB.scenes.settle = (function () {
       var bw = portrait ? w * 0.9 : w * 0.6, bh = portrait ? h * 0.36 : h * 0.5, tiny = !portrait && w < 520;
       if (tiny) { bx = w * 0.33; by = h * 0.04; bw = w * 0.64; bh = h * 0.66; }          // 좁은 화면: 말풍선을 키우고 달력 대신 한 줄로
       ctx.save();
-      ctx.fillStyle = "#fffaf0"; ctx.strokeStyle = "rgba(80,50,20,.5)"; ctx.lineWidth = 2;
+      ctx.fillStyle = "#fffaf0"; ctx.strokeStyle = "#5b3620"; ctx.lineWidth = 3;
       A.roundRect(ctx, bx, by, bw, bh, 22); ctx.fill(); ctx.stroke();
       ctx.beginPath();
       if (portrait) { ctx.moveTo(px - 14, by + bh - 1); ctx.lineTo(px + 14, by + bh - 1); ctx.lineTo(px, by + bh + 22); }
@@ -308,18 +310,18 @@ GB.scenes.settle = (function () {
       var mw = w * 0.5, mx = portrait ? w * 0.44 : w * 0.42, my = portrait ? h * 0.52 : h * 0.66;
       if (portrait) { mw = w * 0.52; }
       if (tiny) { mw = w * 0.56; mx = w * 0.38; my = h * 0.82; }
-      if (home.ok) { ctx.fillStyle = "rgba(24,18,44,.78)"; A.roundRect(ctx, mx - 10, my - 32, mw + 20, h - my + 26, 14); ctx.fill(); }      // 그림 위에서도 숫자가 잘 보이게
-      A.label(ctx, "갚은 빚 " + GB.ui.won(s.repaid) + " / " + GB.ui.won(R.debtTotal), mx + mw / 2, my - 16, 14);
-      ctx.fillStyle = "rgba(255,255,255,.16)"; A.roundRect(ctx, mx, my, mw, 16, 8); ctx.fill();
-      ctx.fillStyle = "#ffc98a"; A.roundRect(ctx, mx, my, Math.max(16, mw * s.repaid / R.debtTotal), 16, 8); ctx.fill();
+      GB.sart.box(ctx, mx - 10, my - 34, mw + 20, h - my + 34, 16, "#fff8ea", 3, "#5b3620");      // 그림 위에서도 숫자가 잘 보이게
+      ctx.fillStyle = "#3a2010"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.font = GB.font(15); ctx.fillText("갚은 빚 " + GB.ui.won(s.repaid) + " / " + GB.ui.won(R.debtTotal), mx + mw / 2, my - 15, mw);
+      ctx.fillStyle = "#e4cfa9"; A.roundRect(ctx, mx, my, mw, 16, 8); ctx.fill();
+      ctx.fillStyle = "#ee8a3c"; A.roundRect(ctx, mx, my, Math.max(16, mw * s.repaid / R.debtTotal), 16, 8); ctx.fill();
       if (tiny) { var due = R.dueDays.concat([R.lastDay]).filter(function (d) { return d >= s.day; })[0]; A.label(ctx, s.day + "일차" + (due == null ? "" : due === s.day ? " · 오늘이 갚는 날" : " · 다음 갚는 날 " + due + "일차"), mx + mw / 2, my + 34, 14); return; }
       var cell = Math.min(mw / 7.4, (h - my - 40) / 4.6), ox = mx + (mw - cell * 7.2) / 2, oy = my + 30;
       for (var d = 1; d <= 28; d++) {
         var c = (d - 1) % 7, r = Math.floor((d - 1) / 7), x = ox + c * cell * 1.03, y = oy + r * cell * 1.03;
-        ctx.fillStyle = d < s.day ? "rgba(139,232,168,.4)" : d === s.day ? "rgba(255,201,138,.9)" : "rgba(255,255,255,.1)";
+        ctx.fillStyle = d < s.day ? "#bfe3b8" : d === s.day ? "#ffb55e" : "#f0dfbf";
         A.roundRect(ctx, x, y, cell, cell, 6); ctx.fill();
-        if (R.dueDays.indexOf(d) >= 0 || d === R.lastDay) { ctx.strokeStyle = "#ff9aa6"; ctx.lineWidth = 2; ctx.stroke(); }
-        ctx.fillStyle = d === s.day ? "#2a1606" : "#fff"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        if (R.dueDays.indexOf(d) >= 0 || d === R.lastDay) { ctx.strokeStyle = "#d9583f"; ctx.lineWidth = 2.5; ctx.stroke(); }
+        ctx.fillStyle = "#3a2010"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
         ctx.font = GB.font(Math.max(11, cell * 0.38));
         ctx.fillText(String(d), x + cell / 2, y + cell / 2);
       }

@@ -1,5 +1,5 @@
 /* 지점장 안내 — 오늘 할 일 셋 + 빚(갚는 날)과 다음 가게 이사까지 남은 돈
-   낮 화면에서는 아래 판에 늘 보이고, 다른 화면에서는 위쪽 지점장 얼굴을 누르면 풍선창으로 나와요.
+   낮 화면에서는 아래 쪽지에 늘 보이고, 누르면 풍선창으로 자세히 나와요. 다른 화면에서는 위쪽 지점장 얼굴을 눌러요.
    할 일은 그날 처음 볼 때 정해서 state.today.guide 에 저장해요 (하루 동안 안 바뀜) */
 GB.guide = (function () {
   function S() { return GB.state.get(); }
@@ -95,16 +95,21 @@ GB.guide = (function () {
     var amts = [100, 500, 1000, 3000].filter(function (n) { return n <= s.cash && n <= left; }); if (left <= s.cash && amts.indexOf(left) < 0) amts.push(left);
     var box = ui.balloon({ title: "빚 미리 갚기", content: ui.el("div", { class: "b-col" }, [ui.text("이자가 없어서 일찍 갚아도 손해는 없어요. 다만 " + d.day + "일차에 " + ui.won(d.need) + "이 꼭 필요하니 그만큼은 남겨 두세요. 가진 돈은 " + ui.won(s.cash) + "이에요."), ui.row(amts.map(function (n) { return ui.button(ui.won(n), function () { box.close(); GB.crew.payDebt(n); ui.toast("빚 " + ui.won(n) + "을 갚았어요. 이제 " + ui.won(GB.state.RULES.debtTotal - s.repaid) + " 남았어요", 2200); GB.sfx.play("coin"); refresh(); if (done) done(); }, "small primary"); }))]), buttons: [{ label: "안 갚기" }] });
   }
-  // 위쪽 지점장 얼굴 단추: 시작 화면·낮 화면·전투에서는 숨김
+  // 지점장 얼굴 단추: 왼쪽 위 정보표 옆(#btn-guide)과 떠 있는 화면(영업·낮)에서 써요
+  function button() {
+    var ui = GB.ui, cv = ui.el("canvas", { width: 128, height: 128 }), b = ui.el("button", { type: "button", class: "rb sq guide-btn", "aria-label": "지점장 안내" }, [cv, ui.el("b", { text: count() })]);
+    b.addEventListener("click", open); drawFace(cv); return b;
+  }
+  function count() { return todos().filter(function (q) { return q.done; }).length + "/3"; }
   function hud(name) {
     var b = document.getElementById("btn-guide"), show = ["market", "hunt", "shop", "settle", "hire", "gear", "potion"].indexOf(name) >= 0;
     b.style.display = show ? "" : "none";
     if (show) { drawFace(b.querySelector("canvas")); refresh(); }
   }
   function refresh() {
-    var b = document.getElementById("btn-guide"); if (!b || b.style.display === "none") return;
-    b.querySelector("b").textContent = todos().filter(function (q) { return q.done; }).length + "/3";
+    if (GB.currentName === "title") return;
+    Array.prototype.forEach.call(document.querySelectorAll(".guide-btn b, .nf b"), function (b) { b.textContent = count(); });
   }
-  window.addEventListener("DOMContentLoaded", function () { document.getElementById("btn-guide").addEventListener("click", open); hud("title"); });
-  return { plan: plan, todos: todos, goals: goals, due: due, face: face, todoList: todoList, goalList: goalList, open: open, payBox: payBox, hud: hud, refresh: refresh };
+  window.addEventListener("DOMContentLoaded", function () { document.getElementById("btn-guide").addEventListener("click", open); document.getElementById("btn-settings").appendChild(GB.icon("gear", 27)); hud("title"); });
+  return { plan: plan, todos: todos, goals: goals, due: due, face: face, todoList: todoList, goalList: goalList, open: open, payBox: payBox, button: button, hud: hud, refresh: refresh };
 })();

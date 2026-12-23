@@ -1,14 +1,13 @@
 /* 무대(캔버스) — 장면이 그림을 그리고, 탭을 받음 */
 GB.stage = (function () {
-  var canvas, ctx, w = 0, h = 0, dpr = 1, scene = null, dirty = true, last = 0;
+  var canvas, ctx, reg = { x: 0, y: 0, w: 1, h: 1 }, w = 0, h = 0, dpr = 1, scene = null, dirty = true, last = 0;
 
   function init() {
     canvas = document.getElementById("stage");
     ctx = canvas.getContext("2d");
-    if (window.ResizeObserver) new ResizeObserver(resize).observe(document.getElementById("stage-wrap"));
     // 탭 / 끌기(화면 옮기기) / 두 손가락·휠(확대) 을 나눠서 장면에 넘김
     var pts = {}, down = null, pinch0 = 0;
-    function local(e) { var r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+    function local(e) { var p = GB.layout.toApp(e.clientX, e.clientY); return { x: p.x - reg.x, y: p.y - reg.y }; }
     // 장면이 pointer(종류, x, y)를 가지면 (조리 화면) 손가락 움직임을 그대로 넘김
     canvas.addEventListener("pointerdown", function (e) {
       try { canvas.setPointerCapture(e.pointerId); } catch (er) {}
@@ -58,15 +57,25 @@ GB.stage = (function () {
     requestAnimationFrame(loop);
   }
 
+  // 무대는 늘 화면 전체. 옆 판이 있는 장면(free: true)은 배경(bg)만 전체에 그리고, 나머지는 판과 정보줄을 뺀 자리에 그려요
+  function region() {
+    var f = GB.layout.safe(), p = document.getElementById("panel");
+    if (!scene || !scene.free) return { x: 0, y: 0, w: w, h: h };
+    var hud = document.getElementById("hud"), top = f.t + (hud && hud.offsetHeight ? hud.offsetHeight : 0) + 8, right = p.childNodes.length ? w - f.r - p.offsetWidth - 14 : w - f.r;
+    return { x: f.l, y: top, w: Math.max(1, right - f.l), h: Math.max(1, h - f.b - top) };
+  }
   function resize() {
     if (!canvas) return;
-    var r = canvas.parentElement.getBoundingClientRect();
+    var f = GB.layout.safe();
     dpr = Math.min(window.devicePixelRatio || 1, 2.5);
-    w = Math.max(1, r.width); h = Math.max(1, r.height);
-    canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
-    scene && scene.resize && scene.resize(w, h);
+    var W = Math.max(1, f.W), H = Math.max(1, f.H), cw = Math.round(W * dpr), ch = Math.round(H * dpr);
+    w = W; h = H;
+    if (canvas.width !== cw || canvas.height !== ch) { canvas.width = cw; canvas.height = ch; }
+    var n = region(); reg = n;
+    scene && scene.resize && scene.resize(n.w, n.h);
     dirty = true;
   }
+  function refit() { if (!scene || !scene.free) return; var n = region(); if (n.x !== reg.x || n.y !== reg.y || n.w !== reg.w || n.h !== reg.h) resize(); }   // 판이 생기거나 없어지면
 
   function loop(t) {
     var dt = Math.min(0.05, (t - last) / 1000 || 0);
@@ -76,7 +85,9 @@ GB.stage = (function () {
       if (animating || dirty) {
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         ctx.clearRect(0, 0, w, h);
-        scene.draw && scene.draw(ctx, w, h, t / 1000);
+        if (scene.bg) scene.bg(ctx, w, h, t / 1000);
+        ctx.translate(reg.x, reg.y);
+        scene.draw && scene.draw(ctx, reg.w, reg.h, t / 1000);
         dirty = false;
       }
     }
@@ -87,7 +98,7 @@ GB.stage = (function () {
     init: init, resize: resize,
     setScene: function (s) { scene = s; resize(); dirty = true; },
     requestDraw: function () { dirty = true; },
-    size: function () { return { w: w, h: h }; },
+    size: function () { return { w: reg.w, h: reg.h }; }, region: function () { return reg; }, refit: refit,
     ctx: function () { return ctx; },
   };
 })();
