@@ -99,6 +99,8 @@ GB.layout = (function () {
       ui.el("div", { class: "panel-text", text: "카메라 구멍 자리 비우기 (접는 아이폰을 접었을 때)" }),
       ui.segmented([{ label: "알아서", value: "auto" }, { label: "늘 비우기", value: "on" }, { label: "안 비우기", value: "off" }], settings.hole || "auto",
         function (v) { settings.hole = v; saveSettings(); apply(); }),
+      ui.el("div", { class: "panel-text", text: GB.standalone ? "저장 옮기기 (사파리에서 하던 것 가져오기)" : "저장 옮기기 (홈 화면 앱이나 다른 폰으로)" }),
+      ui.el("div", { class: "panel-row" }, [ui.button("저장 코드 복사", function () { box.close(); GB.carry.give(); }, "small"), ui.button("코드로 가져오기", function () { box.close(); GB.carry.take(); }, "small")]),
       ui.el("div", { class: "panel-text", text: "화면 바로 가기 (만드는 중 확인용)" }),
       ui.el("div", { class: "panel-row" }, [
         ui.button("가게", function () { box.close(); if (GB.hunt) GB.hunt.bank(); GB.go("shop"); }, "small"),

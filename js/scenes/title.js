@@ -37,7 +37,7 @@ GB.scenes.title = {
       ui.el("div", { class: "ledger-btns" }, has ? [
         ui.button("이어 하기", cont, "wood go"),
         ui.button("새로 시작", function () { ui.confirm("새로 시작할까요?", "저장된 진행이 지워지고 1일차부터 시작해요.", "새로 시작", begin); }, "wood"),
-      ] : [ui.button("시작하기", begin, "wood go")]),
+      ] : [ui.button("시작하기", begin, "wood go"), GB.standalone ? ui.button("하던 저장 가져오기", function () { GB.carry.take(); }, "wood") : null]),
       ui.el("div", { class: "version", text: "버전 " + GB.config.version }),
     ]));
   },

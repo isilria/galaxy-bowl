@@ -26,7 +26,7 @@ GB.sfx = (function () {
   // 폰 브라우저는 손가락이 닿아야 소리를 켤 수 있어요
   function unlock() { var a = ctx(); if (a && a.state === "suspended") a.resume(); }
   if (typeof document !== "undefined") {
-    document.addEventListener("pointerdown", unlock, true);
+    ["pointerdown", "pointerup", "touchend", "click"].forEach(function (k) { document.addEventListener(k, unlock, true); });      // 아이폰은 손을 뗄 때 켜 줘요
     document.addEventListener("keydown", unlock, true);
   }
 
