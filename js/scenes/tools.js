@@ -44,11 +44,11 @@ GB.scenes.tools = (function () {
     enter: function () { if (shown().indexOf(pick) < 0) pick = "burner"; pop = 0; S().did.tools = true; GB.state.save(); this.panel(); },
     panel: function () {
       var ui = GB.ui, SH = GB.shops, to = SH.target(), nodes = [ui.title("조리도구 가게")];
-      nodes.push(ui.text("큰 도구일수록 한 번에 더 많이 만들어요. 산 도구는 이사할 때 가져가요."));
+      nodes.push(ui.text("큰 도구는 한 번에 더 많이 만들어요. 이사할 때도 가져가요."));
       nodes.push(ui.el("div", { class: "list" }, shown().map(function (k) {
         var a = SH.now(k), q = SH.next(k), no = SH.why(k), free = q && !q.cost, far = q && q.shop > SH.get().n;
         var row = ui.el("div", { class: "list-item tool-row" + (pick === k ? " hl" : "") }, [icon(k, q || a, 58),
-          ui.el("span", { class: "grow" }, [ui.el("b", { text: q ? q.name : a.name }), ui.el("div", { text: !q ? "제일 좋은 걸 쓰고 있어요 · 한 번에 " + a.n + "접시" : free ? SH.LIST[q.shop].name + "에 딸려 와요 · 차가운 요리" : (k === "burner" ? "볶음·굽기·국물" : k === "oven" ? "화덕 요리" : "차가운 요리") + " 한 번에 " + a.n + " → " + q.n + "접시" }), far && !free ? ui.el("div", { class: "neg", text: SH.LIST[q.shop].name + "부터 놓을 수 있어요" }) : null]),
+          ui.el("span", { class: "grow" }, [ui.el("b", { text: q ? q.name : a.name }), ui.el("div", { text: !q ? "제일 좋은 걸 쓰고 있어요 · 한 번에 " + a.n + "접시" : free ? SH.LIST[q.shop].name + "에 딸려 와요 · 차가운 요리" : (k === "burner" ? "볶음·국물" : k === "oven" ? "화덕 요리" : "차가운 요리") + " " + a.n + "접시 → " + q.n + "접시" }), far && !free ? ui.el("div", { class: "neg", text: SH.LIST[q.shop].name + "부터" }) : null]),
           q && !free && !far ? ui.button(ui.won(q.cost), function () { pick = k; buy(k); }, "small" + (no ? "" : " primary")) : null]);
         row.addEventListener("click", function () { if (pick !== k) { pick = k; GB.sfx.play("tap"); redraw(); } }); return row;
       })));

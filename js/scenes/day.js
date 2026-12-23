@@ -37,7 +37,7 @@ GB.scenes.day = (function () {
     var expect = GB.forecast ? GB.forecast().expect : 8, have = GB.state.plates(), lack = Math.max(0, expect - have), s = GB.state.get();
     return { expect: expect, have: have, lack: lack, hot: lack > 0 && s.cash >= 5 ? "market" : "dock" };
   }
-  function sub(k, f) { return lot(k) ? "이사 " + GB.ui.won(GB.shops.LIST[lot(k)].move) : k === "tools" ? toolSub() : k === "market" ? (f.lack ? f.lack + "접시 모자라요" : "재료는 넉넉해요") : k === "dock" ? "원정 나가기" : k === "potion" ? (items() ? "물약·도구 " + items() + "개" : "물약 만들기") : k === "gear" ? "장비 사고 강화" : k === "hire" ? hireSub() : "바로 저녁 영업"; }
+  function sub(k, f) { return lot(k) ? GB.shops.seats(lot(k)) + "석 · 옮겨 갈 곳" : k === "tools" ? toolSub() : k === "market" ? (f.lack ? f.lack + "접시 모자라요" : "재료는 넉넉해요") : k === "dock" ? "원정 나가기" : k === "potion" ? (items() ? "물약·도구 " + items() + "개" : "물약 만들기") : k === "gear" ? "장비 사고 강화" : k === "hire" ? hireSub() : "바로 저녁 영업"; }
   function items() { var s = GB.state.get(); return Object.keys(s.items).reduce(function (a, id) { return a + GB.state.itemCount(id); }, 0); }
   function toolSub() { return ["burner", "oven", "cold"].some(function (t) { var q = GB.shops.next(t); return q && q.cost && !GB.shops.why(t); }) ? "살 수 있는 게 있어요" : "화구·오븐 키우기"; }
   function hireSub() { if (!GB.shops.get().hire) return "다음 가게부터"; var b = GB.crew.blue().length, n = GB.crew.applicants().length; return b ? "고민 있는 직원 " + b + "명" : n ? "지원자 " + n + "명" : "직원 " + GB.state.hiredList().length + "명"; }
@@ -93,7 +93,7 @@ GB.scenes.day = (function () {
       if (n !== me.n + 1) text = "넓고 번듯한 자리지만 아직은 일러요. 먼저 " + SH.LIST[n - 1].name + "로 옮긴 다음에 와요.";
       else {
         text = (n === 2 ? "직원을 구할 수 있고 손님이 더 와요. 2단 오븐도 놓을 수 있어요." : "냉각대가 딸려 있어서 루미나 손님이 좋아하는 차가운 요리를 낼 수 있어요. 손님이 훨씬 많이 와요.") + " " + (lack > 0 ? "돈이 " + ui.won(lack) + " 모자라요." : short > 0 ? "다만 옮기고 나면 " + d.day + "일차까지 " + ui.won(short) + "을 더 모아야 해요." : "옮겨도 " + d.day + "일차에 나갈 돈은 남아요.");
-        if (lack <= 0) btns = [{ label: "아직은 안 해요", cls: "wood" }, { label: "이사하기", cls: "wood go", onClick: function () { moveTo(n); } }];
+        if (lack <= 0) btns = [{ label: "나중에", cls: "wood" }, { label: "이사하기", cls: "wood go", onClick: function () { moveTo(n); } }];
       }
     }
     box = ui.balloon({ cls: "cream", title: mode === "next" ? q.next : q.name + (mode === "lease" ? " (임대)" : ""), spot: rectOf("shop" + n),
@@ -155,7 +155,7 @@ GB.scenes.day = (function () {
     // 화살표가 이름표를 가리면 가장 가까운 빈자리로 비켜요
     var over = function (a, b, m) { return a.x < b.x + b.w + m && b.x < a.x + a.w + m && a.y < b.y + b.h + m && b.y < a.y + a.h + m; };
     tags.forEach(function (q) {
-      if (!plates.some(function (p) { return over(q, p, -8); })) return;
+      if (!plates.some(function (p) { return over(q, p, -2); })) return;
       var L = []; plates.concat(tags).forEach(function (p) { if (p === q) return; [[p.x - q.w - 6, q.y], [p.x + p.w + 6, q.y], [q.x, p.y - q.h - 6], [q.x, p.y + p.h + 6], [p.x - q.w - 6, p.y], [p.x + p.w + 6, p.y]].forEach(function (z) { L.push({ x: z[0], y: z[1], w: q.w, h: q.h }); }); });
       var ok = L.filter(function (z) { return z.x >= S0.l && z.y >= S0.t && z.x + z.w <= view.w - S0.r && z.y + z.h <= view.h - 4 && !hitKeep(z) && !plates.some(function (p) { return over(z, p, 2); }) && !tags.some(function (t) { return t !== q && over(z, t, 2); }); }).sort(function (m, n) { return Math.hypot(m.x - q.x, m.y - q.y) - Math.hypot(n.x - q.x, n.y - q.y); })[0];
       if (ok) { q.x = ok.x; q.y = ok.y; }

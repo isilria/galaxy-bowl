@@ -103,11 +103,12 @@ GB.ui = (function () {
 
   // 밝힌 자리 옆에 풍선을 두고 꼬리를 그 자리로. 안전한 자리 밖으로는 안 나가요
   function placeBy(layer, box, r) {
+    box.classList.add("by");      // 너비가 바뀌니 크기를 재기 전에
     var f = GB.layout.safe(), W = f.W - f.r, H = f.H - f.b, w = box.offsetWidth, h = box.offsetHeight, m = 0, x, y, side;
     if (r.x - w - 30 >= f.l) { side = "r"; x = r.x - w - 26; } else if (r.x + r.w + w + 30 <= W - m) { side = "l"; x = r.x + r.w + 26; } else { side = "t"; x = r.x + r.w / 2 - w / 2; }
     x = Math.max(f.l, Math.min(W - w - m, x));
     y = side === "t" ? Math.min(H - h - m, r.y + r.h + 26) : Math.max(f.t, Math.min(H - h - m, r.y + r.h / 2 - h / 2));
-    box.classList.add("by"); box.style.left = x + "px"; box.style.top = y + "px";
+    box.style.left = x + "px"; box.style.top = y + "px";
     var tail = el("i", { class: "tail " + side });
     if (side === "t") { if (y < r.y + r.h - 8) return; tail.style.left = Math.max(30, Math.min(w - 30, r.x + r.w / 2 - x)) + "px"; } else tail.style.top = Math.max(30, Math.min(h - 30, r.y + r.h / 2 - y)) + "px";
     box.appendChild(tail);
