@@ -1,4 +1,5 @@
 /* 무대(캔버스) — 장면이 그림을 그리고, 탭을 받음 */
+GB.HOLD = 420;      // 꾹 누르기로 치는 시간 (밀리초)
 GB.stage = (function () {
   var canvas, ctx, reg = { x: 0, y: 0, w: 1, h: 1 }, w = 0, h = 0, dpr = 1, scene = null, dirty = true, last = 0;
 
@@ -6,10 +7,14 @@ GB.stage = (function () {
     canvas = document.getElementById("stage");
     ctx = canvas.getContext("2d");
     // 탭 / 끌기(화면 옮기기) / 두 손가락·휠(확대) 을 나눠서 장면에 넘김
-    var pts = {}, down = null, pinch0 = 0, hand = null, held = null;      // held: 가게에서 걸레를 잡은 손가락 (그동안은 화면이 안 밀려요). hand: 조리 화면에서 지금 쓰는 손가락 (가장 나중에 댄 것 하나만)
+    var pts = {}, down = null, pinch0 = 0, hand = null, held = null, hold = 0;      // held: 가게에서 걸레를 잡은 손가락 (그동안은 화면이 안 밀려요). hand: 조리 화면에서 지금 쓰는 손가락 (가장 나중에 댄 것 하나만)
     function local(e) { var p = GB.layout.toApp(e.clientX, e.clientY); return { x: p.x - reg.x, y: p.y - reg.y }; }
     // 장면이 pointer(종류, x, y)를 가지면 (조리 화면) 손가락 움직임을 그대로 넘김
+    // 꾹 누르기: 장면이 hold(x, y)를 가지면 0.42초 동안 안 움직이고 누르고 있을 때 불러요. true 를 돌려주면 손을 떼도 tap 은 안 불러요. holding(x, y | null)은 누르는 동안의 그림용
+    function noHold() { if (!hold) return; clearTimeout(hold); hold = 0; if (scene && scene.holding) scene.holding(null); dirty = true; }
+    canvas.addEventListener("contextmenu", function (e) { e.preventDefault(); });
     canvas.addEventListener("pointerdown", function (e) {
+      noHold();
       try { canvas.setPointerCapture(e.pointerId); } catch (er) {}
       var p = local(e);
       if (scene && scene.pointer) { e.preventDefault(); if (hand != null && hand !== e.pointerId) scene.pointer("up", p.x, p.y); hand = e.pointerId; scene.pointer("down", p.x, p.y); dirty = true; return; }
@@ -17,7 +22,7 @@ GB.stage = (function () {
       var ids = Object.keys(pts);
       if (held != null && ids.length > 1) { held = null; scene.drop && scene.drop(); }      // 두 번째 손가락이 닿으면 놓기
       if (ids.length === 1 && scene && scene.grab && scene.grab(p.x, p.y)) { held = e.pointerId; down = null; dirty = true; return; }
-      if (ids.length === 1) down = { x: p.x, y: p.y, lx: p.x, ly: p.y, moved: false };
+      if (ids.length === 1) { down = { x: p.x, y: p.y, lx: p.x, ly: p.y, moved: false }; if (scene && scene.hold && !(e.button > 0)) { if (scene.holding) scene.holding(p.x, p.y); dirty = true; hold = setTimeout(function () { noHold(); if (down && !down.moved && scene.hold && scene.hold(p.x, p.y)) { down = null; pts = {}; } }, GB.HOLD); } }
       else if (ids.length === 2) { var a = pts[ids[0]], b = pts[ids[1]]; pinch0 = Math.hypot(a.x - b.x, a.y - b.y); if (down) down.moved = true; }
     });
     canvas.addEventListener("pointermove", function (e) {
@@ -34,7 +39,7 @@ GB.stage = (function () {
           if (down) { down.mx = mx; down.my = my; }
           if (pinch0 > 0 && d > 0) { scene.zoom(d / pinch0, (a.x + b.x) / 2, (a.y + b.y) / 2); pinch0 = d; dirty = true; }
         } else if (down) {
-          if (Math.hypot(p.x - down.x, p.y - down.y) > 8) down.moved = true;
+          if (Math.hypot(p.x - down.x, p.y - down.y) > 8) { down.moved = true; noHold(); }
           if (down.moved && scene && scene.drag) { scene.drag(p.x - down.lx, p.y - down.ly); dirty = true; }
           down.lx = p.x; down.ly = p.y;
         }
@@ -42,6 +47,7 @@ GB.stage = (function () {
       if (scene && scene.hover) scene.hover(p.x, p.y);
     });
     function end(e) {
+      noHold();
       var p = local(e), was = pts[e.pointerId];
       if (scene && scene.pointer) { delete pts[e.pointerId]; down = null; if (e.pointerId === hand) { hand = null; scene.pointer("up", p.x, p.y); } return; }
       delete pts[e.pointerId];
@@ -51,7 +57,7 @@ GB.stage = (function () {
       if (!rest.length) down = null; else down = { x: pts[rest[0]].x, y: pts[rest[0]].y, lx: pts[rest[0]].x, ly: pts[rest[0]].y, moved: true };   // 두 손가락 중 하나를 떼면 남은 손가락부터 이어서 밀기
     }
     canvas.addEventListener("pointerup", end);
-    canvas.addEventListener("pointercancel", function (e) { delete pts[e.pointerId]; down = null; hand = null; if (held != null) { held = null; if (scene && scene.drop) scene.drop(true); } if (scene && scene.release) scene.release(); if (scene && scene.pointer) scene.pointer("up", -999, -999); });
+    canvas.addEventListener("pointercancel", function (e) { noHold(); delete pts[e.pointerId]; down = null; hand = null; if (held != null) { held = null; if (scene && scene.drop) scene.drop(true); } if (scene && scene.release) scene.release(); if (scene && scene.pointer) scene.pointer("up", -999, -999); });
     canvas.addEventListener("wheel", function (e) {
       if (!scene || !scene.zoom) return;
       e.preventDefault();

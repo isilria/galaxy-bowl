@@ -5,7 +5,7 @@ GB.cookSteps = (function () {
   var CS = GB.cookSnd; function sfx(n, v) { GB.sfx.play(n, v); }
   function make(step, X) {
     var o = step.opt || {}, m = { kind: step.kind, o: o, zone: "board", t: 0, done: false, res: null }; m.finish = function (q) { if (m.done) return; m.done = true; m.res = q == null ? null : q >= 0.8 ? "완벽" : q >= 0.5 ? "좋음" : "아쉬움"; GB.sfx.hum(0); GB.sfx.bed(null); };
-    S[step.kind](m, o, X); (m.look || { board: K.lookBoard, stove: K.lookStove, plate: function () { K.look(K.D.x, 600, 1.1); }, all: K.lookAll }[m.zone])(); return m;
+    S[step.kind](m, o, X); if (m.flame && !X.lit) GB.cookLever.gate(m, X); (m.look || { board: K.lookBoard, stove: K.lookStove, plate: function () { K.look(K.D.x, 600, 1.1); }, all: K.lookAll }[m.zone])(); return m;
   }
   function good(x, y, txt, big) { K.hit(big ? 0.55 : 0.35, big ? 0.06 : 0.03); sfx(big ? "perfect" : "good"); K.word(txt, x, y, "#ffd95a", big ? 1.1 : 0.9); K.burst(x, y + 40, big ? 14 : 8, ["#fff6da", "#ffe08a"], 0.8, { star: true }); }
   function clear(X) { var b = X.b; if (b.onBoard) { b.stock.push(b.onBoard); b.onBoard = null; } if (b.obj && b.obj.park) { b.stock.push(b.obj.park); b.obj = null; } }      // 앞에 손질한 재료는 옆 그릇으로
@@ -248,7 +248,7 @@ GB.cookSteps = (function () {
     function some() { return L.every(function (q) { return q.u > 0 || wt(q) === 0; }) && v.P.length > 0; }
     function ok() { return L.every(function (q) { return lv(q) === wt(q); }); }
     function go() { if (m.done) return; L.forEach(function (q) { if (q.am) b.amt[q.k] = lv(q); }); v.P.forEach(function (z) { z.hid = 0; }); b.fill = null; m.finish(null); }
-    var F = closer(m, X, K.gx - 95, 325, o.to === "basket" ? "튀기기" : "불 켜기", ok, some, go); m.ok = ok; m.go = go;
+    var F = X.lit ? closer(m, X, K.gx - 95, 325, "다 넣었어요", ok, some, go) : GB.cookLever.arm(m, X, ok, some, go); m.ok = ok; m.go = go;
     m.press = function (p) {
       if (F.press(p)) return true; if (hyp(p.x - v.x, p.y - v.y) > 215 || !v.P.length) return; if (X.items.some(function (q) { return q.box && Math.abs(p.x - q.x) < q.box[0] && Math.abs(p.y - q.y) < q.box[1]; })) return;
       var z = v.P.filter(function (q) { return L[q.src] && L[q.src].am; }).sort(function (a, c) { return hyp(v.x + a.x - p.x, v.y + a.y - p.y) - hyp(v.x + c.x - p.x, v.y + c.y - p.y); })[0]; if (!z || hyp(v.x + z.x - p.x, v.y + z.y - p.y) > 80) return true;
@@ -262,7 +262,7 @@ GB.cookSteps = (function () {
       }); F.tick(dt);
     };
     m.hint = function () {
-      var bad = L.filter(function (q) { return lv(q) !== wt(q) && q.am && wt(q) !== 2; })[0]; if (X.held) return over(X.held) ? (wt(X.held.q) === 2 ? "놓으면 보통만큼 들어가요 · 옆으로 빼면 멈춰요" : "쏟아져요. 초록 칸이 차면 손을 떼요") : { pan: "팬", pot: "냄비", stonepot: "돌솥", basket: "뜰채" }[o.to] + " 위로 가져가면 쏟아져요"; if (ok()) return "양이 딱 좋아요!"; if (bad && L.every(function (q) { return q === bad || q.u > 0; })) return GB.ui.josa(T.name(bad.k), "을/를") + " " + { 3: "많이", 1: "조금만", 0: "빼" }[wt(bad)] + (wt(bad) === 0 ? " 달래요" : " 넣어 달래요"); return "재료를 " + { pan: "팬", pot: "냄비", stonepot: "돌솥", basket: "뜰채" }[o.to] + " 위로 끌어다 부어요 · 톡 누르면 조금씩";
+      var bad = L.filter(function (q) { return lv(q) !== wt(q) && q.am && wt(q) !== 2; })[0]; if (X.held) return over(X.held) ? (wt(X.held.q) === 2 ? "놓으면 보통만큼 들어가요 · 옆으로 빼면 멈춰요" : "쏟아져요. 초록 칸이 차면 손을 떼요") : { pan: "팬", pot: "냄비", stonepot: "돌솥", basket: "뜰채" }[o.to] + " 위로 가져가면 쏟아져요"; if (m.lever && m.lever.on) return "틱틱틱…"; if (ok()) return m.lever ? "양이 딱 좋아요! 레버를 눌러 불을 켜요" : "양이 딱 좋아요!"; if (bad && L.every(function (q) { return q === bad || q.u > 0; })) return GB.ui.josa(T.name(bad.k), "을/를") + " " + { 3: "많이", 1: "조금만", 0: "빼" }[wt(bad)] + (wt(bad) === 0 ? " 달래요" : " 넣어 달래요"); return "재료를 " + { pan: "팬", pot: "냄비", stonepot: "돌솥", basket: "뜰채" }[o.to] + " 위로 끌어다 부어요 · 톡 누르면 조금씩";
     };
     m.hideBoard = function () { return !!bd; };
     m.over = function (c, t) {
@@ -280,7 +280,7 @@ GB.cookSteps = (function () {
   function content(c, q, x, y, t) { if (q.cuts) whole(c, q.ing, q.cuts, q.ang || 0, x, y); else if (q.k === "noodle") strands(c, {}, x - 170, y, x + 170, y, 16, 0.45, t || 0); else if (q.k === "soup") { A.put(c, "ck_mix_bowl", x, y, { s: 0.85 }); K.round(c, x, y, 140, q.col || "#f6f7ff", lw(0.5)); } else if (q.k === "egg") { A.put(c, "ck_mix_bowl", x, y, { s: 0.85 }); K.round(c, x, y, 140, "#ffe07a", lw(0.5)); } else if (B.BIT[q.k].big) E.spots(q.n, q.k).forEach(function (p, i) { if (i < q.n) B.bit(c, { k: q.k, a: i * 0.4, c: 0 }, x + p[0] * 1.15, y + p[1] * 0.95); }); else B.heap(c, q.k, q.n * 2, x, y, 120); }
   // 팬 흔들며 볶기·굽기 → 접시에 긁어 담기. flip이면 조각을 톡 눌러 뒤집어야 해요
   S.toss = function (m, o, X) {
-    var b = X.b, v = b.vessel, ZA = 0.6, ZB = 1.0, n0 = v.P.length; m.zone = "stove"; m.plate = 1; m.hot = true; m.avg = 0; m.sd = 0; X.canPan = true; X.fall = 0; m.fq = []; if (!X.lit) { X.lit = 1; sfx("ignite"); K.word("불을 켰어요", K.S.x, K.S.y - 250, "#ffd95a", 0.8); }
+    var b = X.b, v = b.vessel, ZA = 0.6, ZB = 1.0, n0 = v.P.length; m.zone = "stove"; m.plate = 1; m.hot = true; m.avg = 0; m.sd = 0; X.canPan = true; X.fall = 0; m.fq = []; m.flame = 1;
     m.tap = function (p) { if (!o.flip) return; var q = v.P.filter(function (z) { return hyp(v.x + z.x - p.x, v.y + z.y - p.y) < K.near(105); }).sort(function (a, c) { return c.c2 - a.c2; })[0]; if (!q || q.hop > 0) return; var ok = q.c2 >= ZA && q.c2 <= ZB; if (q.c2 < 0.35) { K.word("아직 하얘요", v.x + q.x, v.y + q.y - 80, "#fff", 0.6); return; } m.fq.push(ok ? 1 : q.c2 < ZA ? 0.7 : 0.35); var z = q.c; q.c = q.c2; q.c2 = z; q.hop = 1; q.fl = (q.fl || 0) + 1; sfx("turn"); K.hit(0.3, 0.02); K.word(ok ? "노릇!" : q.c > ZB ? "앗, 탔어요" : "휙!", v.x + q.x, v.y + q.y - 90, ok ? "#ffd95a" : "#fff", 0.85); };
     m.update = function (dt) {
       var P = v.P, all = P.concat(b.plate.got.filter(function (q) { return q.k !== "soup"; })), sum = 0, sd = 0, w = 0;
@@ -304,7 +304,7 @@ GB.cookSteps = (function () {
   };
   // 오믈렛: 팬을 기울여 펴고, 노릇할 때 밀어서 돌돌
   S.omelet = function (m, o, X) {
-    var b = X.b, v = b.vessel, N = 24, R = [], i, L = { x: 0, y: 0, vx: 0, vy: 0 }; for (i = 0; i < N; i++) R.push(0.35); m.zone = "stove"; m.plate = 1; m.hot = true; v.P = []; X.canPan = true; m.st = "spread"; m.c = 0; m.r = 0; if (!X.lit) { X.lit = 1; sfx("ignite"); }
+    var b = X.b, v = b.vessel, N = 24, R = [], i, L = { x: 0, y: 0, vx: 0, vy: 0 }; for (i = 0; i < N; i++) R.push(0.35); m.zone = "stove"; m.plate = 1; m.hot = true; v.P = []; X.canPan = true; m.st = "spread"; m.c = 0; m.r = 0; m.flame = 1;
     m.press = function (p) { if (m.st === "roll") { m.lp = p; return true; } }; m.move = function (p) { if (m.st === "roll" && m.lp) { var d = Math.abs(p.x - m.lp.x) + Math.abs(p.y - m.lp.y); m.r = Math.min(1, m.r + d / 520); m.lp = p; m.mv = (m.mv || 0) + d; if (m.mv > 80) { m.mv = 0; sfx("scrape", 0.8); K.buzz(5); } if (m.r >= 1) { m.st = "out"; m.cq = m.c; v.P = [{ k: "omelet", r: 90, x: 0, y: 0, vx: 0, vy: 0, a: 0, c: 0, c2: 0, g: 0.9, hop: 0 }]; good(v.x, v.y - 170, "돌돌!", true); X.canPan = true; m.lp = null; K.lookAll(); } } }; m.up = function () { m.lp = null; };
     m.update = function (dt) {
       CS.touch(m, v.heat, true, 0.7); CS.pan(v.heat, m.c > 0.95 ? 5 : m.st === "out" ? 2 : m.c > 0.55 ? 4 : m.c > 0.2 ? 3 : 2, m.st !== "out" || v.P.length);
@@ -318,7 +318,7 @@ GB.cookSteps = (function () {
   };
   // 냄비 저어 끓이기 → 그릇에 붓기. pop이면 넘치는 거품을 톡톡
   S.boil = function (m, o, X) {
-    var b = X.b, v = b.vessel, n0 = v.P.length; m.zone = "stove"; m.plate = 1; m.hot = true; m.c = 0; m.E = 0; m.bub = []; m.sp = 1; m.miss = 0; m.got = 0; m.wait = 0; if (o.bowl) b.plate.type = o.bowl; if (!X.lit) { X.lit = 1; sfx("ignite"); } var col = o.col || ["#bee2ec", "#ffe296"];
+    var b = X.b, v = b.vessel, n0 = v.P.length; m.zone = "stove"; m.plate = 1; m.hot = true; m.c = 0; m.E = 0; m.bub = []; m.sp = 1; m.miss = 0; m.got = 0; m.wait = 0; if (o.bowl) b.plate.type = o.bowl; m.flame = 1; var col = o.col || ["#bee2ec", "#ffe296"];
     m.press = function (p) { if (m.ready) return; var q = m.bub.filter(function (z) { return hyp(v.x + z.x - p.x, v.y + z.y - p.y) < K.near(40 + 60 * z.r); })[0]; if (q) { m.bub.splice(m.bub.indexOf(q), 1); m.got++; sfx("blup"); K.hit(0.25, 0.02); K.burst(v.x + q.x, v.y + q.y, 8, ["#ffb14a", "#ffe08a"], 0.7); return true; } if (hyp(p.x - v.x, p.y - v.y) < 260) { m.lp = p; return true; } };
     m.move = function (p) { if (!m.lp || m.ready) return; var dx = p.x - m.lp.x, dy = p.y - m.lp.y; m.E = Math.min(1, m.E + hyp(dx, dy) / 1000 * 0.8); v.P.forEach(function (q) { var d = hyp(q.x + v.x - p.x, q.y + v.y - p.y); if (d < 165) { q.vx += dx * 9 * (1 - d / 235); q.vy += dy * 9 * (1 - d / 235); q.a += (dx - dy) / 470; } }); m.lp = p; m.stv = (m.stv || 0) + hyp(dx, dy); if (m.stv > 260) { m.stv = 0; sfx("stir"); } }; m.up = function () { m.lp = null; };
     m.update = function (dt) {
@@ -336,7 +336,7 @@ GB.cookSteps = (function () {
   };
   // 튀기기: 꾹 누르면 뜰채가 기름에 잠겨요. 황금빛일 때 떼고, 접시 위에서 탁탁
   S.fry = function (m, o, X) {
-    var b = X.b, v = b.vessel, n0 = v.P.length; m.zone = "stove"; m.plate = 1; m.hot = true; m.round = 0; m.rounds = o.twice ? 2 : 1; m.c = 0; m.q = []; m.liftV = true; m.keep = false; if (!X.lit) { X.lit = 1; sfx("ignite"); } var Z = o.twice ? [[0.32, 0.5], [0.68, 1.0]] : [[0.62, 1.0]];
+    var b = X.b, v = b.vessel, n0 = v.P.length; m.zone = "stove"; m.plate = 1; m.hot = true; m.round = 0; m.rounds = o.twice ? 2 : 1; m.c = 0; m.q = []; m.liftV = true; m.keep = false; m.flame = 1; var Z = o.twice ? [[0.32, 0.5], [0.68, 1.0]] : [[0.62, 1.0]];
     m.press = function (p) { if (m.ready || m.rest > 0) return m.rest > 0 ? true : undefined; m.down = true; sfx("dropin"); K.buzz(10); K.burst(K.S.x, K.S.y, 6, "#ffe9a0", 0.6); return true; };
     m.up = function () { if (!m.down) return; m.down = false; GB.sfx.bed(null); var z = Z[m.round]; if (m.c < z[0]) { K.word("조금 더!", K.S.x, K.S.y - 230, "#fff", 0.7); return; } m.q.push(m.c <= z[1] ? 1 : m.c < z[1] + 0.15 ? 0.65 : 0.3); m.round++; if (m.round < m.rounds) { m.rest = 1.1; good(K.S.x, K.S.y - 200, "한 번!"); } else { m.ready = true; good(K.S.x, K.S.y - 200, m.c <= z[1] ? "바사삭!" : "조금 탔어요"); X.canPan = true; K.lookAll(); } };
     m.update = function (dt) { m.rest = Math.max(0, (m.rest || 0) - dt); m.dp = lerp(m.dp || 0, m.down ? 1 : 0, ease(0.001, dt)); m.liftV = !m.down; if (m.down) { m.c += dt * 0.24 * (m.c > Z[m.round][0] ? 0.6 : 1); v.P.forEach(function (q) { q.vx += rnd(-1, 1) * 60; q.vy += rnd(-1, 1) * 60; }); GB.sfx.bed("bed_fry" + (m.c > Z[m.round][0] * 0.85 ? 2 : 1)); var z = Z[m.round]; if (!m["cue" + m.round] && m.c >= z[0]) { m["cue" + m.round] = 1; sfx("cue"); K.buzz(12); } } v.P.forEach(function (q) { q.c = m.c; }); if (m.ready && E.pour(X, dt, { n: n0, word: "탁탁!" })) m.finish(m.q.reduce(function (a, z) { return a + z; }, 0) / m.q.length * (X.fall > 4 ? 0.85 : 1)); };
@@ -346,7 +346,7 @@ GB.cookSteps = (function () {
   };
   // 돌솥에 꾹 눌러 누룽지 → 돌솥째 조리대로
   S.crust = function (m, o, X) {
-    var b = X.b, v = b.vessel, LO = 0.6, HI = 0.88; m.zone = "stove"; m.plate = 0; m.hot = true; m.p = 0; m.n = 0; m.q = []; if (!X.lit) { X.lit = 1; sfx("ignite"); }
+    var b = X.b, v = b.vessel, LO = 0.6, HI = 0.88; m.zone = "stove"; m.plate = 0; m.hot = true; m.p = 0; m.n = 0; m.q = []; m.flame = 1;
     m.press = function (p) { if (m.ready) return; m.hold = true; m.p = 0; m.cue = 0; sfx("squish"); return true; }; m.up = function () { if (!m.hold) return; m.hold = false; GB.sfx.hum(0); if (m.p < 0.2) { m.p = 0; return; } rel(); };
     function rel() { sfx("press"); var s = m.p >= LO && m.p <= HI ? 1 : m.p > HI ? 0.45 : 0.55; m.q.push(s); m.n++; m.p = 0; v.P.forEach(function (q) { if (q.k === "rice") q.c = Math.min(0.75, q.c + 0.36); }); good(v.x, v.y - 180, s === 1 ? "치이익!" : "꾹", s === 1); if (m.n >= 2) { m.ready = true; X.canPan = true; K.lookAll(); } }
     m.update = function (dt) { GB.sfx.bed("bed_stone" + (m.hold ? 2 : 1)); if (m.hold) { m.p += dt / 1.1; GB.sfx.hum(140 + m.p * 300, 0.1); if (!m.cue && m.p >= LO) { m.cue = 1; K.buzz(10); sfx("cue"); } if (m.p > 1.1) { m.hold = false; GB.sfx.hum(0); rel(); } } if (m.ready && v.held && hyp(v.x - K.D.x, v.y - K.D.y) < 230) { b.plate.type = "ck_stonepot"; b.pk = 1; b.plate.got = v.P.map(function (q) { return { k: q.k, c: q.c, a: q.a, px: q.x, py: q.y, h: 0, sx: 0, sy: 0 }; }); b.vessel = null; X.canPan = false; sfx("put"); K.hit(0.4, 0.04); K.ring(K.D.x, K.D.y, 230); m.plate = 1; m.finish(m.q.reduce(function (a, z) { return a + z; }, 0) / 2); } if (v.held) v.lift = lerp(v.lift, 1, 0.2); };
@@ -368,12 +368,12 @@ GB.cookSteps = (function () {
   function tray(c, x, y, ob, l, t) { K.shadow(c, x, y, 195, 125, l); y -= l * 28; A.put(c, "ck_oven_tray", x, y); if (ob) { var o = {}; for (var k in ob) o[k] = ob[k]; o.z = ob.k === "skewer" ? 0.72 : ob.k === "crab" ? 0.74 : 0.74; B.obj(c, o, x, y, t); } }
   // 찜통 뚜껑 덮어 올려 두기
   S.lid = function (m, o, X) {
-    var b = X.b; m.zone = "all"; m.board = 0; m.plate = 0; m.hot = true; if (o.obj && b.obj) { b.vessel = B.vessel("steamer"); b.steam = b.obj; b.obj = null; } if (!X.lit) { X.lit = 1; sfx("ignite"); }
+    var b = X.b; m.zone = "all"; m.board = 0; m.plate = 0; m.hot = true; if (o.obj && b.obj) { b.vessel = B.vessel("steamer"); b.steam = b.obj; b.obj = null; } m.flame = 1;
     E.item(X, { id: "lid", x: K.D.x, y: K.D.y, r: 220, draw: function (c, x, y, l) { K.shadow(c, x, y, 234, 234, l); A.put(c, "ck_steamer_lid", x, y - l * 28); }, to: function (q) { if (hyp(q.x - K.S.x, q.y - K.S.y) < 270) { E.drop(X, q); b.bg = { st: "steam", t: 0, dur: o.dur || 6, win: 5, name: "찜통" }; sfx("basket"); K.hit(0.4, 0.04); K.word("푹~", K.S.x, K.S.y - 220, "#fff", 0.9); m.finish(null); return true; } } }); m.hint = function () { return "뚜껑을 덮어 푹 쪄요"; }; m.over = function (c, t) { if (!X.held && !m.done) K.guide(c, K.D.x, K.D.y, K.S.x, K.S.y, t); };
   };
   // 국 냄비를 뒷줄 작은 화구에 올려 두기
   S.simmer = function (m, o, X) {
-    var b = X.b, p = K.small(X.lv.burner)[0]; m.zone = "all"; m.board = 0; m.plate = 0; E.item(X, { id: "soup", x: K.D.x, y: K.D.y, r: 90, draw: function (c, x, y, l) { K.shadow(c, x, y, 66, 66, l); A.put(c, "ck_soup_pot", x, y - l * 28, { s: 1.15 }); }, to: function (q) { if (hyp(q.x - p.x, q.y - p.y) < 200) { E.drop(X, q); b.bg = { st: "soup", t: 0, dur: o.dur || 9, win: 6, name: "국 냄비" }; sfx("basket"); sfx("ignite"); K.word("보글보글", p.x, p.y - 80, "#fff", 0.75); m.finish(null); return true; } } }); m.hint = function () { return "국 냄비를 뒤쪽 작은 화구에 올려 둬요"; }; m.over = function (c, t) { K.target(c, p.x, p.y, 80, t); if (!X.held) K.guide(c, K.D.x, K.D.y, p.x, p.y, t); };
+    var b = X.b, p = K.small(X.lv.burner)[0]; m.zone = "all"; m.board = 0; m.plate = 0; E.item(X, { id: "soup", x: K.D.x, y: K.D.y, r: 90, draw: function (c, x, y, l) { K.shadow(c, x, y, 66, 66, l); A.put(c, "ck_soup_pot", x, y - l * 28, { s: 1.15 }); }, to: function (q) { if (hyp(q.x - p.x, q.y - p.y) < 200) { E.drop(X, q); sfx("basket"); K.hit(0.25, 0.02); GB.cookLever.gate(m, X, { kind: "small", say: "작은 레버를 눌러 국 냄비에 불을 켜요", draw: function (c) { A.put(c, "ck_soup_pot", p.x, p.y, { s: X.lv.burner > 4 ? 0.78 : 1 }); }, then: function () { b.bg = { st: "soup", t: 0, dur: o.dur || 9, win: 6, name: "국 냄비" }; m.finish(null); } }); return true; } } }); m.hint = function () { return "국 냄비를 뒤쪽 작은 화구에 올려 둬요"; }; m.over = function (c, t) { K.target(c, p.x, p.y, 80, t); if (!X.held) K.guide(c, K.D.x, K.D.y, p.x, p.y, t); };
   };
   // 올려 둔 것 꺼내기
   S.collect = function (m, o, X) {

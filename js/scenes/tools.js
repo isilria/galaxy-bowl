@@ -53,7 +53,6 @@ GB.scenes.tools = (function () {
         row.addEventListener("click", function () { if (pick !== k) { pick = k; GB.sfx.play("tap"); redraw(); } }); return row;
       })));
       if (to) nodes.push(ui.text(to.name + "로 옮기면 " + (to.n === 2 ? "2단 오븐을" : "6구 화구와 3단 큰 오븐을") + " 놓을 수 있어요."));
-      nodes.push(ui.el("div", { class: "spacer" }), ui.el("div", { class: "sticky-bottom" }, [ui.button("정거장으로 돌아가기", function () { GB.go("day", { at: "tools" }); }, "small")]));
       ui.setPanel(nodes);
     },
     update: function (dt) { if (pop > 0) pop = Math.max(0, pop - dt * 1.6); return true; },

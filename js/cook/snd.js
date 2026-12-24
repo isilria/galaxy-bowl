@@ -121,6 +121,10 @@
   S.plate = { n: 3, gap: 0.08, gen: function (v) { var d = buf(0.42), q = [1, 1.05, 0.96][v]; [0, 0.055, 0.092].forEach(function (t, i) { var g = [1, 0.4, 0.18][i]; tick(d, t, 0.0009, 0.35 * g); [[780, 0.018, 0.4], [1480, 0.05, 0.42], [2710, 0.042, 0.34], [4230, 0.026, 0.2], [6050, 0.014, 0.1]].forEach(function (m) { ring(d, t, m[0] * q, m[1], m[2] * g); }); }); return shot(d, -16.5); } };      // 접시 달그락
   S.bell = { n: 1, gap: 0.5, gen: function () { var d = buf(1.5); tick(d, 0, 0.0008, 0.3); [[1568, 0.24, 0.3], [2093, 0.34, 0.62], [2099, 0.36, 0.4], [4215, 0.2, 0.26], [6290, 0.1, 0.1], [8450, 0.05, 0.05]].forEach(function (m) { ring(d, 0, m[0], m[1], m[2]); }); return shot(d, -15); } };      // 완성 땡
 
+  // 가스레인지 레버: 딸깍 누르기, 점화 틱 (이어서 ignite 가 화륵)
+  S.gasknob = { n: 2, gap: 0.1, gen: function (v) { var d = buf(0.16); tick(d, 0, 0.0014, 0.5); ring(d, 0, 430 + v * 25, 0.016, 0.7, 0.85); ring(d, 0.002, 1180, 0.008, 0.4); tick(d, 0.055, 0.001, 0.35); ring(d, 0.055, 760 + v * 40, 0.01, 0.45); return shot(d, -18); } };
+  S.gastick = { n: 3, gap: 0.05, gen: function (v) { var d = buf(0.07); tick(d, 0, 0.0012, 0.6); ring(d, 0, 3300 + v * 120, 0.0035, 0.35); ring(d, 0.001, 1700, 0.004, 0.25); return shot(d, -17); } };
+
   Object.keys(S).forEach(function (k, i) { var g = S[k].gen; S[k].gen = function (v) { seed = 7919 * (i + 1) + 104729 * (v + 1); for (var j = 0; j < 5; j++) rnd(); return g(v); }; });      // 늘 같은 소리가 나오게 (잰 값이 폰마다 같아요)
   GB.sfx.add(S); GB.sfx.seg(SEG, FADE); var MINE = Object.keys(S);
   // 가게, 전투, 단추 소리(js/snd/)도 같은 도구로 빚어요

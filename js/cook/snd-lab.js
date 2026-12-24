@@ -33,7 +33,8 @@ GB.cookLab = (function () {
     ["전투: 마법과 기술"], ["불 마법", "cast_fire m_fire"], ["바람 마법", "cast_wind m_wind"], ["물, 얼음 마법", "cast_water m_water m_ice"], ["땅 마법", "cast_earth m_earth"], ["어둠 마법", "cast_dark m_dark"], ["큰 폭발", "boom*1"], ["번개, 불샘", "zap geyser"], ["불 꺼짐", "douse*2"], ["치유, 힘내기", "heal buff"], ["응원, 도발 고함", "cheer taunt"], ["물약, 돌벽", "drink wall"],
     ["전투: 알림과 채집"], ["우리 차례, 몬스터 차례", "my_turn foe"], ["들켰어요, 따돌렸어요", "alert calm"], ["발소리가 와요, 도착", "coming arrive"], ["몬스터 쓰러짐, 재료", "ko loot"], ["우리 편 기절", "faint*1"], ["무리 잡음, 이김, 짐", "clear win lose"], ["레벨 오름", "level*1"], ["열매 따기", "rustle pluck rustle pluck"], ["돌, 얼음 캐기", "mine*3"], ["상자 치기, 부서짐", "crate*2 crate_break"], ["쿵 부딪힘", "crash*1"], ["포자", "spore*1"],
     ["쥐, 버섯, 달팽이, 두꺼비", "v_rat v_shroom v_snail v_toad"], ["게, 아르마딜로, 고추, 토끼", "v_crab v_dillo v_pepper v_rabbit"],
-    ["도장과 하루 보고"], ["도장 쾅", "stamp*2"], ["장부 덮기", "book*2"], ["별 셋 팡파르", "fanfare*1"]];
+    ["도장과 하루 보고"], ["도장 쾅", "stamp*2"], ["장부 덮기", "book*2"], ["별 셋 팡파르", "fanfare*1"],
+    ["가스레인지"], ["레버 돌려 불 켜기", function () { [0, 1700].forEach(function (z) { hit(z, "gasknob"); hit(z + 70, "gastick"); hit(z + 190, "gastick"); hit(z + 310, "gastick"); hit(z + 380, "ignite"); }); return 3200; }]];
   function seq(str) {      // "a*3 b@0.5" 를 차례로
     var R = GB.sfx._debug().reg, q = [];
     str.split(" ").forEach(function (w) { var m = /^([a-z_0-9]+)(?:\*(\d+))?(?:@([\d.]+))?$/.exec(w), o = R[m[1]], n = m[2] ? +m[2] : str === w ? Math.max(2, o.n || 1) : 1; while (n--) q.push([m[1], +m[3] || 1, o]); });

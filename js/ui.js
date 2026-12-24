@@ -83,7 +83,7 @@ GB.ui = (function () {
     }
     if (opt.closable !== false) {
       box.appendChild(el("button", { class: "b-close", type: "button", "aria-label": "닫기", text: "✕", onclick: function () { close(); } }));
-      if (dim) dim.addEventListener("click", function () { close(); });
+      var born = Date.now(); if (dim) dim.addEventListener("click", function () { if (Date.now() - born > (opt.hold || 0)) close(); });      // hold: 꾹 눌러 연 창은 손을 떼는 것에 닫히지 않게
     }
     if (dim) layer.appendChild(dim);
     layer.appendChild(box); if (GB.sfx) GB.sfx.soft("open", 3);
@@ -119,6 +119,19 @@ GB.ui = (function () {
   document.addEventListener("pointerdown", function (e) { if (e.target && e.target.id !== "stage") press = Date.now() + 1500; }, true);
   ["pointerup", "pointercancel"].forEach(function (k) { document.addEventListener(k, function () { if (press) press = Date.now() + 300; }, true); });
   function pressing() { return Date.now() < press; }
+
+  // 목록 줄 꾹 누르기: 0.42초 동안 안 밀고 누르고 있으면 fn(줄). 줄 안의 단추를 누를 때와 목록을 밀 때는 안 열려요
+  function hold(row, fn) {
+    var t = 0, x = 0, y = 0; row.classList.add("holdable");
+    function off() { clearTimeout(t); t = 0; row.classList.remove("holding"); }
+    row.addEventListener("pointerdown", function (e) { off(); if (e.button > 0 || e.isPrimary === false || e.target.closest("button")) return; x = e.clientX; y = e.clientY; row.classList.add("holding"); t = setTimeout(function () { off(); fn(row); }, GB.HOLD); });
+    row.addEventListener("pointermove", function (e) { if (t && Math.hypot(e.clientX - x, e.clientY - y) > 9) off(); });
+    ["pointerup", "pointercancel", "pointerleave"].forEach(function (k) { row.addEventListener(k, off); });
+    row.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+    return row;
+  }
+  // 화면에 있는 것의 자리를 게임 화면 좌표로 (눕혀 그릴 때도 맞게). 풍선창 spot 에 써요
+  function rect(node) { var r = node.getBoundingClientRect(), a = GB.layout.toApp(r.left, r.top), b = GB.layout.toApp(r.right, r.bottom); return { x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), w: Math.abs(a.x - b.x), h: Math.abs(a.y - b.y) }; }
 
   function closeAll() { open.slice().forEach(function (b) { b.close(); }); }
 
@@ -166,5 +179,5 @@ GB.ui = (function () {
   }
 
   return { el: el, button: button, choice: choice, setPanel: setPanel, setOverlay: setOverlay, rb: rb, utils: utils, title: title, text: text, row: row, stack: stack,
-           balloon: balloon, confirm: confirm, toast: toast, closeAll: closeAll, segmented: segmented, won: won, josa: josa, pressing: pressing };
+           balloon: balloon, confirm: confirm, toast: toast, closeAll: closeAll, segmented: segmented, won: won, josa: josa, pressing: pressing, hold: hold, rect: rect };
 })();

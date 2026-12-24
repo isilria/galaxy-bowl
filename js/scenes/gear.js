@@ -83,7 +83,6 @@ GB.scenes.gear = (function () {
       box.push(ui.el("div", { class: "boss-note" }, [ui.el("div", { class: "who", text: "지점장" }), ui.el("div", { text: ad.text })]));
       box.push(ui.text(ui.josa(BOSS[tab], "은/는") + " 우두머리가 나타나면 우두머리 재료로 만들 수 있어요."));
       nodes.push(ui.el("div", { class: "g-box" }, box));
-      nodes.push(ui.el("div", { class: "spacer" }), ui.el("div", { class: "sticky-bottom" }, [ui.button("정거장으로 돌아가기", function () { GB.go("day", { at: "gear" }); }, "small")]));
       var p = document.getElementById("panel"), y = p.scrollTop, k = who + tab; ui.setPanel(nodes); var top = p.querySelector(".g-box").offsetTop - p.querySelector(".g-tabs").offsetHeight; p.scrollTop = scene._keep === k ? y : Math.min(y, Math.max(0, top)); scene._keep = k;      // 탭을 바꾸면 그 탭 맨 위부터
     },
     update: function () { return true; },

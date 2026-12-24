@@ -1,6 +1,18 @@
 /* 화면 이동과 시작 */
 GB.scenes = GB.scenes || {};
 
+/* 뒤로 가기: 낮에 들어가는 곳과 장부에서는 왼쪽 위 같은 자리(정보줄 맨 앞)에 늘 보여요 (0.8.20)
+   가게와 준비 화면은 정거장으로, 이어 하는 원정은 시작 화면으로(원정은 저장된 그대로), 장부는 영업 끝 화면으로 */
+GB.back = (function () {
+  function day(at) { return function () { var s = GB.state.get(); if (at === "market") s.today.dayAction = null; GB.go("day", { at: at }); }; }
+  var TO = { market: day("market"), tools: day("tools"), potion: day("potion"), gear: day("gear"), hire: day("hire"),
+    hunt: function () { if (!GB.state.get().exp) { day("dock")(); return; } GB.state.save(); GB.go("title"); setTimeout(function () { if (GB.currentName === "title") GB.ui.toast("원정은 그대로 두었어요. '이어 하기'를 누르면 이어서 해요", 2600); }, 700); },
+    settle: function () { GB.go("shop"); } };
+  function go() { if (document.getElementById("app").classList.contains("fading") || !TO[GB.currentName]) return; TO[GB.currentName](); }
+  window.addEventListener("DOMContentLoaded", function () { var b = document.getElementById("btn-back"); b.insertBefore(GB.icon("left", 24), b.firstChild); b.addEventListener("click", go); });
+  return { hud: function (name) { document.getElementById("btn-back").style.display = TO[name] ? "" : "none"; }, go: go };
+})();
+
 GB.go = function (name, params) {
   var app = document.getElementById("app");
   var next = GB.scenes[name];
@@ -16,6 +28,7 @@ GB.go = function (name, params) {
     app.classList.toggle("at-title", name === "title"); app.classList.toggle("at-hunt", name === "hunt"); app.classList.toggle("at-day", name === "day"); ["hire", "gear", "tools", "potion", "settle", "market", "shop", "cook", "chapter"].forEach(function (k) { app.classList.toggle("at-" + k, name === k); });
     GB.ui.setOverlay([]); GB.ui.setPanel([]);
     if (GB.guide) GB.guide.hud(name);
+    GB.back.hud(name);
     GB.assets.preload(next.assetGroup);
     document.getElementById("stage-title").textContent = next.title || "";
     next.enter && next.enter(params || {});

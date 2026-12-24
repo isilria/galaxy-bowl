@@ -85,7 +85,7 @@ GB.scenes.hire = (function () {
       ui.setPanel([
         ui.title("고용 게시판"),
         ui.segmented([{ label: "지원자" + (n ? " " + n : ""), value: "board" }, { label: "우리 직원 " + hired().length, value: "team" }], tab, function (v) { tab = v; sel = null; scene.panel(); GB.stage.requestDraw(); }),
-      ].concat(tab === "board" ? board() : team()).concat([ui.el("div", { class: "spacer" }), ui.el("div", { class: "sticky-bottom" }, [ui.button("정거장으로 돌아가기", function () { GB.go("day", { at: "hire" }); }, "small")])]));
+      ].concat(tab === "board" ? board() : team()));
     },
     update: function () { return true; },
     bg: function (c, w, h, t) {

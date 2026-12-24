@@ -50,8 +50,7 @@ GB.scenes.potion = (function () {
       ui.setPanel([ui.title("물약 공방"),
         ui.text("원정에 가져가 싸움 중에 써요. 하나가 가방 한 칸이고, 쓰는 데 행동력 1이에요."),
         ui.el("div", { class: "sec", text: "물약 만들기" }), ui.el("div", { class: "list" }, pot.map(row)),
-        ui.el("div", { class: "sec", text: "도시락과 도구" }), ui.el("div", { class: "list" }, ids.filter(function (id) { return BD.ITEM[id].kind === "tool"; }).map(row)),
-        ui.el("div", { class: "spacer" }), ui.el("div", { class: "sticky-bottom" }, [ui.button("정거장으로 돌아가기", function () { GB.go("day", { at: "potion" }); }, "small")])]);
+        ui.el("div", { class: "sec", text: "도시락과 도구" }), ui.el("div", { class: "list" }, ids.filter(function (id) { return BD.ITEM[id].kind === "tool"; }).map(row))]);
     },
     update: function () { return true; },
     bg: function (c, w, h, t) {

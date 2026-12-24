@@ -159,7 +159,7 @@ GB.trip = (function () {
         if (H.canJoin("owner")) { ui.toast("지점장이 오늘은 쉬어야 해요"); return; } if (s.cash < A.fuel) { ui.toast("연료비 " + ui.won(A.fuel) + "이 모자라요"); return; }
         var bring = []; Object.keys(carry).forEach(function (id) { for (var i = 0; i < carry[id]; i++) bring.push(id); }); start(at, party(), bring); carry = {}; GB.sfx.play("ship_fly"); go();
       }, "primary"),
-      E("div", { class: "panel-row tr-b" }, [ui.button("뒤로", function () { GB.go("day"); }, "small"), ui.button("연습", function () { practice("hunt"); }, "small"), ui.button("싸우는 법", function () { GB.scenes.battle2.help(); }, "small")])]));
+      E("div", { class: "panel-row tr-b" }, [ui.button("연습", function () { practice("hunt"); }, "small"), ui.button("싸우는 법", function () { GB.scenes.battle2.help(); }, "small")])]));
     ui.setPanel(nodes);
   }
   function back() {                           // 하던 원정으로 돌아가는 화면

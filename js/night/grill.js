@@ -51,7 +51,7 @@
 
   // ═══ 2. 굽기 — 톡 누르면 뒤집혀요. 양쪽이 노릇하면 오른쪽 접시로 끌어요 ═══
   S.grill = function (m, o, X) {
-    var ZA = 0.6, ZB = 1.02, PX = K.gx - 10, PY = 660, q0 = []; X.st.forEach(function (s, i) { s.y = row(i); s.x = K.gx - 60; s.y0 = [560, 700, 840][i]; s.in = 0; s.fl = 0; s.out = 0; s.fire = 0; s.c = [0, 0]; s.up = 0; }); m.fn = 2.4; m.done3 = 0; X.lit = 1; sfx("ignite"); m.look = function () { K.look(K.W / 2, 560, 1.04); };
+    var ZA = 0.6, ZB = 1.02, PX = K.gx - 10, PY = 660, q0 = []; X.st.forEach(function (s, i) { s.y = row(i); s.x = K.gx - 60; s.y0 = [560, 700, 840][i]; s.in = 0; s.fl = 0; s.out = 0; s.fire = 0; s.c = [0, 0]; s.up = 0; }); m.fn = 2.4; m.done3 = 0; m.look = function () { K.look(K.W / 2, 560, 1.04); };
     function at(p) { return X.st.filter(function (s) { return !s.out && s.in >= 1 && Math.abs(p.y - s.y) < 82 && Math.abs(p.x - K.S.x) < 330; })[0]; }
     m.press = function (p) { var s = at(p); if (s) { m.g = { s: s, x: p.x, y: p.y, x0: p.x, y0: p.y }; K.buzz(6); } }; m.move = function (p) { if (m.g) { m.g.x = p.x; m.g.y = p.y; } };
     m.up = function () { var g = m.g; m.g = null; if (!g) return; var dx = g.x - g.x0, dy = g.y - g.y0, s = g.s; if (dx > 170) { take(s); return; } if (s.fl) return; flip(s); };
@@ -65,7 +65,7 @@
     };
     m.hint = function () { var f = X.st.filter(function (s) { return !s.out && s.fire > 0; })[0]; if (f) return "불길이 올라왔어요! 얼른 톡 뒤집어요"; if (X.st.some(function (s) { return !s.out && s.c[0] >= ZA && s.c[1] >= ZA; })) return "다 익은 꼬치는 오른쪽 접시로 휙 끌어요"; if (X.st.some(function (s) { return !s.out && s.c[1 - s.up] >= ZA; })) return "초록이 된 꼬치를 톡 눌러 뒤집어요"; return "지글지글… 동그라미가 초록이 되면 톡!"; };
     m.draw = function (c, t) {
-      room(c, t, X); K.shadow(c, PX, PY, 330, 185, 0); A.put(c, "longplate", PX, PY, { mid: true, s: 1.06 }); var held = m.g && m.g.x - m.g.x0 > 40 ? m.g : null;
+      room(c, t, X); GB.cookLever.grill(c, X, m, t); K.shadow(c, PX, PY, 330, 185, 0); A.put(c, "longplate", PX, PY, { mid: true, s: 1.06 }); var held = m.g && m.g.x - m.g.x0 > 40 ? m.g : null;
       X.st.forEach(function (s, i) {
         if (s.out) return; if (s.in >= 1 && s.fire > 0) { for (var j = 0; j < 5; j++) C2.put(c, "ck_fire_small", K.S.x - 150 + j * 75, s.y + 6, { s: 0.9 + 0.25 * Math.sin(t * 21 + j * 2), a: Math.min(1, s.fire * 2) }); U.glow(c, K.S.x, s.y, 220, "255,150,50", 0.5); }
         var h = held && held.s === s, x = h ? K.S.x + held.x - held.x0 : lerp(s.x, K.S.x, s.in), y = h ? s.y + (held.y - held.y0) * 0.6 : lerp(s.y0, s.y, s.in); stick(c, s, x, y, { flip: s.fl, lift: h ? 1 : Math.sin(s.in * Math.PI) }); if (s.in < 1 || h) return;
@@ -75,6 +75,7 @@
       X.st.forEach(function (s) { if (!s.out) return; var e = s.out, y1 = PY + (s.slot - 1) * 92; s.px = PX - 8; s.py = y1; stick(c, s, lerp(K.S.x + 200, s.px, e), lerp(s.y, y1, e) - Math.sin(e * Math.PI) * 60, {}); }); if (held && held.x - held.x0 > 60) K.target(c, PX, PY, 200, t);
       N.smoke(c, X);
     };
+    if (!X.lit) GB.cookLever.gate(m, X, { kind: "grill", wrap: true, say: "앞쪽 레버를 눌러 석쇠에 불을 켜요" });
   };
 
   // ═══ 3. 양념 — 양념장은 붓으로 쓱쓱, 소금은 톡톡 ═══
