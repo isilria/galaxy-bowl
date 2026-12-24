@@ -1,0 +1,7 @@
+// 영업 중 조리 화면 모습: node look2.mjs 너비 높이 id...
+import {open} from './shot.mjs'; const [w,h,...ids]=process.argv.slice(2); const {p,errs,close}=await open({port:8700+Math.floor(Math.random()*200),q:'?try=9',w:+w,h:+h});
+await p.evaluate(()=>{ const s=GB.state.get(); s.day=11; s.shopStage=2; s.cash=3000; ['nari'].forEach(k=>{if(!s.staff[k].hired)GB.crew.hire(k)}); Object.keys(GB.data.ING).forEach(k=>{s.stock[k]=60;s.seen[k]=true;}); s.today.eveDone=true; GB.go('shop'); }); await p.waitForTimeout(700);
+await p.evaluate(()=>{ GB.scenes.shop._debug.openLate(['owner','nari']); });
+for(const id of ids){ const ok=await p.evaluate(async id=>{ const D=GB.scenes.shop._debug, o=GB.late; for(let i=0;i<1400;i++){ GB.shopApi.tick(.08); const t=GB.shopApi.tickets().filter(t=>t.st==='queue').map(t=>GB.shopApi.ticket(t.id))[0]; if(t){ t.dish=GB.data.DISH[id]; GB.shopApi.take(t.id); GB.go('night',{uid:t.id}); return t.id; } } return 0; },id); await p.waitForTimeout(1500); await p.screenshot({path:`/tmp/w/s/k_${w}_${id}_0.png`}); const n=await p.evaluate(()=>GB.scenes.night._st()&&GB.scenes.night._st().plan.length);
+ for(let i=1;i<n;i++){ await p.evaluate(()=>GB.scenes.night._st().m.finish(1)); await p.waitForTimeout(1500); await p.screenshot({path:`/tmp/w/s/k_${w}_${id}_${i}.png`}); } await p.evaluate(()=>GB.scenes.night._st().m.finish(1)); await p.waitForTimeout(2600); await p.screenshot({path:`/tmp/w/s/k_${w}_${id}_z.png`}); console.log(id,ok,n); await p.evaluate(()=>GB.go('shop',{})); await p.waitForTimeout(500); }
+console.log('ERR',errs.slice(0,4)); await close();

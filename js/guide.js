@@ -16,7 +16,7 @@ GB.guide = (function () {
 
   function make() {
     var s = S(), D = GB.data, expect = GB.forecast ? GB.forecast().expect : 8, d = due();
-    var menu = GB.state.menu().map(function (m) { return m.dish; });
+    var menu = GB.state.menu().map(function (m) { return m.dish; }).filter(function (id) { return !D.DISH[id].kit; });
     var fresh = menu.filter(function (id) { var u = D.DISH[id].unlock; return u.day === s.day && s.day > 1; })[0];
     var learn = menu.filter(function (id) { return !GB.state.familiar(id) && GB.state.servings(D.DISH[id]) > 0; }).sort(function (a, b) { return (s.mastery[b] || 0) - (s.mastery[a] || 0); })[0];
     var tryIt = tryNew(s, d);
@@ -27,11 +27,12 @@ GB.guide = (function () {
     return { day: s.day, ing: expect, second: second, earn: earn, done: {} };
   }
   // 새로 열린 것을 한 번씩 권해요 (해 보면 다시 안 나와요)
-  var DO = { move: "다음 가게로 이사하기", tools: "조리도구 가게 구경하기", potion: "물약 하나 만들어 보기", hire: "고용 게시판에서 직원 구하기", gear: "장비 하나 사 입기", belt: "소행성대에 다녀오기" };
+  var DO = { move: "다음 가게로 이사하기", tools: "조리도구 가게 구경하기", potion: "물약 하나 만들어 보기", hire: "고용 게시판에서 직원 구하기", gear: "장비 하나 사 입기", late: "저녁 마치고 심야영업 열어 보기", belt: "소행성대에 다녀오기" };
   function tryNew(s, d) {
     var spare = s.cash - d.need, D = s.did;
     var to = GB.shops.target(); if (to && spare >= to.move + 100) return "move";
     if (s.day >= 8 && !D.belt && s.cash >= 40) return "belt";
+    if (!D.late && GB.late.open() && GB.crew.cond("owner").fat <= 40) return "late";
     if (!D.hire && GB.crew.applicants().length && (s.day >= 8 || spare > 200)) return "hire";
     if (!D.tools && s.day >= 3 && spare >= 350) return "tools";
     if (!D.potion && s.day >= 2 && s.cash >= 60) return "potion";

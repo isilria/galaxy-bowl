@@ -272,3 +272,6 @@ button { font-family: inherit; color: inherit; margin: 0; cursor: pointer; }
 
 /* 직접 조리: 왼쪽 위 나가기, 오른쪽 위 차례·설정 */
 .cook-x { left: var(--tlx); top: var(--t); } .cook-m { right: var(--r); top: var(--t); }
+/* 심야영업 정하기 */
+.late-box { gap: 9px; } .late-row { display: flex; align-items: center; gap: 10px; flex: 0 0 auto; } .late-row .grow { display: flex; flex-direction: column; min-width: 0; } .late-row b { font-size: 16px; } .late-row .ft { font-size: 15px; font-weight: 700; } .late-row .ft.mid { color: #a8480c; } .late-row .ft.bad { color: #c22a1c; } .late-row .seg { flex: 0 0 auto; } .late-row .seg button { min-height: 36px; padding: 2px 9px; font-size: 14.5px; }
+.late-buy { display: flex; align-items: center; gap: 10px; padding: 8px 11px; border-radius: 13px; background: #ffeedd; border: 2px solid #ee8a3c; font-size: 15px; font-weight: 700; flex: 0 0 auto; } .late-buy .btn { flex: 0 0 auto; } .late-note { font-size: 15px; font-weight: 700; line-height: 1.45; } .late-note.bad { color: #c22a1c; }

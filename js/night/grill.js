@@ -89,7 +89,7 @@
     m.hint = function () { return m.ask ? "양념을 골라요" : salt ? "소금을 꼬치 위에 골고루 톡톡 (" + Math.round(pct() * 100) + "%)" : GB.ui.josa(k === "honey" ? "꿀" : "양념장", "을/를") + " 붓으로 쓱쓱 발라요 (" + Math.round(pct() * 100) + "%)"; };
     m.draw = function (c, t) {
       room(c, t, X); K.shadow(c, PX, PY, 330, 185, 0); A.put(c, "longplate", PX, PY, { mid: true, s: 1.06 }); X.st.forEach(function (s) { stick(c, s, s.px, s.py, {}); }); if (!salt) { K.shadow(c, PT.x, PT.y, 100, 100, 0); A.put(c, "tarepot", PT.x, PT.y, { mid: true }); if (k === "honey") U.ell(c, PT.x, PT.y, 78, 78, "#a565e6"); }
-      if (m.ask) { m.opt = [["tare", "양념장"], ["salt", "소금"], ["honey", "성운꿀"]].map(function (q, i) { return { k: q[0], r: N.pill(c, PX, 250 + i * Math.max(104, px(48)), q[1], true, 0) }; }); return; }
+      if (m.ask) { m.opt = [["tare", "양념장"], ["salt", "소금"], ["honey", "성운꿀"]].map(function (q, i) { return { k: q[0], r: N.pill(c, PX, 300 + i * Math.max(104, px(48)), q[1], true, 0) }; }); return; }
       if (m.done) return; var p = m.hold ? m.f : { x: PX + Math.sin(t * 2.2) * 150, y: PY - 90 + Math.cos(t * 2.2) * 30 }; if (salt) { C2.put(c, "ck_shaker", p.x + 26, p.y - 95 + (m.hold ? Math.sin(t * 30) * 10 : 0), { rot: 0.25 }); C2.put(c, "ck_hand_r_grip", p.x + 72, p.y - 140, { rot: 2.4 }); } else { C2.put(c, "ck_brush", p.x + 46, p.y + 120, { rot: -0.35 }); C2.put(c, "ck_hand_r_grip", p.x + 92, p.y + 235, { rot: -0.2 }); }
     };
   };

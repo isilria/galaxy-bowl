@@ -7,7 +7,9 @@ GB.scenes.settle = (function () {
 
   function compute() {
     var s = GB.state.get(), R = GB.state.RULES, rows = [];
-    rows.push({ name: "오늘 매출 (손님 " + s.today.served + "명)", v: s.today.sales });
+    var L = s.today.late, closed = GB.crew.closed() && !s.today.sales;
+    if (closed) rows.push({ name: "오늘은 쉰 날", v: 0 }); else rows.push({ name: (L ? "저녁" : "오늘") + " 매출 (손님 " + (s.today.served - (L && L.served || 0)) + "명)", v: s.today.sales - (L && L.sales || 0) });
+    if (L) rows.push({ name: "심야 매출 (손님 " + (L.served || 0) + "명)", v: L.sales || 0 });
     if (s.today.tips) rows.push({ name: "팁", v: s.today.tips });
     if (s.today.ingredient) rows.push({ name: "식재료 산 돈", v: -s.today.ingredient });
     if (s.today.fuel) rows.push({ name: "원정 연료비", v: -s.today.fuel });
@@ -73,13 +75,12 @@ GB.scenes.settle = (function () {
   // 지점장 보고: 오늘 성적 한 줄 + 막힌 곳 하나 + 고칠 방법 하나 (자세한 숫자는 옆 장부에)
   function report() {
     var s = GB.state.get(), R = GB.state.RULES, T = s.today, L = [];
-    var earn = T.sales + T.tips;
-    L.push("주인님, " + s.day + "일차 보고드려요. 손님 " + T.served + "명이 드시고 가셨고, " + GB.ui.won(earn) + " 벌었어요." +
+    var earn = T.sales + T.tips, late = T.late;
+    if (GB.crew.closed() && !T.sales) L.push("주인님, 오늘은 가게를 쉬었어요. 푹 잤더니 몸이 한결 가벼워요. 다음부터는 이렇게 지치기 전에 쉴게요."); else L.push("주인님, " + s.day + "일차 보고드려요. 손님 " + T.served + "명이 드시고 가셨고, " + GB.ui.won(earn) + " 벌었어요." +
       (T.bestCombo >= 2 ? " 오늘 최고 연속은 " + T.bestCombo + "번이에요." : "") +
       (T.huntDishes ? " 사냥해 온 재료로 만든 요리는 " + T.huntDishes + "접시 나갔어요." : ""));
-    var b = bottleneck(s, T);
-    L.push(b.problem);
-    L.push(b.fix);
+    if (late) L.push("그중 심야영업은 손님 " + (late.served || 0) + "명에 " + GB.ui.won((late.sales || 0) + (late.tips || 0)) + "이에요. 늦게까지 서 있었더니 피로가 안 풀렸어요. 지금 제 피로는 " + C.cond("owner").fat + "이에요." + (C.cond("owner").fat >= 100 ? " …내일은 못 일어날 것 같아요." : ""));
+    if (!(GB.crew.closed() && !T.sales)) { var b = bottleneck(s, T); L.push(b.problem); L.push(b.fix); }
     // 돈이 오간 큰일만 덧붙임 (빚 갚는 날·마지막 날)
     var won = GB.ui.won;
     if (sum.due) L.push(s.failed ? "그리고… 돈이 모자라서 빚 " + won(sum.due) + "을 못 갚았어요. 죄송해요, 주인님." : sum.late ? "돈이 모자라서 오늘 빚 " + won(sum.debt) + "을 못 갚았어요. 도크가 이번 한 번은 봐준대요. 다음 갚는 날에 연체료 " + won(R.lateFee) + "이 붙어요." : "그리고 빚 " + won(sum.debt) + "을 갚았어요." + (sum.fee ? " 연체료 " + won(sum.fee) + "도 냈어요." : "") + (s.repaid >= R.debtTotal ? " 빚을 모두 갚았어요!" : " 이제 " + won(R.debtTotal - s.repaid) + " 남았어요."));
@@ -97,7 +98,7 @@ GB.scenes.settle = (function () {
     var R = GB.state.RULES, C = [];
     var menu = GB.state.menu();
     var best = Object.keys(T.dishCount).sort(function (a, b) { return T.dishCount[b] - T.dishCount[a]; })[0];
-    var unfam = menu.map(function (m) { return m.dish; }).filter(function (id) { return !GB.state.familiar(id); });
+    var unfam = menu.map(function (m) { return m.dish; }).filter(function (id) { return !D.DISH[id].kit && !GB.state.familiar(id); });
     unfam.sort(function (a, b) { return (T.dishCount[b] || 0) - (T.dishCount[a] || 0); });
     var practice = unfam[0] && D.DISH[unfam[0]];
     if (T.soldOut.length) C.push({ n: T.soldOut.length * 2 + T.noFood,

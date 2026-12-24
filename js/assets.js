@@ -43,16 +43,18 @@ GB.assets = (function () {
              "dish_star_riceball", "dish_float_friedrice", "dish_tube_soup", "dish_zero_g_omelet", "dish_nebula_toast", "dish_station_set",
              "dish_gravity_noodle", "dish_moss_bibimbap", "dish_pebble_croquette", "dish_comet_dumpling", "dish_snail_butter", "dish_pipe_skewer",
              "dish_pebble_fry", "dish_geode_bread", "dish_lava_stew", "dish_salt_crab", "dish_moon_jelly", "dish_cloud_candy",
-             "dish_crystal_tart", "dish_nebula_ice", "dish_king_crab_steam"],
+             "dish_crystal_tart", "dish_nebula_ice", "dish_king_crab_steam",
+             "dr_rice", "dr_honey", "dr_fruit", "dr_moss", "ck_galaxy", "ck_highball", "ck_tonic", "ck_comet", "ck_punch", "ck_desert", "ck_moonmilk", "ck_blackhole", "free_ck", "sk_meat", "sk_mush", "sk_snail", "sk_fruit", "free_sk"],
     report: ["room_home", "chr_owner_stand", "chr_owner_stand_happy", "chr_owner_stand_angry", "chr_owner_stand_surprised", "face_dok_normal", "face_owner_normal", "face_nari_normal", "face_rock_normal", "face_ciel_normal"],
     cook:   ["dish_star_riceball", "dish_float_friedrice", "dish_tube_soup", "dish_zero_g_omelet", "dish_nebula_toast", "dish_station_set",
              "dish_gravity_noodle", "dish_moss_bibimbap", "dish_pebble_croquette", "dish_comet_dumpling", "dish_snail_butter", "dish_pipe_skewer",
              "dish_pebble_fry", "dish_geode_bread", "dish_lava_stew", "dish_salt_crab", "dish_moon_jelly", "dish_cloud_candy",
-             "dish_crystal_tart", "dish_nebula_ice", "dish_king_crab_steam"],
+             "dish_crystal_tart", "dish_nebula_ice", "dish_king_crab_steam",
+             "dr_rice", "dr_honey", "dr_fruit", "dr_moss", "ck_galaxy", "ck_highball", "ck_tonic", "ck_comet", "ck_punch", "ck_desert", "ck_moonmilk", "ck_blackhole", "free_ck", "sk_meat", "sk_mush", "sk_snail", "sk_fruit", "free_sk"],
     battle: ["face_owner_normal", "face_nari_normal", "face_rock_normal", "face_ciel_normal", "mon_rock_crab", "mon_pebble_dillo", "mon_lava_pepper", "mon_dust_bunny", "chr_owner_attack", "chr_rock_attack", "chr_ciel_attack", "chr_nari_attack",
              "mon_pipe_rat", "mon_spore_puff", "mon_rust_snail", "mon_steam_toad", "cover_crate", "cover_pipe_big"],
     hunt:   ["scr_expedition_map", "ing_pipe_moss", "ing_spore_mushroom", "ing_rust_snail", "ing_pipe_rat_meat", "ing_nebula_honey"],
-    market: ["ing_star_rice", "ing_meat", "ing_oil", "ing_ice_crystal", "ing_nebula_honey", "ing_crystal_fruit", "ing_float_egg", "ing_tube_milk"],
+    market: ["ing_star_rice", "ing_meat", "ing_oil", "ing_ice_crystal", "ing_nebula_honey", "ing_crystal_fruit", "ing_float_egg", "ing_tube_milk", "ing_rice_wine", "ing_moss_wine", "ing_lava_wine"],
     potion: ["bg_potion", "item_honey_potion", "item_rice_potion", "item_lava_potion", "item_crystal_potion", "item_moss_potion", "item_mushroom_potion", "item_snail_potion", "item_lunchbox", "item_smoke", "item_bait", "item_cover_kit"],
   };
 
@@ -64,7 +66,7 @@ GB.assets = (function () {
     var rec = { img: null, ok: false, tried: 0 };
     cache[id] = rec;
     var exts = GB.config.assetExt;
-    if (/^(scr|room|bg|face|chr)_/.test(id)) exts = [".webp"].concat(exts.filter(function (e) { return e !== ".webp"; }));      // 배경·얼굴은 webp로 넣었으니 그것부터
+    if (/^(scr|room|bg|face|chr|ck|dr|sk|free)_|_wine$/.test(id)) exts = [".webp"].concat(exts.filter(function (e) { return e !== ".webp"; }));      // 배경·얼굴은 webp로 넣었으니 그것부터
     (function next(i) {
       if (i >= exts.length) { rec.bad = true; return; }      // 끝내 없음
       var img = new Image();
@@ -113,7 +115,7 @@ GB.assets = (function () {
     var rec = load(id);
     var left = x - w / 2, top = opt.anchor === "bottom" ? y - h : y - h / 2;
     if (rec.ok) {
-      if (opt.fit || /^dish_/.test(id)) {   // 요리 그림은 비율 그대로 (넓이·높이 안에 맞춤)
+      if (opt.fit || /^(dish|ck|dr|sk|free)_/.test(id)) {   // 요리 그림은 비율 그대로 (넓이·높이 안에 맞춤)
         var sc = Math.min(w / rec.img.width, h / rec.img.height), dw = rec.img.width * sc, dh = rec.img.height * sc;
         left = x - dw / 2; top = opt.anchor === "bottom" ? y - dh : y - dh / 2; w = dw; h = dh;
       }

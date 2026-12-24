@@ -31,7 +31,7 @@ GB.state = (function () {
     lateFee: 200,              // 연체: 한 번은 봐주고 다음 갚는 날에 ₵200이 붙어요
     loanGet: 1000, loanBack: 1200,          // 도크의 급전 (1장에서 한 번)
     bagPlus: 4, bagCost: 150,               // 가방 넓히기 12 → 16칸
-    fat: { evening: 10, trip: 15, night: -15, rest: -40, off: -10, fell: 20, tired: 70 },   // 피로
+    fat: { evening: 10, trip: 15, night: -15, rest: -40, off: -10, fell: 20, tired: 70, late: 20 },   // 피로 (late: 심야에 선 사람. 그날 밤 회복도 없어요)
     mor: { start: 60, work: -1, tips: { 0: -2, 0.1: 1, 0.2: 3 }, praise: 5, meal: [1, 4, 8], tired: -5, low: 30, high: 80 },   // 사기
   };
 
@@ -67,6 +67,7 @@ GB.state = (function () {
       gear: [],              // 가진 장비 [{ u: 번호, id, lv, on: 입은 사람 }]
       items: {},             // 물약·도구 { id: {1:n, 2:n, 3:n} }
       bag: 0,                // 가방 넓히기 (더해진 칸)
+      cocktails: {},         // 내 맘대로 섞다가 찾은 칵테일 { id: 1 }
       did: {},               // 해 본 것 (지점장 안내가 새 기능을 한 번씩 알려 줘요)
       rep: { terran: 50, krag: 50, lumina: 50 },   // 종족별 평판 0~100
       sign: "dish_float_friedrice",                 // 입간판에 적은 오늘의 메뉴
@@ -107,6 +108,7 @@ GB.state = (function () {
         s.prices = old.prices || {};
         if (Array.isArray(old.menu)) old.menu.forEach(function (m) { if (m.rate && m.rate !== 1) s.prices[m.dish] = m.rate; });   // 0.1.0 메뉴판 가격 이어받기
         delete s.menu;
+        if (s.today.late) s.today.late.on = false;      // 심야 중에 껐다 켜면 그 밤은 거기서 문을 닫은 걸로
         if (!old.shopV) s.shopStage = (old.day || 1) > 1 || (old.today && old.today.served) || Object.keys(s.staff).some(function (k) { return s.staff[k].hired; }) ? 2 : 1;   // 0.4.1까지의 가게는 두 번째 가게와 같은 크기예요
         if (!old.prices && !Array.isArray(old.menu)) {          // 0.0.1 저장: 처음 창고를 채워 줌
           var st0 = fresh().stock;
@@ -194,6 +196,7 @@ GB.state = (function () {
     var u = d.unlock;
     if (GB.reg && GB.reg.locks(d.id)) return false;      // 특별 요리는 단골 부탁으로 (단골 시험판)
     if (u.day && s.day < u.day) return false;
+    if (u.shop && s.shopStage < u.shop) return false;
     if (u.ing && !s.seen[u.ing] && !(s.stock[u.ing] > 0)) return false;
     if (u.cook && !hasCook(u.cook)) return false;
     if (u.cold && !s.cold) return false;
@@ -203,6 +206,7 @@ GB.state = (function () {
     var u = d.unlock, ING = GB.data.ING;
     if (GB.reg && GB.reg.locks(d.id)) return GB.reg.lockText(d.id);
     if (u.day && s.day < u.day) return u.day + "일째부터";
+    if (u.shop && s.shopStage < u.shop) return GB.shops.LIST[u.shop].name + "부터 (심야영업)";
     if (u.ing && !s.seen[u.ing] && !(s.stock[u.ing] > 0)) return ING[u.ing].name + " 처음 얻으면";
     if (u.cook && !hasCook(u.cook)) return GB.data.RACES[u.cook].name + " 요리사가 오면";
     if (u.cold && !s.cold) return "큰 가게(냉각대)부터";
@@ -220,14 +224,17 @@ GB.state = (function () {
   function price(slot) { var d = GB.data.DISH[slot.dish]; return Math.round(d.price * (slot.rate || 1) * (GB.shops.get().pay || 1)); }      // 큰 가게는 번듯해서 같은 요리도 25% 더 받아요
 
   // 오늘 메뉴 = 배운 요리 전부 (매일 고르지 않음). 그 종족 요리사가 쉬는 날에는 그 종족 요리가 빠져요. 재료가 없으면 품절로만 표시
+  // 심야영업 중에는 칵테일·꼬치·음료, 저녁에는 요리와 음료
+  function lateOn() { return !!(s.today.late && s.today.late.on); }
   function menu() {
-    return GB.data.DISHES.filter(function (d) { return unlocked(d) && GB.crew.cookHere(d.cook); }).map(function (d) { return { dish: d.id, rate: s.prices[d.id] || 1 }; });
+    var late = lateOn();
+    return GB.data.DISHES.filter(function (d) { return (late ? d.kit === "night" : !d.late) && unlocked(d) && GB.crew.cookHere(d.cook); }).map(function (d) { return { dish: d.id, rate: s.prices[d.id] || 1 }; });
   }
   function setRate(dishId, rate) { if (Math.abs(rate - 1) < 0.001) delete s.prices[dishId]; else s.prices[dishId] = rate; }
 
   // 지금 창고로 실제 몇 접시 나오나 (재료를 나눠 쓰니까 한 접시씩 돌아가며 빼 봄)
-  function plates(stock) {
-    var st = Object.assign({}, stock || s.stock), list = menu().map(function (m) { return GB.data.DISH[m.dish]; }), n = 0, made = true;
+  function plates(stock, kind) {      // kind: 심야에 술만 셀 때
+    var late = lateOn(), st = Object.assign({}, stock || s.stock), list = menu().map(function (m) { return GB.data.DISH[m.dish]; }).filter(function (d) { return late ? d.late && (!kind || d.kind === kind) : !d.kit; }), n = 0, made = true;
     while (made && n < 999) {
       made = false;
       list.forEach(function (d) {
@@ -238,13 +245,16 @@ GB.state = (function () {
   }
   // 지점장 장보기 추천: 손님 수만큼 나오게 시장 재료를 얼마나 더 사야 하나
   function shopping(expect) {
-    var ING = GB.data.ING, list = menu().map(function (m) { return GB.data.DISH[m.dish]; });
+    var ING = GB.data.ING, late = lateOn(), all = menu().map(function (m) { return GB.data.DISH[m.dish]; }), list = all.filter(function (d) { return late ? d.late : !d.kit; });      // 음료는 곁들이라 접시 수에 안 넣어요
     // 시장 재료만으로 만들 수 있는 요리 + 사냥 재료가 이미 있는 요리
     var usable = list.filter(function (d) { return Object.keys(d.need).every(function (id) { return ING[id].market || (s.stock[id] || 0) >= d.need[id]; }); });
     var buy = {}, cost = 0;
     if (!usable.length) return { buy: buy, cost: 0, items: [] };
     var have = plates();
-    if (have >= expect) return { buy: buy, cost: 0, items: [] };
+    if (have >= expect) {      // 심야에는 안주만 많고 술이 없으면 술 재료도 챙겨요
+      var half = Math.ceil(expect / 2); if (!late || plates(null, "cocktail") >= half) return { buy: buy, cost: 0, items: [], have: have };
+      usable = usable.filter(function (d) { return d.kind === "cocktail"; }); expect = half; if (!usable.length) return { buy: buy, cost: 0, items: [], have: have };
+    }
     var st = Object.assign({}, s.stock), made = 0, guard = 0;
     // 모자란 만큼 요리를 돌아가며 한 접시씩 더 만든다고 치고, 없는 시장 재료를 삼
     while (made < expect && guard++ < 500) {
@@ -257,6 +267,9 @@ GB.state = (function () {
         if (servings(d, st) > 0) { Object.keys(d.need).forEach(function (id) { st[id] -= d.need[id]; }); made++; }
       });
     }
+    // 곁들일 음료 몇 잔 (저녁 손님 여섯에 하나쯤)
+    var dr = late ? [] : all.filter(function (d) { return d.kit && Object.keys(d.need).every(function (id) { return ING[id].market; }); });
+    for (var k = 0; dr.length && k < Math.round(expect / 6); k++) { var q = dr[k % dr.length]; Object.keys(q.need).forEach(function (id) { var lack = q.need[id] - (st[id] || 0); if (lack > 0) { buy[id] = (buy[id] || 0) + lack; st[id] = (st[id] || 0) + lack; } st[id] -= q.need[id]; }); }
     var items = Object.keys(buy).map(function (id) { cost += buy[id] * ING[id].price; return { id: id, name: ING[id].name, n: buy[id] }; });
     return { buy: buy, cost: cost, items: items, have: have };
   }
@@ -299,7 +312,7 @@ GB.state = (function () {
     startAt: function (d) { s = fresh(); if (d > 1) trySetup(d); else snapWeek(); save(); },      // 새 원정 해 보기에서 고른 날부터
     save: save, load: load, reset: reset, hasSave: hasSave, addCash: addCash, newDay: newDay,
     addStock: addStock, takeFor: takeFor, starsOf: starsOf, week: week, gainXp: gainXp, pendingTraits: pendingTraits, shopTrait: shopTrait, unlocked: unlocked, lockReason: lockReason, servings: servings, price: price,
-    menu: menu, setRate: setRate, plates: plates, shopping: shopping, newlyKnown: newlyKnown,
+    menu: menu, lateOn: lateOn, setRate: setRate, plates: plates, shopping: shopping, newlyKnown: newlyKnown,
     hasCook: hasCook, hiredList: hiredList, weeklyWages: weeklyWages, wageOf: wageOf, itemCount: itemCount, addItem: addItem, takeItem: takeItem, bagSize: bagSize,
     snapWeek: snapWeek, weekSnap: weekSnap, backToWeek: backToWeek, familiar: familiar, addMastery: addMastery,
   };

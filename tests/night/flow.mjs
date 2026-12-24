@@ -1,0 +1,15 @@
+// 본편 흐름: 저녁(음료) → 심야 정하기 → 심야 조리 → 보고 → 다음 날.  node flow.mjs 너비 높이
+import {open,btn} from './shot.mjs'; const [w=900,h=420]=process.argv.slice(2).map(Number); const {p,errs,close}=await open({port:8600+Math.floor(Math.random()*300),q:'?try=9',w,h}); const W=t=>p.waitForTimeout(t), S=n=>p.screenshot({path:`/tmp/w/s/f_${w}_${n}.png`}), E=(f,a)=>p.evaluate(f,a);
+await E(()=>{ const s=GB.state.get(); s.day=11; s.shopStage=2; s.cash=3000; s.burners=4; ['nari','rock'].forEach(k=>{if(!s.staff[k].hired)GB.crew.hire(k)}); Object.keys(GB.data.ING).forEach(k=>{ if(k!=='ing_king_crab'&&!GB.data.ING[k].late){s.stock[k]=60;s.seen[k]=true;} }); GB.go('shop'); }); await W(900); await S('0prep');
+console.log('메뉴',await E(()=>GB.state.menu().map(m=>GB.data.DISH[m.dish].name).join(','))); console.log('심야메뉴',await E(()=>GB.late.peek(()=>GB.state.menu().map(m=>GB.data.DISH[m.dish].name).join(','))));
+const run=async(auto)=>{ await E(a=>{ const D=GB.scenes.shop._debug; let n=0; while(D.rt().phase==='open'&&n++<9000) GB.shopApi.tick(.08); },auto); };
+await E(()=>GB.scenes.shop._debug.open()); await W(500); await E(()=>{for(let i=0;i<500;i++)GB.shopApi.tick(.08)}); await W(300); await S('1eve'); await run(); await W(500); await S('2done');
+const T=()=>E(()=>{const t=GB.state.get().today;return JSON.stringify({s:t.sales,tip:t.tips,sv:t.served,again:t.again,late:t.late,cnt:t.dishCount,rep:t.repDelta,rd:t.repDone})}); console.log('저녁',await T()); const rep0=await E(()=>JSON.stringify(GB.state.get().rep));
+await btn(p,'심야영업 정하기'); await W(700); await S('3pick'); await btn(p,'재료 사기'); await W(300); await S('4pick2'); await btn(p,'불 켜기'); await W(600); await E(()=>{for(let i=0;i<300;i++)GB.shopApi.tick(.08)}); await W(500); await S('5late');
+console.log('표',await E(()=>GB.shopApi.tickets(true).map(t=>t.dish?t.dish.id||t.dish:t.id).join()), await E(()=>GB.scenes.shop._debug.rt().phase+GB.scenes.shop._debug.rt().guests.length));
+// 직접 만들기
+let id=null; for(let i=0;i<400&&!id;i++){ id=await E(()=>{const q=GB.shopApi.tickets().filter(t=>t.st==='queue')[0]; if(q){GB.shopApi.take(q.id);return q.id} for(let i=0;i<8;i++)GB.shopApi.tick(.08); return null}); }
+if(id){ await E(id=>GB.go('night',{uid:id}),id); await W(1200); await S('6cook'); await btn(p,''); }
+await E(()=>GB.go('shop',{})); await W(500); await S('7back'); console.log('둔 것',await E(()=>GB.nightPark.ids().join())); if(id&&await E(id=>!!GB.shopApi.ticket(id),id)){ await E(id=>GB.go('night',{uid:id}),id); await W(700); await S('8resume'); await E(()=>{const s=GB.scenes.night._st(); if(s){s.res=s.plan.map(()=>'완벽'); }}); await E(()=>GB.go('shop',{})); await W(400);} 
+await run(); await W(500); await S('9latedone'); console.log('심야',await T()); console.log('평판',rep0,await E(()=>JSON.stringify(GB.state.get().rep)));
+await btn(p,'보고 듣기'); await W(900); await S('10settle'); console.log('피로',await E(()=>JSON.stringify(Object.entries(GB.state.get().cond).map(([k,v])=>k+v.fat)))); console.log('저장',await E(()=>GB.state.get().phase+GB.state.get().day)); if(errs.length)console.log('ERR',errs.slice(0,4)); await close();

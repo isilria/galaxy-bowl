@@ -22,15 +22,17 @@ GB.crew = (function () {
 
   function tripStart(party) { party.forEach(function (k) { if (k === "owner" || S().staff[k].hired) tire(k, R().fat.trip); }); }
   function restDay() { team().forEach(function (k) { tire(k, R().fat.rest); }); }
+  // 지점장이 너무 지쳐서 오늘은 가게 문을 못 여는 날
+  function closed() { return off("owner"); }
   // 영업이 끝난 밤: 피로, 사기, 팁 나눔 몫
   function night() {
-    var s = S(), f = R().fat, m = R().mor, w = s.today.worked || working(), help = w.filter(function (k) { return k !== "owner"; });
+    var s = S(), f = R().fat, m = R().mor, L = s.today.late ? s.today.late.crew || [] : [], w = closed() ? [] : s.today.worked || working(), help = w.filter(function (k) { return k !== "owner"; });
     var pool = Math.round(s.today.tips * s.tipShare), each = help.length ? Math.floor(pool / help.length) : 0;
     team().forEach(function (k) {
       var on = w.indexOf(k) >= 0;
       tire(k, on ? f.evening : f.off);
       if (k !== "owner" && on) { cheer(k, m.work + m.tips[s.tipShare] + (tired(k) ? m.tired : 0)); cond(k).tips += each; }
-      tire(k, f.night);
+      if (L.indexOf(k) >= 0) tire(k, f.late); else tire(k, f.night);      // 심야에 선 사람은 더 지치고, 오늘 밤엔 안 풀려요
       if (s.day % 7 === 0) cond(k).fat = 0;
     });
     return each * help.length;
@@ -110,7 +112,7 @@ GB.crew = (function () {
   }
   function payDebt(n) { var s = S(); n = Math.min(n, s.cash, R().debtTotal - s.repaid); if (n <= 0) return 0; GB.state.addCash(-n); s.repaid += n; s.today.extraPay = (s.today.extraPay || 0) + n; GB.state.save(); GB.layout.refreshHud(); return n; }
 
-  return { cond: cond, tire: tire, cheer: cheer, tired: tired, team: team, off: off, skill: skill, speed: speed, cookHere: cookHere, working: working, tripStart: tripStart, restDay: restDay, night: night, morning: morning,
+  return { cond: cond, tire: tire, cheer: cheer, tired: tired, team: team, off: off, closed: closed, skill: skill, speed: speed, cookHere: cookHere, working: working, tripStart: tripStart, restDay: restDay, night: night, morning: morning,
            praise: praise, meal: meal, face: face, blue: blue, people: people, open: open, applicants: applicants, opens: opens, hire: hire, fire: fire, leave: leave, freeStove: freeStove,
            gearOf: gearOf, weaponOf: weaponOf, rec: rec, buyGear: buyGear, wear: wear, upMat: upMat, upgrade: upgrade, slips: slips, bills: bills, dueOn: dueOn, payDebt: payDebt };
 })();

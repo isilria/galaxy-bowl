@@ -7,7 +7,7 @@ GB.cookKit = (function () {
   function lerp(a, b, t) { return a + (b - a) * t; }
   function hyp(a, b) { return Math.sqrt(a * a + b * b); }
   function rnd(a, b) { return a + Math.random() * (b - a); }
-  function hex(c) { return typeof c !== "string" ? c : [1, 3, 5].map(function (i) { return parseInt(c.substr(i, 2), 16); }); }
+  function hex(c) { return typeof c !== "string" ? c : c.charAt(0) !== "#" ? c.match(/\d+/g).slice(0, 3).map(Number) : [1, 3, 5].map(function (i) { return parseInt(c.substr(i, 2), 16); }); }
   function mix(p, q, t) { p = hex(p); q = hex(q); t = clamp(t, 0, 1); return "rgb(" + [0, 1, 2].map(function (i) { return Math.round(lerp(p[i], q[i], t)); }).join(",") + ")"; }
   function ease(k, dt) { return 1 - Math.pow(k, dt); }
   function lw(k) { return 6.5 * (k || 1); }

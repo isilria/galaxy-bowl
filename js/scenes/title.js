@@ -8,7 +8,7 @@ GB.scenes.title = {
   book: function () {
     var s = GB.state.get(), R = GB.state.RULES, day = s.settledDay === s.day ? s.day + 1 : s.day;
     var due = R.dueDays.filter(function (d) { return d >= day; })[0];
-    return { day: day, where: s.exp ? "원정" : "낮", cash: s.cash, repaid: s.repaid, total: R.debtTotal,
+    return { day: day, where: s.exp ? "원정" : s.today.eveDone && s.settledDay !== s.day ? "밤" : "낮", cash: s.cash, repaid: s.repaid, total: R.debtTotal,
              due: due ? due + "일차 · " + GB.ui.won(R.duePay[due]) : R.lastDay + "일차 · " + GB.ui.won(R.debtTotal - s.repaid) };
   },
   panel: function () {
@@ -18,7 +18,7 @@ GB.scenes.title = {
       GB.state.load();
       var s = GB.state.get();
       if (s.settledDay === s.day) GB.state.newDay();     // 보고까지 끝난 날이면 다음 날 아침부터
-      GB.go(s.exp ? "hunt" : "day");                     // 원정 중이었으면 그 방 앞부터
+      GB.go(s.exp ? "hunt" : s.today.eveDone ? "shop" : "day");                     // 원정 중이었으면 그 방 앞부터
     }
     function begin() { GB.state.reset(); GB.go("day"); }
     var lab = GB.trip || GB.reg; if (lab) begin = function () { lab.choose(cont); };      // 해 보는 판

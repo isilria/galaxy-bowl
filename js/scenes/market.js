@@ -4,8 +4,8 @@ GB.scenes.market = {
   assetGroup: "market",
   cells: [],
   goods: function () {
-    var ING = GB.data.ING;
-    return Object.keys(ING).filter(function (id) { return ING[id].market; }).map(function (id) { return { id: id, name: ING[id].name, price: ING[id].price }; });
+    var ING = GB.data.ING, big = GB.state.get().shopStage >= 2;
+    return Object.keys(ING).filter(function (id) { return ING[id].market && (big || !ING[id].late); }).map(function (id) { return { id: id, name: ING[id].name, price: ING[id].price }; });
   },
   buy: function (g, n) {
     var s = GB.state.get(), cost = g.price * n;
@@ -26,7 +26,7 @@ GB.scenes.market = {
     var list = ui.el("div", { class: "list" });
     this.goods().forEach(function (g) {
       list.appendChild(ui.el("div", { class: "list-item" + (needs[g.id] ? " hl" : "") }, [
-        ui.el("span", { class: "grow", text: g.name + " " + ui.won(g.price) + " · " + (s.stock[g.id] || 0) + "개" + (needs[g.id] === "reg" ? " · 단골 부탁" : "") }),
+        ui.el("span", { class: "grow", text: g.name + " " + ui.won(g.price) + " · " + (s.stock[g.id] || 0) + "개" + (needs[g.id] === "reg" ? " · 단골 부탁" : GB.data.ING[g.id].late ? " · 심야" : "") }),
         ui.el("span", { class: "btns" }, [
           ui.button("+1", function () { self.buy(g, 1); }, "small"),
           ui.button("+5", function () { self.buy(g, 5); }, "small"),

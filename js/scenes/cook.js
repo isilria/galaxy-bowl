@@ -24,7 +24,7 @@ GB.scenes.cook = (function () {
   function park() { if (st && st.uid && !st.finished && !st.dead) { st.w0 = K.W; st.X.pos = null; st.X.held = null; GB.sfx.hum(0); parked[st.uid] = st; } }
   // 다음으로 만들 주문: 만들다 둔 것 먼저, 그다음 오래 기다린 손님
   function nextId() {
-    var ids = Object.keys(parked).map(Number);
+    var ids = Object.keys(parked).concat(GB.nightPark ? GB.nightPark.ids() : []).map(Number);
     if (ids.length) return ids.sort(function (a, b) { return a - b; })[0];
     var q = api() ? api().tickets().filter(function (t) { return t.st === "queue"; }).sort(function (a, b) { return a.ratio - b.ratio; }) : [];
     return q.length ? q[0].id : null;
@@ -34,6 +34,7 @@ GB.scenes.cook = (function () {
     GB.ui.closeAll();
     GB.sfx.play("tap");
     if (parked[id]) { park(); var x = parked[id]; delete parked[id]; useSt(x); return; }
+    var nt = api() && api().ticket(id); if (nt && nt.dish.kit === "night") { if (GB.nightPark.has(id) || api().take(id)) GB.go("night", { uid: id }); return; }      // 음료·칵테일·꼬치는 바 화면에서
     var t = api() && api().take(id); if (!t) return;
     park(); useSt(newSt(id, t.dish.id, t.dish.name, t.req), true);
   }
@@ -111,11 +112,11 @@ GB.scenes.cook = (function () {
   // 맨 위 줄: 영업 시계 · 연속 · 주문표(js/orders.js). 누르면 그 주문으로 바꿔 만들어요
   function drawStrip(ctx, w, t) {
     var A2 = api(); if (!A2) return;
-    var cmb = A2.combo(), l1 = A2.clock().replace("오후 ", ""), l2 = (A2.running() ? "" : "멈춤 · ") + (cmb ? "연속 " + cmb : "가게 " + (relaxed() ? GB.state.RULES.cookFlowRelaxed : GB.state.RULES.cookFlow) + "배");
+    var cmb = A2.combo(), l1 = A2.clock().replace(/^\S+ /, ""), l2 = (A2.running() ? "" : "멈춤 · ") + (cmb ? "연속 " + cmb : "가게 " + (relaxed() ? GB.state.RULES.cookFlowRelaxed : GB.state.RULES.cookFlow) + "배");
     var h = V.strip - 6, big = h > 58, r = big ? 25 : 21, x = V.f.tlx + 62 * Math.max(0.86, V.f.u), cy = h / 2 + 2; GB.dayClock.draw(ctx, x + r, cy, r, A2.progress(), t); st._clock = x + r * 2; x += r * 2 + 7;
     ctx.save(); ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.lineJoin = "round"; ctx.lineWidth = 4; ctx.strokeStyle = "rgba(35,18,35,.85)"; ctx.font = GB.font(big ? 22 : 19, 400, true); ctx.strokeText(l1, x, cy - h * 0.18); ctx.fillStyle = "#fff"; ctx.fillText(l1, x, cy - h * 0.18); var tw = ctx.measureText(l1).width;
     ctx.font = GB.font(15, 700); ctx.strokeText(l2, x, cy + h * 0.24); ctx.fillStyle = cmb >= 5 ? "#ffd36b" : "#fff"; ctx.fillText(l2, x, cy + h * 0.24); tw = Math.max(tw, ctx.measureText(l2).width, 62); ctx.restore();
-    var list = A2.tickets(true).map(function (o) { o.cur = o.id === st.uid; o.parked = !!parked[o.id]; return o; }).sort(function (p, q) { return (q.cur ? 1 : 0) - (p.cur ? 1 : 0) || p.id - q.id; });
+    var list = A2.tickets(true).map(function (o) { o.cur = o.id === st.uid; o.parked = !!parked[o.id] || GB.nightPark.has(o.id); return o; }).sort(function (p, q) { return (q.cur ? 1 : 0) - (p.cur ? 1 : 0) || p.id - q.id; });
     GB.orderRail.draw(ctx, list, x + tw + 16, w - V.f.r - 62 * Math.max(0.86, V.f.u), 4, h, t);
   }
 
@@ -168,7 +169,7 @@ GB.scenes.cook = (function () {
       var fx = K.fx, X = st.X, A2 = api(), b = X.b; if (st.flash) { st.flash.t -= dt; if (st.flash.t <= 0) st.flash = null; }
       // 영업 중이면 가게 시간도 느리게 흘러요 (재료를 옮겨 담는 동안은 멈춤)
       if (st.uid && A2 && A2.running() && !st.pause) {
-        if (st.finished || X.m.kind !== "fill") A2.tick(dt * (relaxed() ? GB.state.RULES.cookFlowRelaxed : GB.state.RULES.cookFlow)); GB.cookPark.tick(dt);
+        if (st.finished || X.m.kind !== "fill") A2.tick(dt * (relaxed() ? GB.state.RULES.cookFlowRelaxed : GB.state.RULES.cookFlow)); GB.cookPark.tick(dt); GB.nightPark.tick();
         if (!st.finished && !st.dead) { var tk = A2.ticket(st.uid); if (!tk || tk.cancel || tk.st !== "player") { st.dead = true; if (tk) A2.drop(st.uid); GB.ui.toast("손님이 기다리다 가셔서 " + GB.ui.josa(st.name, "은/는") + " 그만 만들었어요", 1800); goNextOrShop(); return true; } }
       }
       K.fxTick(dt); if (st.finished) { st.serve = Math.min(1, st.serve + dt * 1.6); return true; } if (st.pause) return true; if (fx.stop > 0) { fx.stop -= dt; return true; }

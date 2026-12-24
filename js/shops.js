@@ -85,7 +85,7 @@ GB.shops = (function () {
   function now(kind) { var T = TOOLS[kind], v = S()[T.key] || 0; return T.lv.filter(function (x) { return x.v === v; })[0] || null; }       // 지금 쓰는 것
   function next(kind) { var T = TOOLS[kind], v = S()[T.key] || 0; return T.lv.filter(function (x) { return x.v > v; })[0] || null; }
   function guests() { return Object.keys(TOOLS).reduce(function (a, k) { var q = now(k); return a + (q && q.guests || 0); }, get().guests); }      // 가게와 도구 덕에 더 오는(덜 오는) 하루 손님
-  function hands(st) { var q = now(st); return q ? q.n : 0; }           // 한 사람이 한 번에 만드는 접시 수
+  function hands(st) { if (st === "bar") return get().n > 1 ? 2 : 1; var q = now(st); return q ? q.n : 0; }           // 한 사람이 한 번에 만드는 접시 수
   // 살 수 없는 까닭 (없으면 "")
   function why(kind) { var q = next(kind); return !q ? "제일 좋은 걸 쓰고 있어요" : q.shop > get().n ? L[q.shop].name + "에 놓을 수 있어요" : !q.cost ? "" : S().cash < q.cost ? "돈이 " + GB.ui.won(q.cost - S().cash) + " 모자라요" : ""; }
   function buy(kind) {
