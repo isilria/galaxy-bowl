@@ -20,7 +20,10 @@ GB.cookArt = (function () {
     var a = o.a == null ? 1 : o.a, d = K.clamp(v / 0.8, 0, 1), b = K.clamp((v - 0.98) / 0.37, 0, 1), q = {}; for (var k in o) q[k] = o[k];
     if (d < 1) put(c, id + "_raw", x, y, o); if (d > 0) { q.a = a * d; put(c, id + "_done", x, y, q); } if (b > 0 && have[id + "_burnt"]) { q.a = a * b; put(c, id + "_burnt", x, y, q); }
   }
-  function preload() { Object.keys(have).forEach(image); }
+  function preload() {      // 지금 가게와 도구 단계에서 볼 그림만 미리 불러와요
+    var s = GB.state.get(), shop = s.shopStage || 1, bn = s.burners || 2, lv = { stove: bn >= 6 ? 3 : bn >= 4 ? 2 : 1, oven: s.oven || 1, cold: s.cold || 1 };
+    Object.keys(have).forEach(function (id) { var m = id.match(/^ck_(counter|floor|edge|pass|back)(?:_(\d))?$/), q = id.match(/^ck_(stove|oven|cold)_(\d)/); if (m && +(m[2] || 1) !== shop || q && +q[2] !== lv[q[1]]) return; image(id); });
+  }
   function cook(raw, done, burnt, v) { return v < 0.8 ? mix(raw, done, v / 0.8) : mix(done, burnt, (v - 0.98) / 0.37); }
   function curve(c, pts, fill, l, ink) { c.beginPath(); var n = pts.length, i; for (i = 0; i < n; i++) { var p = pts[i], q = pts[(i + 1) % n], mx = (p[0] + q[0]) / 2, my = (p[1] + q[1]) / 2; if (!i) { var z = pts[n - 1]; c.moveTo((z[0] + p[0]) / 2, (z[1] + p[1]) / 2); } c.quadraticCurveTo(p[0], p[1], mx, my); } c.closePath(); c.fillStyle = fill; c.fill(); if (l) { c.lineWidth = l; c.strokeStyle = ink || INK; c.stroke(); } }
   function lump(c, a, b, fill, l, seed) { var p = [], i; for (i = 0; i < 9; i++) { var th = i / 9 * 6.283, k = 1 + 0.13 * Math.sin(i * 2.7 + (seed || 0)); p.push([Math.cos(th) * a * k, Math.sin(th) * b * k]); } curve(c, p, fill, l == null ? lw(1.2) : l); }
@@ -111,6 +114,7 @@ GB.cookArt = (function () {
   F.ck_bit_potato = function (c, v) { U.box(c, -36, -32, 72, 64, 16, cook("#f0dca0", "#e0a648", "#5a3418", v), lw(0.8), INK); shine(c, -12, -12, 12, 7); };
   F.ck_bit_fry = function (c, v) { U.box(c, -70, -16, 140, 32, 10, cook("#f3e2ac", "#f0b13c", "#6a3e18", v), lw(0.8), INK); U.line(c, [[-52, -5], [48, -5]], 5, "rgba(255,255,255,.4)"); };
   F.ck_bit_pepper = function (c, v) { U.ell(c, 0, 0, 27, 24, cook("#ff5a3a", "#d8401e", "#4a1a10", v), lw(0.7), INK); U.ell(c, 0, 0, 13, 11, "#ffd98a", lw(0.4), "rgba(140,40,20,.8)"); };
+  F.ck_bit_mushroom = function (c, v) { lump(c, 40, 34, cook("#c9b2e6", "#9a7ab8", "#3a2c40", v), lw(0.7), 5); round(c, -10, -6, 7, "rgba(255,255,255,.7)", 0.1); round(c, 12, 4, 5, "rgba(255,255,255,.7)", 0.1); };
   F.ck_bit_moss = function (c, v) { lump(c, 34, 28, cook("#74c069", "#4f8a3e", "#2c3318", v), lw(0.7), 4); U.line(c, [[-16, 4], [0, -10], [16, 6]], 5, "rgba(210,245,180,.7)"); };
   F.ck_bit_snail = function (c, v) { lump(c, 44, 34, cook("#d9a27a", "#b8702e", "#3f2212", v), lw(0.9), 6); U.line(c, [[-20, 0], [4, -12], [22, 4]], 6, "rgba(90,45,20,.5)"); };
   F.ck_bit_noodle = function (c, v) { var a = [], i, col = mix("#fff6de", "#ffde8c", v); for (i = 0; i <= 26; i++) { var u = i / 26, q = 82 * (0.25 + 0.75 * u); a.push([Math.cos(u * 9) * q, Math.sin(u * 9) * q * 0.86]); } U.line(c, a, 22, INK); U.line(c, a, 16, col); };

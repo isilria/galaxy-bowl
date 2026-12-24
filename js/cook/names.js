@@ -85,6 +85,7 @@ GB.cookNames = (function () {
       ["ck_bit_potato", 84, 76, 2, "깍둑 썬 자갈 감자 한 개", "cook"],
       ["ck_bit_fry", 150, 40, 2, "감자튀김 한 개(길쭉)", "cook"],
       ["ck_bit_pepper", 60, 54, 2, "용암 고추 고리 한 개", "cook"],
+      ["ck_bit_mushroom", 96, 90, 2, "포자 버섯 조각", "cook"],
       ["ck_bit_moss", 76, 64, 2, "이끼 나물 한 줌", "cook"],
       ["ck_bit_snail", 100, 84, 2, "달팽이 살 한 점", "cook"],
       ["ck_bit_noodle", 200, 180, 1, "국수 한 타래. _raw 흰 면, _done 노르스름하게 익은 면 (_burnt는 없음)", "cook2"],

@@ -16,7 +16,7 @@ GB.cookEngine = (function () {
       if (v && X.canPan && onPan(v, p)) { v.held = true; v.gx = v.x - p.x; v.gy = v.y - p.y; v.tx = v.x; v.ty = v.y; K.buzz(8); }
     } else if (ty === "move" && X.pos && !X.pos.dead) { X.pos.x = x; X.pos.y = y; if (m.move) m.move(K.toWorld(x, y)); }
     else if (ty === "up" && X.pos) {
-      var q = X.pos, e = q.dead ? null : K.toWorld(q.x, q.y); X.pos = null; if (e && hyp(q.x - q.x0, q.y - q.y0) < 14 && X.t - q.t < 0.35 && m.tap) m.tap(e); if (m.up) m.up(e);
+      var q = X.pos, e = q.dead ? null : K.toWorld(q.x, q.y); X.pos = null; var hd = X.held; if (hd && hd.onTap && e && hyp(q.x - q.x0, q.y - q.y0) < 14 && X.t - q.t < 0.35) { X.held = null; hd.onTap(hd); if (v) v.held = false; if (m.up) m.up(e); return; } if (e && hyp(q.x - q.x0, q.y - q.y0) < 14 && X.t - q.t < 0.35 && m.tap) m.tap(e); if (m.up) m.up(e);
       if (X.held) { var o = X.held; X.held = null; if (e) { o.x = e.x + o.gx; o.y = e.y + o.gy; } if (!(e && o.to && o.to(o))) sfx("whiff", 0.4); }      // 휙 던지듯 놓아도 손가락 자리에 놓여요
       if (v) v.held = false;
     }

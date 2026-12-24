@@ -5,11 +5,11 @@ GB.cookBench = (function () {
   // 알갱이 종류: 그림, 반지름, 한 번에 넣는 개수, 팬에서 밀리는 정도
   var BIT = {
     rice: { id: "ck_bit_rice", r: 13.5, n: 40 }, egg: { id: "ck_bit_egg", r: 26, n: 11 }, leek: { id: "ck_bit_leek", r: 18, n: 15 }, meat: { id: "ck_bit_meat", r: 38, n: 6 }, rat: { id: "ck_bit_rat", r: 40, n: 3 },
-    potato: { id: "ck_bit_potato", r: 34, n: 8 }, fry: { id: "ck_bit_fry", r: 34, n: 11 }, pepper: { id: "ck_bit_pepper", r: 24, n: 7 }, moss: { id: "ck_bit_moss", r: 30, n: 7 }, snail: { id: "ck_bit_snail", r: 40, n: 5 },
+    potato: { id: "ck_bit_potato", r: 34, n: 8 }, fry: { id: "ck_bit_fry", r: 34, n: 11 }, pepper: { id: "ck_bit_pepper", r: 24, n: 7 }, moss: { id: "ck_bit_moss", r: 30, n: 7 }, mushroom: { id: "ck_bit_mushroom", r: 30, n: 7 }, snail: { id: "ck_bit_snail", r: 40, n: 5 },
     noodle: { id: "ck_bit_noodle", r: 84, n: 9, soft: 0.5, big: 1 }, toast: { id: "ck_toast", r: 86, n: 2, big: 1 }, steak: { id: "ck_steak", r: 84, n: 2, big: 1 }, croquette: { id: "ck_croquette", r: 62, n: 3, big: 1 }, dumpling: { id: "ck_dumpling", r: 74, n: 3, big: 1 },
     omelet: { id: "ck_omelet_roll", r: 90, n: 1, big: 1 }, butter: { id: "ck_butter", r: 36, n: 1 }, fruit: { id: "ck_bit_fruit", r: 52, n: 4 }, mush: { id: "ck_filling", r: 60, n: 1 }, soup: { id: "", r: 40, n: 16 },
   };
-  function fresh(dish) { return { dish: dish, station: "stove", vessel: null, onBoard: null, stock: [], obj: null, plate: { type: "ck_plate", side: 0, got: [], sauce: [], objs: [], soup: 0, snow: 0 }, drops: [], bg: null, oven: 0, fill: null, pk: 0, bk: 0 }; }
+  function fresh(dish) { return { dish: dish, station: "stove", vessel: null, onBoard: null, stock: [], obj: null, plate: { type: "ck_plate", side: 0, got: [], sauce: [], objs: [], soup: 0, snow: 0 }, drops: [], amt: {}, bg: null, oven: 0, fill: null, pk: 0, bk: 0 }; }
   function snap(b) { return JSON.parse(JSON.stringify(b)); }
   function bit(c, q, x, y, s) { var B = BIT[q.k]; if (!B || !B.id) return; if (q.k === "rice") { for (var i = 0; i < 3; i++) { var w = (q.a || 0) + i * 2.1; A.food(c, B.id, q.c || 0, x + Math.cos(w) * 10, y + Math.sin(w) * 10, { rot: w * 1.7, s: (s || 1) * 0.82 }); } return; }      // 밥은 한 덩이에 세 톨
     A.food(c, B.id, q.c || 0, x, y, { rot: q.a || 0, s: s || 1 }); }
@@ -39,7 +39,7 @@ GB.cookBench = (function () {
     A.put(c, "ck_" + v.kind, 0, 0, { v: v.heat }); var inn = v.kind === "stonepot" ? 182 : 200;
     if (o.liquid) { var lr = inn * Math.sqrt(clamp(o.level == null ? 1 : o.level, 0, 1)); if (lr > 8) K.round(c, v.tilt * (inn - lr), 0, lr, o.liquid, lw(0.6)); for (var i = 0; i < 10 * (o.bubble || 0); i++) { var bk = (t * 1.3 + i * 0.37) % 1, ba = i * 2.4 + Math.floor(t * 1.3 + i * 0.37), bd = inn * 0.8 * ((i % 5 + 1) / 5); c.save(); c.globalAlpha *= 1 - bk; c.beginPath(); c.arc(Math.cos(ba) * bd, Math.sin(ba) * bd, 5 + bk * 13, 0, 7); c.lineWidth = lw(0.6); c.strokeStyle = "#fff"; c.stroke(); c.restore(); } }
     if (o.inside) o.inside(c);
-    v.P.forEach(function (q) { var h = Math.sin(clamp(q.hop || 0, 0, 1) * Math.PI); bit(c, q, q.x, q.y - h * 70, 1 + h * 0.22); });
+    v.P.forEach(function (q) { if (q.hid) return; var h = Math.sin(clamp(q.hop || 0, 0, 1) * Math.PI); bit(c, q, q.x, q.y - h * 70, 1 + h * 0.22); });
     c.restore();
     if (v.held || v.lift > 0.1) { if (v.kind === "pan" || v.kind === "basket") A.put(c, "ck_hand_r_grip", x + Math.cos(HA) * 365, y + Math.sin(HA) * 365); else { var hw = v.kind === "stonepot" ? 245 : 262; A.put(c, "ck_hand_l_grip", x - hw, y + 36); A.put(c, "ck_hand_r_grip", x + hw, y + 36); } }
   }
@@ -53,8 +53,8 @@ GB.cookBench = (function () {
     if (P.soup > 0) K.round(c, 0, 0, ({ ck_soup_bowl: 158, ck_noodle_bowl: 176 }[P.type] || 150) * Math.sqrt(Math.min(1, P.soup)), P.col || "#f6f7ff", lw(0.6));
     if (P.snow > 0) A.put(c, "ck_ice_snow", 0, 0, { s: 0.25 + 0.75 * Math.sqrt(P.snow) });
     P.objs.forEach(function (o) { obj(c, o, o.x, o.y, t); });
-    P.got.forEach(function (q) { var k = q.h * q.h; bit(c, q, lerp(q.px, q.sx, k), lerp(q.py, q.sy, k) - Math.sin(q.h * Math.PI) * 50, 1 + 0.25 * q.h); });
-    P.sauce.forEach(function (q) { sauce(c, q); }); c.restore();
+    function got(top) { P.got.forEach(function (q) { if (!q.top !== !top) return; var k = q.h * q.h; bit(c, q, lerp(q.px, q.sx, k), lerp(q.py, q.sy, k) - Math.sin(q.h * Math.PI) * 50, 1 + 0.25 * q.h); }); }
+    got(0); P.sauce.forEach(function (q) { sauce(c, q); }); got(1); c.restore();
     if (l > 0.3) { A.put(c, "ck_hand_l", p.x - 220 * z, y + 95 * z); A.put(c, "ck_hand_r", p.x + 220 * z, y + 95 * z); }
   }
   function sauce(c, q) { q.lines.forEach(function (ln) { if (q.dot) ln.forEach(function (p, i) { if (i % 2) return; K.round(c, p[0] + Math.sin(i * 7) * 9, p[1] + Math.cos(i * 5) * 9, 6.5, q.col, 1.6); }); else if (ln.length > 1) { U.line(c, ln, q.w + 9, "rgba(67,40,26,.75)"); U.line(c, ln, q.w, q.col); U.line(c, ln.map(function (p) { return [p[0] - 2, p[1] - 4]; }), q.w * 0.22, "rgba(255,255,255,.5)"); } }); }
@@ -80,7 +80,7 @@ GB.cookBench.ball = (function () {
   var K = GB.cookKit, A = GB.cookArt, U = GB.sart, lw = K.lw, G = [], i, R = 158; for (i = 0; i < 95; i++) G.push({ a: i * 2.39996, d: Math.sqrt((i + 0.5) / 95) * 0.93, r: i * 1.3, star: i % 7 === 3 });
   function rad(o, th) { var r = 1.02 + 0.1 * (o.flat[0] + o.flat[1] + o.flat[2]) / 3, k, c1; for (k = 0; k < 3; k++) { if (o.flat[k] <= 0) continue; c1 = Math.cos(th - k * Math.PI * 2 / 3); if (c1 > 0.05) r = Math.min(r, K.lerp(1.06, 0.64, o.flat[k]) / c1); } return Math.min(r, 1.16); }
   return function (c, o, t) {
-    var p = o.press || 0, gold = p >= 0.6 && p <= 0.86, sq = K.clamp(p * 0.24 - (o.spr || 0) * 0.35, -0.12, 0.34), RR = R * (0.2 + 0.8 * (o.grow == null ? 1 : o.grow)), sh, j; if (gold) U.glow(c, 0, 0, R * 2, "255,220,110", 0.7 + 0.2 * Math.sin(t * 30));
+    var p = o.press || 0, gold = p >= 0.6 && p <= 0.86, sq = K.clamp(p * 0.24 - (o.spr || 0) * 0.35, -0.12, 0.34), RR = R * (o.big ? 1.17 : 1) * (0.2 + 0.8 * (o.grow == null ? 1 : o.grow)), sh, j; if (gold) U.glow(c, 0, 0, R * 2, "255,220,110", 0.7 + 0.2 * Math.sin(t * 30));
     for (sh = 1; sh >= 0; sh--) {
       c.save(); c.translate(sh * 8 + (p > 0.86 ? Math.sin(t * 90) * 6 : 0), sh * 20); c.scale(1 - sq, 1 + sq * 0.55); c.beginPath(); for (j = 0; j <= 72; j++) { var th = j * Math.PI / 36, r = rad(o, th - o.rot) * RR * 0.95; j ? c.lineTo(Math.cos(th) * r, Math.sin(th) * r) : c.moveTo(Math.cos(th) * r, Math.sin(th) * r); } c.closePath();
       if (sh) { c.fillStyle = "rgba(60,26,10,.28)"; c.fill(); c.restore(); }

@@ -309,9 +309,9 @@ GB.scenes.shop = (function () {
     var ingQ = GB.state.takeFor(d);            // 사냥 재료 ★에 따라 값이 0.8~1.3배
     if (Object.keys(d.need).some(function (id) { return D.ING[id].where; })) s.today.huntDishes = (s.today.huntDishes || 0) + 1;
     var t = { id: rt.nextId++, guest: g, dish: d, ingQ: ingQ, price: Math.round(GB.state.price(pick.best.m) * GB.state.RULES.ingPrice[ingQ]), rate: pick.best.m.rate, taste: pick.best.taste,
-              st: "queue", by: null, t: 0, stars: 0, claimed: null };
+              st: "queue", by: null, t: 0, stars: 0, claimed: null, amt: null, req: GB.cookAmt.request(d.id, g.race, s.day) };
     rt.tickets.push(t);
-    g.ticket = t; g.state = "waiting"; g.bubble = { text: pick.best.face.icon, t: 1.4 };
+    g.ticket = t; g.state = "waiting"; g.bubble = t.req ? { text: GB.cookAmt.say(t.req), t: 3 } : { text: pick.best.face.icon, t: 1.4 };
     markSoldOut();
     rt.dirty = true;
   }
@@ -344,8 +344,8 @@ GB.scenes.shop = (function () {
     var tasteF = [0.55, 0.85, 1.1][t.taste], qualF = { 1: 0.8, 2: 1.0, 3: 1.3 }[t.stars] || 1;
     var priceF = t.rate <= 0.9 ? 1.08 : t.rate <= 1.05 ? 1.0 : t.rate <= 1.15 ? 0.92 : 0.82;
     var waitF = 1 - 0.35 * (1 - Math.max(0, g.patience) / g.patienceMax);
-    var sat = tasteF * qualF * priceF * waitF;
-    var mult = comboMult(t.combo), base = t.taste === 2 && sat >= 0.95 ? t.price * R.tipRate : 0;
+    var j = GB.cookAmt.judge(t.dish.id, g.race, t.req, t.amt), sat = tasteF * qualF * priceF * waitF * j.f;      // 넣은 양과 부탁
+    var mult = comboMult(t.combo), base = (t.taste === 2 && sat >= 0.95 ? t.price * R.tipRate : 0) + (j.ok ? t.price * R.reqTip : 0);
     var tip = Math.round(base * mult);
     GB.state.addCash(t.price + tip);
     s.today.sales += t.price; s.today.tips += tip; s.today.served++;
@@ -354,14 +354,14 @@ GB.scenes.shop = (function () {
     if (t.stars <= 1) s.today.lowStars = (s.today.lowStars || 0) + 1;
     var band = sat >= 1.0 ? "good" : sat >= 0.75 ? "ok" : "bad";
     rep(g.race, band === "good" ? 2 : band === "ok" ? 0.5 : -1.5);
-    var lines = D.REVIEW[g.race][band];
-    s.today.reviews.push({ race: g.race, band: band, text: lines[Math.floor(Math.random() * lines.length)], dish: t.dish.name, stars: t.stars, sat: sat, taste: t.taste });
+    var lines = D.REVIEW[g.race][band], rv = j.ok === false || band !== "bad" ? GB.cookAmt.review(g.race, t.req, j) : null; if (t.req) s.today[j.ok ? "reqOk" : "reqNo"] = (s.today[j.ok ? "reqOk" : "reqNo"] || 0) + 1;
+    s.today.reviews.push({ race: g.race, band: band, text: rv || lines[Math.floor(Math.random() * lines.length)], dish: t.dish.name, stars: t.stars, sat: sat, taste: t.taste });
     g.sat = sat; g.ate = true;
     t.st = "done";
     floatText(g, "+" + GB.ui.won(t.price) + (tip ? "  팁 +" + GB.ui.won(tip) + (mult > 1 ? " (×" + mult.toFixed(2).replace(/0$/, "") + ")" : "") : ""), tip ? "#ffe08a" : "#c4f5d3");
     GB.sfx.play("coin"); if (band === "good") GB.sfx.play("happy");
     rt.dirtySeats[g.seat.i] = true;
-    var bub = band === "good" ? "😊 잘 먹었다" : band === "ok" ? "🙂" : "😞";
+    var bub = j.ok ? "😊 부탁한 대로다!" : j.ok === false ? "😞 " + GB.cookAmt.name(t.req.k) + " 양이…" : band === "good" ? "😊 잘 먹었다" : band === "ok" ? "🙂" : "😞";
     if (SPOT.toilet && Math.random() < 0.15) {        // 가끔 화장실에 들렀다 가요
       g.state = "toilet"; g.seatFree = true; g.bubble = { text: bub, t: 1.6 };
       g.path = path({ gx: g.seat.c.gx, gy: g.seat.c.gy }, SPOT.toilet); g.timer = 3;
@@ -433,7 +433,7 @@ GB.scenes.shop = (function () {
       { fn: function () {
         list.forEach(function (t) {
           if (t.cancel) { GB.ui.toast("손님이 가 버려서 " + t.dish.name + "는 버렸어요", 1400); t.st = "done"; return; }
-          t.st = "ready"; t.stars = roll(GB.crew.skill(wk.key), t.dish.id); t.readyBy = wk;
+          t.st = "ready"; t.stars = roll(GB.crew.skill(wk.key), t.dish.id); t.amt = GB.cookAmt.staff(t.req, GB.crew.skill(wk.key), GB.state.familiar && GB.state.familiar(t.dish.id)); t.readyBy = wk;
         });
         GB.sfx.play("ding", 0.5);
         wk.cooking = null;
@@ -987,7 +987,7 @@ GB.scenes.shop = (function () {
     live.slice(0, max).forEach(function (t) {
       var bar = ui.el("div", { class: "pbar-fill" }); refs["#" + t.id] = { el: bar, t: t };
       var who = t.st === "queue" ? "주문 대기" : t.st === "cook" ? (t.by ? t.by.info.name : "") + " 조리 중" : t.st === "player" ? "만들던 중" : t.st === "ready" ? "다 됐어요" : "나르는 중";
-      var b = ui.el("button", { type: "button", class: "tk " + t.st + (t === hot ? " hot" : "") }, [dishImg(t.dish.id), ui.el("b", { text: t.dish.name }), ui.el("span", { text: who }), ui.el("div", { class: "pbar" }, [bar])]);
+      var b = ui.el("button", { type: "button", class: "tk " + t.st + (t === hot ? " hot" : "") }, [dishImg(t.dish.id), ui.el("b", { text: t.dish.name }), t.req && t.st !== "ready" && t.st !== "carry" ? ui.el("span", { class: "rq", text: GB.cookAmt.label(t.req) }) : ui.el("span", { text: who }), ui.el("div", { class: "pbar" }, [bar])]);
       b.addEventListener("click", function () {
         if (!mineable(t)) { ui.toast(D.RACES[t.guest.race].name + " 손님 · " + t.dish.name + " · " + (t.cancel ? "손님이 가셨어요" : t.st === "served" || t.st === "done" ? "나갔어요" : "다 돼서 곧 나가요")); return; }
         cook(t);
@@ -1342,21 +1342,21 @@ GB.scenes.shop = (function () {
       var st = { toSeat: "자리로 가는 중", reading: "메뉴 보는 중", waiting: "주문한 요리를 기다려요", eating: "맛있게 먹는 중", toilet: "화장실에 들렀어요", leaving: "돌아가는 중" }[g.state];
       ui.balloon({ title: R0.name + " 손님 " + P0.icon, dim: false,
         html: "<b>성격</b> " + P0.name + " · <b>입맛</b> " + R0.likes + "<br><b>지금</b> " + st +
-          (g.ticket ? "<br><b>주문</b> " + g.ticket.dish.name + " " + GB.ui.won(g.ticket.price) : "") +
+          (g.ticket ? "<br><b>주문</b> " + g.ticket.dish.name + " " + GB.ui.won(g.ticket.price) + (g.ticket.req ? "<br><b>부탁</b> " + GB.cookAmt.label(g.ticket.req) : "") : "") +
           (g.state === "waiting" ? "<br><b>인내심</b> " + Math.round(Math.max(0, g.patience) / g.patienceMax * 100) + "%" : ""),
         buttons: [{ label: "닫기" }] });
     },
   };
 
   // 직접 만든 요리를 손님 앞으로
-  function deliver(uid, stars) {
+  function deliver(uid, stars, amt) {
     if (!rt) return;
     var t = rt.tickets.filter(function (x) { return x.id === uid; })[0];
-    if (t) { t.st = t.cancel ? "done" : "ready"; t.stars = stars; t.readyBy = null; t.player = true; rt.dirty = true; }
+    if (t) { t.st = t.cancel ? "done" : "ready"; t.stars = stars; t.amt = amt || null; t.readyBy = null; t.player = true; rt.dirty = true; }
     // 큰 조리도구면 기다리던 같은 주문까지 한 번에 나와요
     if (t) {
-      var more = rt.tickets.filter(function (x) { return x !== t && x.st === "queue" && !x.cancel && x.dish === t.dish; }).slice(0, Math.max(0, GB.shops.hands(t.dish.st) - 1));
-      more.forEach(function (x) { x.st = "ready"; x.stars = stars; x.readyBy = null; x.player = true; });
+      var more = rt.tickets.filter(function (x) { return x !== t && x.st === "queue" && !x.cancel && x.dish === t.dish && GB.cookAmt.same(x.req, t.req); }).slice(0, Math.max(0, GB.shops.hands(t.dish.st) - 1));
+      more.forEach(function (x) { x.st = "ready"; x.stars = stars; x.amt = t.amt; x.readyBy = null; x.player = true; });
       if (more.length) GB.ui.toast("기다리던 같은 주문까지 " + (more.length + 1) + "접시를 한 번에 냈어요!", 2000);
     }
     if (t && stars >= 3 && GB.state.addMastery(t.dish.id)) {
@@ -1376,7 +1376,7 @@ GB.scenes.shop = (function () {
     tickets: function () {
       if (!rt) return [];
       return rt.tickets.filter(function (t) { return (t.st === "queue" || t.st === "player") && !t.cancel; }).map(function (t) {
-        return { id: t.id, dish: t.dish.id, name: t.dish.name, st: t.st, race: t.guest.race, ratio: Math.max(0, t.guest.patience / t.guest.patienceMax) };
+        return { id: t.id, dish: t.dish.id, name: t.dish.name, st: t.st, race: t.guest.race, req: t.req, ratio: Math.max(0, t.guest.patience / t.guest.patienceMax) };
       });
     },
     take: function (id) { var t = GB.shopApi.ticket(id); if (!t || t.cancel || (t.st !== "queue" && t.st !== "player")) return null; t.st = "player"; rt.dirty = true; return t; },
