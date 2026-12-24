@@ -34,12 +34,14 @@ GB.scenes.market = {
     on.sort(function (a, b) { return (b.n > 0) - (a.n > 0) || !!a.d.late - !!b.d.late; });
     return { on: on, off: off };
   },
+  dishRow: function (z, mark) {      // mark: 짚어 보일 재료 {id: 1}. 전투의 몬스터 창도 이 줄을 써요
+    var E = GB.ui.el, s = GB.state.get(), ING = GB.data.ING;
+      var d = z.d, need = E("div", { class: "ing-need" }, Object.keys(d.need).map(function (k) { var have = s.stock[k] || 0, low = have < d.need[k]; return E("span", { class: (mark[k] ? "me" : "") + (low && !z.why ? " low" : ""), text: ING[k].name + " " + d.need[k] }); }));
+      return E("div", { class: "list-item ing-dish" + (z.why ? " off" : "") }, [this.pic(d.id), E("div", { class: "grow" }, [E("b", { text: (GB.state.familiar(d.id) ? "★ " : "") + d.name + (d.late ? " (심야)" : "") }), need, z.why ? E("div", { class: "ing-why", text: z.why }) : null]), z.why ? null : E("span", { class: "ing-n" + (z.n ? "" : " no"), text: z.n ? z.n + "접시" : "모자라요" })]);
+  },
   showUses: function (id, spot) {
     if (this.box) return; var ui = GB.ui, E = ui.el, s = GB.state.get(), ING = GB.data.ING, q = this.uses(id), self = this, kids = [], nm = ING[id].name;
-    function row(z) {
-      var d = z.d, need = E("div", { class: "ing-need" }, Object.keys(d.need).map(function (k) { var have = s.stock[k] || 0, low = have < d.need[k]; return E("span", { class: (k === id ? "me" : "") + (low && !z.why ? " low" : ""), text: ING[k].name + " " + d.need[k] }); }));
-      return E("div", { class: "list-item ing-dish" + (z.why ? " off" : "") }, [self.pic(d.id), E("div", { class: "grow" }, [E("b", { text: (GB.state.familiar(d.id) ? "★ " : "") + d.name + (d.late ? " (심야)" : "") }), need, z.why ? E("div", { class: "ing-why", text: z.why }) : null]), z.why ? null : E("span", { class: "ing-n" + (z.n ? "" : " no"), text: z.n ? z.n + "접시" : "모자라요" })]);
-    }
+    var hi = {}; hi[id] = 1; function row(z) { return self.dishRow(z, hi); }
     if (q.on.length) kids.push(E("div", { class: "sec", text: "배운 요리 " + q.on.length + "가지" }), E("div", { class: "list" }, q.on.map(row)));
     if (q.off.length) kids.push(E("div", { class: "sec", text: "아직 못 만드는 요리 " + q.off.length + "가지" }), E("div", { class: "list" }, q.off.map(row)));
     if (!kids.length) kids.push(ui.text("아직 이 재료를 쓰는 요리가 없어요."));
