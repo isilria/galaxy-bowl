@@ -413,7 +413,7 @@ GB.makeShop = function (show) {      // show: 시작 화면 뒤에서 저절로 
     s.today.reviews.push({ race: g.race, band: band, text: g.reg ? GB.reg.review(g.reg, band, t.stars) : GB.eve && t.burnt && band !== "good" && j.ok !== false ? GB.eve.review(g.race) : rv || lines[Math.floor(Math.random() * lines.length)], who: g.reg ? GB.reg.X[g.reg].name : undefined, dish: t.dish.name, stars: t.stars, sat: sat, taste: t.taste });
     g.sat = sat; g.ate = true;
     t.st = "done";
-    floatText(g, "+" + GB.ui.won(t.price) + (tip ? "  팁 +" + GB.ui.won(tip) + (mult > 1 ? " (×" + mult.toFixed(2).replace(/0$/, "") + ")" : "") : ""), tip ? "#ffe08a" : "#c4f5d3", hand ? "손맛 팁 " + GB.ui.won(hand) : "");
+    floatText(g, "+" + GB.ui.won(t.price) + (tip ? "  팁 +" + GB.ui.won(tip) + (hand ? " (★손맛 " + GB.ui.won(hand) + ")" : mult > 1 ? " (×" + mult.toFixed(2).replace(/0$/, "") + ")" : "") : ""), tip ? "#ffe08a" : "#c4f5d3", hand ? 2.2 : 1.6);      // 손맛 팁이 있으면 연속 배수 자리에 (배수는 왼쪽 위에 늘 보여요)
     GB.sfx.play("coin"); if (band === "good") GB.sfx.play("happy");
     if (oneMore(g, sat)) return;
     rt.dirtySeats[g.seat.i] = true;
@@ -436,7 +436,7 @@ GB.makeShop = function (show) {      // show: 시작 화면 뒤에서 저절로 
       rt.floats.push({ gx: g.gx, gy: g.gy - 0.6, text: "연속 " + rt.combo + "!" + (rt.combo === 10 ? " 팁 1.5배" : ""), color: "#ffd36b", t: 2 });
     }
   }
-  function floatText(g, text, color, top) { rt.floats.push({ gx: g.gx, gy: g.gy, text: text, color: color, top: top, t: top ? 2.2 : 1.6 }); }      // top: 윗줄에 하얀 글씨로 한 줄 더
+  function floatText(g, text, color, t) { rt.floats.push({ gx: g.gx, gy: g.gy, text: text, color: color, t: t || 1.6 }); }
 
   // ── 일꾼(지점장·직원) 할 일 고르기 ─────────
   // 한 사람이 한 번에 만드는 접시 수는 조리도구가 정해요 (shops.js TOOLS). 바위돌은 화덕에 한 접시 더
@@ -1396,11 +1396,10 @@ GB.makeShop = function (show) {      // show: 시작 화면 뒤에서 저절로 
       rt.walkers.forEach(function (wk) { if (wk.bubble) bubble(ctx, wk, wk.bubble.text); });
       rt.floats.forEach(function (f) {
         var c = cellCenter(f.gx, f.gy);
-        ctx.save(); ctx.globalAlpha = Math.min(1, f.t); ctx.font = GB.font(Math.max(13, cam.tw * 0.26)); ctx.textAlign = "center";
+        ctx.save(); ctx.globalAlpha = Math.min(1, f.t); ctx.font = GB.font(Math.max(15, cam.tw * 0.26)); ctx.textAlign = "center";
         ctx.lineWidth = 3; ctx.strokeStyle = "rgba(20,20,40,.85)"; ctx.fillStyle = f.color;
         var y = c.y - cam.tw * 1.4 - (1.6 - f.t) * 24;
-        ctx.strokeText(f.text, c.x, y); ctx.fillText(f.text, c.x, y);
-        if (f.top) { y -= Math.max(16, cam.tw * 0.31); ctx.fillStyle = "#fff"; ctx.strokeText(f.top, c.x, y); ctx.fillText(f.top, c.x, y); } ctx.restore();
+        ctx.strokeText(f.text, c.x, y); ctx.fillText(f.text, c.x, y); ctx.restore();
       });
     },
     tap: function (x, y) {
