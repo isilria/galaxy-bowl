@@ -45,8 +45,10 @@ GB.spr = (function () {
   /* act = { k: m 이동 · a 공격 · h 맞음 · t 기술 · j 신남 · spore · curl, p 0~1, el } */
   function battle(ctx, u, x, y, s, t, o) {
     var who = u.key, hero = !u.side && HERO[who]; if (u.side ? who in HERO : !hero) return false;
-    if (!ready(who, "b")) return waiting(who, "b");
-    var v = o.vy > 0 || (!o.vx && !o.vy) ? "d" : o.vy < 0 ? "u" : "s", flip = v === "s" && o.vx < 0, a = o.act || {}, p = a.p || 0, f, sy = 1, S = D.who[who].b, w = o.weapon, still = false;
+    var set = o.iso && has(who, "d") ? "d" : "b";         // d = 마름모 전투의 비스듬한 두 방향
+    if (!ready(who, set)) return waiting(who, set);
+    var v = o.vy > 0 || (!o.vx && !o.vy) ? "d" : o.vy < 0 ? "u" : "s", flip = v === "s" && o.vx < 0, a = o.act || {}, p = a.p || 0, f, sy = 1, S = D.who[who][set], w = o.weapon, still = false;
+    if (set === "d") { v = o.vx > 0 || o.vy < 0 ? "ne" : "se"; flip = o.vx < 0 || o.vy < 0; }
     var seed = (u.uid ? String(u.uid).length * 7 + String(u.uid).charCodeAt(String(u.uid).length - 1) : 0);
     if (hero) {
       if (o.sleep) { f = "z_" + v; sy = 1 + 0.02 * Math.sin(t * 1.7); still = true; }
@@ -71,10 +73,10 @@ GB.spr = (function () {
       if (o.sleep) sy = 1 + 0.02 * Math.sin(t * 1.7);
     }
     var hold = hero && !o.bare && !still && !(who === "rock" && !w);
-    function wpn(c, m, k) { var up = a.k === "t" || a.k === "j", bx = m[8], by = m[9]; if (/^[rm]/.test(f) && v !== "s" && !gunOf(who, w)) { bx = v === "d" ? -0.5 : 0.5; by = -0.8; } held(c, who, w, m[6] * k, m[7] * k, up ? -0.3 : bx, up ? -0.95 : by, 100 * k); }      // 두 팔을 들 때와 우리를 보고 설 때는 날이 보이게 위로
-    var ok = draw(ctx, who, "b", f, x, y, s * 0.58, { flip: flip, sy: sy, flash: o.flash,
+    function wpn(c, m, k) { var up = a.k === "t" || a.k === "j", bx = m[8], by = m[9]; if (/^[rm]/.test(f) && set === "b" && v !== "s" && !gunOf(who, w)) { bx = v === "d" ? -0.5 : 0.5; by = -0.8; } held(c, who, w, m[6] * k, m[7] * k, up ? -0.3 : bx, up ? -0.95 : by, 100 * k); }      // 두 팔을 들 때와 우리를 보고 설 때는 날이 보이게 위로
+    var ok = draw(ctx, who, set, f, x, y, s * 0.58, { flip: flip, sy: sy, flash: o.flash,
       back: hold && function (c, m, k) { if (m.length > 9 && m[10]) wpn(c, m, k); }, front: hold && function (c, m, k) { if (m.length > 9 && !m[10]) wpn(c, m, k); } });
-    if (ok && hero && a.k === "a" && !gunOf(who, w) && p > 0.24 && p < 0.52) arc(ctx, x, y - s * 0.38, s, o.vx, o.vy, (p - 0.24) / 0.28, w, who);
+    if (ok && hero && a.k === "a" && !gunOf(who, w) && p > 0.24 && p < 0.52) arc(ctx, x, y - s * 0.38, s, set === "d" ? (flip ? -1 : 1) : o.vx, set === "d" ? (v === "ne" ? -0.5 : 0.5) : o.vy, (p - 0.24) / 0.28, w, who);
     return ok;
   }
   function swing(p, hit) { return p < 0.32 ? p / 0.32 * hit : hit + (p - 0.32) / 0.68 * (1 - hit); }   // 맞는 순간(0.32)에 휘두른 장면이 오게
