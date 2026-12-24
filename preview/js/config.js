@@ -1,0 +1,31 @@
+/* 은하 한 그릇 — 기본 설정 */
+var GB = window.GB || {};
+window.GB = GB;
+GB.scenes = GB.scenes || {};   // 화면들 (js/scenes/*.js 가 여기에 등록)
+
+GB.config = {
+  name: "은하 한 그릇",
+  version: "0.8.12",         // 직접 ★3으로 만든 요리에 손맛 팁
+  saveKey: "galaxyBowl.save.v0",
+  settingsKey: "galaxyBowl.settings.v0",
+  // 그림 파일을 찾을 폴더. 파일 이름 = 에셋 주문서의 ID (예: assets/chr_owner_stand.png)
+  assetDir: "assets/",
+  assetExt: [".png", ".webp", ".jpg"],
+};
+
+// 맛보기: 주소 끝에 ?try=9 를 붙이면 9일차부터 해 보는 판이 열려요. 저장 자리가 따로라 하던 게임은 그대로예요
+GB.config.tryDay = Math.min(27, +((/[?&]try=(\d+)/.exec(window.location.search) || [])[1] || 0));
+if (GB.config.tryDay) GB.config.saveKey = "galaxyBowl.try.v0";
+// 조작 시험판: ?lab=1 (js/lab.js). 여기도 저장 자리가 따로예요
+GB.config.lab = /[?&]lab=1/.test(window.location.search);
+// 전투 시험판: ?lab=battle (js/lab-battle.js). 맵과 무기를 골라 싸움만 해 봐요
+GB.config.labBattle = /[?&]lab=battle/.test(window.location.search);
+// 심야 메뉴 연습판: ?lab=night (js/night/). 음료·칵테일·꼬치 만드는 손맛만 해 봐요. 본편에서는 가게를 한 번 옮긴 뒤 저녁을 마치면 열 수 있어요
+GB.config.labNight = /[?&]lab=night/.test(window.location.search);
+GB.config.weekKey = GB.config.tryDay ? "galaxyBowl.tryweek.v0" : "galaxyBowl.week.v0";
+if (GB.config.lab || GB.config.labBattle || GB.config.labNight) GB.config.saveKey = "galaxyBowl.lab.v0";
+
+// 캔버스 글꼴 (CSS의 --font-body / --font-title 과 같은 순서)
+GB.FONT_BODY = '"SebangGothic", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif';
+GB.FONT_TITLE = '"DancingPeople", "Jua", ' + GB.FONT_BODY;   // 춤추는사람들 파일이 없으면 주아
+GB.font = function (size, weight, title) { return (weight || 700) + " " + Math.round(size) + "px " + (title ? GB.FONT_TITLE : GB.FONT_BODY); };
