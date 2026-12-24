@@ -147,6 +147,7 @@ GB.trip = (function () {
     nodes.push(E("div", { class: "list" }, kinds.map(function (k) { var m = X.MON[k], w = X.weakTo(m.elm); return E("div", { class: "list-item" }, [E("span", { class: "tr-n" }, [FX.chip(m.elm, 22), document.createTextNode(m.name)]), E("span", { class: "tr-n" }, w.length ? w.filter(function (e) { return e !== "dark" || m.elm === "dark"; }).map(chip) : [E("span", { text: "상성 없음" })])]); })));
     var can = [], lack = [];
     D.DISHES.forEach(function (d) {
+      if (d.late) return;      // 심야 메뉴는 저녁에 못 팔아요
       var hunt = Object.keys(d.need).filter(function (id) { return D.ING[id].where; }); if (!hunt.length || !GB.crew.cookHere(d.cook) || (d.unlock.cold && !s.cold) || !hunt.some(function (id) { return from(id, at); }) || hunt.some(function (id) { return !from(id, at) && (s.stock[id] || 0) < d.need[id]; })) return;
       var no = Object.keys(d.need).filter(function (id) { return D.ING[id].market && (s.stock[id] || 0) < d.need[id]; }); if (no.length) lack.push(d.name + "(" + no.map(function (id) { return D.ING[id].name; }).join("·") + ")"); else can.push(d.name);
     });

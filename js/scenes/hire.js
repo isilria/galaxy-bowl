@@ -66,7 +66,7 @@ GB.scenes.hire = (function () {
     return out;
   }
   function mealBox() {
-    var ui = GB.ui, ds = GB.state.menu().map(function (m) { return D.DISH[m.dish]; }).filter(function (d) { return GB.state.servings(d) > 0; }), box;
+    var ui = GB.ui, ds = GB.state.menu().map(function (m) { return D.DISH[m.dish]; }).filter(function (d) { return !d.kit && GB.state.servings(d) > 0; }), box;
     if (!ds.length) { ui.toast("창고에 만들 재료가 없어요"); return; }
     var good = function (d) { return hired().filter(function (k) { return D.STAFF[k].like === d.id || d.taste[D.STAFF[k].race] === 2; }).map(function (k) { return D.STAFF[k].name; }); };
     ds.sort(function (a, b) { return good(b).length - good(a).length || a.cost - b.cost; });

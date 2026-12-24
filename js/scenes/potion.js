@@ -28,7 +28,7 @@ GB.scenes.potion = (function () {
         : [{ label: "맡기기 (★2)", onClick: function () { if (pay(id)) { made(id, 2); GB.sfx.play("good"); ui.toast(I.name + " ★★이 됐어요"); scene.panel(); } } }, { label: "직접 만들기", cls: "primary", onClick: function () { if (pay(id)) GB.go("cook", { brew: id }); } }] });
   }
   function lunch() {
-    var ui = GB.ui, box, ds = GB.state.menu().map(function (m) { return D.DISH[m.dish]; }).filter(function (d) { return GB.state.servings(d) > 0; }).sort(function (a, b) { return a.cost - b.cost; });
+    var ui = GB.ui, box, ds = GB.state.menu().map(function (m) { return D.DISH[m.dish]; }).filter(function (d) { return !d.kit && GB.state.servings(d) > 0; }).sort(function (a, b) { return a.cost - b.cost; });
     if (!ds.length) { ui.toast("도시락을 쌀 재료가 창고에 없어요"); return; }
     box = ui.balloon({ title: "무엇을 싸 갈까요?", content: ui.el("div", { class: "b-scroll" }, ds.slice(0, 6).map(function (d) { var f = GB.state.familiar(d.id); return ui.choice("🍱", d.name, (f ? "손에 익어서 ★3 도시락 · 체력 50" : "체력 40") + " · 저녁에 팔 것이 한 접시 줄어요", function () { box.close(); GB.state.takeFor(d); made("item_lunchbox", f ? 3 : 2); GB.sfx.play("good"); ui.toast(d.name + " 도시락을 쌌어요"); scene.panel(); }); })), buttons: [{ label: "닫기" }] });
   }

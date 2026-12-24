@@ -5,7 +5,7 @@ GB.scenes = GB.scenes || {};   // 화면들 (js/scenes/*.js 가 여기에 등록
 
 GB.config = {
   name: "은하 한 그릇",
-  version: "0.8.0",          // 새 원정·단골·피로 실수·심야영업과 음료를 본편에 한꺼번에
+  version: "0.8.1",          // 새 원정·단골·피로 실수·심야영업과 음료를 본편에 한꺼번에
   saveKey: "galaxyBowl.save.v0",
   settingsKey: "galaxyBowl.settings.v0",
   // 그림 파일을 찾을 폴더. 파일 이름 = 에셋 주문서의 ID (예: assets/chr_owner_stand.png)

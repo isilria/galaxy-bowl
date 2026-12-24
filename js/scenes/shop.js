@@ -192,7 +192,7 @@ GB.scenes.shop = (function () {
   // 고용 전 나리가 원정을 도왔으면 돈 대신 저녁 한 그릇 (나리가 좋아할 만한, 제일 싼 요리)
   function treatNari(s) {
     if (!s.today.nariHelped || s.today.nariFed) return null;
-    var d = GB.state.menu().map(function (m) { return D.DISH[m.dish]; }).filter(function (x) { return GB.state.servings(x) > 0; }).sort(function (a, b) { return a.cost - b.cost; })[0];
+    var d = GB.state.menu().map(function (m) { return D.DISH[m.dish]; }).filter(function (x) { return !x.kit && GB.state.servings(x) > 0; }).sort(function (a, b) { return a.cost - b.cost; })[0];
     s.today.nariFed = true;
     if (!d) return null;
     GB.state.takeFor(d);
@@ -1125,7 +1125,7 @@ GB.scenes.shop = (function () {
       setup();
       if (!rt || rt.day !== s.day || rt.shop !== s.shopStage) { rt = freshRuntime(); s.phase = "영업 준비"; if (s.today.eveDone) { rt.phase = "done"; s.phase = "영업 끝"; } }      // 저녁을 마치고 껐다 켠 날
       var mn = GB.state.menu();
-      if (mn.length && (!s.sign || !mn.some(function (m) { return m.dish === s.sign; }))) s.sign = mn[0].dish;   // 입간판은 알아서 하나 적어 둠
+      if (mn.length && !GB.late.on() && (!s.sign || !mn.some(function (m) { return m.dish === s.sign; }))) s.sign = mn[0].dish;   // 입간판은 알아서 하나 적어 둠
       else if (rt.phase === "prep") rt.workers = makeWorkers();
       if (p && p.cancelCook) {
         var tc = rt.tickets.filter(function (x) { return x.id === p.cancelCook; })[0];
