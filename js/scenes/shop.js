@@ -88,9 +88,9 @@ GB.makeShop = function (show) {      // show: 시작 화면 뒤에서 저절로 
   function cellCenter(gx, gy) { return iso(gx + 0.5, gy + 0.5); }
   function room3() { return GB.room && GB.room.on() && GB.room.shop(Q.n); }      // 이 가게의 3D 방 그림이 있나
   function R3() { return room3() && GB.room.ready(); }
-  function plateAt(i) {      // 그 자리 빈 접시의 화면 자리. 3D 방에서는 자리 앞 상 위
+  function plateAt(i) {      // 그 자리 요리와 빈 그릇의 화면 자리. 3D 방에서는 자리 앞 상 위 (닷지는 상 한가운데라야 옆 손님 머리 위로 보여요)
     var seat = SEATS[i], c = cellCenter(seat.c.gx, seat.c.gy); if (!R3()) return { x: c.x, y: c.y - cam.tw * 0.3 };
-    var v = { se: [1, 0], nw: [-1, 0], sw: [0, 1], ne: [0, -1] }[SEATWAY[i]], p = iso(seat.c.gx + 0.5 + v[0] * 0.68, seat.c.gy + 0.5 + v[1] * 0.68); p.y -= (seat.kind === "bar" ? 1.02 : 0.68) * 86.6 * K3(); return p;
+    var v = { se: [1, 0], nw: [-1, 0], sw: [0, 1], ne: [0, -1] }[SEATWAY[i]], far = seat.kind === "bar" ? 0.95 : /^s/.test(SEATWAY[i]) ? 0.68 : 0.78, p = iso(seat.c.gx + 0.5 + v[0] * far, seat.c.gy + 0.5 + v[1] * far); p.y -= (seat.kind === "bar" ? 1.02 : 0.68) * 86.6 * K3(); return p;
   }
   function K3() { return cam.tw * 0.52 / 100; }
   function at3(x, y, z) { var p = iso(SX + x, SY + y); p.y -= (z || 0) * 86.6 * K3(); return p; }      // 가게 칸 + 높이(단위) → 화면
@@ -184,7 +184,7 @@ GB.makeShop = function (show) {      // show: 시작 화면 뒤에서 저절로 
     var s = GB.state.get();
     return { day: s.day, shop: s.shopStage, phase: "prep", t: 0, speed: 1, guests: [], walkers: [], tickets: [], floats: [], nextId: 1,
              workers: makeWorkers(), spawnList: [], callT: 0, callCd: 0, panelT: 0, dirty: true, ambientT: 0,
-             dirtySeats: {}, stats: null, soldOutSeen: {}, combo: 0 };
+             dirtySeats: {}, left: {}, stats: null, soldOutSeen: {}, combo: 0 };
   }
 
   function pickRace(mix) {
@@ -418,7 +418,7 @@ GB.makeShop = function (show) {      // show: 시작 화면 뒤에서 저절로 
     floatText(g, "+" + GB.ui.won(t.price) + (tip ? "  팁 +" + GB.ui.won(tip) + (hand ? " (★손맛 " + GB.ui.won(hand) + ")" : mult > 1 ? " (×" + mult.toFixed(2).replace(/0$/, "") + ")" : "") : ""), tip ? "#ffe08a" : "#c4f5d3", hand ? 2.2 : 1.6);      // 손맛 팁이 있으면 연속 배수 자리에 (배수는 왼쪽 위에 늘 보여요)
     snd("coin", 1, 1); snd(band === "good" ? "happy_" + g.race : band === "bad" ? "sigh" : "", 0.9); if (hand) snd("star3", 0.7);
     if (oneMore(g, sat)) return;
-    rt.dirtySeats[g.seat.i] = true;
+    rt.dirtySeats[g.seat.i] = true; rt.left[g.seat.i] = GB.meal.kind(t.dish.id);      // 남는 그릇: 접시, 대접, 잔
     var bub = j.ok ? "😊 부탁한 대로다!" : j.ok === false ? "😞 " + GB.cookAmt.name(t.req.k) + " 양이…" : band === "good" ? "😊 잘 먹었다" : band === "ok" ? "🙂" : "😞";
     if (g.reg) bub = GB.reg.ate(g, t, band);
     if (SPOT.toilet && !g.reg && Math.random() < 0.15) {        // 가끔 화장실에 들렀다 가요
@@ -785,6 +785,7 @@ GB.makeShop = function (show) {      // show: 시작 화면 뒤에서 저절로 
     var d = S.side(ent.way || "se"), f, sy = 1, step = function (n, v) { return Math.floor(t * v + seed) % n; }, o = {};
     if (opt.seated) {
       d = S.side(SEATWAY[ent.seat.i]);
+      if (ent.seat.kind === "bar" && S.ready(who, "k")) return S.draw(ctx, who, "k", GB.meal.back(ent, t, seed), c.x, y, u, { sy: 1 + (ent.state === "eating" ? 0 : 0.012 * Math.sin(t * 2.4 + seed)) });      // 닷지: 주방을 보고 앉은 뒷모습
       if (ent.state === "eating" && GB.yum.sour(ent)) { f = "s_" + d.v + "_" + (ent.bubble ? "normal" : "angry"); sy = 0.985 + 0.012 * Math.sin(t * 1.8 + seed); }      // 맛없으면 숟가락을 내려놓고 찡그려요 (먹는 그림은 모두 웃는 얼굴)
       else if (ent.state === "eating" && !(ent.wow > 0)) f = "e_" + d.v + "_" + step(6, 5);
       else { f = "s_" + d.v + "_" + (ent.state === "eating" ? "surprised" : ent.patience < ent.patienceMax * 0.3 ? "angry" : ent.bubble && /★|♪|😊/.test(ent.bubble.text) ? "happy" : "normal"); sy = 1 + 0.012 * Math.sin(t * 2.4 + seed); }
@@ -1331,14 +1332,10 @@ GB.makeShop = function (show) {      // show: 시작 화면 뒤에서 저절로 
         Q.look.pots.forEach(function (q) { outer.push({ d: SX + SY + q[0] + q[1], f: function () { var p = at3(q[0], q[1]); GB.room.piece(ctx, "prop_pots", p.x, p.y, K3()); } }); });
         Q.look.posts.forEach(function (q) { inner.push({ d: SX + SY + q[0] + q[1] - 0.45, f: function () { var p = at3(q[0], q[1]); GB.room.piece(ctx, q[2], p.x, p.y, K3()); } }); });
       }
-      Object.keys(rt.dirtySeats).forEach(function (i) {          // 손님이 먹고 간 그릇
-        var seat = SEATS[i], c = cellCenter(seat.c.gx, seat.c.gy);
-        inner.push({ d: seat.c.gx + seat.c.gy + (r3 && /^s/.test(SEATWAY[i]) ? 1.55 : 0.55), f: function () {
-          var pl = plateAt(i); c = { x: pl.x, y: pl.y + cam.tw * 0.3 };
-          ctx.save(); ctx.fillStyle = "#f3efe6"; ctx.strokeStyle = "#8a7d6a";
-          ctx.beginPath(); ctx.ellipse(c.x, c.y - cam.tw * 0.3, cam.tw * 0.12, cam.tw * 0.06, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.restore();
-        } });
-      });
+      // 상 위: 먹는 중인 요리와 손님이 먹고 간 그릇. 우리 쪽으로 앉은 자리(se, sw)는 탁자보다 앞이라 탁자 다음에
+      var onTable = function (i, f) { var seat = SEATS[i]; inner.push({ d: seat.c.gx + seat.c.gy + (r3 && /^s/.test(SEATWAY[i]) ? 1.55 : 0.55), f: function () { var pl = plateAt(i); f(pl.x, pl.y); } }); };
+      rt.guests.forEach(function (g) { if (g.state === "eating" && g.ticket && !g.path.length) onTable(g.seat.i, function (x, y) { GB.meal.dish(ctx, g.ticket.dish.id, x, y, cam.tw, GB.meal.part(g), t); }); });
+      Object.keys(rt.dirtySeats).forEach(function (i) { onTable(i, function (x, y) { GB.meal.empty(ctx, rt.left[i] || "plate", x, y, cam.tw); }); });
       // 손님을 부르는 동안 할 일이 없으면 지점장이 가게 앞에 나가서 손을 흔들어요 (그림만. 일감이 오면 바로 주방)
       var out = rt.callT > 0 && GB.spr.ready("owner", "s") && rt.workers.filter(function (wk) { return wk.key === "owner" && !wk.path.length && !wk.cooking && !wk.carry; })[0];
       rt.workers.forEach(function (wk) {
@@ -1414,7 +1411,8 @@ GB.makeShop = function (show) {      // show: 시작 화면 뒤에서 저절로 
       var blocks = ords.map(function (q) { return { x: q.x, y: q.y, r: ORD_R() + 2 }; });      // 먹는 반응이 피할 것: 요리 동그라미, 말풍선, 물컵과 연기 느낌표
       says.concat(rt.walkers.filter(function (wk) { return wk.bubble; }).map(function (wk) { return [wk, false]; })).forEach(function (q) { var c = cellCenter(q[0].gx, q[0].gy), y = c.y - cam.tw * (q[1] ? 1.0 : 1.12), sz = sayFont(); ctx.font = GB.font(sz); var hw = ctx.measureText(q[0].bubble.text).width / 2 + 7; blocks.push({ x0: c.x - hw, x1: c.x + hw, y0: y - sz - 10, y1: y + 5 }); });
       if (GB.eve && rt.phase === "open" && !show) { blocks = blocks.concat(GB.eve._icons()); GB.eve.layRags(rt, cam.tw, plateAt, blocks); blocks = blocks.concat(GB.eve._rags()); GB.eve.drawRags(ctx, rt, cam.tw, t, plateAt); }      // 닦을 자리의 걸레
-      GB.yum.draw(ctx, rt.guests, cellCenter, cam.tw, t, blocks, GB.eve && rt.phase === "open" ? GB.eve.under : null);
+      var plates = rt.guests.filter(function (g) { return g.state === "eating" && g.ticket && !g.path.length; }).map(function (g) { var p = plateAt(g.seat.i); return { x: p.x, y: p.y - cam.tw * 0.06, r: cam.tw * 0.13 }; });      // 먹는 반응이 요리도 안 가리게
+      GB.yum.draw(ctx, rt.guests, cellCenter, cam.tw, t, blocks.concat(plates), GB.eve && rt.phase === "open" ? GB.eve.under : null);
       if (GB.eve && rt.phase === "open" && !show) GB.eve.draw(ctx, rt, cellCenter, cam.tw, t, out);      // 연기와 느낌표, 물컵, 졸음
       says.forEach(function (q) { bubble(ctx, q[0], q[0].bubble.text, { seated: q[1] }); });
       rt.walkers.forEach(function (wk) { if (wk.bubble) bubble(ctx, wk, wk.bubble.text); });

@@ -1,6 +1,6 @@
 /* 3D로 빚어 2D처럼 찍은 움직임 그림 (주인공 넷, 1장 손님 열, 몬스터 여덟)
    - 그림은 assets/spr/<이름>_<묶음>.webp 한 장에 모여 있고, 어느 칸인지는 js/sprites-data.js 에 있어요 (3d_test/source/pack.py 가 만들어요)
-   - 묶음: s 영업, b 전투. 칸 이름은 '동작_방향_번호' (예: w_se_3 = 오른쪽 아래로 걷기 넷째 장)
+   - 묶음: s 영업, k 닷지에 앉은 뒷모습(js/meal.js), b 전투. 칸 이름은 '동작_방향_번호' (예: w_se_3 = 오른쪽 아래로 걷기 넷째 장)
    - 그림이 아직 안 왔거나 없는 사람이면 false를 돌려줘서, 부르는 쪽이 옛 자리 그림을 그려요 */
 GB.spr = (function () {
   var D = GB.sprData || { v: "", who: {} }, cache = {}, INK = "#2a1b24";
@@ -146,7 +146,7 @@ GB.spr = (function () {
   var SETS = { shop: ["owner", "nari", "rock", "ciel"], battle: ["owner", "nari", "rock", "ciel"] };
   function preload(group) {
     var s = GB.state && GB.state.get && GB.state.get();
-    if (group === "shop") { SETS.shop.forEach(function (k) { if (k === "owner" || (s && s.staff && s.staff[k] && s.staff[k].hired)) load(k, "s"); }); Object.keys(D.who).forEach(function (k) { if (/^cus_/.test(k)) load(k, "s"); }); }
+    if (group === "shop") { SETS.shop.forEach(function (k) { if (k === "owner" || (s && s.staff && s.staff[k] && s.staff[k].hired)) load(k, "s"); }); Object.keys(D.who).forEach(function (k) { if (/^cus_/.test(k)) { load(k, "s"); if (has(k, "k")) load(k, "k"); } }); }
     // 전투 그림은 커서 데려가는 사람과 이번 원정에 나오는 몬스터만
     if (group === "hunt" || group === "gear") SETS.battle.forEach(function (k) { if (k === "owner" || k === "nari" || (s && s.staff && s.staff[k] && s.staff[k].hired)) load(k, "b"); });
     if (group === "hunt" && s && s.exp && s.exp.rooms) s.exp.rooms.forEach(function (r) { (r.mons || []).forEach(function (m) { load(m.k || m, "b"); }); });

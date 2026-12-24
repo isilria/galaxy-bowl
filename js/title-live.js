@@ -73,7 +73,7 @@ GB.live = (function () {
   // 그림이 다 왔나. 방과 가구, 지금 화면에 있는 사람들
   function ready() {
     if (!GB.room.ready()) return false;
-    var all = rt.workers.concat(rt.guests, rt.walkers), left = all.filter(function (e) { return GB.spr.waiting(e.key || e.who, "s"); }).length;
+    var all = rt.workers.concat(rt.guests, rt.walkers), left = all.filter(function (e) { return GB.spr.waiting(e.key || e.who, "s") || e.seat && e.seat.kind === "bar" && GB.spr.waiting(e.who, "k"); }).length;
     return !left || wait > 6 && left < all.length / 2;
   }
   // 그릴 때가 됐으면 true
