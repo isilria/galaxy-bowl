@@ -1,7 +1,7 @@
 /* 직접 조리 — 조리대를 위에서 내려다보며 손질하고, 화구로 옮겨 굽고, 접시에 담아 배식구로 밀어요
    이 파일은 주문·진행·화면 위 정보만 맡아요. 동작은 js/cook/steps.js, 차례는 js/cook/recipes.js, 자리와 카메라는 js/cook/kit.js
    - 화구(2·4·6구) · 오븐(1·2·3단) · 냉각대(1·2칸)는 js/shops.js의 단계대로 그림이 바뀌어요
-   - 평가: 동작마다 완벽 · 좋음 · 아쉬움, 완벽이 절반 이상이면 ★3, 아쉬움 2개 이상이면 ★1 */
+   - 평가: 동작마다 완벽 · 좋음 · 아쉬움. 점수와 별은 js/cook/grade.js */
 GB.scenes.cook = (function () {
   var A = function () { return GB.assets; }, K = GB.cookKit, B = GB.cookBench, E = GB.cookEngine, Art = GB.cookArt, U = GB.sart, R = GB.cookRecipes;
   function relaxed() { return !!(GB.state.get().relaxedCook); }
@@ -11,7 +11,7 @@ GB.scenes.cook = (function () {
   function mkX(b, req, brew) { var X = E.make(b, levels()); X.req = req || null; X.amtOn = !brew; return X; }
   function newSt(uid, dishId, name, req) {
     var d = GB.data.DISH[dishId] || GB.bdata.ITEM[dishId];
-    return { brew: !!R.brews[dishId], uid: uid || null, dish: dishId, name: name || (d ? d.name : "요리"), steps: R.steps(dishId), results: [], finished: false, i: 0, gap: 0, X: mkX(B.fresh(dishId), req, !!R.brews[dishId]), cs: 0, vals: [], time: 0, req: req || null, slipAt: GB.eve && !R.brews[dishId] ? GB.eve.plan(R.steps(dishId)) : -1 };
+    return { brew: !!R.brews[dishId], uid: uid || null, dish: dishId, name: name || (d ? d.name : "요리"), steps: R.steps(dishId), results: [], why: [], finished: false, i: 0, gap: 0, X: mkX(B.fresh(dishId), req, !!R.brews[dishId]), cs: 0, vals: [], time: 0, req: req || null, slipAt: GB.eve && !R.brews[dishId] ? GB.eve.plan(R.steps(dishId)) : -1 };
   }
   function size() { var f = GB.layout.safe(), n = K.W, m = K.k; V = { w: f.W, h: f.H, f: f, strip: st && st.uid ? f.H >= 600 ? 74 : 60 : 0 }; K.size(f.l, f.t, f.W - f.l - f.r, f.H - f.t - f.b); return Math.abs(K.W - n) > 1 || Math.abs(K.k - m) > 0.001; }
   function useSt(x, fresh) {
@@ -20,13 +20,13 @@ GB.scenes.cook = (function () {
     scene.panel();
   }
   // 이 동작을 처음부터 (화면을 접거나 펴서 자리가 바뀌었을 때)
-  function redo() { if (!st || st.finished) return; if (st.gap > 0) { st.gap = 0; startStep(st.i + 1); return; } var b = JSON.parse(st.snap), lit = st.X.lit; if (st.X.b.bg && b.bg) b.bg.t = st.X.b.bg.t; st.X = mkX(b, st.req, st.brew); st.X.lit = lit; startStep(st.i); }
+  function redo() { if (!st || st.finished) return; if (st.gap > 0) { st.gap = 0; startStep(st.i + 1); return; } var b = JSON.parse(st.snap), lit = st.X.lit; if (st.X.b.bg && b.bg) b.bg.t = st.X.b.bg.t; else if (st.X.b.off && b.bg) GB.cookEarly.off(b, b.bg.st, st.X.b.off.s, b.bg.obj); st.X = mkX(b, st.req, st.brew); st.X.lit = lit; startStep(st.i); }
   function park() { if (st && st.uid && !st.finished && !st.dead) { st.w0 = K.W; st.X.pos = null; st.X.held = null; GB.sfx.hum(0); GB.sfx.bed(null, true); parked[st.uid] = st; } }
-  // 다음으로 만들 주문: 만들다 둔 것 먼저, 그다음 오래 기다린 손님
-  function nextId() {
+  // 다음으로 만들 주문: 만들다 둔 것 먼저, 그다음 아무도 안 잡은 주문 가운데 오래 기다린 손님. 직원이 만드는 것은 안 가져와요 (skip: 방금 맡긴 주문)
+  function nextId(skip) {
     var ids = Object.keys(parked).concat(GB.nightPark ? GB.nightPark.ids() : []).map(Number);
     if (ids.length) return ids.sort(function (a, b) { return a - b; })[0];
-    var q = api() ? api().tickets().filter(function (t) { return t.st === "queue"; }).sort(function (a, b) { return a.ratio - b.ratio; }) : [];
+    var q = api() ? api().tickets().filter(function (t) { return t.st === "queue" && t.id !== skip; }).sort(function (a, b) { return a.ratio - b.ratio; }) : [];
     return q.length ? q[0].id : null;
   }
   function switchTo(id) {
@@ -38,7 +38,7 @@ GB.scenes.cook = (function () {
     var t = api() && api().take(id); if (!t) return;
     park(); useSt(newSt(id, t.dish.id, t.dish.name, t.req), true);
   }
-  function goNextOrShop() { var n = nextId(); if (n != null) switchTo(n); else GB.go("shop", {}); }
+  function goNextOrShop(skip) { var n = nextId(skip); if (n != null) switchTo(n); else GB.go("shop", {}); }
   // 올려 둔 냄비·찜통·오븐은 다른 손질을 하는 동안에도, 다른 주문을 만드는 동안에도 익어요
   function bgTick(x, dt, quiet) { var b = x.X.b.bg; if (!b || x.finished) return; b.t += dt; if (b.t >= b.dur && !b.dinged) { b.dinged = true; GB.sfx.play("timer"); if (quiet) GB.ui.toast(x.name + ": " + GB.ui.josa(b.name, "이/가") + " 다 됐어요", 1300); } }
   // 만들다 둔 요리: 냄비는 익고, 손님이 가 버리면 정리
@@ -54,22 +54,11 @@ GB.scenes.cook = (function () {
     count: function () { return Object.keys(parked).length; },
   };
 
-  function stars(results) {
-    var perfect = results.filter(function (r) { return r === "완벽"; }).length;
-    var miss = results.filter(function (r) { return r === "아쉬움"; }).length;
-    var s = 2;                                   // 기본 ★2
-    results = results.filter(function (r) { return r; });
-    perfect = results.filter(function (r) { return r === "완벽"; }).length;
-    if (perfect >= Math.ceil(results.length / 2) && miss === 0 && results.indexOf("삐끗") < 0) s += 1;   // 아쉬움 없이 완벽이 절반 이상이면 ★+1
-    if (miss >= 2) s -= 1;                       // 아쉬움 2개 이상 ★-1
-    return Math.max(1, Math.min(3, s));
-  }
-
   function startStep(i) { st.i = i; st.gap = 0; st.snap = JSON.stringify(st.X.b); st.w0 = K.W; var s = st.steps[i], o = s.opt; if (o.eat) { if (st.X.b.onBoard || st.X.b.stock.length) { st.X.b.onBoard = null; st.X.b.stock = []; } } st.X.plateItem = null; E.start(st.X, s); scene.panel(); }
   function afterStep() {
-    var r = st.X.m.res; if (GB.eve && GB.eve.slip(st, r)) r = "삐끗"; st.results.push(r); if (r === "삐끗") { st.gap = GB.eve.DOZE; return; } if (r) { st.flash = { text: r, t: 0.9 }; if (r === "아쉬움") GB.sfx.play("miss"); }
+    var r = st.X.m.res; if (GB.eve && GB.eve.slip(st, r)) r = "삐끗"; st.results.push(r); if (st.X.m.why && r !== "삐끗") st.why.push({ kind: st.X.m.kind, n: st.steps[st.i].name, r: r, t: st.X.m.why }); if (r === "삐끗") { st.gap = GB.eve.DOZE; return; } if (r) { st.flash = { text: r, t: 0.9 }; if (r === "아쉬움") GB.sfx.play("miss"); }
     if (st.results.length >= st.steps.length) {
-      st.finished = true; st.serve = 0; st.sc = stars(st.results); if (st.uid && api()) { api().deliver(st.uid, st.sc, st.X.b.amt); st.delivered = true; }   // 다 되면 바로 배식구로
+      st.finished = true; st.serve = 0; st.sc = GB.cookGrade.stars(st.results, st.steps.map(function (s) { return s.kind; })); if (st.uid && api()) { api().deliver(st.uid, st.sc, st.X.b.amt); st.delivered = true; }   // 다 되면 바로 배식구로
       GB.sfx.bed(null); GB.sfx.play("bell"); scene.panel(); finishDish(); return;
     }
     st.gap = r ? 0.7 : 0.4;
@@ -89,7 +78,7 @@ GB.scenes.cook = (function () {
           if (!st.uid) return [{ label: "가게로 가기", cls: "primary", onClick: function () { GB.go("shop", {}); } }];
           var n = nextId();
           return n != null
-            ? [{ label: "다음 주문 만들기", cls: "primary", onClick: function () { switchTo(nextId()); } }, { label: "가게 보기", onClick: function () { GB.go("shop", {}); } }]
+            ? [{ label: "다음 주문 만들기", cls: "primary", onClick: function () { goNextOrShop(); } }, { label: "가게 보기", onClick: function () { GB.go("shop", {}); } }]
             : [{ label: "가게 보기", cls: "primary", onClick: function () { GB.go("shop", {}); } }];
         })(),
       });
@@ -98,7 +87,8 @@ GB.scenes.cook = (function () {
 
   // 완성 풍선에 넣은 양과 부탁 한 줄
   function amtNote() {
-    if (st.brew) return null; var T = GB.cookAmt, a = st.X.b.amt, r = st.req, kids = [], fl = T.flavor(st.dish, a); if (r) { var ok = (a[r.k] == null ? 2 : a[r.k]) === r.lv; kids.push(GB.ui.el("p", { class: ok ? "pos" : "neg", text: "부탁: " + T.label(r) + (ok ? " · 딱 맞췄어요!" : " · 양이 달라요") })); }
+    var kids = [], bad = st.why.slice().sort(function (a, b) { return (a.r === "아쉬움" ? 0 : 1) - (b.r === "아쉬움" ? 0 : 1); }).slice(0, 3); if (st.sc < 3 || !st.brew) bad.forEach(function (w) { kids.push(GB.ui.el("p", { class: w.r === "아쉬움" ? "neg" : "", text: w.n + ": " + w.t })); });      // 왜 완벽이 아니었나
+    if (st.brew) return kids.length ? GB.ui.el("div", { class: "amt-note" }, kids) : null; var T = GB.cookAmt, a = st.X.b.amt, r = st.req, fl = T.flavor(st.dish, a); if (r) { var ok = (a[r.k] == null ? 2 : a[r.k]) === r.lv; kids.push(GB.ui.el("p", { class: ok ? "pos" : "neg", text: "부탁: " + T.label(r) + (ok ? " · 딱 맞췄어요!" : " · 양이 달라요") })); }
     if (fl) kids.push(GB.ui.el("p", { text: fl })); if (st.uid && st.sc >= 3) kids.push(GB.ui.el("p", { class: "pos", text: "★3 손맛! 손님이 팁을 더 얹어 줘요" })); return kids.length ? GB.ui.el("div", { class: "amt-note" }, kids) : null;
   }
   // 화면 오른쪽 위에 늘 붙어 있는 손님 부탁 쪽지. 맞추면 초록으로
@@ -124,11 +114,11 @@ GB.scenes.cook = (function () {
   // ── 주방 그리기: 화구나 냉각대, 오븐, 도마, 접시, 팬 차례로
   function lvIdx(kind, v) { return kind === "burner" ? (v >= 6 ? 3 : v >= 4 ? 2 : 1) : Math.max(1, v); }
   function kitchen(c, t) {
-    var X = st.X, b = X.b, m = X.m, v = b.vessel, lv = X.lv, S = K.S, cs = st.cs, O = K.OV, sm = K.small(lv.burner), ov = m.oven ? m.oven() : { open: false, glow: b.bg && b.bg.st === "oven" ? 0.8 : 0, obj: b.bg && b.bg.st === "oven" ? b.bg.obj : null }; K.busy = !!(m.L || m.closeAt); K.floor(c, t);
+    var X = st.X, b = X.b, m = X.m, v = b.vessel, lv = X.lv, S = K.S, cs = st.cs, O = K.OV, sm = K.small(lv.burner), ov = m.oven ? m.oven() : { open: false, glow: b.bg && b.bg.st === "oven" ? 0.8 : 0, obj: b.bg && b.bg.st === "oven" ? b.bg.obj : b.off && b.off.st === "oven" ? b.off.obj : null }; K.busy = !!(m.L || m.closeAt); K.floor(c, t);
     if (cs < 0.99) { c.save(); c.translate(0, cs * 1000); K.shade(c, S.x, K.SP.y + 20, 296, 330, 0.24); Art.put(c, "ck_stove_" + lvIdx("burner", lv.burner), S.x, K.SP.y); GB.cookLever.draw(c, X, m, t); if (X.fire > 0.03) { Art.put(c, "ck_fire", S.x, S.y, { rot: Math.sin(t * 13) * 0.05, s: ((Art.has("ck_fire") ? 1.17 : 0.94) + 0.04 * Math.sin(t * 23)) * (0.8 + 0.2 * Math.min(1, X.fire * 1.3)), a: Math.min(1, X.fire * 1.4) }); U.glow(c, S.x, S.y, 330, "255,150,60", 0.28 * X.fire); }
       if (b.soup || b.bg && b.bg.st === "soup") { if (b.bg) Art.put(c, "ck_fire_small", sm[0].x, sm[0].y, { s: 1.1 + 0.06 * Math.sin(t * 21) }); if (m.kind !== "arrange") { var hot = b.bg && b.bg.t >= b.bg.dur; Art.put(c, hot || b.bg && b.bg.t > b.bg.dur * 0.7 ? "ck_soup_pot_hot" : "ck_soup_pot", sm[0].x + (hot ? Math.sin(t * 40) * 3 : 0), sm[0].y, { s: lv.burner > 4 ? 0.78 : 1 }); if (b.bg) ring(c, sm[0].x, sm[0].y, 84, b.bg, t); } } c.restore(); }
     if (cs > 0.01) { c.save(); c.translate(0, (1 - cs) * 1000); K.shade(c, S.x, K.SP.y + 20, 296, 330, 0.24); Art.put(c, "ck_cold_" + Math.min(2, lv.cold), S.x, K.SP.y); Art.put(c, "ck_frost", S.x, S.y, { a: 0.4 + 0.15 * Math.sin(t * 2) }); c.restore(); }
-    Art.put(c, "ck_oven_" + Math.min(3, lv.oven) + (ov.open || ov.obj ? "_open" : ""), O.x, O.y); if (ov.glow > 0) { var mo = Art.has("ck_oven_" + Math.min(3, lv.oven)) ? [[450, 162, 19], [414, 64, 62], [414, 43, 80]][Math.min(3, lv.oven) - 1] : [380, 90, 20], oy = O.y + mo[2]; c.save(); c.beginPath(); c.rect(O.mx - mo[0] / 2, oy - mo[1] / 2, mo[0], mo[1]); c.clip(); if (ov.obj) { c.save(); c.translate(O.mx, oy); c.scale(0.62, 0.42); GB.cookSteps.tray(c, 0, 0, ov.obj, 0, t); c.restore(); } Art.put(c, "ck_oven_glow", O.mx, oy, { a: ov.glow * (0.65 + 0.15 * Math.sin(t * 9)) }); c.restore(); } if (b.bg && b.bg.st === "oven") K.bar(c, O.x, 372, 380, Math.min(1, b.bg.t / b.bg.dur) * 0.72, 0.7, 1);
+    Art.put(c, "ck_oven_" + Math.min(3, lv.oven) + (ov.open || ov.obj ? "_open" : ""), O.x, O.y); if (ov.glow > 0 || b.off && ov.obj) { var mo = Art.has("ck_oven_" + Math.min(3, lv.oven)) ? [[450, 162, 19], [414, 64, 62], [414, 43, 80]][Math.min(3, lv.oven) - 1] : [380, 90, 20], oy = O.y + mo[2]; c.save(); c.beginPath(); c.rect(O.mx - mo[0] / 2, oy - mo[1] / 2, mo[0], mo[1]); c.clip(); if (ov.obj) { c.save(); c.translate(O.mx, oy); c.scale(0.62, 0.42); GB.cookSteps.tray(c, 0, 0, ov.obj, 0, t); c.restore(); } Art.put(c, "ck_oven_glow", O.mx, oy, { a: ov.glow * (0.65 + 0.15 * Math.sin(t * 9)) }); c.restore(); } if (b.bg && b.bg.st === "oven") K.bar(c, O.x, 372, 380, Math.min(1, b.bg.t / b.bg.dur) * 0.72, 0.7, 1);
     if (b.bk > 0.01) { var by = K.B.y + (1 - b.bk) * 900; if (!(m.hideBoard && m.hideBoard())) { K.shadow(c, K.B.x, by, 290, 205, 0); Art.put(c, "ck_board", K.B.x, by); } }
     if (m.under) m.under(c, t); if (b.obj && b.bk > 0.1) B.obj(c, b.obj, K.B.x, K.B.y + (1 - b.bk) * 900, t);
     if (m.dial) m.dial(c, t); B.drawPlate(c, b, t, X);
@@ -136,7 +126,7 @@ GB.scenes.cook = (function () {
     var vd = m.hideV ? null : v, vt = vd && (X.held || vd.held); X.items.forEach(function (o) { if (o !== X.held && !(m.hideP && vd)) item(c, o, t); });
     if (vd) { var P0 = vd.P; if (m.hideP) vd.P = []; var o = m.liquid ? m.liquid() : v.kind === "pot" && b.liq && v.P.some(function (q) { return q.k === "soup"; }) ? { liquid: b.liq, level: 1 } : {}; if (m.inside) o.inside = m.inside; if (b.steam) o.inside = function (c) { var s = {}; for (var k in b.steam) s[k] = b.steam[k]; s.z = 0.86; s.legs = [[-150, -60, Math.PI + 0.35], [150, -60, -0.35], [-140, 76, Math.PI - 0.35], [140, 76, 0.35]]; if (m.kind !== "dish") B.obj(c, s, 0, 0, t); }; c.save(); if (v.kind === "basket" && m.dp) c.globalAlpha = 1 - 0.25 * m.dp; B.drawVessel(c, vd, t, o); c.restore(); vd.P = P0; if (b.bg && b.bg.st === "steam") { var w = b.bg.t >= b.bg.dur; Art.put(c, "ck_steamer_lid", v.x + (w ? Math.sin(t * 38) * 3 : 0), v.y - 6); ring(c, v.x, v.y, 262, b.bg, t); if (Math.random() < 0.2) E.smoke(X, v.x + K.rnd(-190, 190), v.y + K.rnd(-190, 190)); } }
     if (m.hideP && vd) X.items.forEach(function (o) { if (o !== X.held) item(c, o, t); }); if (X.held) item(c, X.held, t);
-    if (m.over) m.over(c, t); X.smoke.forEach(function (q) { c.save(); c.globalAlpha = q.t * 0.42; U.ell(c, q.x + Math.sin(q.t * 5) * 8, q.y - (1 - q.t) * 120, 50 - q.t * 28, 50 - q.t * 28, q.d ? "#5a4a4a" : "#fff"); c.restore(); });
+    if (m.over) m.over(c, t); GB.cookEarly.over(c, X, t); X.smoke.forEach(function (q) { c.save(); c.globalAlpha = q.t * 0.42; U.ell(c, q.x + Math.sin(q.t * 5) * 8, q.y - (1 - q.t) * 120, 50 - q.t * 28, 50 - q.t * 28, q.d ? "#5a4a4a" : "#fff"); c.restore(); });
   }
   function item(c, o, t) { var k = o.pop < 1 ? 0.6 + 0.4 * o.pop : 1; if (k < 1) { c.save(); c.translate(o.x, o.y); c.scale(k, k); c.translate(-o.x, -o.y); } o.draw(c, o.x, o.y, o.lift, t); if (k < 1) c.restore(); }
   function ring(c, x, y, r, g, t) { var p = K.clamp(g.t / g.dur, 0, 1), done = p >= 1, late = g.t > g.dur + g.win; c.beginPath(); c.arc(x, y, r, 0, 7); c.lineWidth = 17; c.strokeStyle = "rgba(67,40,26,.85)"; c.stroke(); c.beginPath(); c.arc(x, y, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * p); c.lineWidth = 9; c.strokeStyle = late ? "#ff6a4a" : done ? (Math.sin(t * 10) > 0 ? "#ffd95a" : "#fff") : "#7fe08a"; c.lineCap = "round"; c.stroke(); }
@@ -146,7 +136,7 @@ GB.scenes.cook = (function () {
     var list = ui.el("div", { class: "list" }, st.steps.map(function (sp, k) { var r = st.results[k], now = k === st.results.length && !st.finished; return ui.el("div", { class: "list-item" + (now ? " total" : "") }, [ui.el("span", { text: (k + 1) + ". " + sp.name }), ui.el("span", { class: r === "완벽" ? "pos" : r === "아쉬움" ? "neg" : "", text: r || (k < st.results.length ? "했어요" : now ? "지금" : "") })]); }));
     var kids = [list]; if (others.length) kids.push(ui.el("div", { class: "sec", text: "다른 주문 (누르면 바꿔 만들어요)" }), ui.el("div", { class: "list" }, others.map(function (t) { return ui.el("div", { class: "list-item" }, [ui.el("span", { class: "grow", text: t.name + (t.req ? " · " + GB.cookAmt.label(t.req) : "") + (parked[t.id] ? " · 만들다 둠" : t.by ? " · " + t.by + " 조리 중" : "") }), ui.button(parked[t.id] ? "이어서" : "만들기", function () { box.close(); switchTo(t.id); }, "small")]); })));
     kids.push(ui.el("div", { class: "sec", text: "조리하는 동안 가게 시간" }), ui.segmented([{ label: "보통", value: false }, { label: "느긋하게", value: true }], !!s.relaxedCook, function (v) { s.relaxedCook = v; GB.state.save(); }));
-    var btn = [{ label: "계속 만들기", cls: "primary" }]; if (st.uid && !st.finished) btn.unshift({ label: "지점장에게 맡기기", onClick: function () { st.dead = true; api() && api().giveBack(st.uid); goNextOrShop(); } });
+    var btn = [{ label: "계속 만들기", cls: "primary" }]; if (st.uid && !st.finished) btn.unshift({ label: "지점장에게 맡기기", onClick: function () { st.dead = true; api() && api().giveBack(st.uid); goNextOrShop(st.uid); } });
     st.pause = true; GB.sfx.bed(null); box = ui.balloon({ title: st.name, content: ui.el("div", { class: "b-scroll" }, kids), buttons: btn, onClose: function () { if (st) st.pause = false; } });
   }
   function leaveCook() { if (scene._back) { GB.go(scene._back); return; } if (st && st.brew) { if (st.finished) GB.go("potion", { done: st.dish, star: st.sc }); else GB.ui.confirm("그만둘까요?", "넣은 재료는 돌려받지 못해요.", "그만두기", function () { GB.go("potion"); }, "계속 만들기"); return; } GB.go("shop", {}); }
@@ -173,7 +163,7 @@ GB.scenes.cook = (function () {
         if (!st.finished && !st.dead) { var tk = A2.ticket(st.uid); if (!tk || tk.cancel || tk.st !== "player") { st.dead = true; if (tk) A2.drop(st.uid); GB.ui.toast("손님이 기다리다 가셔서 " + GB.ui.josa(st.name, "은/는") + " 그만 만들었어요", 1800); goNextOrShop(); return true; } }
       }
       K.fxTick(dt); if (st.finished) { st.serve = Math.min(1, st.serve + dt * 1.6); return true; } if (st.pause) return true; if (fx.stop > 0) { fx.stop -= dt; return true; }
-      st.time += dt; if (st.doze) GB.eve.dozeTick(st, dt); K.camTick(dt); bgTick(st, dt, false); var cold = X.m.kind === "freeze" ? 1 : 0; st.cs = K.lerp(st.cs, cold, K.ease(0.002, dt)); E.tick(X, dt);
+      st.time += dt; if (st.doze) GB.eve.dozeTick(st, dt); K.camTick(dt); bgTick(st, dt, false); GB.cookEarly.tick(X, dt); var cold = X.m.kind === "freeze" ? 1 : 0; st.cs = K.lerp(st.cs, cold, K.ease(0.002, dt)); E.tick(X, dt);
       if (st.gap > 0) { st.gap -= dt; if (st.gap <= 0) startStep(st.i + 1); } else if (X.m.done) afterStep();
       return true;
     },
@@ -181,7 +171,7 @@ GB.scenes.cook = (function () {
       if (!st) return;
       if (ty === "down" && V.strip && y - V.f.t < V.strip) { var h = GB.orderRail.hit(x); if (!h && x < st._clock + 60 && x > V.f.tlx + 56) { GB.ui.toast(GB.dayClock.left(api() ? api().progress() : 0), 1800); return; } if (h) { if (h.id != null) switchTo(h.id); else menu(); return; } }
       if (ty === "down" && GB.eve && !st.finished && GB.eve.chipHit(x, y)) return;
-      if (st.finished || st.pause || st.gap > 0 && ty === "down") return; E.ptr(st.X, ty, x, y);
+      if (st.finished || st.pause) return; if (ty === "down" && GB.cookEarly.press(st.X, x, y)) return; if (st.gap > 0 && ty === "down") return; E.ptr(st.X, ty, x, y);
     },
     draw: function (c, w, h, t) {
       if (!st) return; var f = GB.layout.safe(); if (!V.f || V.w !== f.W || V.h !== f.H) { if (size()) redo(); }
@@ -197,6 +187,7 @@ GB.scenes.cook = (function () {
       var txt = st.X.m.hint(), n = st.steps.length, sw = Math.min(26, fs * 1.05), hy = y0 + fs * 1.05; c.save(); c.font = GB.font(fs, 400, true); var tw = c.measureText(txt).width; c.restore(); U.box(c, cx - tw / 2 - fs * 0.8, hy - fs * 0.85, tw + fs * 1.6, fs * 1.7, fs * 0.85, "rgba(51,37,74,.92)", 2.5, "#fff"); K.text(c, txt, cx, hy + fs * 0.04, fs, "#fff", 1, true);
       var yy = hy + fs * 1.5; U.box(c, cx - n * sw / 2 - 8, yy - sw * 0.52, n * sw + 16, sw * 1.04, sw * 0.52, "rgba(51,37,74,.82)"); for (var i = 0; i < n; i++) { var r = st.results[i], on = i < st.results.length; K.star(c, cx + (i - (n - 1) / 2) * sw, yy, sw * (i === st.i && !on ? 0.42 + 0.05 * Math.sin(t * 6) : 0.38), r === "아쉬움" ? "#ff9aa6" : r === "삐끗" ? "#c9a2ff" : r === "좋음" ? "#8be8a8" : on ? "#ffd95a" : i === st.i ? "#fff" : "rgba(255,255,255,.35)", 1.6); }
       if (st.flash) { var z = st.flash, a = Math.min(1, z.t * 3), up = (0.9 - z.t) * 26; K.text(c, z.text + "!", cx + n * sw / 2 + 58, yy - up * 0.3, fs * (z.text === "완벽" ? 1.15 : 0.95), z.text === "완벽" ? "#ffd95a" : z.text === "좋음" ? "#c4f5d3" : "#ffc2ca", a, true); }
+      GB.cookEarly.label(c, st.X, V.f, yy + sw * 0.7, fs, t);
       if (st.doze) GB.eve.dozeDraw(c, st, w, h, t);
     },
   };

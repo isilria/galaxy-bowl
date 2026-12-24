@@ -20,7 +20,7 @@ module.exports = async function (root, o) {
   Object.defineProperty(w.HTMLElement.prototype, "clientWidth", { get() { return this.id === "viewport" ? W : 100; } }); Object.defineProperty(w.HTMLElement.prototype, "clientHeight", { get() { return this.id === "viewport" ? H : 40; } });
   Object.defineProperty(w.HTMLElement.prototype, "offsetWidth", { get() { return this.id === "panel" ? (w.GB.layout.safe().pw || 340) : 120; } }); Object.defineProperty(w.HTMLElement.prototype, "offsetHeight", { get() { return 44; } });
   Object.defineProperty(w, "screen", { value: { width: W, height: H } });
-  w.Element.prototype.setPointerCapture = () => {};
+  w.Element.prototype.setPointerCapture = () => {}; if (!w.fetch) w.fetch = () => new Promise(() => {}); if (!w.URL.createObjectURL) w.URL.createObjectURL = () => "";
   if (o.save) w.localStorage.setItem("galaxyBowl.save.v0", JSON.stringify(o.save));
   scripts.forEach(s => { try { w.eval(fs.readFileSync(path.join(root, s), "utf8") + "\n//# sourceURL=" + s); } catch (e) { errs.push(s + ": " + e.stack); } });
 

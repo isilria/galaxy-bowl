@@ -1,6 +1,6 @@
 /* 재료의 양과 손님 부탁 — 무엇을 얼마나 넣을 수 있는지, 넣은 양이 맛과 만족도를 어떻게 바꾸는지
    양은 네 단계: 0 안 넣음 · 1 적게 · 2 보통 · 3 많이. 부탁 = { k: 재료, lv: 0·1·3 }
-   - 부탁이 없으면 보통이면 돼요. 그 종족이 좋아하는 재료를 많이 넣으면 조금 더 좋아해요
+   - 부탁이 없으면 정량(보통의 한가운데)이 제일 좋아요. 덜 넣거나 더 넣으면 손맛 별과 만족도가 같이 내려가요
    - 한 줌(h 조각)씩 n번이면 보통. lo~hi번이 보통, 그보다 적으면 적게, 많으면 많이, max번까지 */
 GB.cookAmt = (function () {
   var C = { n: 4, lo: 3, hi: 5, max: 8 };
@@ -27,6 +27,9 @@ GB.cookAmt = (function () {
   function unit(k) { return UNIT[k] || UNIT.dust; }
   function level(k, n) { var q = unit(k); return n <= 0 ? 0 : n < q.lo ? 1 : n <= q.hi ? 2 : 3; }
   function center(k, lv) { var q = unit(k); return lv <= 0 ? 0 : lv === 1 ? Math.max(1, q.lo - 1) : lv === 2 ? q.n : Math.min(q.max, q.hi + 1); }
+  // 딱 맞는 칸 [처음, 끝]. 보통은 정량 하나(가루는 앞뒤로 셋씩), 많이는 보통을 넘긴 두 칸, 조금은 보통 아래
+  function zone(k, lv) { var q = unit(k), d = q.n > 9; return lv <= 0 ? [0, 0] : lv === 1 ? [d ? 3 : 1, q.lo - 1] : lv === 2 ? [q.n - (d ? 3 : 0), q.n + (d ? 3 : 0)] : [q.hi + 1, Math.min(q.max, q.hi + (d ? 8 : 2))]; }
+  function fit(k, u, lv) { var z = zone(k, lv); return u >= z[0] && u <= z[1] ? 1 : level(k, u) === lv ? 0.7 : 0.25; }      // 딱 맞으면 1, 조금 어긋나면 0.7, 다른 양이면 0.25
   function likes(k, race) { return ING[k][2].indexOf(race) >= 0 ? 1 : ING[k][3] && ING[k][3].indexOf(race) >= 0 ? -1 : 0; }
   function name(k) { return ING[k][0]; }
   function label(r) { return r ? name(r.k) + " " + LV[r.lv] : ""; }                                           // 달걀 많이
@@ -44,7 +47,7 @@ GB.cookAmt = (function () {
     var f = 1, out = { f: 1, ok: null, more: null }; amt = amt || {};
     (DISH[dish] || []).forEach(function (k) {
       var lv = amt[k] == null ? 2 : amt[k], lk = likes(k, race); if (req && req.k === k) { out.ok = lv === req.lv; out.f = out.ok ? 1.15 : (req.lv === 3 ? lv < 2 : lv > 2) ? 0.7 : 0.85; if (req.lv === 1 && lv === 0 || req.lv === 0 && lv === 1) out.f = 0.95; return; }
-      if (lv === 3) { f *= lk > 0 ? 1.05 : lk < 0 ? 0.93 : 0.98; if (lk > 0 && !out.more) out.more = k; } else if (lv < 2) f *= lk > 0 ? 0.92 : lk < 0 ? 1 : 0.95;
+      if (lv === 3) f *= lk < 0 ? 0.9 : 0.96; else if (lv < 2) f *= lk > 0 ? 0.9 : 0.95;
     }); out.f *= Math.max(0.8, Math.min(1.08, f)); return out;
   }
   function review(race, req, j) {
@@ -55,5 +58,5 @@ GB.cookAmt = (function () {
   function staff(req, skill, familiar) { var a = {}; if (req) a[req.k] = Math.random() < Math.min(0.97, 0.55 + 0.4 * skill + (familiar ? 0.15 : 0)) ? req.lv : 2; return a; }
   // 완성 화면에 보여 줄 맛 한 줄
   function flavor(dish, amt) { var hi = (DISH[dish] || []).filter(function (k) { return (amt || {})[k] === 3; }), lo = (DISH[dish] || []).filter(function (k) { return amt && amt[k] != null && amt[k] < 2; }); return hi.length ? hi.map(function (k) { return ING[k][1]; }).join(", ") + "이 진해요" : lo.length ? lo.map(name).join(", ") + (lo.length ? " 맛이 옅어요" : "") : ""; }
-  return { UNIT: UNIT, ING: ING, DISH: DISH, LV: LV, unit: unit, level: level, center: center, likes: likes, name: name, label: label, say: say, chance: chance, request: request, same: same, judge: judge, review: review, staff: staff, flavor: flavor };
+  return { UNIT: UNIT, ING: ING, DISH: DISH, LV: LV, unit: unit, zone: zone, fit: fit, level: level, center: center, likes: likes, name: name, label: label, say: say, chance: chance, request: request, same: same, judge: judge, review: review, staff: staff, flavor: flavor };
 })();
