@@ -1,0 +1,16 @@
+/* 소리 시험 (js/sound-lab.js). 게임 안에서는 #app 위에, sound.html 에서는 화면 가득 */
+.snd-lab { position: absolute; inset: 0; z-index: 60; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; background: #1b2142; color: #fff; font-weight: 700; word-break: keep-all;
+  padding: calc(var(--t, 12px) + 4px) max(var(--brx, 16px), 16px) max(var(--b, 12px), 12px) max(var(--tlx, 16px), 16px); animation: sl-in .25s ease; }
+@keyframes sl-in { from { opacity: 0; } to { opacity: 1; } }
+.snd-lab [hidden] { display: none !important; }
+.snd-lab p { margin: 0; }
+.sl-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; } .sl-top > b { font-family: var(--font-title); font-size: 28px; font-weight: 400; }
+.sl-how { font-size: 18px; line-height: 1.4; } .sl-msg { font-size: 18px; line-height: 1.45; color: #ffe08a; white-space: pre-line; -webkit-user-select: text; user-select: text; } .sl-msg:empty { display: none; }
+.sl-row { display: grid; gap: 10px; grid-template-columns: repeat(4, 1fr); } .narrow .sl-row { grid-template-columns: repeat(2, 1fr); }
+.snd-lab button { font-family: inherit; font-weight: 700; color: #3a2010; cursor: pointer; border: 3px solid #5b3620; border-radius: 16px; background: linear-gradient(180deg, #fffdf6, #f6e6c8); box-shadow: 0 4px 0 #8a5b38; min-height: 48px; padding: 4px 16px; font-size: 18px; white-space: nowrap; }
+.snd-lab button:active { transform: translateY(3px); box-shadow: 0 1px 0 #8a5b38; }
+.snd-lab .sl-n { min-width: 0; min-height: 96px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; } .sl-n b { font-size: 42px; line-height: 1; } .sl-n span { font-size: 17px; }
+.snd-lab .sl-n.on { background: linear-gradient(180deg, #ffc981, #ee8a3c); } .snd-lab .sl-n.yes { background: linear-gradient(180deg, #c9f2b4, #83cf74); } .snd-lab .sl-n.no { background: #d8c6a8; }
+.sl-ask { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 19px; } .sl-ask span { flex: 1 1 240px; }
+.snd-lab .sl-y, .snd-lab .go { background: linear-gradient(180deg, #ffc981, #ee8a3c); }
+.sl-foot { margin-top: auto; display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; } .sl-tx { flex: 1 1 260px; font-size: 16px; line-height: 1.45; color: #fff; }

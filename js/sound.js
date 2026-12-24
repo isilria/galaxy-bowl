@@ -1,13 +1,24 @@
-/* 소리: 파일 없이 웹 오디오로 바로 만드는 짧은 효과음
+/* 소리: 파일 없이 바로 만드는 짧은 효과음
    GB.sfx.play("chop") 처럼 부르고, 설정의 소리 켜기·끄기와 크기를 따라요.
-   아이폰에서 지킬 것 (0.8.13, 인계서 0-35)
-   - 그냥 두면 웹 오디오는 '주변 소리'로 쳐서 무음 모드에서 안 들려요. 소리가 켜져 있는 동안은 '재생'(audioSession.type = "playback")으로 둬요.
-     대신 다른 앱에서 듣던 음악은 멈춰요. 설정에서 소리를 끄면 "auto"로 돌려놓고 소리 장치도 재워서 음악을 안 건드려요
-   - 손을 뗄 때 켜지고, 켜지는 데 조금 걸려요. 그 사이에 부른 소리는 잠깐 적어 뒀다가 켜지면 바로 내요
+
+   내보내는 길이 넷이에요 (0.8.15, 인계서 0-37). 아이폰은 한 길이 막혀도 "잘 나고 있다"고만 알려 줘서, 어느 길이 들리는지는 귀로 골라야 해요 (js/sound-lab.js)
+   - tag    : 소리를 미리 WAV 로 구워 <audio> 여러 개로 틀어요. 웹 오디오의 출구를 안 써요. 아이폰·아이패드의 기본
+   - loop   : 웹 오디오 + 소리 없는 <audio> 를 계속 틀어 둠
+   - stream : 웹 오디오의 끝을 <audio> 하나로 돌려서 냄
+   - web    : 웹 오디오 그대로 (0.8.14 까지의 길). 컴퓨터·안드로이드의 기본
+   고른 길은 설정 sndWay 에 남아요.
+
+   아이폰에서 지킬 것
+   - 소리가 켜져 있는 동안은 '재생'(audioSession.type = "playback")으로 둬야 무음 모드에서 들려요. 대신 다른 앱 음악은 멈춰요.
+     그냥 한 번 더 "playback"이라고 하면 안 먹는 일이 있어서(웹킷 버그 323104) "ambient"로 바꿨다가 돌려놔요 (flip)
+   - 손을 뗄 때(touchend·click) 켜져요. <audio> 는 하나하나 그때 한 번씩 틀어 둬야 나중에도 나요
+   - <audio> 의 volume 은 아이폰에서 안 먹어서 크기를 WAV 에 구워 넣어요
    - 전화·다른 앱·잠금 뒤에는 상태가 "interrupted"이거나, "running"인데 시계가 멈춰 있기도 해요. 누를 때마다 살펴서 다시 켜고, 그래도 안 되면 새로 만들어요 */
 GB.sfx = (function () {
   var ac = null, master = null, out = null, noiseBuf = null, last = {}, wait = [], mark = null, want = false, stuck = 0, kicked = 0;
   var LATE = 500;        // 켜지기를 기다린 소리는 이만큼(ms)까지만 늦게 내요
+  var IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+  var WAYS = { tag: 1, loop: 1, stream: 1, web: 1 }, forced = null, loud = null, turn = true, note = "", shut = false;
   // 같은 소리가 너무 자주 겹치지 않게 (초)
   var GAP = { chop: 0.05, sizzle: 0.3, bubble: 0.12, swish: 0.12, scrub: 0.1, pour: 0.08, stretch: 0.15, squish: 0.1,
               pop: 0.05, crack: 0.08, flip: 0.1, place: 0.08, click: 0.05, coin: 0.06, ding: 0.4, happy: 0.3, angry: 0.3,
@@ -18,22 +29,38 @@ GB.sfx = (function () {
 
   function cfg() { return GB.layout && GB.layout.settings ? GB.layout.settings() : {}; }
   function vol() {
+    if (shut) return 0; if (loud) return loud;
     var s = cfg();
     if (s.sound === false) return 0;
     return s.volume == null ? 0.6 : s.volume;
   }
-  function session(on) { try { var a = navigator.audioSession, t = on ? "playback" : "auto"; if (a && a.type !== t) a.type = t; } catch (e) {} }
+  function way() { var w = forced || cfg().sndWay; return WAYS[w] ? w : IOS ? "tag" : "web"; }
+  function kind(t) { try { var a = navigator.audioSession; if (a && a.type !== t) a.type = t; } catch (e) {} }
+  // 아이폰의 소리 종류를 '재생'으로. turn 이면 한 번 바꿨다가 돌려놔서 꼭 먹게 해요
+  function session(on) {
+    if (!on) { kind("auto"); turn = true; return; }
+    if (turn) { turn = false; kind("ambient"); setTimeout(function () { if (vol() && !document.hidden) kind("playback"); }, 0); } else kind("playback");
+  }
+  function quiet(p) { if (p && p.catch) p.catch(function (e) { note = e && e.name || "오류"; }); return p; }
+
+  // ── 웹 오디오 (web · loop · stream)
+  function noiseIn(c) {
+    var b = c.createBuffer(1, Math.floor(c.sampleRate * 0.6), c.sampleRate), d = b.getChannelData(0);
+    for (var i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    return b;
+  }
+  function chain(c, to) {
+    var lim = c.createDynamicsCompressor(), m = c.createGain(); lim.threshold.value = -8; lim.knee.value = 6; lim.ratio.value = 12; lim.attack.value = 0.002; lim.release.value = 0.12;
+    m.gain.value = LOUD; m.connect(lim); lim.connect(to); return m;
+  }
   function ctx() {
     if (ac) return ac;
     var C = window.AudioContext || window.webkitAudioContext;
     if (!C) return null;
-    session(true);      // 만들기 전에 정해 둬야 처음부터 그렇게 켜져요
     try { ac = new C(); } catch (e) { return null; }
-    var lim = ac.createDynamicsCompressor(); lim.threshold.value = -8; lim.knee.value = 6; lim.ratio.value = 12; lim.attack.value = 0.002; lim.release.value = 0.12;
-    master = ac.createGain(); master.gain.value = LOUD; master.connect(lim); lim.connect(ac.destination);
-    noiseBuf = ac.createBuffer(1, ac.sampleRate * 0.6, ac.sampleRate);
-    var d = noiseBuf.getChannelData(0), mine = ac;
-    for (var i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    var mine = ac, end = ac.destination;
+    if (way() === "stream" && ac.createMediaStreamDestination) { end = ac.createMediaStreamDestination(); side = tag(); side.srcObject = end.stream; }
+    master = chain(ac, end); noiseBuf = noiseIn(ac);
     ac.onstatechange = function () {
       if (mine !== ac) return; if (mine.state === "running") flush();
       else if (mine.state === "suspended" && want && !document.hidden) resume();      // 재우는 사이에 돌아온 경우
@@ -41,30 +68,107 @@ GB.sfx = (function () {
     mark = null;
     return ac;
   }
-  function hush(p) { if (p && p.catch) p.catch(function () {}); return p; }
-  function resume() { want = true; if (ac) try { var a = ac, p = hush(a.resume()); if (p && p.then) p.then(function () { if (a === ac && a.state === "running") flush(); }, function () {}); } catch (e) {} }
-  function sleep() { want = false; wait = []; mark = null; stuck = 0; if (ac && ac.state === "running") try { hush(ac.suspend()); } catch (e) {} }
-  function drop() { var a = ac; ac = master = out = hm = mark = null; last = {}; stuck = 0; kicked = 0; if (a) { a.onstatechange = null; try { hush(a.close()); } catch (e) {} } }
+  function resume() { want = true; if (ac) try { var a = ac, p = quiet(a.resume()); if (p && p.then) p.then(function () { if (a === ac && a.state === "running") flush(); }, function () {}); } catch (e) {} }
+  function drop() {
+    var a = ac; ac = master = out = hm = mark = null; last = {}; stuck = 0; kicked = 0;
+    if (side && side.srcObject) { side.pause(); side.srcObject = null; side = null; }
+    if (a) { a.onstatechange = null; try { quiet(a.close()); } catch (e) {} }
+  }
   // "running"이라면서 시계가 안 가나: 1 멈춤, 0 잘 감, -1 아직 모름
   function frozen(now) {
     var m = mark, t = ac.currentTime; if (m && now - m.w < 250) return -1;
     mark = { w: now, t: t }; return !m ? -1 : t - m.t < (now - m.w) / 1000 * 0.05 ? 1 : 0;
   }
-  // 폰 브라우저는 손가락이 닿아야 소리를 켤 수 있어요
-  function unlock(e) {
-    if (!vol()) return;
+  function wake(e) {
     var a = ctx(), now = performance.now(); if (!a) return;
+    if (way() === "loop" && !side) { side = tag(); side.loop = true; side.src = blank(1); }
+    if (side && side.paused && lift(e)) quiet(side.play());
     if (a.state === "running") {
       var f = frozen(now); stuck = 0; if (f === 0) kicked = 0; if (f !== 1) return;
-      if (kicked) { drop(); ctx(); resume(); return; }
+      if (kicked) { drop(); ctx(); resume(); if (side) quiet(side.play()); return; }
       kicked = 1; mark = null; want = true; try { a.suspend().then(function () { if (a === ac && want) resume(); }, function () {}); } catch (x) {} return;      // 재웠다 깨우면 대개 살아나요
     }
     // 누르는데도 1.5초 넘게 안 켜지면 새로 만들어요 (손을 뗄 때만: 그때 만든 것이라야 켜져요)
-    if (!stuck) stuck = now; else if (now - stuck > 1500 && (!e || e.type !== "pointerdown")) { drop(); ctx(); }
+    if (!stuck) stuck = now; else if (now - stuck > 1500 && lift(e)) { drop(); ctx(); if (side) quiet(side.play()); }
     resume();
   }
+
+  // ── <audio> 로 내는 길 (tag). 소리 하나를 오프라인으로 그려 두고, 크기를 구워 넣은 WAV 를 틀어요
+  var RATE = 44100, POOL = 8, side = null, pool = [], pcm = {}, urls = {}, ready = false, blanks = {}, baking = null;
+  function tag() { var a = document.createElement("audio"); a.preload = "auto"; a.setAttribute("playsinline", ""); a.setAttribute("x-webkit-airplay", "deny"); try { a.disableRemotePlayback = true; } catch (e) {} return a; }
+  function wav(d, k) {
+    var n = d.length, b = new ArrayBuffer(44 + n * 2), v = new DataView(b), i, x;
+    function str(o, t) { for (var j = 0; j < t.length; j++) v.setUint8(o + j, t.charCodeAt(j)); }
+    str(0, "RIFF"); v.setUint32(4, 36 + n * 2, true); str(8, "WAVEfmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, RATE, true); v.setUint32(28, RATE * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); str(36, "data"); v.setUint32(40, n * 2, true);
+    for (i = 0; i < n; i++) { x = d[i] * k; v.setInt16(44 + i * 2, Math.max(-0.98, Math.min(0.98, x)) * 32767, true); }
+    return URL.createObjectURL(new Blob([b], { type: "audio/wav" }));
+  }
+  function blank(sec) { return blanks[sec] || (blanks[sec] = wav(new Float32Array(Math.round(RATE * sec)), 1)); }
+  // 소리 하나 그리기. 끝나면 fn
+  function bake(name, fn) {
+    if (pcm[name]) { if (fn) fn(); return; }
+    var O = window.OfflineAudioContext || window.webkitOfflineAudioContext, c, keep = [ac, out, noiseBuf], done = false;
+    if (!O) { note = "오프라인 없음"; return; }
+    try {
+      c = new O(1, Math.round(RATE * (/^test/.test(name) ? 2.2 : 1.3)), RATE);
+      ac = c; noiseBuf = noiseIn(c); out = c.createGain(); out.gain.value = LIFT[name] || 1; out.connect(chain(c, c.destination));
+      if (/^hum/.test(name)) tone("triangle", +name.slice(3), 0, 0.17, 0.2); else SOUNDS[name]();
+    } catch (e) { note = "굽기 " + e.name; c = null; }
+    ac = keep[0]; out = keep[1]; noiseBuf = keep[2]; if (!c) return;
+    function end(b) {
+      if (done) return; done = true; var d = b.getChannelData(0), n = d.length; while (n > 900 && Math.abs(d[n - 1]) < 0.0008) n--;
+      pcm[name] = new Float32Array(d.subarray(0, n)); if (fn) fn();
+    }
+    c.oncomplete = function (e) { end(e.renderedBuffer); };
+    try { var p = c.startRendering(); if (p && p.then) p.then(end, function (e) { note = "굽기 " + (e && e.name); }); } catch (e) { note = "굽기 " + e.name; }
+  }
+  // 첫 소리가 안 늦게 틈틈이 미리 구워 둬요
+  function bakeAll() {
+    if (baking) return; baking = Object.keys(SOUNDS).filter(function (n) { return !/^test/.test(n); }); for (var f = 120; f <= 510; f += 30) baking.push("hum" + f);
+    (function next() { var n = baking.shift(); if (n) bake(n, function () { setTimeout(next, 12); }); })();
+  }
+  function lift(e) { return !e || !e.type || e.type !== "pointerdown"; }      // 손을 떼는 때인가
+  function openTags(e) {
+    bakeAll(); if (ready || !lift(e)) return;
+    ready = true; while (pool.length < POOL) pool.push({ el: tag(), at: 0, url: "" });
+    pool.forEach(function (p) {
+      p.el.src = p.url = blank(0.05); var r = p.el.play();
+      if (r && r.catch) r.catch(function (x) { if (x && x.name === "NotAllowedError") { ready = false; note = x.name; } });
+    });
+  }
+  function playTag(name, gain, late) {
+    var k = Math.round(vol() * (gain == null ? 1 : gain) * 1.25 * 20) / 20, key = name + "@" + k; if (!k) return;
+    if (!pcm[name]) { bake(name, function () { if (performance.now() - late < LATE && vol() && !document.hidden) playTag(name, gain, late); }); return; }
+    var u = urls[key] || (urls[key] = wav(pcm[name], k)), b = null, i, p, r;
+    for (i = 0; i < pool.length; i++) { p = pool[i]; r = (p.el.paused || p.el.ended ? 1e9 : 0) + (p.url === u ? 1e8 : 0) - p.at / 1e3; if (!b || r > b.r) b = { r: r, p: p }; }      // 쉬는 것 중 같은 소리를 물고 있던 것부터
+    if (!b) return; p = b.p; p.at = performance.now();
+    try { if (p.url !== u) { p.el.src = p.url = u; } else p.el.currentTime = 0; } catch (e) {}
+    r = p.el.play();
+    if (r && r.catch) r.catch(function (x) { note = x && x.name; if (x && x.name === "NotAllowedError") { ready = false; if (wait.length < 5) wait.push({ name: name, gain: gain, at: late }); } });
+  }
+
+  // ── 켜고 재우기
+  function unlock(e) {
+    if (!vol()) return;
+    session(true);
+    if (way() === "tag") { openTags(e); if (ready) flush(); } else wake(e);
+  }
+  function sleep() {
+    want = false; wait = []; mark = null; stuck = 0; turn = true;
+    if (ac && ac.state === "running") try { quiet(ac.suspend()); } catch (e) {}
+    if (side) side.pause(); pool.forEach(function (p) { p.el.pause(); });
+  }
   function away() { if (document.hidden) sleep(); else back(); }
-  function back() { mark = null; stuck = 0; if (!ac || !vol() || document.hidden) return; want = true; if (ac.state !== "running") resume(); }      // 안 켜지면 다음에 누를 때 켜져요
+  function back() {
+    mark = null; stuck = 0; if (!vol() || document.hidden || !(ac || ready)) return;
+    session(true); if (!ac) return; want = true; if (side && side.paused) quiet(side.play()); if (ac.state !== "running") resume();      // 안 켜지면 다음에 누를 때 켜져요
+  }
+  // 길을 바꾸거나 처음부터 다시
+  function clear() {
+    sleep(); drop(); if (side) { side.pause(); side = null; }
+    pool.forEach(function (p) { p.el.pause(); p.el.removeAttribute("src"); }); pool = []; ready = false; wait = []; note = "";
+  }
   if (typeof document !== "undefined") {
     ["pointerdown", "pointerup", "touchend", "click"].forEach(function (k) { document.addEventListener(k, unlock, true); });      // 아이폰은 손을 뗄 때 켜 줘요
     document.addEventListener("keydown", unlock, true);
@@ -94,6 +198,7 @@ GB.sfx = (function () {
     src.start(t0, Math.random() * 0.3); src.stop(t0 + dur + 0.02);
   }
 
+  function bells(n) { for (var i = 0; i < n; i++) { tone("triangle", 880, 880, n === 1 ? 1.2 : 0.42, 0.4, i * 0.45); tone("sine", 1760, 1760, n === 1 ? 0.9 : 0.3, 0.2, i * 0.45); } }
   var SOUNDS = {
     // 전투
     slash: function () { noise("bandpass", 1800, 5200, 1.4, 0.13, 0.35); tone("sawtooth", 900, 300, 0.1, 0.07); },
@@ -139,45 +244,63 @@ GB.sfx = (function () {
     good: function () { tone("triangle", 880, 880, 0.12, 0.2); },
     miss: function () { tone("triangle", 330, 250, 0.18, 0.2); },
     combo5: function () { [784, 988, 1175].forEach(function (f, i) { tone("triangle", f, f, 0.15, 0.2, i * 0.07); }); },
+    // 소리 시험용: 번호만큼 또렷하게 울려요 (1번은 한 번, 2번은 두 번)
+    test1: function () { bells(1); }, test2: function () { bells(2); }, test3: function () { bells(3); }, test4: function () { bells(4); },
     combo10: function () { [784, 988, 1175, 1568, 1976].forEach(function (f, i) { tone("triangle", f, f, 0.2, 0.22, i * 0.07); }); },
   };
 
   // 이어지는 소리 (꾹 누르는 힘, 늘어나는 반죽): hum(높이, 크기), 끝낼 때 hum(0)
-  var hm = null;
+  var hm = null, humAt = 0;
   function hum(fq, g) {
-    var v = vol(), a = ac; if (!a || a.state !== "running" || (!hm && !(fq && v))) return;
+    var v = vol(), a = ac;
+    if (way() === "tag") {      // <audio> 는 높이를 못 바꿔서, 가까운 높이의 짧은 소리를 이어 붙여요
+      var t = performance.now(); if (!fq || !v || !ready || document.hidden || t - humAt < 125) return;
+      humAt = t; playTag("hum" + Math.round(fq / 30) * 30, (g || 0.1) * 5, t); return;
+    }
+    if (!a || a.state !== "running" || (!hm && !(fq && v))) return;
     if (!hm) { hm = { o: a.createOscillator(), g: a.createGain() }; hm.o.type = "triangle"; hm.g.gain.value = 0.0001; hm.o.connect(hm.g); hm.g.connect(master); hm.o.start(); }
     if (fq) hm.o.frequency.setTargetAtTime(fq, a.currentTime, 0.03);
     hm.g.gain.setTargetAtTime(fq ? Math.max(0.0001, (g || 0.1) * v) : 0.0001, a.currentTime, 0.04);
   }
 
   // 한 소리마다 크기 조절을 따로 둬요 (하나로 쓰면 여린 소리가 앞에 울리던 소리까지 줄여요)
-  function sound(name, gain) {
-    var now = ac.currentTime, v = vol(); if (!v) return;
+  function sound(name, gain, late) {
+    var tg = way() === "tag", now = tg ? performance.now() / 1000 : ac.currentTime, v = vol(); if (!v) return;
     if (last[name] != null && now - last[name] < (GAP[name] || 0.05)) return;
     last[name] = now;
+    if (tg) { playTag(name, gain, late || performance.now()); return; }
     out = ac.createGain(); out.gain.value = v * (gain == null ? 1 : gain) * (LIFT[name] || 1); out.connect(master);
     try { SOUNDS[name](); } catch (e) {}
   }
-  function flush() { var q = wait, now = performance.now(); wait = []; q.forEach(function (w) { if (now - w.at < LATE) sound(w.name, w.gain); }); }
+  function flush() { var q = wait, now = performance.now(); wait = []; q.forEach(function (w) { if (now - w.at < LATE) sound(w.name, w.gain, w.at); }); }
 
   return {
     hum: hum,
     play: function (name, gain) {
       if (!vol() || !SOUNDS[name] || document.hidden) return;
-      var a = ctx(); if (!a) return;
-      if (a.state === "running") { sound(name, gain); return; }
+      if (way() === "tag" ? ready : ctx() && ac.state === "running") { sound(name, gain); return; }
       if (wait.length > 5) wait.shift(); wait.push({ name: name, gain: gain, at: performance.now() });
     },
     // 설정에서 켜고 끌 때
-    set: function (on) { if (on) { session(true); unlock(); } else { sleep(); session(false); } },
-    // 들어 보기: 소리를 내 보고, 정말 켜졌는지 잠시 뒤에 알려 줘요. "on" 켜짐 · "off" 설정에서 꺼 둠 · "none" 못 켬
+    set: function (on) { if (on) unlock(); else { sleep(); session(false); } },
+    // 들어 보기. 소리를 보낸 것까지만 알 수 있어요(정말 들렸는지는 폰이 안 알려 줘요). "sent" 보냄 · "off" 설정에서 꺼 둠 · "none" 못 켬
     test: function (fn) {
       if (!vol()) { fn("off"); return; }
-      unlock(); last.win = null; this.play("win");
-      setTimeout(function () { var t = ac ? ac.currentTime : 0; setTimeout(function () { fn(ac && ac.state === "running" && ac.currentTime > t ? "on" : "none"); }, 200); }, 350);
+      turn = true; unlock(); last.win = null; this.play("win"); var me = this;
+      setTimeout(function () { fn(me.status().ok ? "sent" : "none"); }, 600);
     },
-    names: function () { return Object.keys(SOUNDS); },
-    _debug: function () { return { ac: ac, wait: wait.length, mark: mark }; },
+    // 소리 시험(js/sound-lab.js): 길 하나를 처음부터 새로 열어 크게 울려요. 꼭 누르는 순간에 불러요
+    probe: function (w, name) { shut = false; clear(); forced = w; loud = 1; turn = true; last = {}; unlock(); this.play(name); },
+    probeEnd: function (w) { clear(); forced = null; loud = null; session(false); if (w) { var s = cfg(); s.sndWay = w; s.sound = true; } if (vol()) unlock(); },
+    hush: function (on) { shut = on; if (on) { clear(); session(false); } },
+    way: way, ios: IOS, ready: function (name) { bake(name); },
+    status: function () {
+      var w = way(), S = null, n = 0; try { S = navigator.audioSession; } catch (e) {}
+      pool.forEach(function (p) { if (p.el.currentTime > 0 && !p.el.error) n++; });
+      return { way: w, ok: w === "tag" ? ready && n > 0 : !!ac && ac.state === "running", state: w === "tag" ? (ready ? "열림" : "닫힘") : ac ? ac.state : "없음",
+               time: ac ? +ac.currentTime.toFixed(2) : null, side: side ? (side.paused ? "멈춤" : "도는 중") : null, played: n, type: S ? S.type : "없음", sess: S && S.state || "", note: note };
+    },
+    names: function () { return Object.keys(SOUNDS).filter(function (n) { return !/^test/.test(n); }); },
+    _debug: function () { return { ac: ac, wait: wait.length, mark: mark, pool: pool, ready: ready, pcm: pcm }; },
   };
 })();

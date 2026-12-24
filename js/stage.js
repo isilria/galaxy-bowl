@@ -85,7 +85,7 @@ GB.stage = (function () {
     var dt = Math.min(0.05, (t - last) / 1000 || 0);
     last = t;
     if (scene) {
-      var animating = scene.update ? scene.update(dt, t / 1000) : false;
+      var animating = scene.update && !(GB.sndLab && GB.sndLab.on()) ? scene.update(dt, t / 1000) : false;      // 소리 시험이 덮고 있는 동안은 영업도 멈춰요
       if (animating || dirty) {
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         ctx.clearRect(0, 0, w, h);
