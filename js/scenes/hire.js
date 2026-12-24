@@ -23,6 +23,7 @@ GB.scenes.hire = (function () {
       ui.el("div", { class: "who-top" }, [GB.bart.icon("", 56, k), ui.el("div", {}, [ui.el("div", { class: "panel-title", text: d.name }), ui.el("div", { text: D.RACES[d.race].name + " · " + d.role + " · 주급 " + ui.won(d.wage) })])]),
       ui.el("div", { class: "boss-note" }, [ui.el("div", { text: "“" + d.hello + "”" })]),
       ui.el("div", { class: "stat4" }, stats(k).map(function (q) { return ui.el("div", {}, [ui.el("span", { text: q[0] }), ui.el("b", { text: q[1] })]); })),
+      d.note ? ui.el("div", { class: "hire-note" }, [ui.el("b", { text: d.note.join(" ") }), ui.el("div", { text: "원정은 고용하지 않아도 지금처럼 도와줘요. 고용하면 주급 " + ui.won(d.wage) + "을 받고 저녁에 서빙도 해요." })]) : null,
       ui.text(d.perk),
       open.length ? ui.text("고용하면 바로 열리는 요리: " + open.map(function (x) { return x.name; }).join(", ") + (d.race === "lumina" && !s.cold ? ". 차가운 요리 셋은 큰 가게에 냉각대가 생기면 열려요." : "")) : null,
       ui.button("고용하기", function () {
@@ -105,6 +106,7 @@ GB.scenes.hire = (function () {
         A.box(c, -cw / 2 + 3, -ch / 2 + 4, cw, ch, 6, "rgba(60,30,10,.3)"); A.box(c, -cw / 2, -ch / 2, cw, ch, 6, isIn ? "#e4f3dc" : ok ? "#fffaf0" : "#cdbfa8", sel === k ? 5 : 2.5, sel === k ? "#d9583f" : null);
         var ps = Math.min(cw * 0.82, ch * 0.6); c.save(); A.box(c, -ps / 2, -ch / 2 + ch * 0.06, ps, ps * 0.92, 6, ok || isIn ? "#ffe0b0" : "#a99b86", 2); c.clip();
         if (ok || isIn) GB.bart.portrait(c, k, 0, -ch / 2 + ch * 0.06 + ps * 0.94, ps * 0.92, t); else { c.font = GB.font(ps * 0.5, 400, true); c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = "#fff"; c.fillText("?", 0, -ch / 2 + ch * 0.06 + ps * 0.48); } c.restore();
+        if (d.note && ok && !isIn) { var nf = Math.max(13, Math.min(18, cw * 0.1)), ny = -ch / 2 + ch * 0.06 + ps * 0.92 - nf * 2.7; A.box(c, -ps / 2, ny, ps, nf * 2.7, 6, "rgba(51,37,74,.94)", 2); c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = "#fff"; c.font = GB.font(nf, 700); c.fillText(d.note[0], 0, ny + nf * 0.78, ps - 8); c.fillText(d.note[1], 0, ny + nf * 1.96, ps - 8); }      // 나리: 원정은 벌써 같이 다녀요
         c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = "#3a2010"; var f = Math.max(14, Math.min(22, ch * 0.12));
         c.font = GB.font(f, 400, true); c.fillText(d.name, 0, ch / 2 - ch * 0.2, cw - 8); c.font = GB.font(Math.max(13, f * 0.76)); c.fillText(isIn ? "우리 직원" : ok ? d.role + " " + GB.ui.won(d.wage) : d.need.day + "일차쯤", 0, ch / 2 - ch * 0.075, cw - 8);
         A.ell(c, 0, -ch / 2 + 2, 6, 6, isIn ? "#57965b" : "#d9583f", 2); c.restore();

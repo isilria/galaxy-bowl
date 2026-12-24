@@ -39,7 +39,7 @@ for(let i=0;i<+N;i++){ const r=await p.evaluate(P=>{
       while(rt.phase==='open'&&n++<12000){ GB.shopApi.tick(dt);
         if(P.wipe&&n%24===0){ const k=Object.keys(rt.dirtySeats).find(k=>GB.eve.wipable(rt,k)); if(k!=null&&Math.random()<P.wipe) GB.eve.wiped(rt,k,GB.shopApi.seat(k)); }
         if(P.tap&&n%20===0){ rt.workers.forEach(w=>{ if(GB.eve.smoking(w)&&Math.random()<.6) GB.eve.save(w,rt); }); rt.guests.forEach(g=>{ if(GB.eve.thirsty(g)&&Math.random()<.5) GB.eve.pour(g); }); }
-        if(busy){ busy.t-=dt; if(busy.t<=0){ const t=GB.shopApi.ticket(busy.id); if(t){ if(t.cancel) GB.shopApi.drop(busy.id); else { const ok=Math.random()<P.s3, slip=Math.random()<GB.eve.slipChance(); const amt={}; if(t.req) amt[t.req.k]=Math.random()<P.s3?t.req.lv:2; GB.shopApi.deliver(busy.id, ok&&!slip?3:Math.random()<.85?2:1, amt); } } busy=null; } }
+        if(busy){ busy.t-=dt; if(busy.t<=0){ const t=GB.shopApi.ticket(busy.id); if(t){ if(t.cancel) GB.shopApi.drop(busy.id); else { const ok=Math.random()<P.s3, slip=Math.random()<GB.eve.slipChance(); const amt={}; if(t.req) amt[t.req.k]=Math.random()<(P.amt||P.s3)?t.req.lv:2; GB.shopApi.deliver(busy.id, ok&&!slip?3:Math.random()<(P.s2||.85)?2:1, amt); } } busy=null; } }
         else if(used<hand0&&n%5===0){ const l=GB.shopApi.tickets().filter(t=>t.st==='queue').sort((a,b)=>(b.gift?1:0)-(a.gift?1:0)||(st.get().rep[a.race]-(a.req?8:0))-(st.get().rep[b.race]-(b.req?8:0))); if(l.length&&GB.shopApi.take(l[0].id)){ used++; busy={id:l[0].id,t:9}; } } } };
     if(!C.closed()){ GB.scenes.shop.enter({}); GB.scenes.shop._debug.open(); run(false);
       let k; if(GB.reg&&(k=GB.reg.pending())){ GB.reg.told(k); }

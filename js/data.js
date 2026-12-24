@@ -74,7 +74,7 @@ GB.data = (function () {
   var STAFF = {
     owner: { name: "지점장", race: "terran", cookId: "chr_owner_cook", walkId: "chr_owner_tray", speed: 1.0, skill: 0.5, wage: 0 },
     nari:  { name: "나리", race: "terran", cookId: "chr_nari_tray", walkId: "chr_nari_tray", speed: 1.35, skill: 0.35, wage: 320, role: "서빙", fight: true, like: "dish_float_friedrice",
-             need: { day: 2 }, hello: "손이 빨라요! 원정도 계속 같이 갈래요.", perk: "접시를 빨리 날라요 · 원정에서 응원" },
+             need: { day: 2 }, hello: "손이 빨라요! 원정도 계속 같이 갈래요.", perk: "접시를 빨리 날라요 · 원정에서 응원", note: ["원정은 함께,", "가게 일은 고용 후"] },
     dodam: { name: "도담", race: "terran", cookId: "chr_dodam_cook", walkId: "chr_dodam_stand", speed: 1.15, skill: 0.5, wage: 380, role: "요리사", like: "dish_station_set",
              need: { day: 4 }, hello: "볶음은 자신 있어요. 원정은 무서워서 가게만 볼게요.", perk: "화구 요리가 빨라요 · 가게 일만" },
     rock:  { name: "바위돌", race: "krag", cookId: "chr_rock_cook", walkId: "chr_rock_stand", speed: 0.8, skill: 0.75, wage: 450, role: "요리사", batch: 2, fight: true, like: "dish_pebble_fry",

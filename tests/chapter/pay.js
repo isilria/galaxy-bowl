@@ -1,5 +1,6 @@
 // 같은 재료, 같은 지출로 '직접 요리하는 접시 수'만 바꿔서 28일 돈을 견줘요 (weeks.mjs의 28일 코드를 그대로 써요. 브라우저 없이 노드만으로)
 // 쓰기: node pay.js 판수 [조건 이름들]    ROOT=다른 소스 폴더 로 옛 버전도 잴 수 있어요
+//   S3=0.54 S2=0.99 AMT=0.95(부탁을 맞출 확률) 를 앞에 붙이면 직접 만든 접시의 ★3 비율과, 나머지 가운데 ★2 비율을 바꿔요 (tests/cook-score 에서 잰 값을 넣어요)
 //   조건: idle 시장 재료만, 원정·장비 없음 · mid 보통(원정 주 3, 종족별 재료 절반, 장비 사흘에 250) · good 잘함(원정 주 4, 종족별 재료, 일손)
 const path = require("path"), fs = require("fs"), { Worker, isMainThread, workerData, parentPort } = require("worker_threads");
 const COND = {
@@ -22,7 +23,7 @@ if (!isMainThread) {
 } else (async () => {
   const N = +process.argv[2] || 40, want = process.argv.slice(3), root = process.env.ROOT || path.join(__dirname, "..", ".."), jobs = [];
   for (const c of want.length ? want : ["idle", "mid", "good"]) for (const hand of COND[c].hands) jobs.push({ c, hand, out: [] });
-  const queue = jobs.flatMap(j => [0, 1, 2, 3].map(k => ({ j, k }))), one = async () => { let q; while (q = queue.shift()) await new Promise((ok, no) => { const k = q.k, j = q.j, wk = new Worker(__filename, { workerData: { root, seed: 1000 + k * 77, plan: Object.assign({}, COND[j.c].base, { hand: j.hand }), n: Math.ceil(N / 4) } }); wk.on("message", r => j.out.push(r)); wk.on("error", no); wk.on("exit", ok); }); };
+  const queue = jobs.flatMap(j => [0, 1, 2, 3].map(k => ({ j, k }))), one = async () => { let q; while (q = queue.shift()) await new Promise((ok, no) => { const k = q.k, j = q.j, wk = new Worker(__filename, { workerData: { root, seed: 1000 + k * 77, plan: Object.assign({}, COND[j.c].base, { hand: j.hand }, process.env.S3 != null ? { s3: +process.env.S3, s2: +process.env.S2 || .85, amt: +process.env.AMT || +process.env.S3 } : {}), n: Math.ceil(N / 4) } }); wk.on("message", r => j.out.push(r)); wk.on("error", no); wk.on("exit", ok); }); };
   await Promise.all([1, 2, 3, 4].map(one));
   console.log("조건 직접 | 판 빚갚음 돈별 평판별 셋다 | 번 돈−빚 전(중간값, 갚은 판만) 최소~최대 | 매출+팁 재료비 연료 장비 급여 | 직접 접시(★3)");
   for (const { c, hand, out } of jobs) { const ok = out.filter(r => r.repaid >= 11000), med = a => a.slice().sort((x, y) => x - y)[a.length >> 1], av = k => Math.round(out.reduce((a, r) => a + r[k], 0) / out.length), S = i => out.filter(r => r.stars[i] === "1").length;

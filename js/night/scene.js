@@ -33,14 +33,14 @@
     has: function (id) { return !!parked[id]; }, ids: function () { return Object.keys(parked); },
     tick: function () { Object.keys(parked).forEach(function (k) { var t = api() && api().ticket(+k); if (!t || t.cancel || t.st !== "player") { var nm = parked[k].d.name; delete parked[k]; if (t) api().drop(+k); GB.ui.toast("손님이 가 버려서 만들다 둔 " + GB.ui.josa(nm, "은/는") + " 정리했어요", 1500); } }); },
   };
-  function nextId() { var ids = Object.keys(parked).map(Number); if (ids.length) return Math.min.apply(null, ids); var P = GB.scenes.cook._parked(), pk = Object.keys(P); if (pk.length) return +pk[0]; var q = api() ? api().tickets().filter(function (t) { return t.st === "queue"; }).sort(function (a, b) { return a.ratio - b.ratio; }) : []; return q.length ? q[0].id : null; }
+  function nextId(skip) { var ids = Object.keys(parked).map(Number); if (ids.length) return Math.min.apply(null, ids); var P = GB.scenes.cook._parked(), pk = Object.keys(P); if (pk.length) return +pk[0]; var q = api() ? api().tickets().filter(function (t) { return t.st === "queue" && t.id !== skip; }).sort(function (a, b) { return a.ratio - b.ratio; }) : []; return q.length ? q[0].id : null; }
   function switchTo(id) {
     if (id == null || st && st.uid === id && !st.fin) return; GB.ui.closeAll(); var A2 = api(), t = A2 && A2.ticket(id); if (!t) return; GB.sfx.play("tap");
     if (t.dish.kit !== "night") { if (GB.scenes.cook._parked()[id] || A2.take(id)) GB.go("cook", { uid: id, dish: t.dish.id, name: t.dish.name }); return; }
     if (parked[id]) { park(); resume(id); overlay(); return; } if (!A2.take(id)) return; park(); begin(order(t), t); overlay();
   }
   function order(t) { return t.dish.free ? Object.assign(JSON.parse(JSON.stringify(FREE[t.dish.free])), { like: t.guest.race }) : D.ALL[t.dish.id]; }
-  function nextOrShop() { var n = nextId(); if (n != null) switchTo(n); else GB.go("shop", {}); }
+  function nextOrShop(skip) { var n = nextId(skip); if (n != null) switchTo(n); else GB.go("shop", {}); }
   function strip(c, w, t) {      // 맨 위 줄: 영업 시계와 주문표 (조리 화면과 같은 모양)
     var A2 = api(), f = V.f, h = V.strip - 6, big = h > 58, r = big ? 25 : 21, g = c.createLinearGradient(0, 0, 0, V.top + 16); g.addColorStop(0, "rgba(40,24,40,.78)"); g.addColorStop(0.75, "rgba(40,24,40,.5)"); g.addColorStop(1, "rgba(40,24,40,0)"); c.fillStyle = g; c.fillRect(0, 0, w, V.top + 16); if (!A2) return;
     c.save(); c.translate(0, f.t); var u = Math.max(0.86, f.u), x = f.tlx + 62 * u, cy = h / 2 + 2, l1 = A2.clock().replace(/^\S+ /, ""), cb = A2.combo(), l2 = (A2.running() ? "" : "멈춤 · ") + (cb ? "연속 " + cb : "가게 " + flow() + "배"); GB.dayClock.draw(c, x + r, cy, r, A2.progress(), t); st._clock = x + r * 2; x += r * 2 + 7;
@@ -50,7 +50,7 @@
   function flow() { var R = GB.state.RULES; return relaxed() ? R.cookFlowRelaxed : R.cookFlow; }
   function gear() {
     var ui = GB.ui, s = GB.state.get(), box, list = ui.el("div", { class: "list" }, st.plan.map(function (k, i) { var r = st.res[i], now = i === st.res.length; return ui.el("div", { class: "list-item" + (now ? " total" : "") }, [ui.el("span", { text: (i + 1) + ". " + NAME[k] }), ui.el("span", { class: r === "완벽" ? "pos" : r === "아쉬움" ? "neg" : "", text: r || (now ? "지금" : "") })]); }));
-    var kids = [list, ui.el("div", { class: "sec", text: "만드는 동안 가게 시간" }), ui.segmented([{ label: "보통", value: false }, { label: "느긋하게", value: true }], !!s.relaxedCook, function (v) { s.relaxedCook = v; })], btn = [{ label: "계속 만들기", cls: "primary" }]; if (!st.fin) btn.unshift({ label: "지점장에게 맡기기", onClick: function () { st.dead = true; if (api()) api().giveBack(st.uid); nextOrShop(); } });
+    var kids = [list, ui.el("div", { class: "sec", text: "만드는 동안 가게 시간" }), ui.segmented([{ label: "보통", value: false }, { label: "느긋하게", value: true }], !!s.relaxedCook, function (v) { s.relaxedCook = v; })], btn = [{ label: "계속 만들기", cls: "primary" }]; if (!st.fin) btn.unshift({ label: "지점장에게 맡기기", onClick: function () { st.dead = true; if (api()) api().giveBack(st.uid); nextOrShop(st.uid); } });
     st.pause = true; GB.sfx.bed(null); box = ui.balloon({ title: st.d.name, content: ui.el("div", { class: "b-scroll" }, kids), buttons: btn, onClose: function () { if (st) st.pause = false; } });
   }
 

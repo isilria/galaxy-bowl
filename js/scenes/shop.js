@@ -469,7 +469,7 @@ GB.makeShop = function (show) {      // show: 시작 화면 뒤에서 저절로 
     if (wk.station || isOwner || raceCook) {
       var mine = [], left = {};
       rt.tickets.forEach(function (t) {
-        if (t.st !== "queue" || t.cancel || t.gift || !canCook(wk, t.dish)) return;
+        if (t.st !== "queue" || t.cancel || t.gift || wants() || !canCook(wk, t.dish)) return;
         var st = t.dish.st;
         if (left[st] == null) left[st] = room(wk, st);
         if (mine.length >= left[st]) return;
@@ -1065,7 +1065,8 @@ GB.makeShop = function (show) {      // show: 시작 화면 뒤에서 저절로 
   }
 
   // 주문표 걸이 (영업 중 이것만 자주 다시 그려서 다른 버튼이 눌리는 걸 막지 않게). 급한 주문이 앞, 누르면 직접 만들어요
-  // 직원이 이미 만들기 시작한 주문도 넘겨받아요. 첫 가게는 지점장이 혼자라 주문을 바로 집어 가서, 기다리는 주문만 받으면 거의 못 눌러요
+  // 직원이 만들기 시작한 주문은 그 주문표를 콕 집어 눌렀을 때만 넘겨받아요. 큰 단추와 "다음 주문"은 아무도 안 잡은 주문만 (사용자가 정함)
+  // 첫 가게는 지점장이 혼자라 들어오는 대로 집어 가서, 기다리는 주문이 없을 때 큰 단추를 누르면 다음에 들어오는 주문을 맡아 둬요 (rt.want)
   function seize(t) {      // 직원이 만들던 것이면 자리를 비켜 받아요
     if (t.st !== "cook") return;
     var wk = t.by, list = wk && wk.cooking, i = list ? list.indexOf(t) : -1;
@@ -1075,14 +1076,20 @@ GB.makeShop = function (show) {      // show: 시작 화면 뒤에서 저절로 
     t.by = null; t.t = 0;
   }
   function cook(t) {
-    if (Date.now() - (rt.goT || 0) < 700) return; rt.goT = Date.now();      // 두 번 톡톡 눌러도 한 번만
+    if (Date.now() - (rt.goT || 0) < 700) return; rt.goT = Date.now(); rt.want = false;      // 두 번 톡톡 눌러도 한 번만
     seize(t); t.st = "player"; rt.dirty = true; GB.sfx.play("tap"); GB.go(t.dish.kit === "night" ? "night" : "cook", { uid: t.id, dish: t.dish.id, name: t.dish.name });
   }
+  function open4me(t) { return mineable(t) && t.st !== "cook"; }      // 아무도 안 잡은 주문(만들다 둔 내 것 포함)
+  function wants() { return rt.want && GB.current === scene && !document.querySelector(".balloon"); }
   function mineable(t) { return !t.cancel && (t.st === "queue" || t.st === "player" || t.st === "cook"); }
   // 순서: 만들던 것 → 기다리는 주문(급한 순) → 직원이 만드는 중(덜 된 순) → 다 된 것
   function orderKey(t) { var r = t.guest.patience / t.guest.patienceMax; if (t.gift && t.st === "queue") return Math.min(r, 0.35); return t.st === "player" ? -1 : t.st === "queue" ? r : t.st === "cook" ? 2 + (t.t || 0) : 4 + r; }
   function liveOrders() { return rt.tickets.filter(function (t) { return t.st !== "done" && t.st !== "served" && !t.cancel; }).sort(function (a, b) { return orderKey(a) - orderKey(b); }); }
-  function whyNot() {      // 만들 주문이 없을 때 까닭
+  function askNext() {      // 만들 주문이 없을 때 큰 단추: 다음 주문을 맡아 두고(한 번 더 누르면 취소) 까닭을 알려 줘요
+    if (rt.t > LEN() && !rt.guests.some(function (g) { return g.state === "toSeat" || g.state === "reading"; })) rt.want = false; else rt.want = !rt.want;
+    var c = liveOrders().filter(function (t) { return t.st === "cook"; })[0], ui = GB.ui;
+    if (c) return (rt.want ? "다음에 들어오는 주문을 맡아 둘게요. " : "") + (c.by ? ui.josa(c.by.info.name, "이/가") + " 만드는 " : "지금 만드는 ") + ui.josa(c.dish.name, "을/를") + " 직접 하려면 위 주문표를 눌러요";
+    if (rt.want) return "다음에 들어오는 주문을 맡아 둘게요. 들어오면 바로 시작해요";
     if (liveOrders().length) return "요리가 다 돼서 나르는 중이에요. 다음 주문이 오면 바로 만들 수 있어요";
     if (rt.guests.some(function (g) { return g.state === "toSeat" || g.state === "reading"; })) return "손님이 메뉴를 고르는 중이에요. 곧 주문이 들어와요";
     return rt.t > EVENING ? "오늘 주문은 다 끝났어요" : "아직 주문이 없어요. 주문이 들어오면 단추가 주황색이 돼요";
@@ -1093,7 +1100,7 @@ GB.makeShop = function (show) {      // show: 시작 화면 뒤에서 저절로 
     rail.innerHTML = "";
     var left = f.tlx + refs.plate.offsetWidth + 22, room = f.W - f.r - 58 * f.u - 20 - left, one = Math.max(110, 122 * f.u) + 10 * f.u, max = Math.max(1, Math.floor((room + 10) / one));
     rail.style.left = left + "px";
-    var live = liveOrders(), hot = live.filter(mineable)[0];
+    var live = liveOrders(), hot = live.filter(open4me)[0];
     rail.appendChild(ui.el("div", { class: "bar" }));
     if (!live.length) rail.appendChild(ui.el("div", { class: "wait", text: rt.t > EVENING ? "남은 손님이 다 먹으면 끝나요" : "주문을 기다리는 중…" }));
     if (live.length > max && max > 1 && room - max * one < 34) max--;
@@ -1110,8 +1117,8 @@ GB.makeShop = function (show) {      // show: 시작 화면 뒤에서 저절로 
     if (live.length > max) rail.appendChild(ui.el("div", { class: "more", text: "+" + (live.length - max) }));
     // 큰 단추: 가장 급한 주문을 바로
     refs.big.innerHTML = "";
-    refs.big.appendChild(hot ? dishImg(hot.dish.id) : GB.icon("pan", 44)); refs.big.appendChild(ui.el("span", { text: hot && hot.st === "player" ? "이어서 조리" : "직접 조리" }));
-    refs.big.classList.toggle("idle", !hot);      // 잠그지 않아요. 못 만들 때 누르면 까닭을 알려 줘요
+    refs.big.appendChild(hot ? dishImg(hot.dish.id) : GB.icon("pan", 44)); refs.big.appendChild(ui.el("span", { text: hot && hot.st === "player" ? "이어서 조리" : !hot && rt.want ? "주문 기다려요" : "직접 조리" }));
+    refs.big.classList.toggle("idle", !hot && !rt.want);      // 잠그지 않아요. 못 만들 때 누르면 까닭을 알려 줘요
   }
   function pantryBtn(low) { return GB.ui.button("창고 보기 · 배달 시키기", function () { GB.pantry.open(low ? "order" : "stock"); }, "small" + (low && !GB.cargo.busy() ? " primary" : "")); }
   function refreshCall() {
@@ -1140,7 +1147,7 @@ GB.makeShop = function (show) {      // show: 시작 화면 뒤에서 저절로 
       if (rt.callCd > 0) return;
       rt.callT = 15; rt.callCd = 30; snd("call"); ui.toast("지점장이 가게 앞에서 손을 흔들어요! 잠깐 동안 들어오는 사람 +6%p", 1500); refreshCall();
     }, "blue", 32);
-    refs.big = ui.rb("pan", "직접 조리", function () { var t = liveOrders().filter(mineable)[0]; if (t) cook(t); else { GB.sfx.play("tap"); ui.toast(whyNot(), 1800); } }, "big or");      // 누른 순간의 주문으로
+    refs.big = ui.rb("pan", "직접 조리", function () { var t = liveOrders().filter(open4me)[0]; if (t) cook(t); else { GB.sfx.play("tap"); ui.toast(askNext(), 2600); rt.dirty = true; } }, "big or");      // 누른 순간의 주문으로
     refs.pause = ui.rb("pause", "멈춤", function () { if (rt.speed) { rt.lastSpeed = rt.speed; rt.speed = 0; } else rt.speed = rt.lastSpeed || 1; GB.sfx.play("tap"); refreshSpeed(); }, "mid");
     refs.spd = ui.el("button", { type: "button", class: "rb mid", "aria-label": "빠르기" }, [ui.el("b", { text: "1배" })]);
     refs.spd.addEventListener("click", function () { rt.speed = (rt.speed || rt.lastSpeed || 1) % 3 + 1; rt.lastSpeed = rt.speed; GB.sfx.play("tap"); refreshSpeed(); });
@@ -1293,6 +1300,7 @@ GB.makeShop = function (show) {      // show: 시작 화면 뒤에서 저절로 
       var sp = rt.phase === "open" ? rt.speed : 1, R = GB.state.RULES;
       if (GB.pantry.isOpen()) { sp *= rt.phase === "open" ? GB.state.get().relaxedCook ? R.cookFlowRelaxed : R.cookFlow : 1; GB.pantry.tick(dt); }      // 창고 창을 보는 동안은 천천히
       simulate(dt * sp);
+      if (rt.phase === "open" && wants()) { var nx = liveOrders().filter(open4me)[0]; if (nx) { cook(nx); return true; } }
       if (GB.cookPark && rt.phase === "open" && sp > 0) { GB.cookPark.tick(dt); GB.nightPark.tick(); }   // 직접 만들다 둔 요리의 냄비도 계속 익어요
       // 조작 판: 바뀐 게 있으면 0.4초마다 다시. 시계·인내심 막대는 그때그때
       rt.panelT -= dt;
