@@ -1,23 +1,24 @@
-/* 저녁 시험판 (?eve=1) — 지치면 가끔 나는 실수
+/* 저녁 영업의 피로 실수와 간단한 일손 — 본편 (index.html에서 orders.js 다음에 불러요)
    - 직접 조리: 조작을 잘했어도 가끔 졸다가 삐끗해요. 주인님(플레이어) 피로가 따로 없어서 하루를 같이 보내는 지점장 피로를 같이 써요. 한 접시에 많아야 한 번, 삐끗하면 ★3은 못 받지만 그것 때문에 ★1이 되지는 않아요
-   - 직원(지점장 포함)이 만드는 요리: 가끔 태워요. ★이 하나 내려가요 (손에 익은 요리는 ★2 아래로 안 내려가요)
-   - 태우기 전에 연기가 먼저 나요(burn.on). 그 사이에 구하면(save) 안 타요. 지금은 주문표를 눌러 넘겨받는 것만 되고, 나중에 '톡 눌러 구하기'를 붙일 자리예요
-   값은 모두 우리가 정한 것: RULE 한 곳. 본편은 이 파일을 불러오지 않아요 (모든 자리에서 GB.eve 가 있을 때만) */
+   - 맡긴 요리: 가끔 연기가 나요. 그냥 두면 그중 일부가 타서 ★이 하나 내려가요 (손에 익은 요리는 ★2 아래로 안 내려가요)
+   - 타기 전에 구하기: 연기의 느낌표를 톡 누르거나, 주문표를 눌러 넘겨받으면 안 타요
+   - 물 채워 주기: 기다리다 지친 손님의 물컵을 톡 누르면 인내심이 조금 차요. 손님마다 한 번
+   값은 모두 우리가 정한 것: RULE 한 곳 */
 GB.eve = (function () {
-  var RULE = { from: 40, slip: [0.10, 0.25], burn: [0.07, 0.18], burnBase: 0.03, smokeAt: 0.68 };      // 피로 40에서 100까지 고르게 늘어요
+  var RULE = { from: 40, slip: [0.10, 0.25], burn: [0.07, 0.18], burnBase: 0.03, smoke: [0.20, 0.42], smokeBase: 0.15,      // 피로 40에서 100까지 고르게 늘어요. burn = 안 구했을 때 접시마다 타는 확률
+    window: 0.32, windowMin: 3.5, water: { below: 0.6, add: 0.25 } };
   var FREE = { fill: 1, lid: 1, simmer: 1, dish: 1, nori: 1, serve: 1, collect: 1 };                      // 재료를 옮기기만 하는 동작에서는 안 삐끗해요
   function S() { return GB.state.get(); }
   function fat(k) { return GB.crew.cond(k).fat; }
   function ramp(f, r) { return f < RULE.from ? 0 : r[0] + (r[1] - r[0]) * Math.min(1, (f - RULE.from) / (100 - RULE.from)); }
   function slipChance() { return ramp(fat("owner"), RULE.slip); }
   function burnChance(k) { return Math.max(RULE.burnBase, ramp(fat(k), RULE.burn)); }
-  function demo(k) { var d = S().eveDemo; if (!d || !d[k]) return false; d[k] = 0; return true; }           // 고른 저녁의 첫 번에는 꼭 보여 줘요
   function add(k) { var T = S().today; T[k] = (T[k] || 0) + 1; }
 
   // ── 직접 조리: 삐끗할 동작을 미리 정해 둬요
   function plan(steps) {
     var ok = steps.map(function (q, i) { return FREE[q.kind] ? -1 : i; }).filter(function (i) { return i >= 0; });
-    if (!ok.length || fat("owner") < RULE.from) return -1; var d = demo("slip"); return d || Math.random() < slipChance() ? ok[Math.floor(Math.random() * ok.length)] : -1;
+    if (!ok.length || fat("owner") < RULE.from) return -1; return Math.random() < slipChance() ? ok[Math.floor(Math.random() * ok.length)] : -1;
   }
   // 잘한 동작에서만 삐끗해요. 이미 아쉬웠으면 다음 동작으로 미뤄요
   function slip(st, r) { if (st.slipAt == null || st.slipAt < 0 || st.i < st.slipAt || !r || r === "아쉬움") return false; st.slipAt = -1; st.doze = { t: 0, was: r }; add("slips"); return true; }
@@ -42,36 +43,49 @@ GB.eve = (function () {
   }
   function chipHit(x, y) { if (!chip || x < chip.x || x > chip.x + chip.w || y < chip.y || y > chip.y + chip.h) return false; GB.ui.toast("지쳐서 가끔 손이 삐끗해요(지점장 피로를 같이 써요). 낮에 원정 대신 쉬면 40 줄어요", 3000); return true; }
 
-  // ── 맡긴 요리: 만들기 시작할 때 탈지 정해 둬요
-  function cookStart(wk, list) { var d = fat(wk.key) >= RULE.from && demo("burn"), p = burnChance(wk.key), hit = list.filter(function (t, i) { return d && !i || Math.random() < p; }); wk.burn = hit.length ? { list: hit, on: false, saved: false } : null; }
-  function cookTick(wk, p) { if (wk.burn && !wk.burn.on && p >= RULE.smokeAt) { wk.burn.on = true; GB.sfx.play("sizzle", 0.5); } }
+  // ── 맡긴 요리: 만들기 시작할 때 연기가 날지 정해 둬요. wk.burn = { list 탈 접시, near 아슬아슬, on 연기 나는 중, saved 구함 }
+  function smokeChance(k) { return Math.max(RULE.smokeBase, ramp(fat(k), RULE.smoke)); }
+  function cookStart(wk, list) { var w = smokeChance(wk.key), b = burnChance(wk.key) / w; wk.burn = Math.random() < w ? { list: list.filter(function () { return Math.random() < b; }), on: false, saved: false } : null; }
+  // 다 되기 조금 전부터 연기. 빠르기를 올려도 3.5초쯤은 볼 수 있게
+  function cookTick(wk, p, dur, speed) { var b = wk.burn; if (!b || b.on || (1 - p) * dur > Math.min(dur * 0.7, Math.max(dur * RULE.window, RULE.windowMin * (speed || 1)))) return; b.on = true; GB.sfx.play("sizzle", 0.6); once("smoke", "요리에서 연기가 나요! 느낌표를 톡 누르면 안 타요"); }
+  function once(k, txt) { var s = S(); if (s.tips[k] || GB.currentName !== "shop") return; s.tips[k] = true; GB.ui.toast(txt, 3200); }
   function smoking(wk) { return !!(wk.cooking && wk.burn && wk.burn.on && !wk.burn.saved); }
-  function save(wk) { if (!smoking(wk)) return false; wk.burn.saved = true; add("saved"); return true; }           // 나중에 붙일 '톡 눌러 구하기'
+  function save(wk, rt) { if (!smoking(wk)) return false; wk.burn.saved = true; add("saved"); GB.sfx.play("perfect", 0.7); GB.cookKit.buzz(14); rt.floats.push({ gx: wk.gx, gy: wk.gy, text: "휴, 구했다!", color: "#c4f5d3", t: 1.8 }); return true; }
   function cookEnd(wk, t, rt) {
-    var b = wk.burn; if (!b || b.saved || b.list.indexOf(t) < 0) return; var was = t.stars; t.stars = Math.max(GB.state.familiar(t.dish.id) ? 2 : 1, t.stars - 1); t.burnt = true; add("burnt"); if (fat(wk.key) >= RULE.from) add("burntTired");
+    var b = wk.burn; if (!b || b.saved) return; if (b.list.indexOf(t) < 0) { if (!b.list.length && b.on && !b.said) { b.said = true; rt.floats.push({ gx: wk.gx, gy: wk.gy, text: "휴, 아슬아슬…", color: "#ffe9c4", t: 1.6 }); } return; } var was = t.stars; t.stars = Math.max(GB.state.familiar(t.dish.id) ? 2 : 1, t.stars - 1); t.burnt = true; add("burnt"); if (fat(wk.key) >= RULE.from) add("burntTired");
     GB.sfx.play("miss"); rt.floats.push({ gx: wk.gx, gy: wk.gy, text: "앗, 조금 탔어요!", color: "#ffd2b0", t: 2.2 });
     GB.ui.toast(GB.ui.josa(wk.info.name, "이/가") + (fat(wk.key) >= RULE.from ? " 지쳐서 " : " 깜빡해서 ") + GB.ui.josa(t.dish.name, "을/를") + " 조금 태웠어요" + (was !== t.stars ? " (★" + was + " → ★" + t.stars + ")" : ""), 1900);
   }
   function smoke(c, x, y, tw, t) { c.save(); for (var i = 0; i < 7; i++) { var k = (t * 0.55 + i / 7) % 1; c.globalAlpha = 0.85 * (1 - k); c.fillStyle = i % 2 ? "#3f363e" : "#6b5f66"; c.beginPath(); c.arc(x + Math.sin(i * 2 + t * 2) * tw * 0.14, y - k * tw * 1.3, tw * (0.1 + k * 0.2), 0, 7); c.fill(); } c.restore(); }
   function zzz(c, x, y, tw, t) { c.save(); c.textAlign = "center"; c.lineJoin = "round"; for (var i = 0; i < 2; i++) { var k = (t * 0.45 + i * 0.5) % 1; c.globalAlpha = Math.min(1, (1 - k) * 2); c.font = GB.font(Math.max(13, tw * (0.2 + k * 0.12)), 700); c.lineWidth = 3.5; c.strokeStyle = "rgba(30,20,50,.9)"; c.fillStyle = "#d9c6ff"; var X = x + k * tw * 0.35, Y = y - k * tw * 0.5; c.strokeText("z", X, Y); c.fillText("z", X, Y); } c.restore(); }
-  function drawWorker(c, wk, at, tw, t) { if (smoking(wk)) smoke(c, at.x + tw * 0.42, at.y - tw * 0.55, tw, t); else if (GB.crew.tired(wk.key)) zzz(c, at.x + tw * 0.28, at.y - tw * 1.15, tw, t); }
+  // ── 손님 물: 지친 손님 옆에 물컵
+  function thirsty(g) { return g.state === "waiting" && !g.path.length && !g.watered && g.patience > 0 && g.patience < g.patienceMax * RULE.water.below && !(g.ticket && /ready|carry/.test(g.ticket.st)); }
+  function pour(g) { if (!thirsty(g)) return false; g.watered = true; g.patience = Math.min(g.patienceMax, g.patience + g.patienceMax * RULE.water.add); g.bubble = { text: "💧 시원하다!", t: 1.6 }; add("water"); GB.sfx.play("bubble"); GB.sfx.play("good", 0.6); GB.cookKit.buzz(10); return true; }
+  // ── 가게 화면 맨 위에 그리기와 누르기. 누를 수 있는 것은 icons 에
+  var icons = [];
+  function badge(c, x, y, R, col, t) { var k = 1 + 0.08 * Math.sin(t * 7); c.save(); c.translate(x, y - 2 * Math.abs(Math.sin(t * 3.5))); c.scale(k, k); c.beginPath(); c.arc(0, 0, R, 0, 7); c.fillStyle = col; c.fill(); c.lineWidth = 3; c.strokeStyle = "#fff"; c.stroke(); c.beginPath(); c.arc(0, 0, R + 2, 0, 7); c.lineWidth = 1.6; c.strokeStyle = "#43281a"; c.stroke(); }
+  function draw(c, rt, cell, tw, t, skip) {
+    icons = []; var R = Math.max(16, tw * 0.25);
+    rt.guests.forEach(function (g) { if (!thirsty(g)) return; var p = cell(g.gx, g.gy), x = p.x + tw * 0.46, y = p.y - tw * 1.0; badge(c, x, y, R, "#3f8fd0", t + g.uid); c.beginPath(); c.moveTo(-R * 0.42, -R * 0.5); c.lineTo(R * 0.42, -R * 0.5); c.lineTo(R * 0.3, R * 0.55); c.lineTo(-R * 0.3, R * 0.55); c.closePath(); c.fillStyle = "#fff"; c.fill(); c.beginPath(); c.moveTo(-R * 0.3, -R * 0.12); c.lineTo(R * 0.3, -R * 0.12); c.lineTo(R * 0.22, R * 0.45); c.lineTo(-R * 0.22, R * 0.45); c.closePath(); c.fillStyle = "#7cc8f5"; c.fill(); c.restore(); icons.push({ x: x, y: y, r: R, g: g }); once("water", "기다리다 지친 손님이에요. 물컵을 톡 누르면 물을 따라 줘요"); });
+    rt.workers.forEach(function (wk) {
+      if (wk === skip) return; var p = cell(wk.gx, wk.gy);
+      if (smoking(wk)) { smoke(c, p.x + tw * 0.42, p.y - tw * 0.55, tw, t); var x = p.x + tw * 0.42, y = p.y - tw * 1.35; badge(c, x, y, R * 1.1, "#e0572f", t); c.fillStyle = "#fff"; c.font = GB.font(R * 1.5, 400, true); c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("!", 0, R * 0.08); c.restore(); icons.push({ x: x, y: y, r: R * 1.1, wk: wk }); }
+      else if (GB.crew.tired(wk.key)) zzz(c, p.x + tw * 0.28, p.y - tw * 1.15, tw, t);
+    });
+  }
+  function tap(x, y, rt) {
+    var best = null, bd = 1e9; icons.forEach(function (i) { var d = Math.hypot(x - i.x, y - i.y), lim = Math.max(27, i.r + 9), up = i.wk && x > i.x - lim && x < i.x + lim && y > i.y && y < i.y + i.r * 3.6 ? 0 : d; if (Math.min(d, up) < lim && d - (i.wk ? 6 : 0) < bd) { bd = d - (i.wk ? 6 : 0); best = i; } });
+    return !!best && (best.wk ? save(best.wk, rt) : pour(best.g));
+  }
   function review(race) { return { terran: "끝이 조금 탔어요. 맛은 괜찮았는데 아쉬워요.", krag: "탄 맛이 나는군. 다음엔 불을 좀 봐!", lumina: "그을린 향이 조금 났어요." }[race]; }
 
   // ── 알려 주기
   function prepNote() { var L = GB.crew.working().filter(function (k) { return fat(k) >= RULE.from; }); return L.length ? GB.ui.el("div", { class: "boss-note warn" }, [GB.ui.el("div", { class: "who", text: "지친 사람" }), GB.ui.el("div", { text: L.map(function (k) { return GB.data.STAFF[k].name + " " + fat(k); }).join(", ") + ". 가끔 요리를 태우거나 손이 삐끗할 수 있어요." })]) : null; }
-  function report(T) { var a = []; if (T.burnt) a.push("태운 요리가 " + T.burnt + "접시"); if (T.slips) a.push("주인님이 졸다가 삐끗한 요리가 " + T.slips + "접시"); return a.length ? "오늘 " + a.join(", ") + " 있었어요." + (T.burntTired || T.slips ? " 다들 지쳐서 그래요. 낮에 원정을 쉬면 피로가 40 줄어요." : " 다음엔 불을 더 잘 볼게요.") : null; }
-
-  // ── 시작 고르기
-  function choose(cont) {
-    var ui = GB.ui, real = null, b; try { real = JSON.parse(localStorage.getItem("galaxyBowl.save.v0")); } catch (e) {}
-    function at(f) { return function () { b.close(); GB.state.startAt(9); var s = S(); GB.crew.team().forEach(function (k) { GB.crew.cond(k).fat = f; }); if (f >= RULE.from) s.eveDemo = { slip: 1, burn: 1 }; GB.state.save(); GB.state.snapWeek(); GB.go("shop"); }; }
-    function copy() { b.close(); try { localStorage.setItem(GB.config.saveKey, JSON.stringify(real)); var w = localStorage.getItem("galaxyBowl.week.v0"); if (w) localStorage.setItem(GB.config.weekKey, w); else localStorage.removeItem(GB.config.weekKey); } catch (e) {} cont(); }
-    b = ui.balloon({ title: "얼마나 지친 저녁을 해 볼까요?", buttons: [], content: ui.el("div", { class: "b-col" }, [ui.el("div", { class: "b-scroll" }, [
-      ui.choice("🥱", "조금 지친 저녁 (피로 55)", "첫 직접 조리와 첫 맡긴 요리에서 꼭 한 번씩 보여 드려요", at(55)),
-      ui.choice("😪", "아주 지친 저녁 (피로 90)", "실수가 더 자주 나요. 여기도 첫 번에는 꼭 한 번씩 나와요", at(90)),
-      ui.choice("🙂", "쌩쌩한 저녁 (피로 0)", "견주어 보는 판이에요. 삐끗하지 않아요", at(0)),
-      real && real.day ? ui.choice("📒", "내 게임 베껴서 (" + real.day + "일차)", "원래 저장은 그대로예요", copy) : null].filter(Boolean))]) });
+  function report(T) {
+    var a = [], out = []; if (T.burnt) a.push("태운 요리가 " + T.burnt + "접시"); if (T.slips) a.push("주인님이 졸다가 삐끗한 요리가 " + T.slips + "접시"); if (a.length) out.push("오늘 " + a.join(", ") + " 있었어요." + (T.burntTired || T.slips ? " 다들 지쳐서 그래요. 낮에 원정을 쉬면 피로가 40 줄어요." : " 다음엔 불을 더 잘 볼게요."));
+    if (T.saved) out.push("주인님이 탈 뻔한 요리를 " + T.saved + "번 구해 주셔서 다행이었어요."); return out.join(" ") || null;
   }
-  return { RULE: RULE, name: "저녁 시험판", fat: fat, slipChance: slipChance, burnChance: burnChance, plan: plan, slip: slip, dozeTick: dozeTick, dozeDraw: dozeDraw, DOZE: DOZE, chipDraw: chipDraw, chipHit: chipHit,
-           cookStart: cookStart, cookTick: cookTick, cookEnd: cookEnd, smoking: smoking, save: save, drawWorker: drawWorker, review: review, prepNote: prepNote, report: report, choose: choose };
+
+  return { RULE: RULE, fat: fat, slipChance: slipChance, burnChance: burnChance, smokeChance: smokeChance, plan: plan, slip: slip, dozeTick: dozeTick, dozeDraw: dozeDraw, DOZE: DOZE, chipDraw: chipDraw, chipHit: chipHit,
+           cookStart: cookStart, cookTick: cookTick, cookEnd: cookEnd, smoking: smoking, save: save, thirsty: thirsty, pour: pour, draw: draw, tap: tap, review: review, prepNote: prepNote, report: report };
 })();

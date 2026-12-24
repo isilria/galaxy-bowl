@@ -436,7 +436,7 @@ GB.scenes.shop = (function () {
     if (GB.eve) GB.eve.cookStart(wk, list);
     wk.plan = [
       { to: spot },
-      { wait: dur, onTick: function (p) { list.forEach(function (t) { t.t = p; }); if (GB.eve) GB.eve.cookTick(wk, p); } },
+      { wait: dur, onTick: function (p) { list.forEach(function (t) { t.t = p; }); if (GB.eve) GB.eve.cookTick(wk, p, dur, rt.speed); } },
       { fn: function () {
         list.forEach(function (t) {
           if (t.cancel) { GB.ui.toast("손님이 가 버려서 " + t.dish.name + "는 버렸어요", 1400); t.st = "done"; return; }
@@ -1315,8 +1315,8 @@ GB.scenes.shop = (function () {
         else if (g.state === "reading" && !g.bubble) bubble(ctx, g, "📖", { seated: true });
       });
       if (GB.reg) rt.guests.concat(rt.walkers).forEach(function (g) { if (g.reg) { var c = cellCenter(g.gx, g.gy); GB.regUI.tag(ctx, g.reg, c.x, c.y, cam.tw, g.state === "waiting" && g.seat.kind === "bar"); } });
-      if (GB.eve) rt.workers.forEach(function (wk) { if (wk !== out) GB.eve.drawWorker(ctx, wk, cellCenter(wk.gx, wk.gy), cam.tw, t); });
       dishBubbles(ctx, ords);
+      if (GB.eve && rt.phase === "open") GB.eve.draw(ctx, rt, cellCenter, cam.tw, t, out);      // 연기와 느낌표, 물컵, 졸음
       says.forEach(function (q) { bubble(ctx, q[0], q[0].bubble.text, { seated: q[1] }); });
       rt.walkers.forEach(function (wk) { if (wk.bubble) bubble(ctx, wk, wk.bubble.text); });
       rt.floats.forEach(function (f) {
@@ -1329,6 +1329,7 @@ GB.scenes.shop = (function () {
     },
     tap: function (x, y) {
       if (!rt) return;
+      if (GB.eve && rt.phase === "open" && GB.eve.tap(x, y, rt)) return;      // 타기 전에 구하기, 물 채워 주기
       var all = rt.guests.map(function (g) { return { e: g, kind: "guest" }; })
         .concat(rt.workers.map(function (wk) { return { e: wk, kind: "worker" }; }))
         .concat(rt.walkers.map(function (wk) { return { e: wk, kind: "walker" }; }));
