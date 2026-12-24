@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<base href="../">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#151a33">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="은하 한 그릇">
+<title>은하 한 그릇</title>
+<meta name="claude:search" content="우주정거장 식당 경영 게임 웹앱. 단면으로 보이는 가게(주방·다찌·테이블·창고·화장실)와 정거장 거리, 지나가는 사람이 입간판·호객으로 들어와 메뉴를 보고 주문하고, 지점장과 직원이 요리해 나르고, 영업이 끝나면 지점장이 하루 보고를 해요. 낮에는 배관구역으로 원정을 나가 칸 위에서 턴제로 싸우고, 잡은 재료로 그날 저녁을 차려요. 늘 가로 화면이고, 폰을 세로로 쥐면 눕혀 그려요.">
+
+<link rel="icon" href="icons/favicon-32.png?v=2" sizes="32x32" type="image/png">
+<link rel="icon" href="icons/favicon-48.png?v=2" sizes="48x48" type="image/png">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png?v=2">
+<link rel="stylesheet" href="fonts/jua/jua.css">
+<link rel="stylesheet" href="css/style.css?v=0.8.13">
+</head>
+<body>
+<div id="viewport">
+  <div id="app">
+    <section id="stage-wrap"><canvas id="stage"></canvas></section>
+    <header id="hud">
+      <div class="plate"><span id="hud-day">1일차 · 낮</span><b id="hud-cash">₵200</b></div>
+      <button class="rb sq guide-btn" id="btn-guide" aria-label="지점장 안내"><canvas width="128" height="128"></canvas><b></b></button>
+      <button class="rb sq" id="btn-settings" aria-label="설정"></button>
+    </header>
+    <aside id="panel"></aside>
+    <div id="ui"></div>
+    <div id="stage-title" hidden></div>
+    <div id="balloon-layer"></div>
+  </div>
+</div>
+<script src="js/config.js?v=0.8.13"></script>
+<script src="js/keep.js?v=0.8.13"></script>
+<script src="js/assets.js?v=0.8.13"></script>
+<script src="js/data.js?v=0.8.13"></script>
+<script src="js/night/menu.js?v=0.8.13"></script>
+<script src="js/ui.js?v=0.8.13"></script>
+<script src="js/icons.js?v=0.8.13"></script>
+<script src="js/shops.js?v=0.8.13"></script>
+<script src="js/state.js?v=0.8.13"></script>
+<script src="js/touch.js?v=0.8.13"></script>
+<script src="js/carry.js?v=0.8.13"></script>
+<script src="js/layout.js?v=0.8.13"></script>
+<script src="js/sound.js?v=0.8.13"></script>
+<script src="js/stage.js?v=0.8.13"></script>
+<script src="js/battle/data.js?v=0.8.13"></script>
+<script src="js/sprites-data.js?v=0.8.13"></script>
+<script src="js/sprites.js?v=0.8.13"></script>
+<script src="js/battle/art.js?v=0.8.13"></script>
+<script src="js/room-data.js?v=0.8.13"></script>
+<script src="js/room.js?v=0.8.13"></script>
+<script src="js/scene-art.js?v=0.8.13"></script>
+<script src="js/station.js?v=0.8.13"></script>
+<script src="js/crew.js?v=0.8.13"></script>
+<script src="js/night/late.js?v=0.8.13"></script>
+<script src="js/guide.js?v=0.8.13"></script>
+<script src="js/title-live.js?v=0.8.13"></script>
+<script src="js/scenes/title.js?v=0.8.13"></script>
+<script src="js/scenes/day.js?v=0.8.13"></script>
+<script src="js/scenes/market.js?v=0.8.13"></script>
+<script src="js/scenes/hire.js?v=0.8.13"></script>
+<script src="js/scenes/tools.js?v=0.8.13"></script>
+<script src="js/scenes/gear.js?v=0.8.13"></script>
+<script src="js/scenes/potion.js?v=0.8.13"></script>
+<script src="js/orders.js?v=0.8.13"></script>
+<script src="js/evening/evening.js?v=0.8.13"></script>
+<script src="js/yum.js?v=0.8.13"></script>
+<script src="preview/js/scenes/shop.js?v=0.8.13"></script>
+<script src="js/cook/names.js?v=0.8.13"></script>
+<script src="js/cook/art-list.js?v=0.8.13"></script>
+<script src="js/cook/kit.js?v=0.8.13"></script>
+<script src="js/cook/art.js?v=0.8.13"></script>
+<script src="js/cook/bench.js?v=0.8.13"></script>
+<script src="js/cook/engine.js?v=0.8.13"></script>
+<script src="js/cook/amount.js?v=0.8.13"></script>
+<script src="js/cook/steps.js?v=0.8.13"></script>
+<script src="js/cook/recipes.js?v=0.8.13"></script>
+<script src="js/scenes/cook.js?v=0.8.13"></script>
+<script src="js/night/art-list.js?v=0.8.13"></script>
+<script src="js/night/data.js?v=0.8.13"></script>
+<script src="js/night/art.js?v=0.8.13"></script>
+<script src="js/night/bar.js?v=0.8.13"></script>
+<script src="js/night/grill.js?v=0.8.13"></script>
+<script src="js/night/scene.js?v=0.8.13"></script>
+<script src="js/scenes/hunt.js?v=0.8.13"></script>
+<script src="js/battle2/style.js?v=0.8.13"></script>
+<script src="js/battle2/data.js?v=0.8.13"></script>
+<script src="js/battle2/dex.js?v=0.8.13"></script>
+<script src="js/battle2/art-list.js?v=0.8.13"></script>
+<script src="js/battle2/rules.js?v=0.8.13"></script>
+<script src="js/battle2/view.js?v=0.8.13"></script>
+<script src="js/battle2/fx.js?v=0.8.13"></script>
+<script src="js/battle2/strike.js?v=0.8.13"></script>
+<script src="js/battle2/wheel.js?v=0.8.13"></script>
+<script src="js/battle2/scene.js?v=0.8.13"></script>
+<script src="js/battle2/plan.js?v=0.8.13"></script>
+<script src="js/battle2/trip.js?v=0.8.13"></script>
+<script src="js/chapter/judge.js?v=0.8.13"></script>
+<script src="js/scenes/settle.js?v=0.8.13"></script>
+<script src="js/regular/art.js?v=0.8.13"></script>
+<script src="js/regular/data.js?v=0.8.13"></script>
+<script src="js/regular/regular.js?v=0.8.13"></script>
+<script src="js/regular/story.js?v=0.8.13"></script>
+<script src="js/chapter/scene.js?v=0.8.13"></script>
+<script src="js/main.js?v=0.8.13"></script>
+<script src="preview/auto.js?v=9"></script>
+</body>
+</html>
