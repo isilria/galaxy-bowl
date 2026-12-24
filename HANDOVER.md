@@ -6,6 +6,28 @@
 - 에셋 주문서: Claude Doc "은하 한 그릇 에셋 주문서" (https://claude.ai/artifact/2skdgpL4ua45EJhD7AjTPV)
 - 저장소: https://github.com/isilria/galaxy-bowl · 웹앱: https://isilria.github.io/galaxy-bowl/
 
+## 0-24. 본편 원정을 새 전투로 (가지 claude/main-battle. 단골·피로·심야와 함께 배포할 것)
+
+사용자 결정(12-24 14:45): "오 좋아좋아. 일단 본편에 넣자. 지금까지 거 다 본편에 넣어보자구".
+
+- **본편 = 새 원정**: `js/battle2/` 12파일을 `index.html`에서 바로 불러와요(`scenes/hunt.js` 다음). `?trip=1`은 이제 아무 뜻이 없고 본편이 열려요(시험판 저장 `galaxyBowl.trip.v0`는 안 건드림). `?lab=battle`은 `lab-battle.js`만 더 불러와요.
+- **지운 것**: `js/battle/rules.js`(GB.rules), `js/scenes/battle.js`(GB.scenes.battle), 방 넷 원정과 사건·채집 방(GB.scenes.gather). 되살리려면 14004c3에서. `js/battle/data.js`와 `js/battle/art.js`는 새 전투도 쓰니 그대로.
+- `js/scenes/hunt.js`는 공통 함수만(canJoin, pack, traits, home(title), bank, rows…). 준비 화면과 원정 진행은 `js/battle2/trip.js`.
+- 능력치는 `GB.rules2.heroStats`, 전투 연습은 `GB.trip.practice(돌아갈 화면)`, 재료가 나는 곳은 `GB.trip.places(재료)`(모두) 또는 `GB.data.ING[id].where`(가까운 두 곳. trip.js 가 불러올 때 새 이름으로 바꿔 넣음).
+- 무기 여섯은 거저 안 줘요. 장비 공방에서 사요(₵180~320). 가진 무기는 준비 화면에서 바로 바꿔 껴요.
+
+### 업데이트 전 저장 보관 (`js/keep.js`, 네 가지가 함께 씀)
+- `config.js` 바로 다음, `state.js`보다 먼저 돌아요(차례를 바꾸지 말 것). 새 판을 처음 여는 순간의 본편 저장과 주 첫날 저장을 글자 그대로 `galaxyBowl.keep.v0`에 한 번만 베껴요. 저장이 없던 사람은 `s: null`로 적어 두고 되돌리기 줄이 안 보여요.
+- 설정 → '업데이트 전 저장' → 되돌리기. 되돌리기 직전 저장은 `galaxyBowl.keep2.v0`에 두어 다시 돌아올 수 있어요. 되돌려도 게임은 새 판이라, 그 저장이 새 판에서 다시 이어져요(예전 게임으로 돌아가는 건 아님).
+- 시험판·맛보기 주소에서는 아무것도 안 해요. **네 가지를 한 번에 배포해야** 이 보관이 네 가지 모두의 '전'이 돼요.
+- 다음에 또 크게 바꿀 때는 열쇠 이름을 새로(keep.v1).
+
+### 저장 이어 주기 (옛 판 0.7.9에서 만든 진짜 저장으로 확인)
+12일차 낮 / 소행성대 가는 중(셋째 방) / 배관구역 가는 중 / 가방에 넣기 전 / 마지막 방까지 끝냄: 모두 이어지고 레벨·특기·장비·강화·물약 그대로. 소행성대 가던 저장은 소금 바다로, 체력은 적어도 절반. 맵 가운데서 닫았다 열어도 그 차례부터.
+
+### 시험 (`tests/lab-battle/`, 서버는 따로 켜 두기: `python3 -m http.server 8120`)
+`mainsave.mjs`(옛 저장·보관·되돌리기. 옛 판은 `git worktree add ../old-main 14004c3` 뒤 8131에 켜기), `gates.mjs`(주소 일곱 가지), `days.mjs`(아침 소식·연습), `eve.mjs`(원정→저녁→정산), `trip1.mjs`, `play3.mjs`(진짜 누르기), `coach.mjs`, `left.mjs`, `armui.mjs`.
+
 ## 0-23. 0.7.9에서 바뀐 것 (심야 이자카야 손맛 시험판: ?lab=night. 본편은 그대로)
 
 사용자 요청(12-24 14:01): 음료 추가(대부분 믹서에 갈기), 나중에 이자카야처럼 칵테일(조합 이것저것, 셰이커)과 안주(꼬치에 꽂아 뒤집어 굽기). 가게를 한 번 확장하면 심야영업을 할지 고르게, 벌칙 하나로 균형. 14:09 피로 벌칙에 "좋아". **본편에 넣는 일은 사용자가 해 보고 고른 뒤.**
@@ -183,7 +205,7 @@
 - 왼쪽 단추 셋(위험·배속·자동)은 '보기' 하나로 접고, 단추 밑에 사람이 서면 비쳐요. 시험판도 같아요.
 - 모양(CSS)은 `js/battle2/style.js`로 옮김. 시엘이 있으면 무리를 잡을 때 체력 회복 15% → 30%.
 
-### 본편에 넣을 때 할 일
+### 본편에 넣을 때 할 일 (0-24에서 다 함)
 1. `config.js`의 trip을 늘 켜고 saveKey·weekKey를 본편 것으로. 2. `main.js`의 불러오기 목록을 `index.html`로. 3. 시작 화면의 `GB.trip.choose`를 빼기. 4. `js/scenes/battle.js`, `js/battle/rules.js`의 예전 전투와 hunt.js의 방·사건·채집 방 정리. 5. 설정의 '전투 연습'은 이미 새 맵으로 이어져 있음.
 
 ### 못 한 것

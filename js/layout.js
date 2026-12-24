@@ -101,11 +101,13 @@ GB.layout = (function () {
         function (v) { settings.hole = v; saveSettings(); apply(); }),
       ui.el("div", { class: "panel-text", text: GB.standalone ? "저장 옮기기 (사파리에서 하던 것 가져오기)" : "저장 옮기기 (홈 화면 앱이나 다른 폰으로)" }),
       ui.el("div", { class: "panel-row" }, [ui.button("저장 코드 복사", function () { box.close(); GB.carry.give(); }, "small"), ui.button("코드로 가져오기", function () { box.close(); GB.carry.take(); }, "small")]),
+      GB.keep.has() ? ui.el("div", { class: "panel-text", text: "업데이트 전 저장 (" + GB.keep.label() + ")" }) : null,
+      GB.keep.has() ? ui.el("div", { class: "panel-row" }, [ui.button("이 저장으로 되돌리기", function () { box.close(); GB.keep.open(); }, "small")]) : null,
       ui.el("div", { class: "panel-text", text: "화면 바로 가기 (만드는 중 확인용)" }),
       ui.el("div", { class: "panel-row" }, [
         ui.button("가게", function () { box.close(); if (GB.hunt) GB.hunt.bank(); GB.go("shop"); }, "small"),
         ui.button("조리", function () { box.close(); GB.go("cook", { from: "jump" }); }, "small"),
-        ui.button("전투 연습", function () { box.close(); if (GB.currentName !== "battle") GB.go("battle", { practice: true, back: GB.state.get().exp ? "hunt" : "day" }); }, "small"),
+        ui.button("전투 연습", function () { box.close(); GB.trip.practice(GB.state.get().exp ? "hunt" : "day"); }, "small"),
         ui.button("보고", function () { box.close(); GB.go("settle"); }, "small"),
       ]),
       ui.el("div", { class: "panel-row" }, [

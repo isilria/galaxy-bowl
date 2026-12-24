@@ -21,7 +21,7 @@ GB.scenes.title = {
       GB.go(s.exp ? "hunt" : "day");                     // 원정 중이었으면 그 방 앞부터
     }
     function begin() { GB.state.reset(); GB.go("day"); }
-    var lab = GB.trip || GB.reg; if (lab) begin = function () { lab.choose(cont); };      // 해 보는 판
+    var lab = GB.reg; if (lab) begin = function () { lab.choose(cont); };      // 해 보는 판
     ui.setPanel([
       ui.el("div", { class: "ledger-head" }, [ui.el("span", { text: "우리 가게 장부" }), has ? ui.el("span", { class: "day", text: b.day + "일차 " + b.where }) : null]),
     ].concat(has ? [
@@ -39,7 +39,7 @@ GB.scenes.title = {
         ui.button("이어 하기", cont, "wood go"),
         ui.button(lab ? "다른 날부터" : "새로 시작", lab ? begin : function () { ui.confirm("새로 시작할까요?", "저장된 진행이 지워지고 1일차부터 시작해요.", "새로 시작", begin); }, "wood"),
       ] : [ui.button("시작하기", begin, "wood go"), GB.standalone ? ui.button("하던 저장 가져오기", function () { GB.carry.take(); }, "wood") : null]),
-      ui.el("div", { class: "version", text: lab ? (GB.trip ? "새 원정 해 보기" : "단골 시험판") + " · 하던 게임은 그대로예요" : "버전 " + GB.config.version }),
+      ui.el("div", { class: "version", text: lab ? "단골 시험판" + " · 하던 게임은 그대로예요" : "버전 " + GB.config.version }),
     ]));
   },
   update: function () { return true; },
