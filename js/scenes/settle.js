@@ -85,8 +85,9 @@ GB.scenes.settle = (function () {
     if (sum.due) L.push(s.failed ? "그리고… 돈이 모자라서 빚 " + won(sum.due) + "을 못 갚았어요. 죄송해요, 주인님." : sum.late ? "돈이 모자라서 오늘 빚 " + won(sum.debt) + "을 못 갚았어요. 도크가 이번 한 번은 봐준대요. 다음 갚는 날에 연체료 " + won(R.lateFee) + "이 붙어요." : "그리고 빚 " + won(sum.debt) + "을 갚았어요." + (sum.fee ? " 연체료 " + won(sum.fee) + "도 냈어요." : "") + (s.repaid >= R.debtTotal ? " 빚을 모두 갚았어요!" : " 이제 " + won(R.debtTotal - s.repaid) + " 남았어요."));
     if (sum.week && sum.slips.length) L.push("직원 급여는 " + sum.slips.map(function (x) { return x.name + " " + won(x.sum); }).join(", ") + " 나갔어요. 명세서는 장부 '이번 주'에 있어요.");
     if (gone.length) L.push(GB.ui.josa(gone.join("·"), "이/가") + " 마음이 많이 지쳐서 가게를 떠났어요. 칭찬과 직원 식사를 챙겨 주시면 이런 일이 없을 거예요.");
+    var ev = GB.eve && GB.eve.report(T); if (ev) L.push(ev);
     var care = GB.state.hiredList().concat(["owner"]).filter(function (k) { return C.tired(k); })[0], blue = C.blue()[0];
-    if (care && s.day % 7) L.push(care === "owner" ? "사실 저도 좀 지쳤어요. 피로가 " + C.cond("owner").fat + "이라 손이 굼떠요. 낮에 하루 쉬면 나아져요." : D.STAFF[care].name + " 피로가 " + C.cond(care).fat + "이에요. 하루 '쉬기' 자리로 빼 주세요.");
+    if (ev && care === "owner") ; else if (care && s.day % 7) L.push(care === "owner" ? "사실 저도 좀 지쳤어요. 피로가 " + C.cond("owner").fat + "이라 손이 굼떠요. 낮에 하루 쉬면 나아져요." : D.STAFF[care].name + " 피로가 " + C.cond(care).fat + "이에요. 하루 '쉬기' 자리로 빼 주세요.");
     else if (blue) L.push(GB.ui.josa(D.STAFF[blue].name, "이/가") + " 그만둘까 고민하나 봐요. 고용 게시판의 '우리 직원'에서 칭찬해 주세요.");
     else if (s.day === 7 && !s.failed) L.push((GB.trip ? "첫 주를 버텼어요! 내일은 소금 바다까지 갈 수 있어요." : "첫 주를 버텼어요! 내일은 도크가 우주선을 고쳐 줘서 소행성대까지 갈 수 있어요.") + (s.staff.rock.hired ? "" : " 바위돌도 고용 게시판에 와 있을 거예요."));
     return L;

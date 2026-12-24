@@ -11,7 +11,7 @@ GB.scenes.cook = (function () {
   function mkX(b, req, brew) { var X = E.make(b, levels()); X.req = req || null; X.amtOn = !brew; return X; }
   function newSt(uid, dishId, name, req) {
     var d = GB.data.DISH[dishId] || GB.bdata.ITEM[dishId];
-    return { brew: !!R.brews[dishId], uid: uid || null, dish: dishId, name: name || (d ? d.name : "요리"), steps: R.steps(dishId), results: [], finished: false, i: 0, gap: 0, X: mkX(B.fresh(dishId), req, !!R.brews[dishId]), cs: 0, vals: [], time: 0, req: req || null };
+    return { brew: !!R.brews[dishId], uid: uid || null, dish: dishId, name: name || (d ? d.name : "요리"), steps: R.steps(dishId), results: [], finished: false, i: 0, gap: 0, X: mkX(B.fresh(dishId), req, !!R.brews[dishId]), cs: 0, vals: [], time: 0, req: req || null, slipAt: GB.eve && !R.brews[dishId] ? GB.eve.plan(R.steps(dishId)) : -1 };
   }
   function size() { var f = GB.layout.safe(), n = K.W, m = K.k; V = { w: f.W, h: f.H, f: f, strip: st && st.uid ? f.H >= 600 ? 74 : 60 : 0 }; K.size(f.l, f.t, f.W - f.l - f.r, f.H - f.t - f.b); return Math.abs(K.W - n) > 1 || Math.abs(K.k - m) > 0.001; }
   function useSt(x, fresh) {
@@ -59,14 +59,14 @@ GB.scenes.cook = (function () {
     var s = 2;                                   // 기본 ★2
     results = results.filter(function (r) { return r; });
     perfect = results.filter(function (r) { return r === "완벽"; }).length;
-    if (perfect >= Math.ceil(results.length / 2) && miss === 0) s += 1;   // 아쉬움 없이 완벽이 절반 이상이면 ★+1
+    if (perfect >= Math.ceil(results.length / 2) && miss === 0 && results.indexOf("삐끗") < 0) s += 1;   // 아쉬움 없이 완벽이 절반 이상이면 ★+1
     if (miss >= 2) s -= 1;                       // 아쉬움 2개 이상 ★-1
     return Math.max(1, Math.min(3, s));
   }
 
   function startStep(i) { st.i = i; st.gap = 0; st.snap = JSON.stringify(st.X.b); st.w0 = K.W; var s = st.steps[i], o = s.opt; if (o.eat) { if (st.X.b.onBoard || st.X.b.stock.length) { st.X.b.onBoard = null; st.X.b.stock = []; } } st.X.plateItem = null; E.start(st.X, s); scene.panel(); }
   function afterStep() {
-    var r = st.X.m.res; st.results.push(r); if (r) { st.flash = { text: r, t: 0.9 }; if (r === "아쉬움") GB.sfx.play("miss"); }
+    var r = st.X.m.res; if (GB.eve && GB.eve.slip(st, r)) r = "삐끗"; st.results.push(r); if (r === "삐끗") { st.gap = GB.eve.DOZE; return; } if (r) { st.flash = { text: r, t: 0.9 }; if (r === "아쉬움") GB.sfx.play("miss"); }
     if (st.results.length >= st.steps.length) {
       st.finished = true; st.serve = 0; st.sc = stars(st.results); if (st.uid && api()) { api().deliver(st.uid, st.sc, st.X.b.amt); st.delivered = true; }   // 다 되면 바로 배식구로
       GB.sfx.play("ding"); scene.panel(); finishDish(); return;
@@ -81,7 +81,7 @@ GB.scenes.cook = (function () {
       var count = function (k) { return st.results.filter(function (x) { return x === k; }).length; };
       GB.ui.balloon({
         title: st.name + " 완성 " + "★".repeat(sc),
-        text: "완벽 " + count("완벽") + " · 좋음 " + count("좋음") + " · 아쉬움 " + count("아쉬움") + (st.delivered ? " · 배식구에 올렸어요" : "") + (st.brew && sc === 3 ? " · 효과가 1.25배예요" : st.brew && sc === 1 ? " · 효과가 조금 약해요" : ""),
+        text: "완벽 " + count("완벽") + " · 좋음 " + count("좋음") + " · 아쉬움 " + count("아쉬움") + (count("삐끗") ? " · 졸다가 삐끗 1" : "") + (st.delivered ? " · 배식구에 올렸어요" : "") + (st.brew && sc === 3 ? " · 효과가 1.25배예요" : st.brew && sc === 1 ? " · 효과가 조금 약해요" : ""),
         closable: false, content: amtNote(),
         buttons: (function () {
           if (st.brew) return [{ label: "공방으로 돌아가기", cls: "primary", onClick: function () { GB.go("potion", { done: st.dish, star: sc }); } }];
@@ -172,13 +172,14 @@ GB.scenes.cook = (function () {
         if (!st.finished && !st.dead) { var tk = A2.ticket(st.uid); if (!tk || tk.cancel || tk.st !== "player") { st.dead = true; if (tk) A2.drop(st.uid); GB.ui.toast("손님이 기다리다 가셔서 " + GB.ui.josa(st.name, "은/는") + " 그만 만들었어요", 1800); goNextOrShop(); return true; } }
       }
       K.fxTick(dt); if (st.finished) { st.serve = Math.min(1, st.serve + dt * 1.6); return true; } if (st.pause) return true; if (fx.stop > 0) { fx.stop -= dt; return true; }
-      st.time += dt; K.camTick(dt); bgTick(st, dt, false); var cold = X.m.kind === "freeze" ? 1 : 0; st.cs = K.lerp(st.cs, cold, K.ease(0.002, dt)); E.tick(X, dt);
+      st.time += dt; if (st.doze) GB.eve.dozeTick(st, dt); K.camTick(dt); bgTick(st, dt, false); var cold = X.m.kind === "freeze" ? 1 : 0; st.cs = K.lerp(st.cs, cold, K.ease(0.002, dt)); E.tick(X, dt);
       if (st.gap > 0) { st.gap -= dt; if (st.gap <= 0) startStep(st.i + 1); } else if (X.m.done) afterStep();
       return true;
     },
     pointer: function (ty, x, y) {
       if (!st) return;
       if (ty === "down" && V.strip && y - V.f.t < V.strip) { var h = GB.orderRail.hit(x); if (!h && x < st._clock + 60 && x > V.f.tlx + 56) { GB.ui.toast(GB.dayClock.left(api() ? api().progress() : 0), 1800); return; } if (h) { if (h.id != null) switchTo(h.id); else menu(); return; } }
+      if (ty === "down" && GB.eve && !st.finished && GB.eve.chipHit(x, y)) return;
       if (st.finished || st.pause || st.gap > 0 && ty === "down") return; E.ptr(st.X, ty, x, y);
     },
     draw: function (c, w, h, t) {
@@ -190,11 +191,12 @@ GB.scenes.cook = (function () {
         c.fillStyle = "rgba(44,24,30," + 0.45 * st.serve + ")"; c.fillRect(0, 0, w, h); var q = st.serve, S = Math.min(w, h * 1.3) * 0.42, by = q < 0.6 ? (1 - q / 0.6) * -h * 0.5 : -Math.abs(Math.sin((q - 0.6) * 10)) * (1 - q) * h * 0.08; U.glow(c, w / 2, h * 0.45, S * 1.1, "255,225,140", 0.6 * q); for (var k = 0; k < 10; k++) { var an = k / 10 * Math.PI * 2 + t * 0.6; K.star(c, w / 2 + Math.cos(an) * S * 0.78, h * 0.45 + Math.sin(an) * S * 0.5, 7 + 3 * Math.sin(t * 5 + k), "rgba(255,224,138," + 0.9 * q + ")"); }
         if (st.brew || A().load(st.dish).ok) pic(c, w / 2, h * 0.45 + by, S * 1.15, S * 0.95, { shape: "round", fit: true, showId: false }); else { c.save(); c.translate(w / 2, h * 0.45 + by); c.scale(S / 520, S / 520); B.drawPlate(c, st.X.b, t, { plateItem: { x: 0, y: 0, z: 1, lift: 0 } }); c.restore(); }      // 요리 그림이 아직 없으면 방금 담은 접시를 그대로 K.text(c, st.name + " " + "★".repeat(st.sc || 2), w / 2, h * 0.45 + S * 0.62, Math.max(24, fs * 1.3), "#ffd95a", q, true); return;
       }
-      drawReq(c, t);
+      drawReq(c, t); if (GB.eve && !st.brew) GB.eve.chipDraw(c, V.f.tlx, y0 + (V.w < 760 ? 52 : 10), t);
       // 할 일 한 줄과 단계 별
       var txt = st.X.m.hint(), n = st.steps.length, sw = Math.min(26, fs * 1.05), hy = y0 + fs * 1.05; c.save(); c.font = GB.font(fs, 400, true); var tw = c.measureText(txt).width; c.restore(); U.box(c, cx - tw / 2 - fs * 0.8, hy - fs * 0.85, tw + fs * 1.6, fs * 1.7, fs * 0.85, "rgba(51,37,74,.92)", 2.5, "#fff"); K.text(c, txt, cx, hy + fs * 0.04, fs, "#fff", 1, true);
-      var yy = hy + fs * 1.5; U.box(c, cx - n * sw / 2 - 8, yy - sw * 0.52, n * sw + 16, sw * 1.04, sw * 0.52, "rgba(51,37,74,.82)"); for (var i = 0; i < n; i++) { var r = st.results[i], on = i < st.results.length; K.star(c, cx + (i - (n - 1) / 2) * sw, yy, sw * (i === st.i && !on ? 0.42 + 0.05 * Math.sin(t * 6) : 0.38), r === "아쉬움" ? "#ff9aa6" : r === "좋음" ? "#8be8a8" : on ? "#ffd95a" : i === st.i ? "#fff" : "rgba(255,255,255,.35)", 1.6); }
+      var yy = hy + fs * 1.5; U.box(c, cx - n * sw / 2 - 8, yy - sw * 0.52, n * sw + 16, sw * 1.04, sw * 0.52, "rgba(51,37,74,.82)"); for (var i = 0; i < n; i++) { var r = st.results[i], on = i < st.results.length; K.star(c, cx + (i - (n - 1) / 2) * sw, yy, sw * (i === st.i && !on ? 0.42 + 0.05 * Math.sin(t * 6) : 0.38), r === "아쉬움" ? "#ff9aa6" : r === "삐끗" ? "#c9a2ff" : r === "좋음" ? "#8be8a8" : on ? "#ffd95a" : i === st.i ? "#fff" : "rgba(255,255,255,.35)", 1.6); }
       if (st.flash) { var z = st.flash, a = Math.min(1, z.t * 3), up = (0.9 - z.t) * 26; K.text(c, z.text + "!", cx + n * sw / 2 + 58, yy - up * 0.3, fs * (z.text === "완벽" ? 1.15 : 0.95), z.text === "완벽" ? "#ffd95a" : z.text === "좋음" ? "#c4f5d3" : "#ffc2ca", a, true); }
+      if (st.doze) GB.eve.dozeDraw(c, st, w, h, t);
     },
   };
   scene._parked = function () { return parked; }; scene._switchTo = switchTo; scene._st = function () { return st; }; scene._recipes = R.dishes; scene._brews = R.brews;
