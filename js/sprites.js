@@ -12,9 +12,19 @@ GB.spr = (function () {
     var im = new Image();
     im.onload = function () { r.img = im; r.ok = true; if (GB.stage) GB.stage.requestDraw(); };
     im.onerror = function () { r.bad = true; };
-    im.src = GB.config.assetDir + "spr/" + k + ".webp?v=" + D.v;
+    im.src = GB.config.assetDir + (who.indexOf("@") > 0 ? "spr/out/" + k.replace("@", "_") + ".webp?v=" + GB.wear.V : "spr/" + k + ".webp?v=" + D.v);
     return r;
   }
+  /* 입은 옷 그림 (js/battle/wear.js): 이름은 '누구@옷'. 칸 표와 그림을 그때 받고, 다 올 때까지는 원래 옷으로 그려요 */
+  var asked = {};
+  function table(who, out) {
+    var k = who + "@" + out; if (D.who[k]) return k; if (asked[k]) return null; asked[k] = 1;
+    fetch(GB.config.assetDir + "spr/out/" + who + "_" + out + ".json?v=" + GB.wear.V).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (j) { D.who[k] = j; load(k, "d"); if (GB.stage) GB.stage.requestDraw(); }).catch(function () { setTimeout(function () { asked[k] = 0; }, 4000); });
+    return null;
+  }
+  function dressed(who, out) { var k = out && table(who, out); return k && load(k, "d").ok ? k : null; }
+  function need(u, set) { var out = GB.wear.unit(u), k = out && table(u.key, out); if (!out) load(u.key, set); else if (k) load(k, set); }      // 싸우는 사람에게 필요한 묶음 미리 받기
+  function trim() { Object.keys(cache).forEach(function (k) { var m = /^(\w+)@([a-z]+)_/.exec(k); if (m && GB.wear.on(m[1]) !== m[2]) delete cache[k]; }); }      // 아무도 안 입은 옷 그림은 놓아주기
   function ready(who, set) { return has(who, set) && load(who, set).ok; }
   function waiting(who, set) { if (!has(who, set)) return false; var r = load(who, set); return !r.ok && !r.bad; }   // 오는 중 (잠깐 비워 둠)
   function frame(who, set, f) { return D.who[who][set][f]; }
@@ -48,10 +58,11 @@ GB.spr = (function () {
   function battle(ctx, u, x, y, s, t, o) {
     var who = u.key, hero = !u.side && HERO[who]; if (u.side ? who in HERO : !hero) return false;
     var set = o.iso && has(who, "d") ? "d" : "b";         // d = 마름모 전투의 비스듬한 두 방향
-    if (!ready(who, set)) return waiting(who, set);
-    var v = o.vy > 0 || (!o.vx && !o.vy) ? "d" : o.vy < 0 ? "u" : "s", flip = v === "s" && o.vx < 0, a = o.act || {}, p = a.p || 0, f, sy = 1, S = D.who[who][set], fd = set === "d" ? "se" : "d", w = o.weapon, still = false;       // fd = 앞모습
+    var art = who, dr = hero && o.out && dressed(who, o.out); if (dr) { art = dr; set = "d"; }      // art = 그림 이름 (옷을 입었으면 그 옷)
+    if (!ready(art, set)) return waiting(art, set);
+    var v = o.vy > 0 || (!o.vx && !o.vy) ? "d" : o.vy < 0 ? "u" : "s", flip = v === "s" && o.vx < 0, a = o.act || {}, p = a.p || 0, f, sy = 1, S = D.who[art][set], fd = set === "d" ? "se" : "d", w = o.weapon, still = false;       // fd = 앞모습
     if (set === "d") { v = o.vx > 0 || o.vy < 0 ? "ne" : "se"; flip = o.vx < 0 || o.vy < 0; }
-    var tired = o.tired && set === "d" && !o.sleep && !o.dizzy && !o.curl && (!a.k || a.k === "m") && has(who, "w") && load(who, "w").ok;      // 체력이 많이 닳으면 축 처진 그림 (묶음 w)
+    var tired = o.tired && set === "d" && !o.sleep && !o.dizzy && !o.curl && (!a.k || a.k === "m") && has(art, "w") && load(art, "w").ok;      // 체력이 많이 닳으면 축 처진 그림 (묶음 w)
     var seed = (u.uid ? String(u.uid).length * 7 + String(u.uid).charCodeAt(String(u.uid).length - 1) : 0);
     if (tired) { set = "w"; if (a.k === "m") f = "l_" + v + "_" + Math.floor(p * 6) % 6; else { var br = t * 1.5 + seed * 0.37; f = "w_" + v + "_" + Math.floor(br * 4) % 4; sy = 1 + 0.022 * Math.sin(br * 6.283); x += Math.sin(t * 41) * s * 0.006 * (Math.sin(t * 1.3 + seed) > 0.3 ? 1 : 0); } }
     else if (hero) {
@@ -59,7 +70,7 @@ GB.spr = (function () {
       else if (a.k === "m") f = "m_" + v + "_" + Math.floor(p * 6) % 6;
       else if (a.k === "p") {                       // 공격 전에 잡는 포즈 (묶음 p): 웅크렸다가 쭉 펴며 착!
         if (a.pose !== "snipe" && set === "d") v = "se";      // 뒤를 볼 때도 포즈는 얼굴이 보이게 우리 쪽으로 (저격만 겨눈 쪽 그대로)
-        if (has(who, "p") && load(who, "p").ok && set === "d") { set = "p"; f = "p_" + a.pose + "_" + v; } else f = a.pose === "magic" ? "t_" + v : a.pose === "gun" || a.pose === "snipe" ? "g_" + v + "_0" : "a_" + v + "_1";
+        if (has(art, "p") && load(art, "p").ok && set === "d") { set = "p"; f = "p_" + a.pose + "_" + v; } else f = a.pose === "magic" ? "t_" + v : a.pose === "gun" || a.pose === "snipe" ? "g_" + v + "_0" : "a_" + v + "_1";
         sy = p < 0.16 ? 1 - 0.13 * Math.sin(p / 0.16 * 1.57) : p < 0.32 ? 0.87 + 0.22 * (p - 0.16) / 0.16 : 1 + 0.09 * Math.exp(-(p - 0.32) * 16) * Math.cos((p - 0.32) * 34); if (p > 0.82) x += Math.sin(t * 70) * s * 0.008;
       }
       else if (a.k === "a" && gunOf(who, w) && a.gun !== false) f = "g_" + v + "_" + (p < (a.f || 0.24) ? 0 : p < (a.f ? a.f + 0.22 : 0.55) ? 1 : 2);
@@ -85,7 +96,7 @@ GB.spr = (function () {
     var hold = hero && !o.bare && !still && !(who === "rock" && !w) && !a.bare;
     function wpn(c, m, k) { var up = a.k === "t" || a.k === "j", bx = m[8], by = m[9]; if (/^[rm]/.test(f) && set === "b" && v !== "s" && !gunOf(who, w)) { bx = v === "d" ? -0.5 : 0.5; by = -0.8; } if (a.k === "p" && a.pose !== "snipe") { var ga = POSEA[a.pose] || POSEA.sword; ga = ga[v === "ne" ? 1 : 0]; if (a.pose === "magic" && gunOf(who, w)) ga = -1.57; bx = Math.cos(ga); by = Math.sin(ga); } else if (a.aim != null && KIND[w] !== "whip" && KIND[w] !== "knuckle") { bx = Math.cos(a.aim) * (flip ? -1 : 1); by = Math.sin(a.aim); } droop = tired ? (v === "ne" ? 0.2 : 0.62) : 0; held(c, who, w, m[6] * k, m[7] * k, up ? -0.3 : bx, up ? -0.95 : by, 100 * k, a.k === "a" || a.k === "p" ? a : null); droop = 0; if (base0) mark(c, base0, u.uid, t); }      // 두 팔을 들 때와 우리를 보고 설 때는 날이 보이게 위로
     var base0 = GB.b2data && (a.k === "a" || a.k === "p") && u.uid && ctx.getTransform ? ctx.getTransform() : null;
-    var ok = draw(ctx, who, set, f, x, y, s * 0.58, { flip: flip, sy: sy, flash: o.flash,
+    var ok = draw(ctx, art, set, f, x, y, s * 0.58, { flip: flip, sy: sy, flash: o.flash,
       back: a.k === "p" && !hold ? function (c, m, k) { if (base0) { tip.x = end.x = m[6] * k; tip.y = end.y = m[7] * k; mark(c, base0, u.uid, t); } } : hold && function (c, m, k) { if (m.length > 9 && m[10]) wpn(c, m, k); }, front: hold && function (c, m, k) { if (m.length > 9 && !m[10]) wpn(c, m, k); } });
     if (ok && tired) weary(ctx, frame(who, "w", f), x, y, s, t + seed * 0.37, flip, v === "se", !!a.k);
     if (ok && hero && a.k === "a" && !a.c && !gunOf(who, w) && p > 0.24 && p < 0.52) arc(ctx, x, y - s * 0.38, s, set === "d" ? (flip ? -1 : 1) : o.vx, set === "d" ? (v === "ne" ? -0.5 : 0.5) : o.vy, (p - 0.24) / 0.28, w, who);
@@ -170,8 +181,9 @@ GB.spr = (function () {
     if (group === "shop") { SETS.shop.forEach(function (k) { if (k === "owner" || (s && s.staff && s.staff[k] && s.staff[k].hired)) load(k, "s"); }); Object.keys(D.who).forEach(function (k) { if (/^cus_/.test(k)) { load(k, "s"); if (has(k, "k")) load(k, "k"); } }); }
     // 전투 그림은 커서 데려가는 사람과 이번 원정에 나오는 몬스터만
     if (group === "hunt" || group === "gear") SETS.battle.forEach(function (k) { if (k === "owner" || k === "nari" || (s && s.staff && s.staff[k] && s.staff[k].hired)) load(k, "b"); });
+    if (group === "hunt" || group === "gear") SETS.battle.forEach(function (k) { var q = s && GB.wear.on(k); if (q) table(k, q); });
     if (group === "hunt" && s && s.exp && s.exp.rooms) s.exp.rooms.forEach(function (r) { (r.mons || []).forEach(function (m) { load(m.k || m, "b"); }); });
     if (group === "station") load("owner", "b");
   }
-  return { hand: hand, has: has, load: load, ready: ready, waiting: waiting, draw: draw, frame: frame, dirOf: dirOf, side: side, SCALE: SCALE, battle: battle, held: held, monFace: monFace, preload: preload, faceSet: faceSet, hasFace: function (k) { return !!FACE[k]; } };
+  return { need: need, trim: trim, dressed: dressed, hand: hand, has: has, load: load, ready: ready, waiting: waiting, draw: draw, frame: frame, dirOf: dirOf, side: side, SCALE: SCALE, battle: battle, held: held, monFace: monFace, preload: preload, faceSet: faceSet, hasFace: function (k) { return !!FACE[k]; } };
 })();

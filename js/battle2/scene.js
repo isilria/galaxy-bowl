@@ -61,7 +61,7 @@ GB.scenes.battle2 = (function () {
   }
   /* 공격과 마법 전에 포즈를 잡는 장면을 끼워요. 치는 장면은 그대로라 소리와 맞는 순간도 그대로예요.
      연타의 둘째부터, 경계 사격, 불샘 같은 것, 화면 밖 몬스터, 전투 연출을 줄여 둔 차례에는 안 끼워요 */
-  GB.b2pose = true;      // 본편도 켬 (0.8.36). 시험판 첫 화면에서는 끄고 견줄 수 있어요
+  GB.b2pose = true;      // 본편도 켬 (0.8.37). 시험판 첫 화면에서는 끄고 견줄 수 있어요
   function poseFor(e) {
     if (!GB.b2pose || e.posed || !/^(hit|crate|magic|skill)$/.test(e.t)) return null; e.posed = true;
     var uid = e.t === "hit" ? e.a : e.u, U = R.get(b.S, uid), v = b.V[uid], fx = pref("btFx", "all"); if (!U || !v || v.alpha <= 0 || fx === "off" || fx === "mine" && b.enemy) return null;
@@ -616,6 +616,7 @@ GB.scenes.battle2 = (function () {
     var V7 = { hp: u.max, atk: Math.round(u.atk), def: u.def, mag: Math.round(u.mag), res: u.res, spd: u.spd, luk: u.luk }, TOP = { hp: 200, atk: 26, def: 16, mag: 26, res: 16, spd: 16, luk: 16 };
     kids.push(E("div", { class: "sx-g" }, BD.STAT.map(function (q) { return E("div", { class: "sx-s", title: q[2] }, [E("span", { text: q[1] }), E("i", {}, [E("u", { style: "width:" + Math.round(Math.min(1, V7[q[0]] / TOP[q[0]]) * 100) + "%" })]), E("b", { text: String(V7[q[0]]) })]); }).concat([E("div", { class: "sx-s" }, [E("span", { text: "걸음 · 사거리" }), E("b", { text: R.mvOf(u) + "칸 · " + (u.shape === "box" ? "둘레" : (u.min ? u.min + "~" : "") + u.rng + "칸" + (u.shape === "line" ? " 일자" : "")) })])])));
     if (hero) kids.push(E("div", { class: "list-item who-row" }, [u.wpn ? GB.bart.icon(u.wpn, 38) : null, E("span", { class: "grow" }, [E("b", { text: "무기 · " + (u.wpn ? BD.GEAR[u.wpn].name : H.weapon) }), u.wpn ? E("div", { class: "small-text", text: BD.GEAR[u.wpn].text }) : null].filter(Boolean))].filter(Boolean)));
+    if (hero && u.out) kids.push(E("div", { class: "list-item who-row" }, [GB.bart.icon("gear_out_" + u.out, 38), E("span", { class: "grow" }, [E("b", { text: "옷 · " + BD.GEAR["gear_out_" + u.out].name }), E("div", { class: "small-text", text: BD.GEAR["gear_out_" + u.out].text })])]));
     kids.push(E("div", { class: "small-text", text: "공격력은 무기, 마력은 마법과 치유의 세기예요. 방어력은 무기를, 정신력은 마법을 막아요. 민첩은 명중과 회피, 행운은 치명타예요." }));
     function row(id, lock) { var K = BD.SKILL[id]; return E("div", { class: "list-item col" + (lock ? " sx-l" : "") }, [E("div", { class: "row-between" }, [E("span", { class: "sx-r" }, [K.el && K.magic ? FX.chip(K.el, 22) : null, E("b", { text: (K.magic ? "" : K.icon + " ") + K.name })].filter(Boolean)), E("span", { class: "tag", text: lock ? "레벨 " + lock + "에 배워요" : K.passive ? "늘 켜짐" : "기력 " + K.ki })]), E("div", { class: "small-text", text: (K.passive ? "" : short(id, u) + ". ") + K.text })]); }
     if (hero) {
@@ -678,7 +679,7 @@ GB.scenes.battle2 = (function () {
       b = { S: p.snap || R.create({ map: map, party: party, week: p.week || 1, seed: seed, items: p.items || [], flip: p.flip, mons: p.mons, tune: p.tune }), params: p, V: {}, queue: [], floats: [], puffs: [], log: [], busy: false, sel: null, mode: null, pend: null,
             room: { big: false }, canAuto: !p.trip || !!p.canAuto, auto: false, stop: 0, quake: 0, wait: 0, reach: {}, zoomT: 0 };
       g.mode = "iso"; V.use(b.S); b.S.units.forEach(function (m) { GB.spr.load(m.key, GB.spr.faceSet(m.key)); });
-      this.resize(GB.stage.size().w, GB.stage.size().h); if (p.snap) { var fu = R.alive(b.S, 0)[0]; V.look(fu.x, fu.y); } else V.look(3, 9); if (GB.b2pose) setTimeout(function () { if (b) R.alive(b.S, 0).forEach(function (u) { GB.spr.load(u.key, "p"); }); }, 1200);
+      this.resize(GB.stage.size().w, GB.stage.size().h); if (p.snap) { var fu = R.alive(b.S, 0)[0]; V.look(fu.x, fu.y); } else V.look(3, 9); if (GB.b2pose) setTimeout(function () { if (b) R.alive(b.S, 0).forEach(function (u) { GB.spr.need(u, "p"); }); }, 1200);
       b.down = function (e) { if (!b) return; b.held = true; if (e.isPrimary !== false && b.ring) ringTap(); };
       b.up = function () { if (b) { b.held = false; } };
       var cv = document.getElementById("stage"); cv.addEventListener("pointerdown", b.down); window.addEventListener("pointerup", b.up); window.addEventListener("pointercancel", b.up);
@@ -1062,7 +1063,7 @@ GB.scenes.battle2 = (function () {
     if (isSel) { ctx.save(); ctx.strokeStyle = "#ffe08a"; ctx.lineWidth = 3.5; ctx.beginPath(); ctx.ellipse(c.x, c.y, s * 0.39, s * 0.19, 0, 0, 7); ctx.stroke(); ctx.restore(); }
     if (x.side && x.elm !== "none") { ctx.save(); ctx.globalAlpha = 0.85 * v.alpha * (al || 1); ctx.beginPath(); ctx.ellipse(c.x, c.y + s * 0.02, s * 0.37, s * 0.18, 0, 0, 7); ctx.lineWidth = Math.max(4, s * 0.075); ctx.strokeStyle = "#17132b"; ctx.stroke(); ctx.lineWidth = Math.max(2.5, s * 0.045); ctx.strokeStyle = BD.EL[x.elm].col; ctx.stroke(); ctx.restore(); }
     var acted = !x.side && x.acted && x.ap <= 0 && !b.busy;
-    var fc = V.face(v.fx, v.fy); if (x.hp / x.max <= 0.6) GB.spr.load(x.key, "w"); GB.bart.unit(ctx, x, sx, foot - (v.hop || 0) * s, s, t, { vx: fc[0], vy: fc[1], tired: (v.hp == null ? x.hp : v.hp) / x.max <= TIRED && b.S.over !== "win", sleep: v.sleep, curl: v.curl, dizzy: v.dizzy, act: !x.side && b.S.over === "win" && !b.busy ? { k: "j" } : v.act, alpha: v.alpha * (acted ? 0.72 : 1) * (al || 1), flash: v.flash, iso: true });
+    var fc = V.face(v.fx, v.fy); if (x.hp / x.max <= 0.6) { if (x.side) GB.spr.load(x.key, "w"); else GB.spr.need(x, "w"); } GB.bart.unit(ctx, x, sx, foot - (v.hop || 0) * s, s, t, { vx: fc[0], vy: fc[1], tired: (v.hp == null ? x.hp : v.hp) / x.max <= TIRED && b.S.over !== "win", sleep: v.sleep, curl: v.curl, dizzy: v.dizzy, act: !x.side && b.S.over === "win" && !b.busy ? { k: "j" } : v.act, alpha: v.alpha * (acted ? 0.72 : 1) * (al || 1), flash: v.flash, iso: true });
   }
   function drawFace(ctx, x, v, c) {      // 바라보는 쪽 세모 (땅에 안 가리게 따로)
     var s = g.s, d = sd(v.fx, v.fy), tx = c.x + d.x * 0.62, ty = c.y + d.y * 0.62, an = Math.atan2(d.y, d.x), ts = s * 0.13; ctx.save(); ctx.globalAlpha = v.alpha;

@@ -66,7 +66,7 @@ GB.assets = (function () {
     var rec = { img: null, ok: false, tried: 0 };
     cache[id] = rec;
     var exts = GB.config.assetExt;
-    if (/^(scr|room|bg|face|chr|ck|dr|sk|free)_|_wine$/.test(id)) exts = [".webp"].concat(exts.filter(function (e) { return e !== ".webp"; }));      // 배경·얼굴은 webp로 넣었으니 그것부터
+    if (/^(scr|room|bg|face|chr|ck|dr|sk|free)_|_wine$|^gear_out_/.test(id)) exts = [".webp"].concat(exts.filter(function (e) { return e !== ".webp"; }));      // 배경·얼굴은 webp로 넣었으니 그것부터
     (function next(i) {
       if (i >= exts.length) { rec.bad = true; return; }      // 끝내 없음
       var img = new Image();
