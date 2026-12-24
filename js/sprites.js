@@ -59,8 +59,15 @@ GB.spr = (function () {
   var GUN = /^(pistol|cryo|sniper|frost|shotgun|rapid|bow|launcher|shadow)$/, mir = 1;      // mir = 그림이 좌우로 뒤집혔나 (낫 날이 휘두르는 쪽을 보게)
   function gunOf(who, w) { return w ? GUN.test(KIND[w] || "") : who === "ciel"; }
   /* 새 무기 열 가지는 3D로 빚은 그림 한 장(assets/spr/arms.webp, 자리는 js/battle2/arms-art.js). 돌려 놓은 좌표에서 손을 (0, 0)으로 그려요. grow = 빛 날이 뻗어 나온 만큼 */
-  var arms = null;
-  function armsImg() { if (!arms) { arms = { ok: false, img: null }; var im = new Image(); im.onload = function () { arms.img = im; arms.ok = true; if (GB.stage) GB.stage.requestDraw(); }; im.src = GB.config.assetDir + "spr/arms.webp?v=" + GB.armsArt.v; } return arms.ok ? arms.img : null; }
+  var arms = null, armWait = [];
+  function armsImg() { if (!arms) { arms = { ok: false, img: null }; var im = new Image(); im.onload = function () { arms.img = im; arms.ok = true; armWait.splice(0).forEach(function (f) { f(); }); if (GB.stage) GB.stage.requestDraw(); }; im.src = GB.config.assetDir + "spr/arms.webp?v=" + GB.armsArt.v; } return arms.ok ? arms.img : null; }
+  function whenArms(f) { if (!GB.armsArt || armsImg()) return; armWait.push(f); }
+  /* 목록 그림: 네모 s 안에 비스듬히. 가운데가 (0, 0) */
+  function armIcon(c, st, s) {
+    if (!armsImg()) return false; var A = GB.armsArt.a[st], x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, q = st === "bow" ? -0.35 : st === "scythe" ? -0.5 : /^(longsword|dagger|spear|hammer)$/.test(st) ? -0.785 : -0.42, C = Math.cos(q), S = Math.sin(q), pad = 20;
+    Object.keys(A).forEach(function (l) { var m = A[l], g = l === "s" ? 0 : pad; [[m[4] + g, m[5] + g], [m[4] + m[2] - g, m[5] + g], [m[4] + g, m[5] + m[3] - g], [m[4] + m[2] - g, m[5] + m[3] - g]].forEach(function (p) { var X = p[0] * C - p[1] * S, Y = p[0] * S + p[1] * C; x0 = Math.min(x0, X); x1 = Math.max(x1, X); y0 = Math.min(y0, Y); y1 = Math.max(y1, Y); }); });
+    var k = Math.min(1.05 * s / Math.max(x1 - x0, y1 - y0), s / 150 * 1.3); c.save(); c.translate(-(x0 + x1) / 2 * k, -(y0 + y1) / 2 * k); c.rotate(q); armPic(c, st, k * GB.armsArt.u, 1); c.restore(); return true;
+  }
   function armPic(c, st, u, grow, shot) {
     var A = GB.armsArt && GB.armsArt.a[st], im = A && armsImg(); if (!im) return false; var k = u / GB.armsArt.u; c.imageSmoothingQuality = "high";
     ["b", "s", "a"].forEach(function (l) { var m = A[l]; if (!m || l === "a" && shot) return; c.save(); if (l === "b" && grow < 1 && st !== "bow") { var x0 = st === "longsword" || st === "dagger" ? 0.13 * u : st === "hammer" ? 0.74 * u : 0.78 * u; c.translate(x0, 0); c.scale(grow, st === "longsword" || st === "dagger" ? 0.6 + 0.4 * grow : grow); c.translate(-x0, 0); } c.drawImage(im, m[0], m[1], m[2], m[3], m[4] * k, m[5] * k, m[2] * k, m[3] * k); c.restore(); }); return true;
@@ -199,5 +206,5 @@ GB.spr = (function () {
     if (group === "hunt" && s && s.exp && s.exp.rooms) s.exp.rooms.forEach(function (r) { (r.mons || []).forEach(function (m) { load(m.k || m, "b"); }); });
     if (group === "station") load("owner", "b");
   }
-  return { forget: forget, need: need, trim: trim, dressed: dressed, hand: hand, armPic: armPic, armKind: KIND, has: has, load: load, ready: ready, waiting: waiting, draw: draw, frame: frame, dirOf: dirOf, side: side, SCALE: SCALE, battle: battle, held: held, monFace: monFace, preload: preload, faceSet: faceSet, hasFace: function (k) { return !!FACE[k]; } };
+  return { forget: forget, need: need, trim: trim, dressed: dressed, hand: hand, armPic: armPic, armIcon: armIcon, whenArms: whenArms, armKind: KIND, has: has, load: load, ready: ready, waiting: waiting, draw: draw, frame: frame, dirOf: dirOf, side: side, SCALE: SCALE, battle: battle, held: held, monFace: monFace, preload: preload, faceSet: faceSet, hasFace: function (k) { return !!FACE[k]; } };
 })();

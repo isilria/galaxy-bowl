@@ -54,7 +54,7 @@ GB.scenes.battle2 = (function () {
     switch (e.t) {
       case "move": return far(e) ? 0.02 : 0.11 * e.path.length + 0.04; case "moves": return 0.075 * Math.max.apply(null, e.list.map(function (m) { return m.path.length; })) + 0.05; case "lost": return 0.3;
       case "pose": return e.d; case "magic": return 0.72 + 0.14 * BD.SKILL[e.id].ki; case "clearfog": return 0.1;
-      case "hit": if (e.mg) return 0.2; e.P = HT.plan(e, R.get(b.S, e.a)); return e.P.d; case "crate": e.P = HT.plan(e, R.get(b.S, e.u)); return e.P.d; case "scar": return e.dead ? 0.8 : 0.5;
+      case "hit": if (e.ex) return e.done ? 0.02 : 0.2; if (e.mg) return 0.2; e.P = HT.plan(e, R.get(b.S, e.a)); return e.P.d; case "crate": e.P = HT.plan(e, R.get(b.S, e.u)); return e.P.d; case "scar": return e.dead ? 0.8 : 0.5;
       case "ko": return 0.45; case "phase": return e.calm ? 0.25 : 0.62; case "spore": return 0.5; case "fog": return 0.4; case "skill": return CAST[e.id] ? 0.46 : 0.32;
       case "heal": return 0.42; case "text": return 0.18; case "tink": return 0.22; case "aware": return 0.5; case "gather": return 0.5; case "geyser": return 0.75; case "boom": return 0.55; case "burn": return 0.36; case "clear": return 0.5; case "item": return 0.42; case "flee": return 0.5; case "curl": return 0.4; case "crash": return 0.5; case "wall": case "bait": return 0.3; case "push": return 0.14; case "sleep": return 0.35; case "noise": return 0.1; case "steps": return 0.9; case "arrive": return 0.7; case "ignite": case "freeze": return 0.4; case "melt": case "douse": return 0.25; case "ash": return 0.12; case "over": return 0.7;
       default: return 0.04;
@@ -67,7 +67,7 @@ GB.scenes.battle2 = (function () {
     if (!GB.b2pose || e.posed || !/^(hit|crate|magic|skill)$/.test(e.t)) return null; e.posed = true;
     var uid = e.t === "hit" ? e.a : e.u, U = R.get(b.S, uid), v = b.V[uid], fx = pref("btFx", "all"); if (!U || !v || v.alpha <= 0 || fx === "off" || fx === "mine" && b.enemy) return null;
     if (e.t === "skill") { if (CAST[e.id] || U.side) return null; var n = b.queue.filter(function (q) { return q.t === "hit" && q.a === uid; })[0]; if (!n) return null; b.queue.forEach(function (q) { if (q.t === "hit" && q.a === uid) q.posed = true; }); e.fx = n.fx; e.fy = n.fy; e = n; }
-    else if (e.t === "hit" && (e.mg || e.i || e.over) || U.side && !V.visible(xy(v.x, v.y), 0)) return null;
+    else if (e.t === "hit" && (e.mg || e.ex || e.i || e.over) || U.side && !V.visible(xy(v.x, v.y), 0)) return null;
     var P = HT.poseOf(e, U, BD.SKILL); if (!P) return null; if (P.el) P.col = [BD.EL[P.el].col, BD.EL[P.el].lite]; if (e.t === "magic") e.held = true; if (e.fx != null) { v.fx = e.fx; v.fy = e.fy; } if (!U.side) GB.spr.load(U.key, "p"); return { t: "pose", u: uid, P: P, d: P.d };
   }
   function rate() {
@@ -81,8 +81,10 @@ GB.scenes.battle2 = (function () {
   function nm(uid) { var u = R.get(b.S, uid); return u ? u.name : ""; }
   // 소리: 무기마다 휘두르는(쏘는) 소리와 맞는 소리, 몬스터 울음, 딴딴한 채집물
   var HSND = { slash: "hit_cut", blunt: "hit_fist", fire: "hit_fire", water: "hit_ice", wind: "hit_cut", earth: "hit_rock", dark: "hit_fist" };
-  var HIT = { blade: "hit_cut", sword: "hit_saber", whip: "hit_whip", knuckle: "hit_knuckle", fist: "hit_fist", claw: "hit_claw", pistol: "hit_fire", ember: "hit_fire", cryo: "hit_ice", frost: "hit_ice", sniper: "hit_snipe", stone: "hit_rock", tray: "hit_tray", steam: "hit_fire" };
-  var SWING = { blade: ["swing", 0.13], sword: ["saber", 0.33], whip: ["whip", 0.24], knuckle: ["swing", 0.1], fist: ["swing", 0.14], claw: ["claw", 0.07], pistol: ["gun_heat"], cryo: ["gun_cryo"], frost: ["gun_cryo"], sniper: ["snipe"], ember: ["ember"], steam: ["steam"], stone: ["throw"], tray: ["throw"] };      // [소리, 맞기 몇 초 전]
+  var HIT = { blade: "hit_cut", sword: "hit_saber", whip: "hit_whip", knuckle: "hit_knuckle", fist: "hit_fist", claw: "hit_claw", pistol: "hit_fire", ember: "hit_fire", cryo: "hit_ice", frost: "hit_ice", sniper: "hit_snipe", stone: "hit_rock", tray: "hit_tray", steam: "hit_fire",
+    longsword: "hit_saber", scythe: "hit_saber", dagger: "hit_cut", spear: "hit_saber", hammer: "hit_rock", shotgun: "hit_fire", rapid: "hit_fire", bow: "hit_cut", launcher: "boom", shadow: "hit_snipe" };
+  var SWING = { blade: ["swing", 0.13], sword: ["saber", 0.33], whip: ["whip", 0.24], knuckle: ["swing", 0.1], fist: ["swing", 0.14], claw: ["claw", 0.07], pistol: ["gun_heat"], cryo: ["gun_cryo"], frost: ["gun_cryo"], sniper: ["snipe"], ember: ["ember"], steam: ["steam"], stone: ["throw"], tray: ["throw"],
+    longsword: ["saber", 0.33], scythe: ["saber", 0.33], dagger: ["swing", 0.13], spear: ["whip", 0.24], hammer: ["swing", 0.14], shotgun: ["gun_heat"], rapid: ["gun_heat"], bow: ["throw"], launcher: ["throw"], shadow: ["gun_cryo"] };      // [소리, 맞기 몇 초 전]
   function voiceOf(uid) { var u = R.get(b.S, uid); return u && u.side && "v_" + u.key; }
   function hard(e) { var q = b.gath[e.k] || {}, id = (q.id || "") + (e.id || ""); return /salt|coral|ice|potato/.test(id); }
 
@@ -128,8 +130,8 @@ GB.scenes.battle2 = (function () {
       case "flee": pop(e.u, "달아났어요!", "#e8ecff", true); GB.sfx.play(voiceOf(e.u) || "whiff"); logLine(J(nm(e.u), "이/가") + " 달아났어요"); break;
       case "ko": break;
       case "hit": case "crate":
-        var a = b.V[e.a || e.u]; a.fx = e.fx; a.fy = e.fy; e.done = false; e.shot = false; if (e.mg || !e.P) break;
-        var vo = !e.i && voiceOf(e.a || e.u); if (vo) GB.sfx.play(vo); if (/pistol|cryo|frost|sniper/.test(e.P.st)) GB.sfx.play(e.P.st === "sniper" ? "snipe_up" : "gun_up"); b.act = e; e.p = 0; if (e.t === "hit" && e.P.st === "sniper" && !e.over) { var vt = b.V[e.u]; b.camT = V.target((a.x + vt.x) / 2, (a.y + vt.y) / 2); } break;
+        var a = b.V[e.a || e.u]; a.fx = e.fx; a.fy = e.fy; if (e.ex) break; e.done = false; e.shot = false; if (e.mg || !e.P) break;
+        var vo = !e.i && voiceOf(e.a || e.u); if (vo) GB.sfx.play(vo); if (HT.GUNS.test(e.P.st) && e.P.st !== "bow" && !(e.P.st === "rapid" && e.i)) GB.sfx.play(e.P.st === "sniper" ? "snipe_up" : "gun_up"); b.act = e; e.p = 0; if (e.t === "hit" && /^(sniper|bow|launcher)$/.test(e.P.st) && !e.over) { var vt = b.V[e.u]; b.camT = V.target((a.x + vt.x) / 2, (a.y + vt.y) / 2); } break;
       case "scar": b.shakeG = { k: e.k, v: 1 }; var gs = b.gath[e.k]; if (gs) { gs.scar = e.scar; gs.how = e.how; if (e.dead) { gs.n = 0; gs.was = e.was; gs.dead = e.how; } } b.puffs.push({ x: e.x, y: e.y, t: 0, c: e.how === "ice" ? "#d6f6ff" : "#ff9a4c", r: e.dead ? 1.3 : 0.8, spark: !e.dead });
         b.floats.push({ x: e.x, y: e.y, text: e.dead ? e.how === "ice" ? "꽁꽁 얼었어요! 못 따요" : "타 버렸어요! 못 따요" : e.how === "ice" ? "서리가 앉았어요 " + e.scar + "/" + R.RULE.scar : "그을렸어요 " + e.scar + "/" + R.RULE.scar, c: e.how === "ice" ? "#bfeaff" : "#ffb86b", t: 0, big: e.dead }); GB.sfx.play(e.how === "ice" ? "hit_ice" : "hit_fire", 0.6);
         logLine("빗나간 총알이 " + J((CN[(b.S.gath[e.k] || {}).id] || "열매"), "을/를") + " 맞혔어요" + (e.dead ? e.how === "ice" ? ". 얼어서 이제 못 따요" : ". 타 버려서 이제 못 따요" : "")); break;
@@ -139,8 +141,10 @@ GB.scenes.battle2 = (function () {
   var TCOL = { gas: ["#ffb04a", "#ffe9a8"], frost: ["#bfeaff", "#ffffff"], volt: ["#ffe45c", "#fffbe0"] };
   function tgt(e) { var q = e.t === "hit" ? b.V[e.u] : e; return V.xy(q.x, q.y); }
   function J2(w, p) { return GB.ui.josa(w, p); }
+  /* 낫, 창, 산탄총, 유탄포: 첫 적이 맞는 순간에 함께 맞는 적들도 같이. 뒤에 줄 선 장면(쓰러짐, 재료)은 그대로 차례로 */
+  function together(e) { if (e.ex || e.mg || e.t !== "hit") return; e.exs = []; for (var i = 0; i < b.queue.length; i++) { var q = b.queue[i]; if (q.t === "phase" || q.t === "pose" || q.t === "hit" && !(q.ex && q.a === e.a)) break; if (q.t === "hit" && !q.done) { e.exs.push(q); impact(q); } } }
   function impact(e) {
-    e.done = true;
+    e.done = true; together(e);
     if (e.t === "crate") {
       GB.sfx.play(e.broke ? "crate_break" : "crate"); b.puffs.push({ x: e.x, y: e.y, t: 0, c: "#cdac77", r: 0.8 });
       var k = R.key(e.x, e.y); if (e.broke) delete b.cover[k]; else if (b.cover[k]) b.cover[k].hp = e.hp;
@@ -150,17 +154,17 @@ GB.scenes.battle2 = (function () {
     if (e.kind === "veil") { pop(e.u, "빛 장막이 막음", "#fff2b0"); v.veil = 0; GB.sfx.play("guard"); logLine("빛 장막이 " + a + "의 공격을 막았어요"); return; }
     if (e.stop) { if (!/gas|frost|volt/.test(e.stop)) b.floats.push({ x: e.sx, y: e.sy, text: "막혔어요!", c: "#e8ecff", t: 0, big: true }); b.quake = Math.max(b.quake, 0.06); logLine(GB.ui.josa(CN[e.stop] || "엄폐물", "이/가") + " " + a + "의 공격을 막았어요"); return; }
     if (e.dodge) { pop(e.u, "빗나감", "#a8f0ff", true, -0.55); GB.sfx.play("whiff"); logLine(J(t, "이/가") + " " + a + "의 공격을 피했어요"); return; }
-    if (e.kind === "miss") { pop(e.u, "빗나감", "#e8ecff", true); GB.sfx.play("whiff"); logLine(J(a, "이/가") + " 쏜 총알이 " + J(t, "을/를") + " 빗나갔어요"); return; }
+    if (e.kind === "miss") { pop(e.u, "빗나감", "#e8ecff", true); if (!e.ex) GB.sfx.play("whiff"); logLine(J(a, "이/가") + " 쏜 " + (e.P && e.P.st === "bow" ? "화살이 " : e.P && e.P.st === "launcher" ? "포탄이 " : "총알이 ") + J(t, "을/를") + " 빗나갔어요"); return; }
     v.hp = e.hp; if (e.woke) v.sleep = false;
     if (e.kind !== "graze" && b.V[e.u] !== b.V[e.a]) v.act = { k: "h", p: 0, from: e };
     v.flash = 1; v.shake = e.kind === "graze" ? 0.4 : e.kind === "crit" ? 1.5 : 1;
     var way = e.dir === "front" ? "" : DIRNAME[e.dir] + "! ";
     pop(e.u, e.kind === "graze" ? "스침 " + e.dmg : (e.kind === "crit" ? "치명타 " : way) + e.dmg, e.kind === "graze" ? "#e8ecff" : e.kind === "crit" ? "#ff8f6b" : e.dir === "back" ? "#ff9aa6" : "#ffe08a", e.kind !== "graze");
     if (e.kind !== "graze" && (e.weak || e.soft)) pop(e.u, e.weak ? "▲ 상성!" : "▼ 잘 안 통해요", e.weak ? "#ffb86b" : "#d3dcf5", false, -0.45);
-    if (e.kind === "graze") GB.sfx.play("whiff"); else { var hs = !e.mg && e.P && HIT[e.P.st] || HSND[e.el] || HSND[e.kind0] || "hit_fist"; if (e.kind === "crit") GB.sfx.play("crit", 0.9); GB.sfx.play(hs, e.kind === "crit" ? 0.45 : e.mg ? 0.7 : 1); }
-    if (!e.mg && e.kind === "hit") { b.stop = 0.045 / Math.max(1, rate()); b.quake = Math.max(b.quake, e.P && /sniper|fist|knuckle/.test(e.P.st) ? 0.13 : 0.07); }
+    if (e.ex) { } else if (e.kind === "graze") GB.sfx.play("whiff"); else { var hs = !e.mg && e.P && HIT[e.P.st] || HSND[e.el] || HSND[e.kind0] || "hit_fist"; if (e.kind === "crit") GB.sfx.play("crit", 0.9); GB.sfx.play(hs, e.kind === "crit" ? 0.45 : e.mg ? 0.7 : 1); }
+    if (!e.mg && !e.ex && e.kind === "hit") { b.stop = 0.045 / Math.max(1, rate()); b.quake = Math.max(b.quake, e.P && /hammer|launcher/.test(e.P.st) ? 0.26 : /sniper|fist|knuckle|shotgun/.test(e.P.st) ? 0.13 : 0.07); }
     if (e.kind === "crit") { b.stop = 0.1 / Math.max(1, rate() * 0.7); b.quake = 0.28; if (navigator.vibrate) navigator.vibrate(18); }
-    if (e.mg) b.puffs.push({ x: v.x, y: v.y, t: 0, c: e.el && e.el !== "none" ? BD.EL[e.el].lite : { slash: "#fff6c9", blunt: "#ffd9a0" }[e.kind0] || "#ffc2ca", r: 0.7, spark: true });
+    if (e.mg || e.ex) b.puffs.push({ x: v.x, y: v.y, t: 0, c: e.el && e.el !== "none" ? BD.EL[e.el].lite : { slash: "#fff6c9", blunt: "#ffd9a0" }[e.kind0] || "#ffc2ca", r: 0.7, spark: true });
     logLine(J(a, "이/가") + " " + t + (e.dir === "front" ? "" : " " + DIRNAME[e.dir] + "에서") + (e.kind === "graze" ? " 스쳐서 " : e.kind === "crit" ? " 치명타 " : " ") + e.dmg);
   }
   function stepAnim(e, p) {
@@ -174,9 +178,10 @@ GB.scenes.battle2 = (function () {
       else if (e.t === "ko") v.act = { k: "h", p: p * 0.7 };
       else if (e.t === "crash") v.act = null;
     }
-    if (e.t === "hit" && e.mg) { if (!e.done) impact(e); if (v.act && v.act.from === e) v.act.p = p; return; }
+    if (e.t === "hit" && (e.mg || e.ex)) { if (!e.done) impact(e); if (v.act && v.act.from === e) v.act.p = p; return; }
     if (e.t === "hit" || e.t === "crate") {
-      var who = b.V[e.a || e.u], U = R.get(b.S, e.a || e.u); var T0 = tgt(e), oa = uxy(who), ta = Math.atan2(T0.y - oa.y, T0.x - oa.x); e.p = p; who.act = { k: "a", p: p, c: e.P.c, f: e.P.f, st: e.P.st, aim: HT.aim(e.P, e, p, ta), gun: U && U.side || /pistol|cryo|frost|sniper/.test(e.P.st) };
+      var who = b.V[e.a || e.u], U = R.get(b.S, e.a || e.u); var T0 = tgt(e), oa = uxy(who), ta = Math.atan2(T0.y - oa.y, T0.x - oa.x); e.p = p; who.act = { k: "a", p: p, c: e.P.c, f: e.P.f, st: e.P.st, aim: HT.aim(e.P, e, p, ta), up: e.i % 2 ? -1 : 1, gun: U && U.side || HT.GUNS.test(e.P.st) };
+      if (e.exs) e.exs.forEach(function (q) { var w = b.V[q.u]; if (w.act && w.act.from === q) w.act.p = Math.max(0, (p - e.P.c) / (1 - e.P.c)); });
       var sw = SWING[e.P.st] || SWING.fist; if (!e.shot && p >= (e.P.f != null ? e.P.f : e.P.c - sw[1] / e.P.d)) { e.shot = true; GB.sfx.play(sw[0], sw[0] === "steam" ? 0.7 : 1); }
       if (v && v.act && v.act.from === e) v.act.p = Math.max(0, (p - e.P.c) / (1 - e.P.c));
     }
@@ -341,7 +346,9 @@ GB.scenes.battle2 = (function () {
     else if (K && K.sweep) {
       var f = { x: u.x, y: u.y, fx: 0, fy: 0 }; R.faceTo(f, q); red = R.lineCells(S, u, f.fx, f.fy, K.rng); var hit = red.map(function (z) { return R.at(S, z.x, z.y); }).filter(function (m) { return m && m.side && R.inRange(S, u, m, spec()); }), tr = red.filter(function (z) { return R.castOk(S, u, id, z); })[0];
       if (hit.length) { p = foePend(u, hit[0], id); p.also = hit.slice(1).map(function (m) { return m.uid; }); p.hits = hit.map(function (m) { return { u: m, c: R.calc(S, u, m, u, spec()) }; }); } else if (tr) p = { kind: "cast", x: tr.x, y: tr.y, k: me, skill: id };
-    } else if (o && o.side) p = foePend(u, o, id);
+    } else if (o && o.side) {
+      p = foePend(u, o, id); var ws = spec(); if (!id && ws.multi) { red = R.splashCells(S, u, o, ws); var mt = R.splash(S, u, o, ws); if (mt.length) { p.also = mt.map(function (m) { return m.uid; }); p.hits = [o].concat(mt).map(function (m) { return { u: m, c: R.calc(S, u, m, u, ws) }; }); } }      // 한꺼번에 맞는 무기
+    }
     else if (K) p = R.castOk(S, u, id, q) ? { kind: "cast", x: x, y: y, k: me, skill: id } : null;
     else if (c && R.breakable(c) && R.inRange(S, u, q, R.crateSpec(S, u, k))) { p = { kind: "crate", x: x, y: y, k: me }; if (c.gas) red = R.tankCells(S, x, y, c.gas); }
     p = p || { kind: "empty", x: x, y: y, k: me, skill: id }; p.red = redOf(red); setPend(p); return true;
@@ -725,7 +732,7 @@ GB.scenes.battle2 = (function () {
       var NL = { "무기마다 닿는 거리가 달라요": "광선검과 너클은 바로 옆, 채찍은 2칸, 열선 권총은 5칸, 냉각 소총은 6칸이에요. 저격총은 5칸에서 10칸까지 닿고 행동력이 3 들어요. 4칸 안은 못 쏴요.", "들키기 전이 기회": "느낌표가 뜬 칸은 몬스터가 보는 자리예요. 걷는 동안은 안 들키고, 거기서 공격하거나 차례를 마치면 들켜요. 뒤로 돌아가 먼저 치세요.", "조용할 때는 성큼성큼": "쫓는 몬스터가 없으면 일행이 함께, 한 차례에 8칸까지 행동력 없이 걸어요. 몬스터가 보는 칸과 싸우는 중에는 한 칸에 행동력 0.5예요. 8칸 넘게 달아나면 따돌려요.", "높은 데가 유리해요": "한 단 위에서 치면 명중과 피해가 10% 오르고, 올려 치면 명중이 10% 떨어져요. 오르막과 얕은 물은 한 칸에 행동력 1이에요.",
         "통은 누구나 터뜨려요": "통을 직접 노리면 꼭 터져요. 3칸 안에서는 돌을 던지고, 총이 있으면 총이 닿는 데까지 쏴요. 빗나가거나 막힌 총알에 맞은 통은 터질 때도, 안 터질 때도 있어요. 빨강은 불, 파랑은 얼음, 노랑은 번개예요.",
         "행동 고르기": "사람을 누르면 오른쪽 아래에 원판이 펼쳐져요. 공격이나 마법을 누르면 닿는 칸이 노랗게 보이고, 한 칸을 누르면 맞는 자리가 빨갛게 보여요. 빨간 칸을 한 번 더 누르면 나가요. 적을 바로 눌러도 돼요." };
-      li.forEach(function (l) { if (NL[l[0]]) l[1] = NL[l[0]]; }); li.splice(1, 0, ["총은 길이 트여야 해요", "바위, 큰 나무, 높은 언덕 너머로는 총을 못 쏴요. 상자나 통처럼 낮은 것은 넘겨 쏘지만, 길에 있는 것 하나마다 20%는 막혀요. 쏘기 전에 주황색으로 보여 줘요. 높은 데서는 너머로 쏠 수 있어요."], ["레벨과 신발", "레벨은 10까지예요. 레벨 3, 5, 7, 9가 되면 행동력이 0.5씩 늘고, 신발을 신으면 더 늘어요. 행동력은 8이 끝이에요."]);
+      li.forEach(function (l) { if (NL[l[0]]) l[1] = NL[l[0]]; }); li.splice(1, 0, ["총은 길이 트여야 해요", "바위, 큰 나무, 높은 언덕 너머로는 총을 못 쏴요. 상자나 통처럼 낮은 것은 넘겨 쏘지만, 길에 있는 것 하나마다 20%는 막혀요. 쏘기 전에 주황색으로 보여 줘요. 높은 데서는 너머로 쏠 수 있어요. 활과 유탄포는 포물선으로 날아서 바위와 상자를 넘고, 아주 높은 벼랑만 못 넘어요."], ["레벨과 신발", "레벨은 10까지예요. 레벨 3, 5, 7, 9가 되면 행동력이 0.5씩 늘고, 신발을 신으면 더 늘어요. 행동력은 8이 끝이에요."]);
     }
     GB.ui.balloon({ title: "싸우는 법", content: GB.ui.el("div", { class: "b-scroll" }, li.map(function (l) { return GB.ui.el("div", { class: "list-item col" }, [GB.ui.el("b", { text: l[0] }), GB.ui.el("div", { class: "small-text", text: l[1] })]); })), buttons: [{ label: first ? "해 볼게요" : "닫기", cls: "primary" }] });
   }

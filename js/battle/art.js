@@ -162,6 +162,7 @@ GB.bart = (function () {
   function gear(ctx, id, x, y, s, flip) {
     if (GB.assets.load(id).ok) { GB.assets.draw(ctx, id, x, y, s, s, { fit: true, showId: false, flip: flip }); return; }
     var lw = Math.max(1.5, s * 0.05); ctx.save(); ctx.translate(x, y); if (flip) ctx.scale(-1, 1); ctx.lineCap = "round"; ctx.lineJoin = "round";
+    var ak = GB.spr && GB.spr.armKind[id]; if (ak && GB.armsArt && GB.armsArt.a[ak]) { if (!GB.spr.armIcon(ctx, ak, s)) { ctx.beginPath(); ctx.arc(0, 0, s * 0.2, 0, 7); ctx.fillStyle = "rgba(255,255,255,.35)"; ctx.fill(); } ctx.restore(); return; }      // 3D로 빚은 새 무기 열 가지
     if (id === "gear_beam_whip") {           // 새 무기 셋 (새 전투에만 나와요)
       ctx.beginPath(); ctx.moveTo(-s * 0.2, s * 0.16); ctx.bezierCurveTo(-s * 0.1, -s * 0.5, s * 0.5, -s * 0.46, s * 0.36, -s * 0.06); ctx.bezierCurveTo(s * 0.26, s * 0.24, -s * 0.12, s * 0.04, s * 0.08, -s * 0.14); ctx.bezierCurveTo(s * 0.2, -s * 0.22, s * 0.3, s * 0.3, s * 0.42, s * 0.34);
       ctx.lineWidth = s * 0.17; ctx.strokeStyle = "rgba(255,122,208,.45)"; ctx.stroke(); ctx.lineWidth = s * 0.075; ctx.strokeStyle = "#ff7ad0"; ctx.stroke(); ctx.lineWidth = s * 0.03; ctx.strokeStyle = "#fff"; ctx.stroke(); ctx.translate(-s * 0.23, s * 0.26); ctx.rotate(0.35); rr(ctx, -s * 0.07, -s * 0.12, s * 0.14, s * 0.3, s * 0.04); fs(ctx, "#5b6478", lw); rr(ctx, -s * 0.11, -s * 0.14, s * 0.22, s * 0.08, s * 0.03); fs(ctx, "#ffcf5a", lw);
@@ -230,7 +231,7 @@ GB.bart = (function () {
     px = px || 44; var cv = document.createElement("canvas"); cv.width = cv.height = px * 2; cv.className = "gi"; cv.style.width = cv.style.height = px + "px";
     function paint() { var c = cv.getContext("2d"); if (!c) return; c.clearRect(0, 0, px * 2, px * 2); if (who) { c.save(); c.beginPath(); c.arc(px, px, px - 2, 0, 7); c.fillStyle = "#ffe0b0"; c.fill(); c.clip(); portrait(c, who, px, px * 2 * 0.98, px * 1.9, 1); c.restore(); c.beginPath(); c.arc(px, px, px - 2, 0, 7); c.lineWidth = 4; c.strokeStyle = "#7a4a2a"; c.stroke(); } else (/^gear_/.test(id) ? gear : /^ing_/.test(id) ? ing : item)(c, id, px, px, px * 1.8); }
     paint(); var id2 = who ? "face_" + who + "_normal" : id;
-    GB.assets.when(id2, paint);
+    GB.assets.when(id2, paint); if (!who && GB.spr && GB.spr.whenArms && GB.spr.armKind[id]) GB.spr.whenArms(paint);
     return cv;
   }
   // 사람 얼굴: face_<이름>_normal 그림이 있으면 그 그림, 없으면 코드로 그린 상반신 (x 가운데, y 아래, s 크기)
