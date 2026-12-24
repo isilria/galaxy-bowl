@@ -180,6 +180,7 @@ GB.scenes.settle = (function () {
     sum.bills.forEach(function (b) { list.appendChild(line(b.name, -b.v)); });
     if (sum.due) list.appendChild(line(sum.late ? "빚 갚기 (못 냄)" : "빚 갚기" + (sum.fee ? " + 연체료" : ""), -(sum.paidDue || 0)));
     list.appendChild(total("남은 돈", s.cash));
+    var H = s.today.hand; if (H && H.n) list.appendChild(ui.el("div", { class: "small-text", text: "직접 만든 요리 " + H.n + "접시로 " + ui.won(H.inn) + "을 벌었어요." + (H.tip ? " 그중 ★3 손맛 팁이 " + ui.won(H.tip) + "이에요." : "") }));
     if (s.today.shared) list.appendChild(ui.el("div", { class: "small-text", text: "오늘 팁 가운데 " + ui.won(s.today.shared) + "은 직원 몫이에요. 7일째에 급여와 같이 나가요." }));
     return list;
   }

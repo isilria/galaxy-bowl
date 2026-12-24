@@ -71,12 +71,13 @@ GB.ui = (function () {
     if (opt.title) box.appendChild(el("div", { class: "b-title", text: opt.title }));
     if (opt.html || opt.text) box.appendChild(el("div", { class: "b-text", html: opt.html || "", text: opt.html ? undefined : opt.text }));
     if (opt.content) box.appendChild(opt.content);
+    var closed = false;      // 닫히는 0.26초 동안 또 눌려도 두 번 하지 않게 (급전이 두 번 들어오던 것)
     var btns = opt.buttons || [{ label: "알겠어요", cls: "primary" }];
     if (!btns.length && opt.closable !== false) btns = [{ label: "닫기" }];      // 닫기는 엄지가 닿는 아래쪽에도
     if (btns.length) {
       var bar = el("div", { class: "b-buttons" });
       btns.forEach(function (b) {
-        bar.appendChild(button(b.label, function () { if (b.keepOpen) { b.onClick && b.onClick(api); return; } close(); b.onClick && b.onClick(api); }, b.cls));
+        bar.appendChild(button(b.label, function () { if (closed) return; if (b.keepOpen) { b.onClick && b.onClick(api); return; } close(); b.onClick && b.onClick(api); }, b.cls));
       });
       box.appendChild(bar);
     }
@@ -88,7 +89,6 @@ GB.ui = (function () {
     layer.appendChild(box);
     if (opt.spot) placeBy(layer, box, opt.spot);
     requestAnimationFrame(function () { requestAnimationFrame(function () { box.classList.add("show"); dim && dim.classList.add("show"); }); });
-    var closed = false;
     function close() {
       if (closed) return; closed = true;
       box.classList.remove("show"); box.classList.add("hide");

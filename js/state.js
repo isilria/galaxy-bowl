@@ -17,6 +17,7 @@ GB.state = (function () {
     priceMin: 0.7, priceMax: 1.3,   // 기준가에서 위아래 30%
     tipRate: 0.2,              // 입맛이 맞을 때 팁 20%
     reqTip: 0.12,              // 부탁한 양을 맞추면 붙는 팁
+    handTip: 0.15,             // 직접 ★3으로 만든 요리에 붙는 손맛 팁 (연속 배수도 같이)
     comboMax: 10,              // 연속 서빙: 연속마다 팁 +5%, 10연속에 1.5배까지
     cookFlow: 0.3,             // 직접 조리 중 가게 시간 (느긋하게면 cookFlowRelaxed)
     cookFlowRelaxed: 0.2,

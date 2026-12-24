@@ -23,7 +23,7 @@ for(let i=0;i<+N;i++){ const r=await p.evaluate(P=>{
     if(P.care&&st.hiredList().length){ const lo=st.hiredList().sort((a,b)=>C.cond(a).mor-C.cond(b).mor)[0]; C.praise(lo); }
     if(P.gear&&d%3===0&&s.cash>=P.gear+250+(due.left<=2?due.need:0)){ st.addCash(-P.gear); s.today.gear=(s.today.gear||0)+P.gear; }      // 장비·물약 값 (전투 결과에는 안 넣음)
     // 원정
-    if(P.trips&&!C.closed()&&(d%7)<=P.trips*7/7&&[1,2,4,6,3,5,0].indexOf(d%7)<P.trips&&C.cond('owner').fat<75){
+    if(P.trips&&!C.closed()&&(d%7)<=P.trips*7/7&&[1,2,4,6,3,5,0].indexOf(d%7)<P.trips&&C.cond('owner').fat<75&&s.cash>=30){
       const areas=GB.b2plan.LIST.filter(a=>GB.b2plan.AREA[a].day<=d&&s.cash>=GB.b2plan.AREA[a].fuel+30), hunt=Object.keys(D.ING).filter(id=>D.ING[id].where&&id!=='ing_king_crab');
       const score=a=>hunt.filter(id=>GB.hunt.from(id,a)).reduce((q,id)=>q+Math.max(0,8-(s.stock[id]||0))*(/potato|rat|crab|salt|pepper/.test(id)?(P.smart?1.6:1):1),0); const a=areas.sort((x,y)=>score(y)-score(x))[0];
       st.addCash(-GB.b2plan.AREA[a].fuel); s.today.fuel+=GB.b2plan.AREA[a].fuel; C.tripStart(['owner','nari']); const ids=hunt.filter(id=>GB.hunt.from(id,a)).sort((x,y)=>(s.stock[x]||0)-(s.stock[y]||0)); const n=P.smart?13:10;
@@ -45,7 +45,7 @@ for(let i=0;i<+N;i++){ const r=await p.evaluate(P=>{
       let k; if(GB.reg&&(k=GB.reg.pending())){ GB.reg.told(k); }
       if(P.late&&GB.late.open()&&[2,5].includes(d%7)&&GB.late.after('owner',true)<95){ const q2=GB.late.peek(()=>st.shopping(GB.late.orders())); q2.items.forEach(i=>buy(i.id,i.n)); GB.scenes.shop._debug.openLate(['owner']); run(true); } }
     // 정산
-    GB.scenes.settle.enter(); const bt=[...document.querySelectorAll('.balloon button')].find(x=>x.textContent.includes('급전 빌리기')); if(bt) bt.click(); else { const c=[...document.querySelectorAll('.balloon button')].pop(); if(c) c.click(); } GB.ui.closeAll&&GB.ui.closeAll();
+    GB.scenes.settle.enter(); const bt=[...document.querySelectorAll('.balloon button')].find(x=>x.textContent.includes('급전 빌리기')); if(bt) bt.click(); else { const c=[...document.querySelectorAll('.balloon button')].pop(); if(c) c.click(); } GB.ui.closeAll&&GB.ui.closeAll(); document.querySelectorAll('.balloon').forEach(x=>x.remove&&x.remove());   // 닫힌 풍선은 0.26초 뒤에 지워지는데 여기서는 시간이 안 흘러요. 안 지우면 '급전 빌리기'를 날마다 다시 눌러 ₵1,000씩 공짜로 생겨요
     const T=s.today; if(d%7===0||d===28) log.push([d,s.shopStage,Math.round(s.cash),s.repaid,...Object.values(s.rep).map(Math.round),T.served,T.angry].join('/'));
     if(s.failed){ failed=d; break; }
     if(d<28) st.newDay();
