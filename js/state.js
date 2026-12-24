@@ -84,6 +84,8 @@ GB.state = (function () {
       roomStars: {},         // 방 종류별 최고 별 (3개면 자동 전투 가능)
       rest: {},              // 쓰러진 동료가 쉬는 날 { 이름: 날짜 }
       tips: {},              // 한 번만 보여 주는 안내
+      chap: null,            // 1장 별 평가. 28일째에 한 번 (js/chapter/judge.js)
+      best: null,            // 제일 잘한 별 기록 { n, stars }. 처음부터 다시 해도 남아요
       reg: {},               // 단골 { dok: { st, n, last, held, tries, free }, opal: {…} } (js/regular/regular.js)
       today: freshToday(),
       shopStage: 1,          // 1 첫 가게 / 2 두 번째 가게 / 3 큰 가게 (shops.js)
@@ -132,12 +134,12 @@ GB.state = (function () {
     [["ing_star_rice", 14], ["ing_float_egg", 10], ["ing_oil", 10], ["ing_tube_milk", 8], ["ing_meat", 6], ["ing_pipe_moss", 5]].forEach(function (q) { addStock(q[0], q[1]); });
     s.cash = 1500; s.today.gear = 0; s.did.hire = s.did.gear = s.did.potion = true; snapWeek();
   }
-  function reset() { s = fresh(); if (GB.config.tryDay) { trySetup(GB.config.tryDay); save(); return; } try { localStorage.removeItem(WEEK_KEY); } catch (e) {} save(); }
+  function reset() { var b = s.best; s = fresh(); if (b) s.best = b; if (GB.config.tryDay) { trySetup(GB.config.tryDay); save(); return; } try { localStorage.removeItem(WEEK_KEY); } catch (e) {} save(); }
   // 한 주의 첫 아침을 따로 저장해 두고, 가게를 잃으면 거기서 다시 해요
   var WEEK_KEY = GB.config.weekKey;
   function snapWeek() { try { localStorage.setItem(WEEK_KEY, JSON.stringify(s)); } catch (e) {} }
   function weekSnap() { try { var r = localStorage.getItem(WEEK_KEY); return r ? JSON.parse(r) : null; } catch (e) { return null; } }
-  function backToWeek() { var r = weekSnap(); if (!r) return false; try { localStorage.setItem(GB.config.saveKey, JSON.stringify(r)); } catch (e) {} return load(); }
+  function backToWeek() { var r = weekSnap(); if (!r) return false; if (s.best) r.best = s.best; try { localStorage.setItem(GB.config.saveKey, JSON.stringify(r)); } catch (e) {} return load(); }
   function hasSave() { try { return !!localStorage.getItem(GB.config.saveKey); } catch (e) { return false; } }
 
   function addCash(n) { s.cash += n; GB.layout && GB.layout.refreshHud(); }
@@ -146,7 +148,7 @@ GB.state = (function () {
     s.today = freshToday();
     if (GB.crew) GB.crew.morning();
     save();
-    if (s.day % 7 === 1) snapWeek();
+    if (s.day % 7 === 1 && s.day <= RULES.lastDay) snapWeek();      // 1장이 끝난 뒤에는 마지막 주 첫날을 그대로 둬요 (별을 보고 다시 할 때)
   }
 
   // 재료 넣기 (시장·원정). 처음 얻은 재료는 기록해 두면 그 재료 요리가 열려요
