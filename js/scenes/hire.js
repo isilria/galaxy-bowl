@@ -39,7 +39,7 @@ GB.scenes.hire = (function () {
     if (sel && !S().staff[sel].hired) return detail(sel).concat([ui.button("다른 지원자 보기", function () { sel = null; scene.panel(); GB.stage.requestDraw(); }, "small")]);
     return [
       ui.text(!GB.shops.get().hire ? "여기는 좁아서 지점장 혼자 일해요. 두 번째 가게로 이사하면 직원을 뽑을 수 있어요." : a.length ? "지원자가 " + a.length + "명 왔어요. 누르면 자세히 볼 수 있어요." : "지금은 새 지원자가 없어요."),
-      a.length ? ui.el("div", { class: "list" }, a.map(function (k) { var d = D.STAFF[k]; return row(k, d.name, D.RACES[d.race].name + " · " + d.role + " · 주급 " + ui.won(d.wage), function () { sel = k; GB.sfx.play("tap"); scene.panel(); GB.stage.requestDraw(); }); })) : null,
+      a.length ? ui.el("div", { class: "list" }, a.map(function (k) { var d = D.STAFF[k]; return row(k, d.name, D.RACES[d.race].name + " · " + d.role + " · 주급 " + ui.won(d.wage) + (d.note ? " · " + d.note.join(" ") : ""), function () { sel = k; GB.sfx.play("tap"); scene.panel(); GB.stage.requestDraw(); }); })) : null,
       wait.length ? ui.el("div", { class: "sec", text: "곧 올 사람" }) : null,
       wait.length ? ui.el("div", { class: "list" }, wait.map(function (k) { return ui.el("div", { class: "list-item" }, [ui.el("span", { text: D.STAFF[k].name + " (" + D.STAFF[k].role + ")" }), ui.el("span", { text: whenOpen(k) })]); })) : null,
     ];
@@ -106,7 +106,7 @@ GB.scenes.hire = (function () {
         A.box(c, -cw / 2 + 3, -ch / 2 + 4, cw, ch, 6, "rgba(60,30,10,.3)"); A.box(c, -cw / 2, -ch / 2, cw, ch, 6, isIn ? "#e4f3dc" : ok ? "#fffaf0" : "#cdbfa8", sel === k ? 5 : 2.5, sel === k ? "#d9583f" : null);
         var ps = Math.min(cw * 0.82, ch * 0.6); c.save(); A.box(c, -ps / 2, -ch / 2 + ch * 0.06, ps, ps * 0.92, 6, ok || isIn ? "#ffe0b0" : "#a99b86", 2); c.clip();
         if (ok || isIn) GB.bart.portrait(c, k, 0, -ch / 2 + ch * 0.06 + ps * 0.94, ps * 0.92, t); else { c.font = GB.font(ps * 0.5, 400, true); c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = "#fff"; c.fillText("?", 0, -ch / 2 + ch * 0.06 + ps * 0.48); } c.restore();
-        if (d.note && ok && !isIn) { var nf = Math.max(13, Math.min(18, cw * 0.1)), ny = -ch / 2 + ch * 0.06 + ps * 0.92 - nf * 2.7; A.box(c, -ps / 2, ny, ps, nf * 2.7, 6, "rgba(51,37,74,.94)", 2); c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = "#fff"; c.font = GB.font(nf, 700); c.fillText(d.note[0], 0, ny + nf * 0.78, ps - 8); c.fillText(d.note[1], 0, ny + nf * 1.96, ps - 8); }      // 나리: 원정은 벌써 같이 다녀요
+        if (d.note && ok && !isIn) { var nf = Math.max(13, Math.min(18, cw * 0.105)), nw = Math.min(cw + 10, nf * 7.4); A.box(c, -nw / 2, -ch / 2 + ch * 0.06 + ps * 0.92 - nf * 0.7, nw, nf * 1.6, nf * 0.8, "#5a3796", 2, "#fff"); c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = "#fff"; c.font = GB.font(nf, 700); c.fillText(d.note[0].replace(",", ""), 0, -ch / 2 + ch * 0.06 + ps * 0.92 + nf * 0.12, nw - 8); }      // 나리: 원정은 벌써 같이 다녀요. 자세한 말은 누르면
         c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = "#3a2010"; var f = Math.max(14, Math.min(22, ch * 0.12));
         c.font = GB.font(f, 400, true); c.fillText(d.name, 0, ch / 2 - ch * 0.2, cw - 8); c.font = GB.font(Math.max(13, f * 0.76)); c.fillText(isIn ? "우리 직원" : ok ? d.role + " " + GB.ui.won(d.wage) : d.need.day + "일차쯤", 0, ch / 2 - ch * 0.075, cw - 8);
         A.ell(c, 0, -ch / 2 + 2, 6, 6, isIn ? "#57965b" : "#d9583f", 2); c.restore();
