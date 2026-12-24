@@ -29,6 +29,12 @@
   def("ember", { n: 2, gap: 0.1, len: 0.45, db: -19 }, function (d) { var a = sway(28); hiss(d, 0, 0.42, "bp", [480, 1500], 0.7, function (k) { return Math.min(1, k * 7) * Math.pow(1 - k, 1.1) * (0.5 + 0.7 * a(k * 0.42)); }); K.oil(d, { h: 0, n: 90, f: [1500, 5000], p: 16, pf: [800, 2600], pa: 0.5, dry: 1 }, function (t) { return Math.exp(-t * 4); }); });      // 화륵
   def("steam", { n: 2, gap: 0.2, len: 0.75, db: -20 }, function (d, v) { var a = sway(18); hiss(d, 0, 0.72, "bp", [2600 + v * 300, 5200], 0.6, function (k) { return Math.min(1, k * 14) * Math.pow(1 - k, 1.3) * (0.7 + 0.4 * a(k * 0.7)); }); hiss(d, 0, 0.5, "bp", [900, 1500], 1, function (k) { return 0.25 * Math.pow(1 - k, 1.5); }); });      // 치이익
 
+  // ── 공격 전에 포즈 잡기 (들어갈 때 휙, 자세가 서면 무기마다)
+  def("pose_in", { n: 2, gap: 0.1, len: 0.2, db: -27 }, function (d, v) { hiss(d, 0, 0.18, "bp", [900 + v * 100, 2100], 1.3, function (k) { return Math.pow(Math.sin(k * Math.PI), 2); }); });      // 휙
+  def("pose_blade", { n: 2, gap: 0.1, len: 0.5, db: -23 }, function (d, v) { osc(d, 0, 0.42, line(150 + v * 10, 230, 205), hump(0.25, 1), SAW); ring(d, 0.03, 2960 + v * 140, 0.09, 0.4); ring(d, 0.03, 4430, 0.06, 0.25); hiss(d, 0, 0.12, "bp", [2200, 5200], 1.4, function (k) { return 0.5 * Math.sin(k * Math.PI); }); });      // 지잉 챙
+  def("pose_fist", { n: 2, gap: 0.1, len: 0.24, db: -22 }, function (d, v) { hiss(d, 0, 0.05, "bp", [1500, 900], 0.9, function (k) { return 1 - k; }); ring(d, 0.02, 520 + v * 50, 0.014, 0.8, 0.8); zap(d, 0.03, 0.14, 2600, 0.35); });      // 턱, 지직
+  def("pose_magic", { n: 2, gap: 0.1, len: 0.6, db: -24 }, function (d, v) { [784, 988, 1175, 1568].forEach(function (f, i) { glo(d, 0.05 * i, f * (v ? 1.06 : 1), 0.3); }); hiss(d, 0, 0.5, "bp", [1800, 4600], 1.6, function (k) { return 0.18 * k; }); });      // 샤라랑
+
   // ── 맞는 소리
   def("hit_cut", { n: 3, gap: 0.05, len: 0.26, db: -16.5 }, function (d, v) { hiss(d, 0, 0.09, "bp", [5200, 2100 + v * 200], 0.8, function (k) { return 1.4 * Math.pow(1 - k, 1.5); }); ring(d, 0.004, 2350 + v * 180, 0.022, 0.35); thump(d, 0.012, 470, 0.7, 0.02); });      // 서걱
   def("hit_saber", { n: 3, gap: 0.05, len: 0.38, db: -16 }, function (d, v) { hiss(d, 0, 0.07, "bp", [4200, 1500], 0.8, function (k) { return 1.3 * (1 - k); }); zap(d, 0.01, 0.22, 2500 + v * 300, 0.6); thump(d, 0.008, 450, 0.8, 0.022); osc(d, 0, 0.16, line(420, 180), hump(0.04, 1.2), SAW); });      // 지직 서걱

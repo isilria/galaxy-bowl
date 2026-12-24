@@ -52,12 +52,22 @@ GB.scenes.battle2 = (function () {
   function dur(e) {
     switch (e.t) {
       case "move": return far(e) ? 0.02 : 0.11 * e.path.length + 0.04; case "moves": return 0.075 * Math.max.apply(null, e.list.map(function (m) { return m.path.length; })) + 0.05; case "lost": return 0.3;
-      case "magic": return 0.72 + 0.14 * BD.SKILL[e.id].ki; case "clearfog": return 0.1;
+      case "pose": return e.d; case "magic": return 0.72 + 0.14 * BD.SKILL[e.id].ki; case "clearfog": return 0.1;
       case "hit": if (e.mg) return 0.2; e.P = HT.plan(e, R.get(b.S, e.a)); return e.P.d; case "crate": e.P = HT.plan(e, R.get(b.S, e.u)); return e.P.d; case "scar": return e.dead ? 0.8 : 0.5;
       case "ko": return 0.45; case "phase": return e.calm ? 0.25 : 0.62; case "spore": return 0.5; case "fog": return 0.4; case "skill": return CAST[e.id] ? 0.46 : 0.32;
       case "heal": return 0.42; case "text": return 0.18; case "aware": return 0.5; case "gather": return 0.5; case "geyser": return 0.75; case "boom": return 0.55; case "burn": return 0.36; case "clear": return 0.5; case "item": return 0.42; case "flee": return 0.5; case "curl": return 0.4; case "crash": return 0.5; case "wall": case "bait": return 0.3; case "push": return 0.14; case "sleep": return 0.35; case "noise": return 0.1; case "steps": return 0.9; case "arrive": return 0.7; case "ignite": case "freeze": return 0.4; case "melt": case "douse": return 0.25; case "ash": return 0.12; case "over": return 0.7;
       default: return 0.04;
     }
+  }
+  /* 공격과 마법 전에 포즈를 잡는 장면을 끼워요. 치는 장면은 그대로라 소리와 맞는 순간도 그대로예요.
+     연타의 둘째부터, 경계 사격, 불샘 같은 것, 화면 밖 몬스터, 전투 연출을 줄여 둔 차례에는 안 끼워요 */
+  GB.b2pose = /[?&]lab=battle/.test(location.search);      // 아직 시험판에서만 (시험판 첫 화면에서 켜고 끌 수 있어요)
+  function poseFor(e) {
+    if (!GB.b2pose || e.posed || !/^(hit|crate|magic|skill)$/.test(e.t)) return null; e.posed = true;
+    var uid = e.t === "hit" ? e.a : e.u, U = R.get(b.S, uid), v = b.V[uid], fx = pref("btFx", "all"); if (!U || !v || v.alpha <= 0 || fx === "off" || fx === "mine" && b.enemy) return null;
+    if (e.t === "skill") { if (CAST[e.id] || U.side) return null; var n = b.queue.filter(function (q) { return q.t === "hit" && q.a === uid; })[0]; if (!n) return null; b.queue.forEach(function (q) { if (q.t === "hit" && q.a === uid) q.posed = true; }); e.fx = n.fx; e.fy = n.fy; e = n; }
+    else if (e.t === "hit" && (e.mg || e.i || e.over) || U.side && !V.visible(xy(v.x, v.y), 0)) return null;
+    var P = HT.poseOf(e, U, BD.SKILL); if (!P) return null; if (P.el) P.col = [BD.EL[P.el].col, BD.EL[P.el].lite]; if (e.t === "magic") e.held = true; if (e.fx != null) { v.fx = e.fx; v.fy = e.fy; } if (!U.side) GB.spr.load(U.key, "p"); return { t: "pose", u: uid, P: P, d: P.d };
   }
   function rate() {
     var r = pref("btSpeed", 1), fx = pref("btFx", "all");
@@ -77,7 +87,7 @@ GB.scenes.battle2 = (function () {
 
   function begin(e) {
     var v = e.u && b.V[e.u], J = GB.ui.josa, who = b.V[e.a || e.u], far1 = e.t === "move" && e.path.length ? e.path[e.path.length - 1] : who || (e.x != null ? e : null);
-    if (e.t === "steps") b.camT = V.target(e.cells[0].x, e.cells[0].y); else if (e.t === "arrive" && e.uids.length) { var a0 = R.get(b.S, e.uids[0]); b.camT = V.target(a0.x, a0.y); } else if (e.t === "moves") { var z0 = e.list[0].path; z0 = z0[z0.length - 1]; b.camT = V.target(z0.x, z0.y); } else if (far1 && !(e.t === "move" && e.d < 0.03) && /move|hit|skill|magic|gather|crate|geyser|boom|spore|curl|flee|burn/.test(e.t)) follow(far1.x, far1.y);
+    if (e.t === "steps") b.camT = V.target(e.cells[0].x, e.cells[0].y); else if (e.t === "arrive" && e.uids.length) { var a0 = R.get(b.S, e.uids[0]); b.camT = V.target(a0.x, a0.y); } else if (e.t === "moves") { var z0 = e.list[0].path; z0 = z0[z0.length - 1]; b.camT = V.target(z0.x, z0.y); } else if (far1 && !(e.t === "move" && e.d < 0.03) && /move|hit|pose|skill|magic|gather|crate|geyser|boom|spore|curl|flee|burn/.test(e.t)) follow(far1.x, far1.y);
     switch (e.t) {
       case "move": e.sx = v.x; e.sy = v.y; e.n = e.d < 0.03 || e.roll ? 99 : 0; if (e.d >= 0.03 && e.roll) GB.sfx.play("v_dillo"); break;
       case "moves": e.list.forEach(function (m) { var w = b.V[m.u]; m.sx = w.x; m.sy = w.y; }); e.n = 0; break;
@@ -85,6 +95,7 @@ GB.scenes.battle2 = (function () {
       case "phase": b.enemy = e.side === 1; if (!e.calm) b.banner = { text: e.side ? "몬스터 차례" : e.turn + "번째 차례", c: e.side ? "#ff8f9c" : "#ffd59e", t: 0 }; if (!e.calm) GB.sfx.play(e.side ? "foe" : "my_turn"); hud(); break;
       case "aware": e.uids.forEach(function (k) { b.V[k].awake = true; pop(k, "!", "#ffe08a", true); }); GB.sfx.play("alert"); logLine("몬스터들이 알아챘어요!"); break;
       case "face": v.fx = e.fx; v.fy = e.fy; break;
+      case "pose": b.pose = e; e.pp = 0; e.snd = false; if (e.P.k === "mon") { var pv = voiceOf(e.u); if (pv) { GB.sfx.play(pv); } } else GB.sfx.play("pose_in", 0.8); break;
       case "skill": pop(e.u, BD.SKILL[e.id].icon + " " + BD.SKILL[e.id].name, "#ffe08a"); GB.sfx.play({ taunt: "taunt", cheer: "cheer", heal: "heal", bite: "heal", cleanse: "heal", veil: "buff", sauce: "buff", cover: "buff", brace: "buff" }[e.id] || "whoosh"); logLine(J(nm(e.u), "이/가") + " " + J(BD.SKILL[e.id].name, "을/를") + " 썼어요"); break;
       case "magic": pop(e.u, BD.SKILL[e.id].name, BD.EL[e.el].lite, true); b.mag = e; if (e.fx != null) { v.fx = e.fx; v.fy = e.fy; } if (e.x != null && !V.visible(xy(e.x, e.y), g.w * 0.75)) b.camT = V.target(e.x, e.y); GB.sfx.play(BD.SKILL[e.id].heal ? "heal" : "cast_" + e.el); logLine(J(nm(e.u), "이/가") + " " + BD.EL[e.el].name + " 마법 " + J(BD.SKILL[e.id].name, "을/를") + " 썼어요"); break;
       case "clearfog": e.ks.forEach(function (k) { delete b.fog[k]; }); break;
@@ -152,7 +163,8 @@ GB.scenes.battle2 = (function () {
     var v = e.u && b.V[e.u];
     if (v) {                        // 움직임 그림(js/sprites.js)에 지금 하는 동작을 알려 줘요
       if (e.t === "move") v.act = { k: "m", p: (p * e.path.length * 0.55) % 1 };
-      else if (e.t === "magic") { v.act = { k: "t", p: Math.min(1, p * 1.3) }; e.pp = p; var big = BD.SKILL[e.id].ki > 2; if (p > (e.id === "meteor" ? 0.62 : 0.5) && !e.boomed) { e.boomed = true; if (big) { b.quake = 0.4; GB.sfx.play("boom", 0.7); if (navigator.vibrate) navigator.vibrate(30); } if (BD.SKILL[e.id].mult || BD.SKILL[e.id].wall) GB.sfx.play(BD.SKILL[e.id].wall ? "wall" : BD.SKILL[e.id].re === "ice" ? "m_ice" : "m_" + e.el); } }
+      else if (e.t === "pose") { e.pp = p; v.act = { k: "p", p: p, pose: e.P.k, bare: e.P.k === "magic", aim: e.P.k === "snipe" ? poseAim(v) : null }; if (p > 0.3 && !e.snd) { e.snd = true; if (e.P.k !== "mon") GB.sfx.play({ sword: "pose_blade", gun: "gun_up", snipe: "gun_up", fist: "pose_fist", whip: "whip", magic: "pose_magic" }[e.P.k], 0.9); } }
+      else if (e.t === "magic") { v.act = e.held && p < 0.28 ? { k: "p", pose: "magic", p: 0.7, bare: true } : { k: "t", p: Math.min(1, p * 1.3), bare: !!e.held }; e.pp = p; var big = BD.SKILL[e.id].ki > 2; if (p > (e.id === "meteor" ? 0.62 : 0.5) && !e.boomed) { e.boomed = true; if (big) { b.quake = 0.4; GB.sfx.play("boom", 0.7); if (navigator.vibrate) navigator.vibrate(30); } if (BD.SKILL[e.id].mult || BD.SKILL[e.id].wall) GB.sfx.play(BD.SKILL[e.id].wall ? "wall" : BD.SKILL[e.id].re === "ice" ? "m_ice" : "m_" + e.el); } }
       else if (e.t === "skill" && CAST[e.id]) v.act = { k: "t", p: p };
       else if (e.t === "spore" || e.t === "curl") v.act = { k: e.t, p: p };
       else if (e.t === "ko") v.act = { k: "h", p: p * 0.7 };
@@ -190,7 +202,9 @@ GB.scenes.battle2 = (function () {
     } else if (e.t === "flee") { v.dying = true; v.alpha = 1 - p; v.hop = Math.abs(Math.sin(p * 9)) * 0.25; }
     else if (e.t === "ko") { v.dying = true; v.alpha = 1 - p; v.sink = p * 0.15; }
   }
+  function poseAim(v) { var a = xy(v.x, v.y), q = xy(v.x + v.fx, v.y + v.fy); return Math.atan2(q.y - a.y, q.x - a.x); }
   function finishAnim(e) {
+    if (e.t === "pose") b.pose = null;
     var v = e.u && b.V[e.u], J = GB.ui.josa;
     if (v) v.act = null; if (e.a && b.V[e.a]) b.V[e.a].act = null;
     if (e.t === "move") { var l = e.path[e.path.length - 1]; if (l) { v.x = l.x; v.y = l.y; } v.fx = e.fx; v.fy = e.fy; v.hop = 0; if (e.roll) v.curl = 0; }
@@ -664,7 +678,7 @@ GB.scenes.battle2 = (function () {
       b = { S: p.snap || R.create({ map: map, party: party, week: p.week || 1, seed: seed, items: p.items || [], flip: p.flip, mons: p.mons, tune: p.tune }), params: p, V: {}, queue: [], floats: [], puffs: [], log: [], busy: false, sel: null, mode: null, pend: null,
             room: { big: false }, canAuto: !p.trip || !!p.canAuto, auto: false, stop: 0, quake: 0, wait: 0, reach: {}, zoomT: 0 };
       g.mode = "iso"; V.use(b.S); b.S.units.forEach(function (m) { GB.spr.load(m.key, GB.spr.faceSet(m.key)); });
-      this.resize(GB.stage.size().w, GB.stage.size().h); if (p.snap) { var fu = R.alive(b.S, 0)[0]; V.look(fu.x, fu.y); } else V.look(3, 9);
+      this.resize(GB.stage.size().w, GB.stage.size().h); if (p.snap) { var fu = R.alive(b.S, 0)[0]; V.look(fu.x, fu.y); } else V.look(3, 9); if (GB.b2pose) setTimeout(function () { if (b) R.alive(b.S, 0).forEach(function (u) { GB.spr.load(u.key, "p"); }); }, 1200);
       b.down = function (e) { if (!b) return; b.held = true; if (e.isPrimary !== false && b.ring) ringTap(); };
       b.up = function () { if (b) { b.held = false; } };
       var cv = document.getElementById("stage"); cv.addEventListener("pointerdown", b.down); window.addEventListener("pointerup", b.up); window.addEventListener("pointercancel", b.up);
@@ -736,7 +750,7 @@ GB.scenes.battle2 = (function () {
       if (b.spin) { var sq = b.spin, st = sq.left * Math.min(1, dt * 11), mn = dt * 1.6; if (Math.abs(st) < mn) st = Math.abs(sq.left) < mn ? sq.left : (sq.left > 0 ? mn : -mn); sq.left -= st; V.turn(st, sq.x, sq.y); if (Math.abs(sq.left) < 1e-6) { b.spin = null; g.phi = Math.abs(g.phi) < 0.01 ? 0 : g.phi; if (g.phi) b.spin = { left: -g.phi, x: sq.x, y: sq.y }; else V.clampCam(); } }
       if (b.camT) { var kk = Math.min(1, dt * 7 * Math.max(1, sp * 0.7)), ex = b.camT.x - g.cx, ey = b.camT.y - g.cy; g.cx += ex * kk; g.cy += ey * kk; if (Math.abs(ex) + Math.abs(ey) < 0.01) b.camT = null; }
       while (b && b.busy && left > 0) {
-        if (!b.cur) { b.cur = b.queue.shift(); if (!b.cur) { idle(); break; } b.p = 0; b.cur.d = dur(b.cur); begin(b.cur); }
+        if (!b.cur) { b.cur = b.queue.shift(); if (!b.cur) { idle(); break; } var ps = poseFor(b.cur); if (ps) { b.queue.unshift(b.cur); b.cur = ps; } b.p = 0; b.cur.d = dur(b.cur); begin(b.cur); }
         b.p += left / b.cur.d; left = 0;
         if (b.p >= 1) { left = (b.p - 1) * b.cur.d; stepAnim(b.cur, 1); finishAnim(b.cur); b.cur = null; } else stepAnim(b.cur, b.p);
         if (b.stop > 0) break;
@@ -933,6 +947,7 @@ GB.scenes.battle2 = (function () {
       obj(Math.ceil(V.depth(v.x, v.y) - 1e-3), 2, function () { drawUnit(ctx, x, v, uxy(v, true), t, u === x && live); });
     });
     if (b.mag && b.V[b.mag.u]) { var mv = b.V[b.mag.u]; obj(V.depth(mv.x, mv.y), 1.5, function () { FX.under(ctx, b.mag, b.mag.pp || 0, t, mv); }); }
+    if (b.pose && b.V[b.pose.u]) { var pv0 = b.V[b.pose.u]; obj(V.depth(pv0.x, pv0.y), 1.5, function () { HT.poseUnder(ctx, b.pose.P, b.pose.pp || 0, t, xy(pv0.x, pv0.y), s); }); }
     objs.sort(function (a, c) { return a.d - c.d || a.o - c.o; });
     // 땅을 뒤에서 앞으로 붙이면서 그 줄에 선 것을 바로 위에
     var oi = 0, cs = cellsBy(), i = 0;
@@ -994,6 +1009,7 @@ GB.scenes.battle2 = (function () {
     });
     drawHold(ctx); if (live && u) drawRing(ctx, ringAt());
     // 날아가는 것, 반짝임, 숫자
+    if (b.pose && b.V[b.pose.u] && b.pose.P.k !== "mon") { var pq = uxy(b.V[b.pose.u], true), ph = GB.spr.hand && GB.spr.hand[b.pose.u]; ph = ph && ph.t === t ? ph : { x: pq.x - s * 0.3, y: pq.y - s * 0.55 }; HT.poseOver(ctx, b.pose.P, b.pose.pp || 0, t, pq, ph, s); }
     if (b.act && b.act.P && !b.act.mg) { var AE1 = b.act, wa = b.V[AE1.a || AE1.u], q1a = V.xy(wa.x + wa.lx * 0.6, wa.y + wa.ly * 0.6, V.hAt(wa.x, wa.y)), q1b = tgt(AE1), hd = GB.spr.hand && GB.spr.hand[AE1.a || AE1.u], up1 = s * 0.42, zz1 = AE1.sx != null ? V.xy(AE1.sx, AE1.sy, V.hAt(Math.max(0, Math.min(g.W - 1, Math.round(AE1.sx))), Math.max(0, Math.min(g.H - 1, Math.round(AE1.sy))))) : null, hm = hd && hd.t === t && !R.get(S, AE1.a || AE1.u).side ? hd : null, qa = Math.atan2(q1b.y - q1a.y, q1b.x - q1a.x);
       HT.draw(ctx, AE1.P, AE1, AE1.p || 0, t, { x: q1a.x, y: q1a.y - up1 }, { x: q1b.x, y: q1b.y - (AE1.t === "crate" ? s * 0.25 : up1) }, hm ? { x: hm.x, y: hm.y } : { x: q1a.x + Math.cos(qa) * s * 0.3, y: q1a.y - up1 + Math.sin(qa) * s * 0.3 }, zz1 ? { x: zz1.x, y: zz1.y - s * 0.4 } : null, s); }
     if (b.erupt) { var er = b.erupt; er.cells.forEach(function (q, i) { var c = V.xy(q.x, q.y), k = Math.max(0, Math.min(1, er.p * 1.6 - i * 0.08)), hh = Math.sin(k * Math.PI) * s * (i ? 0.7 : 1.3); if (V.art("fx_erupt_4") && k > 0 && k < 1) { V.put(ctx, "fx_erupt_" + Math.min(6, 1 + Math.floor(k * 6)), c.x, c.y); return; } if (hh <= 1) return; ctx.save(); ctx.globalAlpha = 0.9; var gr = ctx.createLinearGradient(0, c.y - hh, 0, c.y); gr.addColorStop(0, "rgba(255,236,150,.95)"); gr.addColorStop(0.5, "rgba(255,140,60,.95)"); gr.addColorStop(1, "rgba(230,70,40,.9)"); ctx.fillStyle = gr; ctx.beginPath(); ctx.moveTo(c.x - s * 0.17, c.y); ctx.quadraticCurveTo(c.x - s * 0.1, c.y - hh * 0.7, c.x + Math.sin(t * 20) * s * 0.03, c.y - hh); ctx.quadraticCurveTo(c.x + s * 0.12, c.y - hh * 0.6, c.x + s * 0.17, c.y); ctx.closePath(); ctx.fill(); ctx.restore(); }); }

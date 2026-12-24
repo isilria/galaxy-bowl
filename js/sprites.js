@@ -57,6 +57,11 @@ GB.spr = (function () {
     else if (hero) {
       if (o.sleep) { f = "z_" + v; sy = 1 + 0.02 * Math.sin(t * 1.7); still = true; }
       else if (a.k === "m") f = "m_" + v + "_" + Math.floor(p * 6) % 6;
+      else if (a.k === "p") {                       // 공격 전에 잡는 포즈 (묶음 p): 웅크렸다가 쭉 펴며 착!
+        if (a.pose !== "snipe" && set === "d") v = "se";      // 뒤를 볼 때도 포즈는 얼굴이 보이게 우리 쪽으로 (저격만 겨눈 쪽 그대로)
+        if (has(who, "p") && load(who, "p").ok && set === "d") { set = "p"; f = "p_" + a.pose + "_" + v; } else f = a.pose === "magic" ? "t_" + v : a.pose === "gun" || a.pose === "snipe" ? "g_" + v + "_0" : "a_" + v + "_1";
+        sy = p < 0.16 ? 1 - 0.13 * Math.sin(p / 0.16 * 1.57) : p < 0.32 ? 0.87 + 0.22 * (p - 0.16) / 0.16 : 1 + 0.09 * Math.exp(-(p - 0.32) * 16) * Math.cos((p - 0.32) * 34); if (p > 0.82) x += Math.sin(t * 70) * s * 0.008;
+      }
       else if (a.k === "a" && gunOf(who, w) && a.gun !== false) f = "g_" + v + "_" + (p < (a.f || 0.24) ? 0 : p < (a.f ? a.f + 0.22 : 0.55) ? 1 : 2);
       else if (a.k === "a") f = "a_" + v + "_" + near(AT.hero, a.c ? swing2(p, HIT.hero, a.c) : swing(p, HIT.hero));
       else if (a.k === "h") f = "h_" + v + "_" + (p < 0.6 ? 0 : 1);
@@ -70,17 +75,18 @@ GB.spr = (function () {
       else if (o.curl && S["curl_" + fd + "_0"]) f = "curl_" + v + "_2";
       else if (o.dizzy && S["dizzy_" + fd + "_0"]) { f = "dizzy_" + fd + "_" + i4; flip = false; }
       else if (a.k === "m") f = "m_" + v + "_" + Math.floor(p * 6) % 6;
+      else if (a.k === "p") { f = "a_" + v + "_" + (p < 0.3 ? 0 : 1); sy = 1 - 0.12 * Math.sin(Math.min(1, p / 0.35) * 1.57) + (p > 0.8 ? 0.1 * (p - 0.8) / 0.2 : 0); if (p > 0.35) x += Math.sin(t * 62) * s * 0.012; }      // 몬스터는 몸을 움츠리고 부르르
       else if (a.k === "a") f = "a_" + v + "_" + near(AT.mon, a.c ? swing2(p, HIT.mon, a.c) : swing(p, HIT.mon));
       else if (a.k === "h") f = "h_" + v + "_" + (p < 0.4 ? 0 : p < 0.75 ? 1 : 2);
       else if (a.k === "spore" && S["spore_" + fd + "_0"]) f = "spore_" + v + "_" + Math.min(7, Math.floor(p * 8));
       else f = o.sleep ? "r_" + v + "_0" : "r_" + v + "_" + i4;
       if (o.sleep) sy = 1 + 0.02 * Math.sin(t * 1.7);
     }
-    var hold = hero && !o.bare && !still && !(who === "rock" && !w);
-    function wpn(c, m, k) { var up = a.k === "t" || a.k === "j", bx = m[8], by = m[9]; if (/^[rm]/.test(f) && set === "b" && v !== "s" && !gunOf(who, w)) { bx = v === "d" ? -0.5 : 0.5; by = -0.8; } if (a.aim != null && KIND[w] !== "whip" && KIND[w] !== "knuckle") { bx = Math.cos(a.aim) * (flip ? -1 : 1); by = Math.sin(a.aim); } droop = tired ? (v === "ne" ? 0.2 : 0.62) : 0; held(c, who, w, m[6] * k, m[7] * k, up ? -0.3 : bx, up ? -0.95 : by, 100 * k, a.k === "a" ? a : null); droop = 0; if (base0) mark(c, base0, u.uid, t); }      // 두 팔을 들 때와 우리를 보고 설 때는 날이 보이게 위로
-    var base0 = GB.b2data && a.k === "a" && u.uid && ctx.getTransform ? ctx.getTransform() : null;
+    var hold = hero && !o.bare && !still && !(who === "rock" && !w) && !a.bare;
+    function wpn(c, m, k) { var up = a.k === "t" || a.k === "j", bx = m[8], by = m[9]; if (/^[rm]/.test(f) && set === "b" && v !== "s" && !gunOf(who, w)) { bx = v === "d" ? -0.5 : 0.5; by = -0.8; } if (a.k === "p" && a.pose !== "snipe") { var ga = POSEA[a.pose] || POSEA.sword; ga = ga[v === "ne" ? 1 : 0]; if (a.pose === "magic" && gunOf(who, w)) ga = -1.57; bx = Math.cos(ga); by = Math.sin(ga); } else if (a.aim != null && KIND[w] !== "whip" && KIND[w] !== "knuckle") { bx = Math.cos(a.aim) * (flip ? -1 : 1); by = Math.sin(a.aim); } droop = tired ? (v === "ne" ? 0.2 : 0.62) : 0; held(c, who, w, m[6] * k, m[7] * k, up ? -0.3 : bx, up ? -0.95 : by, 100 * k, a.k === "a" || a.k === "p" ? a : null); droop = 0; if (base0) mark(c, base0, u.uid, t); }      // 두 팔을 들 때와 우리를 보고 설 때는 날이 보이게 위로
+    var base0 = GB.b2data && (a.k === "a" || a.k === "p") && u.uid && ctx.getTransform ? ctx.getTransform() : null;
     var ok = draw(ctx, who, set, f, x, y, s * 0.58, { flip: flip, sy: sy, flash: o.flash,
-      back: hold && function (c, m, k) { if (m.length > 9 && m[10]) wpn(c, m, k); }, front: hold && function (c, m, k) { if (m.length > 9 && !m[10]) wpn(c, m, k); } });
+      back: a.k === "p" && !hold ? function (c, m, k) { if (base0) { tip.x = end.x = m[6] * k; tip.y = end.y = m[7] * k; mark(c, base0, u.uid, t); } } : hold && function (c, m, k) { if (m.length > 9 && m[10]) wpn(c, m, k); }, front: hold && function (c, m, k) { if (m.length > 9 && !m[10]) wpn(c, m, k); } });
     if (ok && tired) weary(ctx, frame(who, "w", f), x, y, s, t + seed * 0.37, flip, v === "se", !!a.k);
     if (ok && hero && a.k === "a" && !a.c && !gunOf(who, w) && p > 0.24 && p < 0.52) arc(ctx, x, y - s * 0.38, s, set === "d" ? (flip ? -1 : 1) : o.vx, set === "d" ? (v === "ne" ? -0.5 : 0.5) : o.vy, (p - 0.24) / 0.28, w, who);
     return ok;
@@ -96,8 +102,8 @@ GB.spr = (function () {
     c.restore();
   }
   function swing2(p, hit, c) { var q = p / c; return p < c ? q < 0.62 ? q / 0.62 * hit * 0.62 : hit * (0.62 + (q - 0.62) / 0.38 * 0.38) : p < c + 0.12 ? hit : hit + (p - c - 0.12) / (0.88 - c) * (1 - hit); }      // 새 전투: 뒤로 젖혔다가 확, 맞는 순간에 잠깐 멈칫
-  var tip = { x: 0, y: 0 };
-  function mark(c, m0, uid, t) { var m = c.getTransform(), X = m.a * tip.x + m.c * tip.y + m.e, Y = m.b * tip.x + m.d * tip.y + m.f, i = m0.inverse(); hand[uid] = { x: i.a * X + i.c * Y + i.e, y: i.b * X + i.d * Y + i.f, t: t }; }
+  var tip = { x: 0, y: 0 }, end = { x: 0, y: 0 }, POSEA = { sword: [-1.95, -1.2], whip: [-1.75, -1.4], fist: [0.4, -0.4], gun: [-1.95, -1.42], magic: [-1.95, -1.2] };      // 포즈에서 무기가 가리키는 쪽 [앞모습, 뒷모습]
+  function mark(c, m0, uid, t) { var m = c.getTransform(), X = m.a * tip.x + m.c * tip.y + m.e, Y = m.b * tip.x + m.d * tip.y + m.f, i = m0.inverse(); hand[uid] = { x: i.a * X + i.c * Y + i.e, y: i.b * X + i.d * Y + i.f, t: t }; X = m.a * end.x + m.c * end.y + m.e; Y = m.b * end.x + m.d * end.y + m.f; hand[uid].ex = i.a * X + i.c * Y + i.e; hand[uid].ey = i.b * X + i.d * Y + i.f; }      // ex, ey = 날 끝(총은 총구)
   function swing(p, hit) { return p < 0.32 ? p / 0.32 * hit : hit + (p - 0.32) / 0.68 * (1 - hit); }   // 맞는 순간(0.32)에 휘두른 장면이 오게
 
   // 손에 든 무기: (x, y) 손, (dx, dy) 뻗는 쪽(짧으면 우리 쪽이나 저쪽을 향한 것), u 1단위
@@ -121,7 +127,7 @@ GB.spr = (function () {
   var droop = 0;                            // 지쳤을 때 날을 아래로 늘어뜨리는 각도
   function held2(c, who, id, x, y, dx, dy, u, act) {
     var n = Math.hypot(dx, dy) || 1, st = KIND[id] || (who === "ciel" ? "frost" : "blade"), gun = /pistol|cryo|sniper|frost/.test(st), a = Math.atan2(dy, dx), lw = u * 0.03, L; if (!act && !gun && st !== "knuckle" && dy > -0.94) a = droop || -0.86;       // 서 있거나 걸을 때는 날을 비스듬히 위로 (두 팔을 들 때만 곧게)
-    c.save(); c.translate(x, y); c.rotate(a); c.lineCap = c.lineJoin = "round"; tip.x = x; tip.y = y;
+    c.save(); c.translate(x, y); c.rotate(a); c.lineCap = c.lineJoin = "round"; tip.x = end.x = x; tip.y = end.y = y; var po = act && act.k === "p", grow = po ? 0.3 + 0.7 * Math.min(1, Math.max(0, act.p - 0.1) / 0.22) : 1;      // 포즈를 잡을 때 날이 지잉 뻗어 나와요
     function box(x0, y0, w, h, r, col) { GB.assets.roundRect(c, x0, y0, w, h, r); c.fillStyle = col; c.fill(); c.lineWidth = lw; c.strokeStyle = INK; c.stroke(); }
     function ray(col, w, pth) { [[2.3, col, 0.36], [1, INK, 1, lw * 1.6], [1, col, 1], [0.45, "#ffffff", 1]].forEach(function (q) { c.save(); c.globalAlpha *= q[2]; pth(); c.lineWidth = w * q[0] + (q[3] || 0); c.strokeStyle = q[1]; c.stroke(); c.restore(); }); }
     if (gun) {
@@ -130,12 +136,13 @@ GB.spr = (function () {
       else if (st === "frost") { box(-u * 0.03, -u * 0.02, u * 0.09, u * 0.14, u * 0.03, "#5b6478"); box(-u * 0.06, -u * 0.1, L * 0.85, u * 0.14, u * 0.05, "#8fd9ff"); box(L * 0.68, -u * 0.075, L * 0.32, u * 0.09, u * 0.03, "#ffffff"); }
       else if (st === "cryo") { box(-u * 0.24, -u * 0.05, u * 0.2, u * 0.15, u * 0.04, "#3f63a8"); box(-u * 0.02, 0, u * 0.09, u * 0.15, u * 0.03, "#5b6478"); box(-u * 0.12, -u * 0.12, L * 0.72, u * 0.17, u * 0.04, "#8fd9ff"); box(L * 0.52, -u * 0.09, L * 0.48, u * 0.1, u * 0.03, "#e9eef4"); box(u * 0.03, -u * 0.2, u * 0.2, u * 0.08, u * 0.03, "#ffffff"); }
       else { box(-u * 0.32, -u * 0.04, u * 0.26, u * 0.17, u * 0.04, "#4a4458"); box(-u * 0.02, 0, u * 0.09, u * 0.16, u * 0.03, "#5b6478"); box(-u * 0.14, -u * 0.12, L * 0.5, u * 0.18, u * 0.04, "#7a6bd6"); box(L * 0.34, -u * 0.085, L * 0.6, u * 0.085, u * 0.02, "#e9eef4"); box(L * 0.9, -u * 0.11, L * 0.12, u * 0.135, u * 0.03, "#ff4a86"); box(u * 0.0, -u * 0.25, u * 0.32, u * 0.1, u * 0.04, "#3f63a8"); }
-      tip.x = Math.cos(a) * L + x + Math.sin(a) * u * 0.05 * sg; tip.y = Math.sin(a) * L + y - Math.cos(a) * u * 0.05 * sg;
+      tip.x = Math.cos(a) * L + x + Math.sin(a) * u * 0.05 * sg; tip.y = Math.sin(a) * L + y - Math.cos(a) * u * 0.05 * sg; end.x = tip.x; end.y = tip.y;
     } else if (st === "knuckle") {
       c.globalAlpha *= 0.5; c.beginPath(); c.arc(u * 0.04, 0, u * 0.24, 0, 7); c.fillStyle = "#ffd23c"; c.fill(); c.globalAlpha /= 0.5; box(-u * 0.1, -u * 0.13, u * 0.17, u * 0.26, u * 0.06, "#5b6478"); [-0.09, 0, 0.09].forEach(function (q) { c.beginPath(); c.arc(u * 0.1, q * u, u * 0.062, 0, 7); c.fillStyle = "#ffd23c"; c.fill(); c.lineWidth = lw; c.strokeStyle = INK; c.stroke(); c.beginPath(); c.arc(u * 0.115, q * u - u * 0.015, u * 0.022, 0, 7); c.fillStyle = "#fff"; c.fill(); });
     } else {
-      if (st === "whip") { if (!act || act.p > act.c + 0.38) ray("#ff7ad0", u * 0.07, function () { c.beginPath(); c.moveTo(u * 0.1, 0); c.bezierCurveTo(u * 0.55, -u * 0.12, u * 0.62, u * 0.3, u * 0.36, u * 0.3); c.bezierCurveTo(u * 0.14, u * 0.3, u * 0.2, u * 0.02, u * 0.46, u * 0.12); c.bezierCurveTo(u * 0.62, u * 0.2, u * 0.5, u * 0.46, u * 0.62, u * 0.56); }); }
-      else { var col = st === "sword" ? "#6fd4ff" : who === "nari" ? "#5cf0cc" : "#ffa94f"; L = (st === "sword" ? 1.42 : 1.2) * u; ray(col, u * (st === "sword" ? 0.13 : 0.105), function () { c.beginPath(); c.moveTo(u * 0.12, 0); c.lineTo(L, 0); }); }
+      if (st === "whip" && po) { var wr = u * 0.62 * grow, wa = act.p * 15; ray("#ff7ad0", u * 0.075, function () { c.beginPath(); c.moveTo(u * 0.1, 0); for (var i = 0; i <= 30; i++) { var q = i / 30, r = wr * (0.25 + 0.75 * q); c.lineTo(u * 0.72 * grow + Math.sin(wa + q * 7.4) * r * 0.36, Math.cos(wa + q * 7.4) * r * 1.25); } }); }      // 머리 위에서 빙빙
+      else if (st === "whip") { if (!act || act.p > act.c + 0.38) ray("#ff7ad0", u * 0.07, function () { c.beginPath(); c.moveTo(u * 0.1, 0); c.bezierCurveTo(u * 0.55, -u * 0.12, u * 0.62, u * 0.3, u * 0.36, u * 0.3); c.bezierCurveTo(u * 0.14, u * 0.3, u * 0.2, u * 0.02, u * 0.46, u * 0.12); c.bezierCurveTo(u * 0.62, u * 0.2, u * 0.5, u * 0.46, u * 0.62, u * 0.56); }); }
+      else { var col = st === "sword" ? "#6fd4ff" : who === "nari" ? "#5cf0cc" : "#ffa94f"; L = (st === "sword" ? 1.42 : 1.2) * u * grow; end.x = Math.cos(a) * L + x; end.y = Math.sin(a) * L + y; ray(col, u * (st === "sword" ? 0.13 : 0.105), function () { c.beginPath(); c.moveTo(u * 0.12, 0); c.lineTo(L, 0); }); }
       box(-u * 0.12, -u * 0.04, u * 0.2, u * 0.08, u * 0.025, "#4a4458"); box(u * 0.06, -u * 0.085, u * 0.06, u * 0.17, u * 0.02, st === "whip" ? "#ff7ad0" : "#ffcf5a"); tip.x = Math.cos(a) * u * 0.12 + x; tip.y = Math.sin(a) * u * 0.12 + y;
     }
     c.restore();
