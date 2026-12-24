@@ -113,5 +113,27 @@ GB.b2hit = (function () {
       for (i = 0; i < (G.dead ? 8 : 3); i++) { q = 0.5 + 0.5 * Math.sin(t * 5 + i * 2.3); glow(c, x + (rn(i, 5) - 0.5) * w * 0.42, y - h * (0.08 + rn(i, 6) * 0.8), w * 0.065, "#ff7a2c", 0.45 + 0.55 * q); } }
     c.restore();
   }
-  return { plan: plan, aim: aim, body: body, draw: draw, scarOn: scarOn, styleOf: styleOf, COL: COL };
+  // ── 공격 전에 잡는 포즈: 무기마다 모양과 길이(초)가 달라요. 길이는 모두 우리가 정한 값 ──
+  var POSE = { blade: ["sword", 0.5], sword: ["sword", 0.56], whip: ["whip", 0.6], knuckle: ["fist", 0.5], fist: ["fist", 0.5], pistol: ["gun", 0.5], cryo: ["gun", 0.54], frost: ["gun", 0.5], sniper: ["snipe", 0.62], stone: ["whip", 0.42], tray: ["whip", 0.46], claw: ["mon", 0.3], ember: ["mon", 0.34], steam: ["mon", 0.34] };
+  function poseOf(e, U, SK) {                // 이 장면 앞에 넣을 포즈 (없으면 null)
+    if (e.t === "magic") return { k: "magic", st: "magic", d: 0.5 + 0.08 * (SK[e.id].ki || 1), el: e.el };
+    var st = styleOf(e, U), q = POSE[st]; return q ? { k: q[0], st: st, d: q[1], col: COL[st] } : null;
+  }
+  function star4(c, x, y, r, rot, col, a) { if (r <= 0 || a <= 0) return; c.save(); c.translate(x, y); c.rotate(rot); c.globalAlpha *= a; [[1, col], [0.62, "#ffffff"]].forEach(function (q) { c.beginPath(); for (var i = 0; i < 8; i++) { var z = i * Math.PI / 4, l = r * q[0] * (i % 2 ? 0.16 : i % 4 ? 0.72 : 1); c.lineTo(Math.cos(z) * l, Math.sin(z) * l); } c.closePath(); c.fillStyle = q[1]; c.fill(); }); c.restore(); }
+  function poseUnder(c, P, p, t, o, s) {     // 발밑: 모여드는 빛줄과 퍼지는 고리
+    var C = P.col, k = cl(p / 0.3), a = p > 0.8 ? (1 - p) / 0.2 : 1, i; c.save(); c.lineCap = "round"; glow(c, o.x, o.y - s * 0.35, s * (P.k === "mon" ? 0.8 : 1.15) * k, C[0], 0.5 * a);
+    if (P.k !== "mon") for (i = 0; i < 16; i++) { var z = i * T2 / 16 + rn(i) * 0.3, q = cl(p * 3.2 - rn(i, 2) * 0.5), r1 = s * (1.75 - 0.75 * q), r0 = r1 + s * (0.55 + 0.35 * rn(i, 3)) * (1 - q * 0.6); if (q <= 0 || q >= 1) continue; line(c, o.x + Math.cos(z) * r0, o.y - s * 0.4 + Math.sin(z) * r0 * 0.8, o.x + Math.cos(z) * r1, o.y - s * 0.4 + Math.sin(z) * r1 * 0.8, s * 0.035, rgba(i % 3 ? C[0] : "#ffffff", 0.85 * (1 - q))); }
+    if (p > 0.26) { var w = cl((p - 0.26) / 0.4); ringAt(c, o.x, o.y, s * (0.35 + 0.65 * (1 - Math.pow(1 - w, 2))), s * 0.09 * (1 - w), C[0], 1 - w, 0.5); ringAt(c, o.x, o.y, s * (0.3 + 0.4 * w), s * 0.05 * (1 - w), "#ffffff", 1 - w, 0.5); }
+    c.restore();
+  }
+  function poseOver(c, P, p, t, o, H, s) {   // 무기에서 번쩍. H 손과 날 끝
+    var C = P.col, i, g = cl((p - 0.3) / 0.42), x = H.ex == null ? H.x : H.ex, y = H.ey == null ? H.y : H.ey, up = Math.sin(cl(g) * Math.PI); c.save(); c.lineCap = "round";
+    if (P.k === "sword") { var m = cl((p - 0.24) / 0.2), gx = H.x + (x - H.x) * m, gy = H.y + (y - H.y) * m; glow(c, gx, gy, s * 0.3, "#ffffff", m < 1 && m > 0 ? 0.9 : 0); star4(c, x, y, s * 0.62 * up, g * 0.9, C[0], up); }
+    else if (P.k === "gun" || P.k === "snipe") { glow(c, x, y, s * 0.32 * cl(p / 0.5), C[0], 0.9); star4(c, x, y, s * (P.k === "snipe" ? 0.6 : 0.42) * up, 0.4 - g * 0.6, C[0], up); if (P.k === "snipe") for (i = 0; i < 7; i++) { var q = (p * 2.6 + rn(i)) % 1, z = i * T2 / 7 + 0.4; glow(c, x + Math.cos(z) * s * 0.6 * (1 - q), y + Math.sin(z) * s * 0.6 * (1 - q), s * 0.08, "#ffffff", q); } }
+    else if (P.k === "fist") { glow(c, H.x, H.y, s * 0.5 * cl(p / 0.4), C[0], 0.8); star4(c, H.x, H.y, s * 0.55 * up, g, C[0], up); sparks(c, H.x, H.y, -Math.PI / 2, s * 0.7, g, 9, C[1], 5); }
+    else if (P.k === "whip") { star4(c, o.x, o.y - s * 1.35, s * 0.45 * up, g, C[0], up * 0.9); }
+    else if (P.k === "magic") { H = { x: H.x + (H.x < o.x ? -1 : 1) * s * 0.1, y: H.y - s * 0.24 }; for (i = 0; i < 10; i++) { var q2 = cl(p * 1.9 - rn(i) * 0.7), z2 = i * T2 / 10 + p * 3, r = s * 1.15 * (1 - q2); if (q2 <= 0 || q2 >= 1) continue; glow(c, H.x + Math.cos(z2) * r, H.y + Math.sin(z2) * r * 0.8, s * 0.14, i % 2 ? C[0] : "#ffffff", 0.95 * Math.min(1, q2 * 4)); } glow(c, H.x, H.y, s * 0.4 * cl(p / 0.7), C[0], 0.95); glow(c, H.x, H.y, s * 0.2 * cl(p / 0.7), "#ffffff", 1); star4(c, H.x, H.y, s * 0.46 * up, -g * 0.8, C[0], up); }
+    c.restore();
+  }
+  return { poseOf: poseOf, poseUnder: poseUnder, poseOver: poseOver, plan: plan, aim: aim, body: body, draw: draw, scarOn: scarOn, styleOf: styleOf, COL: COL };
 })();

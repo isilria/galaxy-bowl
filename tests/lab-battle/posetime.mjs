@@ -1,0 +1,12 @@
+// 진짜 공격으로 재기: node posetime.mjs 포트 — 포즈 있을 때와 없을 때, 배속·연출 설정마다 한 번 공격이 몇 초인지, 소리와 맞는 순간 사이, 장면 사진
+import {open} from './shot.mjs'; const [port]=process.argv.slice(2),O='/home/claude/shots/PT-'; const T=await open({w:951,h:669,port:+port,q:'?lab=battle',wait:1300,dpr:1.5}),{p}=T,ev=(f,a)=>p.evaluate(f,a),wait=n=>p.waitForTimeout(n);
+await ev(()=>{GB.layout.settings().sound=false; GB.state.get().tips.battle2=true;}); await p.locator('.lb-c button').nth(2).tap(); await wait(3500);
+await ev(()=>{window.D=GB.scenes.battle2._debug;window.LOG=[];const pl=GB.sfx.play;GB.sfx.play=function(n){LOG.push([n,window.CLK||0]);return pl.apply(this,arguments)};
+ // 손으로 시간을 밀어서 재기 (기계 속도와 상관없이)
+ window.run=(evs,o)=>{const b=D.b(),st=GB.layout.settings();st.btSpeed=o.sp||1;st.btFx=o.fx||'all';b.enemy=!!o.en;evs=evs.map(e=>Object.assign({},e,o.nop?{posed:true}:{posed:false}));LOG.length=0;CLK=0;b.queue=[];b.cur=null;D.play(evs,()=>{});let n=0;b.stop=0;const seen=[];while(b.busy&&n<4000){GB.scenes.battle2.update(1/240,n/240);CLK=++n/240;}return {sec:+(n/240).toFixed(2),log:LOG.map(l=>l[0]+'@'+l[1].toFixed(2)).join(' ')};};});
+const r=await ev(()=>{const b=D.b(),S=b.S,u=S.units[0],m=S.units.find(x=>x.side);const out={};const hit=(w)=>{u.wpn=w;u.w=w?GB.b2hit&&({gear_laser_sword:'sword',gear_beam_whip:'whip',gear_beam_knuckle:'knuckle',gear_heat_pistol:'pistol',gear_cryo_rifle:'cryo',gear_sniper_rifle:'sniper'})[w]:null;u.gun=/pistol|rifle/.test(w||'');u.min=/sniper/.test(w||'')?4:0;return {t:'hit',a:u.uid,u:m.uid,kind:'hit',dmg:1,hp:m.hp,dir:'front',i:0,fx:1,fy:0,kind0:'slash'};};
+ for(const w of [null,'gear_laser_sword','gear_beam_whip','gear_beam_knuckle','gear_heat_pistol','gear_cryo_rifle','gear_sniper_rifle']){const e=hit(w);out[w||'기본 칼']=[run([e],{nop:1}).sec,run([e],{}).sec,run([e],{sp:2}).sec,run([e],{sp:3}).sec,run([e],{fx:'off'}).sec,run([e],{fx:'mine'}).sec];}
+ const e=hit('gear_laser_sword');out.소리없이=run([e],{nop:1}).log;out.소리포즈=run([e],{}).log;
+ const mg={t:'magic',u:u.uid,id:'ember',el:'fire',cells:[{x:m.x,y:m.y}],x:m.x,y:m.y,fx:1,fy:0};out.마법=[run([mg],{nop:1}).sec,run([mg],{}).sec,run([mg],{sp:3}).sec,run([mg],{fx:'off'}).sec];
+ const me={t:'hit',a:m.uid,u:u.uid,kind:'hit',dmg:1,hp:u.hp,dir:'front',i:0,fx:-1,fy:0,kind0:'blunt'};GB.b2view.look(m.x,m.y);out.몬스터=[run([me],{nop:1,en:1}).sec,run([me],{en:1}).sec,run([me],{en:1,fx:'mine'}).sec];out.연타=[run([e,Object.assign({},e,{i:1})],{nop:1}).sec,run([e,Object.assign({},e,{i:1})],{}).sec];return out;});
+console.log(JSON.stringify(r,null,1)); console.log('오류',T.errs); await T.close();
