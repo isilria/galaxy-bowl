@@ -13,7 +13,7 @@ GB.scenes.cook = (function () {
     var d = GB.data.DISH[dishId] || GB.bdata.ITEM[dishId];
     return { brew: !!R.brews[dishId], uid: uid || null, dish: dishId, name: name || (d ? d.name : "요리"), steps: R.steps(dishId), results: [], finished: false, i: 0, gap: 0, X: mkX(B.fresh(dishId), req, !!R.brews[dishId]), cs: 0, vals: [], time: 0, req: req || null };
   }
-  function size() { var f = GB.layout.safe(), n = K.W, m = K.k; V = { w: f.W, h: f.H, f: f, strip: st && st.uid ? 46 : 0 }; K.size(f.l, f.t, f.W - f.l - f.r, f.H - f.t - f.b); return Math.abs(K.W - n) > 1 || Math.abs(K.k - m) > 0.001; }
+  function size() { var f = GB.layout.safe(), n = K.W, m = K.k; V = { w: f.W, h: f.H, f: f, strip: st && st.uid ? f.H >= 600 ? 74 : 60 : 0 }; K.size(f.l, f.t, f.W - f.l - f.r, f.H - f.t - f.b); return Math.abs(K.W - n) > 1 || Math.abs(K.k - m) > 0.001; }
   function useSt(x, fresh) {
     st = x; K.reset(); K.shop = GB.state.get().shopStage || 1; size(); st.X.lv = levels(); K.lookAll(); K.look(K.cam.tx, K.cam.ty, 1, true);
     if (fresh || !x.X.m) startStep(x.i || 0); else if (Math.abs((x.w0 || K.W) - K.W) > 1) redo(); else if (!x.finished) (x.X.m.look || function () { ({ board: K.lookBoard, stove: K.lookStove, all: K.lookAll, plate: function () { K.look(K.D.x, 600, 1.1); } })[x.X.m.zone](); })();
@@ -103,40 +103,20 @@ GB.scenes.cook = (function () {
   // 화면 오른쪽 위에 늘 붙어 있는 손님 부탁 쪽지. 맞추면 초록으로
   function drawReq(c, t) {
     var r = st.req; if (!r) return; var T = GB.cookAmt, txt = "부탁: " + T.label(r), lv = st.X.b.amt[r.k], now = null, m = st.X.m; if (lv == null && m.L) { var q = m.L.filter(function (z) { return z.k === r.k; })[0]; if (q && q.u) now = T.level(r.k, q.u); } if (lv == null && m.u) { if (m.o.amt === r.k) now = T.level("dust", m.u); } if (lv == null) lv = now;
-    var ok = lv === r.lv, s = 18; c.save(); c.font = GB.font(s, 700); var w = c.measureText(txt).width + 44, x = V.w - V.f.r - w - 4, y = V.f.t + 66, p = !ok && st.time < 6 ? 1 + 0.05 * Math.sin(t * 8) : 1; c.translate(x + w / 2, y + 19); c.scale(p, p); c.rotate(0.02);
+    var ok = lv === r.lv, s = 18; c.save(); c.font = GB.font(s, 700); var w = c.measureText(txt).width + 44, x = V.w - V.f.r - w - 4, y = V.f.t + V.strip + 20 + (V.w < 760 ? 44 : 0), p = !ok && st.time < 6 ? 1 + 0.05 * Math.sin(t * 8) : 1; c.translate(x + w / 2, y + 19); c.scale(p, p); c.rotate(0.02);
     U.box(c, -w / 2, -19, w, 38, 10, ok ? "#dff5d8" : "#fff2c9", 2.6, ok ? "#3f9a4c" : "#d9583f"); c.fillStyle = "#3a2010"; c.textAlign = "left"; c.textBaseline = "middle"; c.fillText(txt, -w / 2 + 12, 1); c.fillStyle = ok ? "#3f9a4c" : "#d9583f"; c.textAlign = "center"; c.fillText(ok ? "✓" : "!", w / 2 - 15, 1); c.restore();
   }
 
   function orderSig() { return api() && st && st.uid ? api().tickets().map(function (t) { return t.id + t.st; }).join(",") + "|" + Object.keys(parked).join(",") : ""; }
-  // 맨 위 주문 줄: 가게 시계 · 연속 · 주문 칩(인내심 막대). 누르면 그 주문으로 바꿔 만들어요
+  // 맨 위 줄: 영업 시계 · 연속 · 주문표(js/orders.js). 누르면 그 주문으로 바꿔 만들어요
   function drawStrip(ctx, w, t) {
-    var a = A(), A2 = api(); if (!A2) return;
-    var cmb = A2.combo(), l1 = A2.clock(), l2 = (A2.running() ? "" : "멈춤 · ") + (cmb ? "연속 " + cmb : "가게 " + (relaxed() ? GB.state.RULES.cookFlowRelaxed : GB.state.RULES.cookFlow) + "배");
-    ctx.save(); ctx.fillStyle = "#fff"; ctx.textAlign = "left"; ctx.textBaseline = "middle";
-    var pad = V.f.tlx + 58; ctx.font = GB.font(15); ctx.fillText(l1, pad + 4, 13);
-    ctx.fillStyle = cmb >= 5 ? "#ffd36b" : "#fff"; ctx.fillText(l2, pad + 4, 33);
-    var lw = Math.max(ctx.measureText(l1).width, ctx.measureText(l2).width) + 16 + pad;
-    ctx.restore();
-    var list = A2.tickets(), cur = list.filter(function (x) { return x.id === st.uid; });
-    var rest = list.filter(function (x) { return x.id !== st.uid; }).sort(function (p, q) { return (parked[q.id] ? 1 : 0) - (parked[p.id] ? 1 : 0) || p.ratio - q.ratio; });
-    list = cur.concat(rest);
-    var cw = w < 520 ? 100 : 124, gap = 8, x0 = lw, fit = Math.max(1, Math.floor((w - V.f.r - 60 - x0) / (cw + gap)));
-    st._chips = [];
-    list.slice(0, fit).forEach(function (c, i) {
-      var over = fit > 1 && i === fit - 1 && list.length > fit, x = x0 + i * (cw + gap), y = 2, hh = 43;
-      ctx.save();
-      GB.sart.box(ctx, x, y, cw, hh, 11, c.id === st.uid ? "#ffe3b0" : "#fff8ea", 2.5, c.id === st.uid ? "#d9583f" : "#5b3620");
-      ctx.fillStyle = "#3a2010"; ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.font = GB.font(14);
-      var nm = over ? "+" + (list.length - fit + 1) + "개 더" : (parked[c.id] ? "⏸ " : "") + (c.req ? "! " : "") + c.name;
-      ctx.fillText(nm, x + 9, y + 15, cw - 16);
-      if (!over) {
-        ctx.fillStyle = "#e4cfa9"; a.roundRect(ctx, x + 9, y + 28, cw - 18, 8, 4); ctx.fill();
-        ctx.fillStyle = c.ratio > 0.5 ? "#5fb56a" : c.ratio > 0.25 ? "#f0a03c" : "#e04f45"; a.roundRect(ctx, x + 9, y + 28, Math.max(8, (cw - 18) * c.ratio), 8, 4); ctx.fill();
-        if (c.ratio <= 0.25 && Math.sin(t * 10) > 0) { ctx.strokeStyle = "#ff7a8a"; ctx.lineWidth = 2; a.roundRect(ctx, x, y, cw, hh, 9); ctx.stroke(); }
-      }
-      ctx.restore();
-      st._chips.push({ x: x, y: y, w: cw, h: hh, id: over ? null : c.id });
-    });
+    var A2 = api(); if (!A2) return;
+    var cmb = A2.combo(), l1 = A2.clock().replace("오후 ", ""), l2 = (A2.running() ? "" : "멈춤 · ") + (cmb ? "연속 " + cmb : "가게 " + (relaxed() ? GB.state.RULES.cookFlowRelaxed : GB.state.RULES.cookFlow) + "배");
+    var h = V.strip - 6, big = h > 58, r = big ? 25 : 21, x = V.f.tlx + 62 * Math.max(0.86, V.f.u), cy = h / 2 + 2; GB.dayClock.draw(ctx, x + r, cy, r, A2.progress(), t); st._clock = x + r * 2; x += r * 2 + 7;
+    ctx.save(); ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.lineJoin = "round"; ctx.lineWidth = 4; ctx.strokeStyle = "rgba(35,18,35,.85)"; ctx.font = GB.font(big ? 22 : 19, 400, true); ctx.strokeText(l1, x, cy - h * 0.18); ctx.fillStyle = "#fff"; ctx.fillText(l1, x, cy - h * 0.18); var tw = ctx.measureText(l1).width;
+    ctx.font = GB.font(15, 700); ctx.strokeText(l2, x, cy + h * 0.24); ctx.fillStyle = cmb >= 5 ? "#ffd36b" : "#fff"; ctx.fillText(l2, x, cy + h * 0.24); tw = Math.max(tw, ctx.measureText(l2).width, 62); ctx.restore();
+    var list = A2.tickets(true).map(function (o) { o.cur = o.id === st.uid; o.parked = !!parked[o.id]; return o; }).sort(function (p, q) { return (q.cur ? 1 : 0) - (p.cur ? 1 : 0) || p.id - q.id; });
+    GB.orderRail.draw(ctx, list, x + tw + 16, w - V.f.r - 62 * Math.max(0.86, V.f.u), 4, h, t);
   }
 
 
@@ -161,9 +141,9 @@ GB.scenes.cook = (function () {
   function ring(c, x, y, r, g, t) { var p = K.clamp(g.t / g.dur, 0, 1), done = p >= 1, late = g.t > g.dur + g.win; c.beginPath(); c.arc(x, y, r, 0, 7); c.lineWidth = 17; c.strokeStyle = "rgba(67,40,26,.85)"; c.stroke(); c.beginPath(); c.arc(x, y, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * p); c.lineWidth = 9; c.strokeStyle = late ? "#ff6a4a" : done ? (Math.sin(t * 10) > 0 ? "#ffd95a" : "#fff") : "#7fe08a"; c.lineCap = "round"; c.stroke(); }
 
   function menu() {
-    var ui = GB.ui, s = GB.state.get(), shown = st.steps.filter(function (q) { return q.kind !== "serve"; }), others = st.uid && api() ? api().tickets().filter(function (t) { return t.id !== st.uid; }) : [], box;
+    var ui = GB.ui, s = GB.state.get(), shown = st.steps.filter(function (q) { return q.kind !== "serve"; }), others = st.uid && api() ? api().tickets(true).filter(function (t) { return t.id !== st.uid; }) : [], box;
     var list = ui.el("div", { class: "list" }, st.steps.map(function (sp, k) { var r = st.results[k], now = k === st.results.length && !st.finished; return ui.el("div", { class: "list-item" + (now ? " total" : "") }, [ui.el("span", { text: (k + 1) + ". " + sp.name }), ui.el("span", { class: r === "완벽" ? "pos" : r === "아쉬움" ? "neg" : "", text: r || (k < st.results.length ? "했어요" : now ? "지금" : "") })]); }));
-    var kids = [list]; if (others.length) kids.push(ui.el("div", { class: "sec", text: "다른 주문 (누르면 바꿔 만들어요)" }), ui.el("div", { class: "list" }, others.map(function (t) { return ui.el("div", { class: "list-item" }, [ui.el("span", { class: "grow", text: t.name + (parked[t.id] ? " · 만들다 둠" : "") }), ui.button(parked[t.id] ? "이어서" : "만들기", function () { box.close(); switchTo(t.id); }, "small")]); })));
+    var kids = [list]; if (others.length) kids.push(ui.el("div", { class: "sec", text: "다른 주문 (누르면 바꿔 만들어요)" }), ui.el("div", { class: "list" }, others.map(function (t) { return ui.el("div", { class: "list-item" }, [ui.el("span", { class: "grow", text: t.name + (t.req ? " · " + GB.cookAmt.label(t.req) : "") + (parked[t.id] ? " · 만들다 둠" : t.by ? " · " + t.by + " 조리 중" : "") }), ui.button(parked[t.id] ? "이어서" : "만들기", function () { box.close(); switchTo(t.id); }, "small")]); })));
     kids.push(ui.el("div", { class: "sec", text: "조리하는 동안 가게 시간" }), ui.segmented([{ label: "보통", value: false }, { label: "느긋하게", value: true }], !!s.relaxedCook, function (v) { s.relaxedCook = v; GB.state.save(); }));
     var btn = [{ label: "계속 만들기", cls: "primary" }]; if (st.uid && !st.finished) btn.unshift({ label: "지점장에게 맡기기", onClick: function () { st.dead = true; api() && api().giveBack(st.uid); goNextOrShop(); } });
     st.pause = true; box = ui.balloon({ title: st.name, content: ui.el("div", { class: "b-scroll" }, kids), buttons: btn, onClose: function () { if (st) st.pause = false; } });
@@ -173,7 +153,7 @@ GB.scenes.cook = (function () {
   var scene = {
     title: "", assetGroup: "cook",
     enter: function (p) {
-      p = p || {}; st = null; scene._ov = false; scene._back = p.back || null; scene._lv = p.lv || null; GB.ui.setPanel([]); Art.preload();
+      p = p || {}; st = null; GB.orderRail.reset(); scene._ov = false; scene._back = p.back || null; scene._lv = p.lv || null; GB.ui.setPanel([]); Art.preload();
       if (p.uid && parked[p.uid]) { var x = parked[p.uid]; delete parked[p.uid]; useSt(x); return; }
       var tk = p.uid && api() ? api().ticket(p.uid) : null; useSt(newSt(p.uid, p.brew || p.dish || "dish_float_friedrice", p.name, tk ? tk.req : p.req), true);
     },
@@ -198,14 +178,14 @@ GB.scenes.cook = (function () {
     },
     pointer: function (ty, x, y) {
       if (!st) return;
-      if (ty === "down" && V.strip && y - V.f.t < V.strip) { var h = (st._chips || []).filter(function (c) { return x >= c.x && x <= c.x + c.w && y - V.f.t >= c.y && y - V.f.t <= c.y + c.h; })[0]; if (h) { if (h.id != null) switchTo(h.id); else menu(); return; } }
+      if (ty === "down" && V.strip && y - V.f.t < V.strip) { var h = GB.orderRail.hit(x); if (!h && x < st._clock + 60 && x > V.f.tlx + 56) { GB.ui.toast(GB.dayClock.left(api() ? api().progress() : 0), 1800); return; } if (h) { if (h.id != null) switchTo(h.id); else menu(); return; } }
       if (st.finished || st.pause || st.gap > 0 && ty === "down") return; E.ptr(st.X, ty, x, y);
     },
     draw: function (c, w, h, t) {
       if (!st) return; var f = GB.layout.safe(); if (!V.f || V.w !== f.W || V.h !== f.H) { if (size()) redo(); }
       c.fillStyle = "#3b2a33"; c.fillRect(0, 0, w, h); K.begin(c, t); kitchen(c, t); K.fxDraw(c); K.end(c);
       var fs = Math.max(17, Math.min(27, K.k * 50)), px = V.f.l + V.strip * 0, cx = V.w / 2 + (V.f.tlx > V.f.l ? 20 : 0), y0 = V.f.t + V.strip;
-      if (V.strip) { var g = c.createLinearGradient(0, 0, 0, V.f.t + 62); g.addColorStop(0, "rgba(40,24,40,.78)"); g.addColorStop(0.75, "rgba(40,24,40,.5)"); g.addColorStop(1, "rgba(40,24,40,0)"); c.fillStyle = g; c.fillRect(0, 0, w, V.f.t + 62); c.save(); c.translate(0, V.f.t); drawStrip(c, w, t); c.restore(); }
+      if (V.strip) { var g = c.createLinearGradient(0, 0, 0, V.f.t + V.strip + 16); g.addColorStop(0, "rgba(40,24,40,.78)"); g.addColorStop(0.75, "rgba(40,24,40,.5)"); g.addColorStop(1, "rgba(40,24,40,0)"); c.fillStyle = g; c.fillRect(0, 0, w, V.f.t + V.strip + 16); c.save(); c.translate(0, V.f.t); drawStrip(c, w, t); c.restore(); }
       if (st.finished) {
         c.fillStyle = "rgba(44,24,30," + 0.45 * st.serve + ")"; c.fillRect(0, 0, w, h); var q = st.serve, S = Math.min(w, h * 1.3) * 0.42, by = q < 0.6 ? (1 - q / 0.6) * -h * 0.5 : -Math.abs(Math.sin((q - 0.6) * 10)) * (1 - q) * h * 0.08; U.glow(c, w / 2, h * 0.45, S * 1.1, "255,225,140", 0.6 * q); for (var k = 0; k < 10; k++) { var an = k / 10 * Math.PI * 2 + t * 0.6; K.star(c, w / 2 + Math.cos(an) * S * 0.78, h * 0.45 + Math.sin(an) * S * 0.5, 7 + 3 * Math.sin(t * 5 + k), "rgba(255,224,138," + 0.9 * q + ")"); }
         if (st.brew || A().load(st.dish).ok) pic(c, w / 2, h * 0.45 + by, S * 1.15, S * 0.95, { shape: "round", fit: true, showId: false }); else { c.save(); c.translate(w / 2, h * 0.45 + by); c.scale(S / 520, S / 520); B.drawPlate(c, st.X.b, t, { plateItem: { x: 0, y: 0, z: 1, lift: 0 } }); c.restore(); }      // 요리 그림이 아직 없으면 방금 담은 접시를 그대로 K.text(c, st.name + " " + "★".repeat(st.sc || 2), w / 2, h * 0.45 + S * 0.62, Math.max(24, fs * 1.3), "#ffd95a", q, true); return;
