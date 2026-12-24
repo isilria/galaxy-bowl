@@ -51,7 +51,7 @@ GB.guide = (function () {
     if (net() >= g.earn) g.done.earn = true; else if (T.served) g.done.earn = false;
     return [
       { text: g.done.ing ? "재료 넉넉히 챙기기" : "재료 " + (g.ing - have) + "접시 더 구하기", done: !!g.done.ing },
-      { text: q.k === "do" ? DO[q.id] : q.k === "sell" ? "새 요리 " + D.DISH[q.id].name + " 팔기" : q.k === "star" ? D.DISH[q.id].name + " 직접 ★3 만들기" : "손님 " + q.n + "명 대접하기", done: !!g.done.second },
+      { text: q.k === "do" ? (GB.trip && q.id === "belt" ? "새 원정지에 다녀오기" : DO[q.id]) : q.k === "sell" ? "새 요리 " + D.DISH[q.id].name + " 팔기" : q.k === "star" ? D.DISH[q.id].name + " 직접 ★3 만들기" : "손님 " + q.n + "명 대접하기", done: !!g.done.second },
       { text: "오늘 " + GB.ui.won(g.earn) + " 남기기", done: !!g.done.earn },
     ];
   }

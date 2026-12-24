@@ -82,5 +82,5 @@ GB.b2dex = (function () {
   var WEEK_HP = [1, 1.1, 1.25, 1.4];         // 주차마다 몬스터 체력 (마법이 생긴 만큼)
 
   var GEAR = o(D.GEAR); GEAR.gear_laser_sword = o(GEAR.gear_laser_sword, { el: "none", kind: "slash" }); GEAR.gear_heat_pistol = o(GEAR.gear_heat_pistol, { re: "fire" }); GEAR.gear_cryo_rifle = o(GEAR.gear_cryo_rifle, { el: "water", re: "ice" });
-  return o(D, { EL: EL, STAT: STAT, aff: aff, weakTo: weakTo, resists: resists, STRONG: STRONG, SOFT: SOFT, HERO: HERO, SKILL: SKILL, MON: MON, WEEK_HP: WEEK_HP, GEAR: GEAR });
+  return o(D, { TRAIT_RACE: o(D.TRAIT_RACE, { lumina: { name: "빛의 몸", text: "파티에 있으면 무리를 다 잡았을 때 잃은 체력을 15% 대신 30% 되찾아요." } }), EL: EL, STAT: STAT, aff: aff, weakTo: weakTo, resists: resists, STRONG: STRONG, SOFT: SOFT, HERO: HERO, SKILL: SKILL, MON: MON, WEEK_HP: WEEK_HP, GEAR: GEAR });
 })();

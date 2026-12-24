@@ -130,7 +130,7 @@ GB.state = (function () {
   }
   function reset() { s = fresh(); if (GB.config.tryDay) { trySetup(GB.config.tryDay); save(); return; } try { localStorage.removeItem(WEEK_KEY); } catch (e) {} save(); }
   // 한 주의 첫 아침을 따로 저장해 두고, 가게를 잃으면 거기서 다시 해요
-  var WEEK_KEY = GB.config.tryDay ? "galaxyBowl.tryweek.v0" : "galaxyBowl.week.v0";
+  var WEEK_KEY = GB.config.weekKey;
   function snapWeek() { try { localStorage.setItem(WEEK_KEY, JSON.stringify(s)); } catch (e) {} }
   function weekSnap() { try { var r = localStorage.getItem(WEEK_KEY); return r ? JSON.parse(r) : null; } catch (e) { return null; } }
   function backToWeek() { var r = weekSnap(); if (!r) return false; try { localStorage.setItem(GB.config.saveKey, JSON.stringify(r)); } catch (e) {} return load(); }
@@ -294,6 +294,7 @@ GB.state = (function () {
   return {
     RULES: RULES,
     get: function () { return s; },
+    startAt: function (d) { s = fresh(); if (d > 1) trySetup(d); else snapWeek(); save(); },      // 새 원정 해 보기에서 고른 날부터
     save: save, load: load, reset: reset, hasSave: hasSave, addCash: addCash, newDay: newDay,
     addStock: addStock, takeFor: takeFor, starsOf: starsOf, week: week, gainXp: gainXp, pendingTraits: pendingTraits, shopTrait: shopTrait, unlocked: unlocked, lockReason: lockReason, servings: servings, price: price,
     menu: menu, setRate: setRate, plates: plates, shopping: shopping, newlyKnown: newlyKnown,

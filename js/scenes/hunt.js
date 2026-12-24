@@ -57,9 +57,9 @@ GB.hunt = (function () {
   }
   // 오늘 모자란 사냥 재료 (배운 요리에 드는데 창고에 2개 미만)
   function need0(where) {
-    var s = S(), n = {}, W = BD.AREA[where || (s.exp ? s.exp.area : "pipes")].name, inBag = {};
+    var s = S(), n = {}, W = where || (s.exp ? s.exp.area : "pipes"), inBag = {};
     if (s.exp) s.exp.bag.forEach(function (l) { inBag[l.id] = (inBag[l.id] || 0) + 1; });
-    Object.keys(D.ING).forEach(function (id) { if (D.ING[id].where === W && (s.stock[id] || 0) + (inBag[id] || 0) < 2) n[id] = true; });
+    Object.keys(D.ING).forEach(function (id) { if (GB.hunt.from(id, W) && (s.stock[id] || 0) + (inBag[id] || 0) < 2) n[id] = true; });
     return n;
   }
 
@@ -128,7 +128,7 @@ GB.hunt = (function () {
       ui.text("한 번 고르면 바꿀 수 없어요.")]) });
   }
 
-  function home(how) {
+  function home(how, title) {
     var s = S(), e = s.exp, fell = Object.keys(e.fell).filter(function (k) { return k !== "owner"; }), done = e.i, got = bank(), ui = GB.ui;
     var t = { done: "원정 성공! 끝까지 다녀왔어요", retreat: "무사히 돌아왔어요", lose: "겨우 돌아왔어요" }[how], body = rows(got);
     if (!body.length) body.push(ui.text("가져온 재료가 없어요."));
@@ -138,9 +138,9 @@ GB.hunt = (function () {
     if (s.today.nariHelped) body.push(ui.text("나리는 저녁에 한 그릇 대접받기로 했어요."));
     if (fell.length) body.push(ui.text("쓰러졌던 " + ui.josa(fell.map(function (k) { return BD.HERO[k].name; }).join("·"), "은/는") + " 내일 하루 쉬어요."));
     var go = function () { GB.go("shop"); };
-    ui.balloon({ title: t, closable: false, content: ui.el("div", { class: "b-scroll" }, body), buttons: [{ label: "저녁 영업 준비하기", cls: "primary", onClick: go }] });
+    ui.balloon({ title: title || t, closable: false, content: ui.el("div", { class: "b-scroll" }, body), buttons: [{ label: "저녁 영업 준비하기", cls: "primary", onClick: go }] });
   }
-  return { start: start, bank: bank, pack: pack, battle: battle, after: after, next: next, home: home, traits: traits, canJoin: canJoin, need: need0, rec: rec, room4: room4, group: group, rows: rows, starStr: starStr };
+  return { from: function (id, a) { return D.ING[id].where === BD.AREA[a].name; }, start: start, bank: bank, pack: pack, battle: battle, after: after, next: next, home: home, traits: traits, canJoin: canJoin, need: need0, rec: rec, room4: room4, group: group, rows: rows, starStr: starStr };
 })();
 
 /* 원정 화면: 나가기 전 준비 + 방과 방 사이 */

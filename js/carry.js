@@ -1,7 +1,7 @@
 /* 저장 옮기기 — 아이폰은 사파리와 홈 화면 앱의 저장이 따로라서, 하던 게임을 글자 코드로 복사해 옮겨요
    코드 = "은하" + 1(압축) 또는 0(그대로) + "." + base64url( {s: 저장, w: 이번 주 첫날 저장} ) */
 GB.carry = (function () {
-  var WEEK = "galaxyBowl.week.v0", HEAD = "GB";
+  var WEEK = GB.config.weekKey, HEAD = "GB";
   function b64(u) { var s = ""; for (var i = 0; i < u.length; i += 4096) s += String.fromCharCode.apply(null, u.subarray(i, i + 4096)); return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); }
   function un64(q) { var s = atob(q.replace(/-/g, "+").replace(/_/g, "/")), u = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; }
   function pipe(u, S) { return new Response(new Blob([u]).stream().pipeThrough(S)).arrayBuffer().then(function (b) { return new Uint8Array(b); }); }

@@ -198,9 +198,11 @@ GB.scenes.battle2 = (function () {
     }
   }
 
+  function keep() { if (b.params.onKeep && !b.S.over) b.params.onKeep(b.S); }         // 본편 원정: 움직일 때마다 그 자리에서 저장 (닫아도 이어서)
   function idle() {                  // 보여 줄 게 끝났을 때
     b.busy = false; b.enemy = false; b.held = false;
     if (b.S.over) { syncView(); if (!b.ended) { b.ended = true; ending(); } return; }
+    keep();
     var f = b.after; b.after = null;
     if (f) f();
     if (b.busy) return;
@@ -544,15 +546,20 @@ GB.scenes.battle2 = (function () {
       c.addEventListener("click", function () { if (b.busy || b.auto || u.hp <= 0 || !canGo(u)) info(u); else if (on) toggleWheel(); else { select(u); openMenu("root"); } }); dom.mates.appendChild(c);
     });
     function fb(icon, label, fn, on) { var x = ui.rb(icon, label, fn, "sq" + (on ? " on" : ""), 20); dom.mates.appendChild(x); return x; }
-    fb("eye", "위험", function () { setPref("btDanger", !pref("btDanger", false)); marksNow(); hud(); GB.stage.requestDraw(); }, pref("btDanger", false));
-    fb("", pref("btSpeed", 1) + "배", function () { var v = pref("btSpeed", 1); setPref("btSpeed", v >= 3 ? 1 : v + 1); hud(); }, pref("btSpeed", 1) > 1);
-    if (b.canAuto) fb("auto", "자동", function () {
-      b.auto = !b.auto; b.S.auto = b.auto; hud();
-      if (b.auto && !b.busy) { b.pend = null; b.mode = null; card(); autoStep(); } else if (!b.auto) ui.toast("다음부터 직접 해요");
-      scene.panel();
-    }, b.auto);
+    var tb = fb(b.auto ? "" : "eye", b.auto ? "자동 끄기" : b.tools ? "접기" : "보기", function () { if (b.auto || b.offAt > Date.now()) return; b.tools = !b.tools; GB.sfx.play("tap"); hud(); }, b.tools || b.auto), tw = ui.el("div", { class: "tl" }); dom.mates.replaceChild(tw, tb); tw.appendChild(tb); if (b.auto) tb.addEventListener("pointerdown", function (e) { e.preventDefault(); b.offAt = Date.now() + 500; stopAuto(); });      // 자동 중에는 단추가 자꾸 새로 그려져서 닿는 순간에 꺼요
+   
+    if (b.tools && !b.auto) { var row = ui.el("div", { class: "b2-tools" }); fb = function (icon, label, fn, on) { var x = ui.rb(icon, label, fn, "sq" + (on ? " on" : ""), 20); row.appendChild(x); return x; };
+      fb("eye", "위험", function () { setPref("btDanger", !pref("btDanger", false)); marksNow(); hud(); GB.stage.requestDraw(); }, pref("btDanger", false));
+      fb("", pref("btSpeed", 1) + "배", function () { var v = pref("btSpeed", 1); setPref("btSpeed", v >= 3 ? 1 : v + 1); hud(); }, pref("btSpeed", 1) > 1);
+      if (b.canAuto) fb("auto", "자동", function () {
+        b.auto = b.S.auto = true; b.tools = false; hud();
+        if (!b.busy) { b.pend = null; b.mode = null; b.menu = null; card(); autoStep(); } scene.panel();
+      }, b.auto);
+      tw.appendChild(row);
+    }
     if (foes.some(function (u) { return GB.spr.waiting(u.key, GB.spr.faceSet(u.key)); }) || R.nextWave(b.S).some(function (q) { return GB.spr.waiting(q.k, GB.spr.faceSet(q.k)); })) { var h = dom.top; clearTimeout(b.hudT); b.hudT = setTimeout(function () { if (b && dom.top === h) hud(); }, 400); }      // 몬스터 그림이 오면 얼굴로 바꾸기
   }
+  function stopAuto() { b.auto = b.S.auto = false; hud(); GB.ui.toast("다음부터 직접 해요"); scene.panel(); }
   function noiseBox() {
     var ui = GB.ui, S = b.S, w = S.wave, N = R.RULE.noise, l = w ? w.list : R.nextWave(S);
     var kids = [ui.text(w ? "몬스터 " + l.length + "마리가 오고 있어요. " + (w.at > S.turn ? "다음 차례" : "이번 차례") + "가 끝나면 맵의 빨간 발자국 자리로 들어와요." : "소란이 " + R.need(S) + "까지 차면 발자국이 뜨고, 그다음 차례 끝에 몬스터 " + l.length + "마리가 더 와요."),
@@ -561,12 +568,13 @@ GB.scenes.battle2 = (function () {
     if (w) b.camT = V.target(w.cells[0].x, w.cells[0].y);
     ui.balloon({ title: w ? "발소리가 들려요" : "소란 " + S.noise + " / " + R.need(S), content: ui.el("div", { class: "b-scroll" }, kids), buttons: [{ label: "닫기" }] });
   }
+  function bagTag(n, m) { var e = dom.bag; if (!e || e.parentNode !== dom.home) dom.home.appendChild(e = dom.bag = GB.ui.el("em", { class: "bg" })); e.textContent = n + "/" + m; e.classList.toggle("full", n >= m); }
   function goHome() {                 // 돌아가기 단추
     if (b.busy || b.auto || b.S.over) return; var ui = GB.ui, S = b.S, can = R.canLeave(S), left = Object.keys(S.gath).reduce(function (n, k) { return n + S.gath[k].n; }, 0);
     b.pend = null; b.mode = null; refresh();
-    if (can) { ui.balloon({ title: "지금 돌아갈까요?", content: ui.text("재료 " + S.loot.length + "개를 챙겼어요. 맵에 남은 열매는 " + left + "개예요." + (R.alive(S, 1).length ? " 못 잡은 몬스터는 두고 가요." : "")), buttons: [{ label: "더 있을래요" }, { label: "그만하기", onClick: quit }, { label: "돌아가기", cls: "primary", onClick: function () { play(R.leave(b.S) || [], null); } }] }); return; }
+    if (can) { ui.balloon({ title: "지금 돌아갈까요?", content: ui.text("재료 " + S.loot.length + "개를 챙겼어요." + (b.params.room4 ? " 가방에는 " + b.params.room4 + "개까지 들어가요." : "") + " 맵에 남은 열매는 " + left + "개예요." + (R.alive(S, 1).length ? " 못 잡은 몬스터는 두고 가요." : "")), buttons: [{ label: "더 있을래요" }].concat(b.params.trip ? [] : [{ label: "그만하기", onClick: quit }]).concat([{ label: "돌아가기", cls: "primary", onClick: function () { play(R.leave(b.S) || [], null); } }]) }); return; }
     var walk = R.alive(S, 0).some(function (u) { return !R.onPad(S, u) && R.stepsLeft(b.S, u) > 0; });
-    ui.balloon({ title: "아직은 못 떠나요", content: ui.text((S.wave ? "몬스터가 오는 중이라" : "몬스터가 쫓아와서") + " 가까운 파란 우주선 칸까지 모두 가야 해요. " + (S.wave && R.quiet(S) ? "" : "8칸 넘게 따돌리거나 다 잡으면 그 자리에서도 돌아갈 수 있어요.")), buttons: [{ label: "닫기" }, { label: "그만하기", onClick: quit }].concat(walk ? [{ label: "우주선으로", cls: "primary", onClick: function () { simple(R.runHome(b.S)); } }] : []) });
+    ui.balloon({ title: "아직은 못 떠나요", content: ui.text((S.wave ? "몬스터가 오는 중이라" : "몬스터가 쫓아와서") + " 가까운 파란 우주선 칸까지 모두 가야 해요. " + (S.wave && R.quiet(S) ? "" : "8칸 넘게 따돌리거나 다 잡으면 그 자리에서도 돌아갈 수 있어요.")), buttons: [{ label: "닫기" }, { label: b.params.trip ? "포기하기" : "그만하기", onClick: function () { setTimeout(quit, 60); } }].concat(walk ? [{ label: "우주선으로", cls: "primary", onClick: function () { simple(R.runHome(b.S)); } }] : []) });
   }
   // 사람과 몬스터 창: 속성과 상성, 능력치 일곱, 기술, 마법과 다음에 풀리는 것
   function info(u) {
@@ -592,11 +600,37 @@ GB.scenes.battle2 = (function () {
     var S = b.S, us = S.units.filter(function (u) { return !u.side; }), cleared = Object.keys(S.beat || {}).length, all = cleared >= 2;
     var res = { smoke: S.over === "smoke", items: S.items, win: S.over === "win", loot: S.loot, xp: S.xp, turns: S.turn, ko: S.ko, auto: S.usedAuto, hp: {}, stars: S.over !== "win" ? 0 : 1 + (S.ko === 0 ? 1 : 0) + (all ? 1 : 0) };
     us.forEach(function (u) { res.hp[u.uid] = Math.max(0, u.hp); });
+    if (b.params.onEnd) { res.quit = S.over === "quit"; res.picked = S.picked; b.params.onEnd(res); return; }
     var cnt = {}, ui = GB.ui, left = Object.keys(S.gath).reduce(function (n, k) { return n + S.gath[k].n; }, 0), P = b.params;
     S.loot.forEach(function (l) { var k = l.id + l.star; cnt[k] = cnt[k] || { id: l.id, star: l.star, n: 0 }; cnt[k].n++; });
-    ui.balloon({ title: res.win ? "무사히 돌아왔어요 " + starText(res.stars) : "모두 쓰러졌어요", closable: false, content: ui.el("div", { class: "b-scroll" }, [ui.text(res.win ? S.turn + "차례 동안 " + S.picked + "개를 땄고 " + left + "개를 두고 왔어요. 발소리는 " + S.stage + "번 들렸어요." : "챙긴 재료의 절반을 흘렸어요. 소란이 차기 전에 돌아가면 다 지킬 수 있어요."), ui.el("div", { class: "small-text", text: "★ 돌아오기 · ★ " + (S.ko ? "아무도 안 쓰러지기 (못 함)" : "아무도 안 쓰러지기") + " · ★ " + (all ? "무리 둘 잡기" : "무리 둘 잡기 (못 함)") + " · 시험판이라 가게에는 안 들어가요" })].concat(Object.keys(cnt).map(function (k) { var q = cnt[k]; return ui.el("div", { class: "list-item" }, [GB.bart.icon(q.id, 36), ui.el("b", { text: ingName(q.id) + " " + starText(q.star) }), ui.el("span", { text: q.n + "개" })]); }))),
-      buttons: [{ label: "한 번 더", onClick: function () { GB.go("battle2", Object.assign({}, P, { seed: 0 })); } }, { label: "다른 맵", cls: "primary", onClick: function () { GB.go("labBattle"); } }] });
+    ui.balloon({ title: res.win ? "무사히 돌아왔어요 " + starText(res.stars) : "모두 쓰러졌어요", closable: false, content: ui.el("div", { class: "b-scroll" }, [ui.text(res.win ? S.turn + "차례 동안 " + S.picked + "개를 땄고 " + left + "개를 두고 왔어요. 발소리는 " + S.stage + "번 들렸어요." : "챙긴 재료의 절반을 흘렸어요. 소란이 차기 전에 돌아가면 다 지킬 수 있어요."), ui.el("div", { class: "small-text", text: "★ 돌아오기 · ★ " + (S.ko ? "아무도 안 쓰러지기 (못 함)" : "아무도 안 쓰러지기") + " · ★ " + (all ? "무리 둘 잡기" : "무리 둘 잡기 (못 함)") + (P.practice ? " · 연습이라 가게에는 안 들어가요" : " · 시험판이라 가게에는 안 들어가요") })].concat(Object.keys(cnt).map(function (k) { var q = cnt[k]; return ui.el("div", { class: "list-item" }, [GB.bart.icon(q.id, 36), ui.el("b", { text: ingName(q.id) + " " + starText(q.star) }), ui.el("span", { text: q.n + "개" })]); }))),
+      buttons: [{ label: "한 번 더", onClick: function () { GB.go("battle2", Object.assign({}, P, { seed: 0 })); } }, P.practice ? { label: "돌아가기", cls: "primary", onClick: function () { GB.go(P.back || "day"); } } : { label: "다른 맵", cls: "primary", onClick: function () { GB.go("labBattle"); } }] });
   }
+  /* 첫 원정 안내: 하나씩, 그 일이 생길 때. when = 지금 보여 줄까, done = 해 봤으니 다음으로 (없으면 '알겠어요'를 눌러야) */
+  var COACH = [
+    { id: "move", text: "파란 칸까지 갈 수 있어요. 한 칸을 눌러 보세요.", when: function () { return true; }, done: function () { return b.pend && b.pend.kind === "move"; } },
+    { id: "dir", text: "화살표로 바라볼 쪽을 고르면 그리로 가요. 등을 보이면 더 아파요.", when: function () { return b.pend && b.pend.kind === "move"; }, done: function () { return b.S.units.some(function (u) { return !u.side && u.moved > 0; }) && !b.pend; } },
+    { id: "wheel", text: "사람을 누르면 할 일이 원판으로 펼쳐져요. 지금 눌러 보세요.", when: function () { return !b.pend; }, done: function () { return !!b.menu; } },
+    { id: "wheel2", text: "스킬과 마법을 누르면 목록이 열려요. 가운데는 뒤로 가기예요.", when: function () { return !!b.menu; }, done: function () { return !b.menu; } },
+    { id: "pick", text: "열매 옆에서 열매를 두 번 누르면 하나 따요. 행동력이 1 들어요.", when: function () { var u = sel(); return u && !b.pend && u.ap > 0 && Object.keys(b.S.gath).some(function (k) { return b.S.gath[k].n > 0 && gatherSpot(u, k); }); }, done: function () { return b.S.picked > 0; } },
+    { id: "noise", text: "위쪽 막대가 소란이에요. 차례가 지나거나 열매를 따면 차고, 다 차면 몬스터가 더 와요.", when: function () { return b.S.noise > 0 && !b.pend && !b.menu; }, spot: "nz" },
+    { id: "foe", text: "몬스터가 봤어요! 빨간 화살표가 몬스터가 할 일이에요. 옆이나 뒤로 가서 몬스터를 누르면 공격해요.", when: function () { return !R.quiet(b.S) && !b.pend; }, done: function () { return b.S.units.some(function (u) { return !u.side && u.acted; }) || R.quiet(b.S); } },
+    { id: "aff", text: "머리 위 동전이 속성이에요. 마법을 고르면 잘 통하는 적에 ▲가 떠요. 1.5배로 아파요.", when: function () { return !b.pend && !b.menu && b.S.units.some(function (m) { return m.side && m.hp > 0 && m.elm !== "none" && V.visible(xy(m.x, m.y)); }); } },
+    { id: "home", text: "재료가 꽤 모였어요. '돌아가기'를 눌러야 창고에 들어가요.", when: function () { return b.S.loot.length >= 8 && !!R.canLeave(b.S) && !b.pend && !b.menu; } },
+  ];
+  function coach() {
+    if (!b.coach) return; var c = b.tip, quietNow = !b.busy && !b.auto && !b.S.over && !b.over;
+    if (c && c.done && c.done()) { learned(c.id); b.coach = b.coach.filter(function (q) { return q !== c; }); c = b.tip = null; b.tipT = 0; }
+    if (!c && quietNow) { c = b.coach.filter(function (q, i) { return (i === 0 || q.id !== "wheel2" && q.id !== "dir") && (q.id === "home" || q.id === "foe" || q.id === "aff" || i < 2 || !/^(move|dir)$/.test(b.coach[0].id)) && q.when(); }).sort(function (x, y) { return (y.id === "foe") - (x.id === "foe"); })[0]; if (c) b.tip = c; }
+    var el = dom.coach, show = !!c && !b.auto && !b.over && (c.id === "dir" || c.id === "wheel2" || !b.busy || !c.done); el.classList.toggle("show", show); if (show) dodge(el); if (!c || b.tipOn === c.id) return; b.tipOn = c.id;
+    var ui = GB.ui; el.innerHTML = ""; el.appendChild(GB.guide.face(44)); el.appendChild(ui.el("div", { class: "grow", text: c.text }));
+    el.appendChild(ui.el("button", { type: "button", class: "ck", text: c.done ? "넘기기" : "알겠어요", onclick: function () { GB.sfx.play("tap"); learned(c.id); b.coach = b.coach.filter(function (q) { return q !== c; }); b.tip = null; b.tipOn = null; coach(); if (!b.tip) el.classList.remove("show"); } }));
+  }
+  function dodge(el) {                       // 안내가 지금 봐야 할 것(고르는 화살표, 고른 사람)을 가리면 아래로
+    var p = b.pend, u = sel(), o = p && p.k ? R.un(p.k) : u; if (!o) return; var c = xy(o.x, o.y), r = g.s * 1.15, y = GB.layout.safe().t + 58 * GB.layout.u(), h = el.offsetHeight, w = el.offsetWidth, x = g.vw / 2;
+    el.classList.toggle("low", c.y - r < y + h && c.y + g.s * 0.6 > y && Math.abs(c.x - x) < w / 2 + r);
+  }
+  function learned(id) { if (b.params.onLearn) b.params.onLearn(id); }
   function helpBalloon(first) {
     var li = [["이동하고, 방향 고르고, 공격", "갈 칸을 누르면 방향 넷이 떠요. 방향을 누르면 그리로 가서 그쪽을 봐요. 빨간 숫자는 그쪽을 볼 때 맞을 피해예요. 공격은 이동한 다음 적을 따로 누르고, 공격하면 그쪽을 보게 돼요."], ["따고, 싸우고, 돌아가기", "옆에 있는 열매를 두 번 누르면 행동력 1로 하나 따요. 다 잡아도 끝나지 않아요. 돌아가기를 눌러야 챙긴 재료가 내 것이 돼요."], ["위쪽 막대는 소란", "차례가 끝날 때 1, 하나 딸 때 1, 통이 터지면 2씩 차요. 다 차면 빨간 발자국이 뜨고, 그다음 차례 끝에 그 자리로 몬스터가 더 와요. 옆의 얼굴이 다음에 올 몬스터예요."], ["나가는 방법은 둘", "쫓는 몬스터도 발자국도 없으면 그 자리에서 바로 돌아가요. 쫓기는 중이면 파란 우주선 칸에 모두 서야 해요. 우주선 칸은 왼쪽 끝과 오른쪽 끝 두 곳이에요."], ["지형은 셋만 기억하기", "불은 풀숲을 태우고, 얼음은 물을 얼려 길을 내고, 번개는 이어진 물에 선 모두에게 퍼져요. 회오리와 바람 칼은 불을 번지게 하고 물 마법은 불을 꺼요."], ["속성과 상성", "수는 화를, 화는 풍을, 풍은 지를, 지는 수를 이겨요. 이기면 피해 1.5배, 지면 0.7배예요. 흑은 넷을 이기고 넷에게도 져요. 무는 상성이 없어요. 몬스터 머리 위 동전이 속성이에요."], ["무기는 방향, 마법은 상성", "무기 공격은 옆과 뒤에서 세고 엄폐에 막혀요. 마법은 방향과 엄폐를 안 타고 기력을 써요. 기력은 차례마다 1칸씩 차요."], ["행동 고르기", "사람을 누르면 오른쪽 아래에 원판이 펼쳐져요. 스킬이나 마법을 누르면 목록으로 바뀌고, 가운데를 누르면 뒤로 가요. 적을 바로 눌러도 공격할 수 있어요."], ["능력치 보기", "왼쪽 아래 이름을 누르면 능력치와 배운 마법, 다음에 풀리는 마법이 나와요. 몬스터는 꾹 누르면 나와요."], ["통은 누구나 터뜨려요", "3칸 안에서 누르면 돌을 던져요. 빨강은 불, 파랑은 얼음, 노랑은 번개예요. 누가 다치는지 먼저 보여 줘요."], ["조용할 때는 성큼성큼", "쫓는 몬스터가 없으면 일행이 함께, 한 차례에 8칸까지 행동력 없이 걸어요. 들키면 그때부터 한 칸에 행동력 1이에요. 8칸 넘게 달아나면 따돌려요. 오른쪽 위 작은 지도를 누르면 맵 전체가 보여요."], ["들키기 전이 기회", "몬스터는 4칸 안에 들어오면 알아채요. 풀숲에서는 2칸이에요. 느낌표가 뜬 칸은 들키는 칸이에요."], ["높은 데가 유리해요", "한 단 위에서 치면 명중과 피해가 10% 오르고, 올려 치면 명중이 10% 떨어져요. 오르막 한 칸은 행동력 2예요."], ["빨간 화살표는 예고", "지금 차례를 끝내면 몬스터가 갈 길과 때릴 사람이에요. 빨갛게 빛나는 칸은 이번 차례 끝에 데는 자리예요."]];
     GB.ui.balloon({ title: "싸우는 법", content: GB.ui.el("div", { class: "b-scroll" }, li.map(function (l) { return GB.ui.el("div", { class: "list-item col" }, [GB.ui.el("b", { text: l[0] }), GB.ui.el("div", { class: "small-text", text: l[1] })]); })), buttons: [{ label: first ? "해 볼게요" : "닫기", cls: "primary" }] });
@@ -609,17 +643,17 @@ GB.scenes.battle2 = (function () {
     enter: function (p) {
       var s = GB.state.get(), map = M2.MAP.filter(function (m) { return m.id === p.map; })[0] || M2.MAP[0], party = p.party, seed = p.seed || Math.floor(Math.random() * 1e9);
       document.getElementById("app").classList.add("at-battle", "b2");
-      b = { S: R.create({ map: map, party: party, week: p.week || 1, seed: seed, items: p.items || [] }), params: p, V: {}, queue: [], floats: [], puffs: [], log: [], busy: false, sel: null, mode: null, pend: null,
-            room: { big: false }, onEnd: null, canAuto: true, auto: false, stop: 0, quake: 0, wait: 0, reach: {}, zoomT: 0 };
+      b = { S: p.snap || R.create({ map: map, party: party, week: p.week || 1, seed: seed, items: p.items || [], flip: p.flip, mons: p.mons, tune: p.tune }), params: p, V: {}, queue: [], floats: [], puffs: [], log: [], busy: false, sel: null, mode: null, pend: null,
+            room: { big: false }, canAuto: !p.trip || !!p.canAuto, auto: false, stop: 0, quake: 0, wait: 0, reach: {}, zoomT: 0 };
       g.mode = "iso"; V.use(b.S); b.S.units.forEach(function (m) { GB.spr.load(m.key, GB.spr.faceSet(m.key)); });
-      this.resize(GB.stage.size().w, GB.stage.size().h); V.look(3, 9);
+      this.resize(GB.stage.size().w, GB.stage.size().h); if (p.snap) { var fu = R.alive(b.S, 0)[0]; V.look(fu.x, fu.y); } else V.look(3, 9);
       b.down = function (e) { if (!b) return; b.held = true; if (e.isPrimary === false) { b.press = null; return; } if (b.ring) { ringTap(); return; } var q = GB.layout.toApp(e.clientX, e.clientY); b.press = { t: 0, x: q.x, y: q.y }; };
       b.up = function () { if (b) { b.held = false; b.press = null; } };
       var cv = document.getElementById("stage"); cv.addEventListener("pointerdown", b.down); window.addEventListener("pointerup", b.up); window.addEventListener("pointercancel", b.up);
       var ui = GB.ui;
       dom = { top: ui.el("div", { class: "bt-top" }), mates: ui.el("div", { class: "mates" }), st: ui.el("button", { type: "button", class: "st", "aria-label": "능력치", onclick: function () { var su = sel(); if (su && !b.auto) info(su); else logBox(); } }), pv: ui.el("div", { class: "pv" }), acts: ui.el("div", { class: "acts" }), wheel: GB.b2wheel.make(), main: ui.el("div", { class: "bt-main" }), end: ui.el("div", { class: "bt-sub" }) };
       dom.info = ui.el("div", { class: "bt-info" }, [dom.st, dom.pv]);
-      dom.util = ui.el("div", { class: "bt-util" });
+      dom.util = ui.el("div", { class: "bt-util" }); dom.coach = ui.el("div", { class: "b2-coach" });
       function util() {
         dom.util.innerHTML = "";
         dom.home = ui.rb("ship", "돌아가기", goHome, "sq b2-t", 20); dom.util.appendChild(dom.home);
@@ -627,10 +661,10 @@ GB.scenes.battle2 = (function () {
         dom.util.appendChild(ui.rb("gear", "", function () { GB.layout.openSettings(); }, "sq", 27));
       }
       util();
-      ui.setOverlay([dom.top, dom.mates, dom.info, dom.acts, dom.end, dom.main, dom.wheel.el, dom.util]);
+      ui.setOverlay([dom.top, dom.mates, dom.info, dom.acts, dom.end, dom.main, dom.wheel.el, dom.util, dom.coach]);
       select(nextUnit(), true); refresh();
-      b.banner = { text: map.name, c: "#ffe08a", t: 0 };
-      if (!s.tips.battle2) { s.tips.battle2 = true; GB.state.save(); setTimeout(function () { if (GB.currentName === "battle2") helpBalloon(true); }, 700); }
+      b.banner = { text: p.name || map.name, c: "#ffe08a", t: 0 }; if (p.coach) b.coach = COACH.filter(function (q) { return !p.known[q.id]; }); keep();
+      if (!s.tips.battle2 && !p.trip) { s.tips.battle2 = true; GB.state.save(); setTimeout(function () { if (GB.currentName === "battle2") helpBalloon(true); }, 700); }
     },
     leave: function () {
       clearTimeout(b && b.hudT); if (b) { document.getElementById("stage").removeEventListener("pointerdown", b.down); window.removeEventListener("pointerup", b.up); window.removeEventListener("pointercancel", b.up); } document.getElementById("app").classList.remove("at-battle", "b2"); dom = {}; b = null;
@@ -639,7 +673,7 @@ GB.scenes.battle2 = (function () {
       if (!b) return;
       if (!dom.st) return;
       var ui = GB.ui, u = sel(), S = b.S, f = GB.layout.safe(), n = 0; b.cast = b.mode && BD.SKILL[b.mode] && BD.SKILL[b.mode].to === "foe" && BD.SKILL[b.mode].re && u ? castCells(u, b.mode) : null;
-      dom.home.classList.toggle("on", !b.busy && !!R.canLeave(S)); if (b.busy || b.auto) dom.home.setAttribute("disabled", ""); else dom.home.removeAttribute("disabled");
+      dom.home.classList.toggle("on", !b.busy && !!R.canLeave(S)); if (b.params.room4) bagTag(S.loot.length, b.params.room4); if (b.busy || b.auto) dom.home.setAttribute("disabled", ""); else dom.home.removeAttribute("disabled");
       if (GB.layout.u() !== b.u) { b.u = GB.layout.u(); hud(); }                       // 접거나 펴면 얼굴 크기도
       function pips(n, m, k) { var a = []; for (var i = 0; i < Math.max(n, m); i++) a.push(ui.el("i", { class: (k || "") + (i < n ? " on" : "") })); return a; }
       dom.st.innerHTML = "";
@@ -748,7 +782,7 @@ GB.scenes.battle2 = (function () {
       var seen = {}; S.items.forEach(function (it, i) { var k = it.id + it.star; if (seen[k]) { seen[k].badge = "×" + (parseInt(seen[k].badge.slice(1), 10) + 1); return; } var I = BD.ITEM[it.id]; put(seen[k] = { id: it.id, name: I.name, art: GB.bart.icon(it.id, big + 8), badge: "×1", why: u.ap < 1 ? "행동력이 1 있어야 해요" : null, fn: function () { startItem(i); } }); });
     } else {
       put({ id: "guard", name: "지키기", art: "shield", why: u.acted ? "이번 차례에는 이미 행동했어요" : u.ap < 1 ? "행동력이 1 있어야 해요" : null, fn: function () { b.menu = null; simple(R.guard(S, u)); } });
-      put({ id: "watch", name: "경계", art: "look", lock: null, why: S.week < 2 ? "2주차부터 쓸 수 있어요" : u.acted ? "이번 차례에는 이미 행동했어요" : u.ap < 2 ? "행동력이 2 있어야 해요" : null, fn: function () { b.menu = null; simple(R.watch(S, u)); } });
+      put({ id: "watch", name: "경계", art: "look", lock: null, why: S.week < 2 ? (b.params.trip ? "2주차부터, 레벨 2가 되면 쓸 수 있어요" : "2주차부터 쓸 수 있어요") : u.acted ? "이번 차례에는 이미 행동했어요" : u.ap < 2 ? "행동력이 2 있어야 해요" : null, fn: function () { b.menu = null; simple(R.watch(S, u)); } });
       put({ id: "face", name: "방향", art: "turn", fn: faceMode });
     }
     return { key: m + u.uid, items: items, center: back };
@@ -783,6 +817,8 @@ GB.scenes.battle2 = (function () {
     var ui = GB.ui; ui.balloon({ title: "전투 기록", content: ui.el("div", { class: "b-scroll" }, (b.log.length ? b.log.slice(-40) : ["아직 없어요"]).map(function (l) { return ui.el("div", { class: "small-text", text: l }); })), buttons: [{ label: "닫기" }] });
   }
   function quit() {
+    if (b.params.trip) { GB.ui.confirm("포기하고 돌아갈까요?", "챙긴 재료의 절반을 흘리고 바로 가게로 가요. 우주선 칸까지 가면 다 지킬 수 있어요.", "포기하기", function () { b.S.over = "quit"; b.S.loot = b.S.loot.filter(function (l, i) { return i % 2 === 0; }); b.ended = true; ending(); }); return; }
+    if (b.params.practice) { GB.go(b.params.back || "day"); return; }
     GB.ui.confirm("이 맵을 그만할까요?", "맵 고르는 화면으로 돌아가요.", "그만하기", function () { GB.go("labBattle"); });
   }
 
@@ -804,7 +840,7 @@ GB.scenes.battle2 = (function () {
     function obj(d, o, f) { objs.push({ d: d, o: o, f: f }); }
     function inView(c) { return c.x > -cw && c.x < w + cw && c.y > -cw && c.y < h + cw * 1.6; }
     V.artCheck(); if (V.stale() && !(b.zoomT > 0)) V.bake(Math.min(window.devicePixelRatio || 1, 2));
-    if (t - (b.mapT || 0) > 0.25 && dom.mapc) { b.mapT = t; V.mini(dom.mapc, S, b.V, b.wave, t); }
+    if (t - (b.mapT || 0) > 0.25 && dom.mapc) { b.mapT = t; V.mini(dom.mapc, S, b.V, b.wave, t); under(); coach(); }
     var see = []; if (!b.over) { S.units.forEach(function (x) { var v = b.V[x.uid]; if (v && v.alpha > 0 && x.hp > 0) see.push({ c: V.xy(v.x, v.y), d: V.depth(v.x, v.y) }); }); if (live && p && p.k) { var kq = R.un(p.k); see.push({ c: V.xy(kq.x, kq.y), d: V.depth(kq.x, kq.y) }); } }
     function thin(c, d, hh) { return see.some(function (q) { return q.d < d - 0.4 && Math.abs(q.c.x - c.x) < cw * 0.42 && q.c.y > c.y - hh * cw && q.c.y < c.y; }) ? 0.42 : 1; }      // 뒤에 사람이 있으면 비쳐 보이게
     V.sky(ctx, w, h, t);
@@ -922,6 +958,10 @@ GB.scenes.battle2 = (function () {
     if (live) edges(ctx, w, h);
     if (b.ring && u) { var rt = R.get(S, b.pendT || u.uid), rc = xy(rt.x, rt.y), rr = s * (1.4 - b.ring.t * 1.2); ctx.beginPath(); ctx.arc(rc.x, rc.y - s * 0.3, s * 0.5, 0, 7); ctx.strokeStyle = "#ffe08a"; ctx.lineWidth = 5; ctx.stroke(); ctx.beginPath(); ctx.arc(rc.x, rc.y - s * 0.3, Math.max(2, rr), 0, 7); ctx.strokeStyle = "#fff"; ctx.lineWidth = 4; ctx.stroke(); txt(ctx, "겹칠 때 눌러요", rc.x, rc.y - s * 1.2, 18, "#fff"); }
     if (b.banner) { var bt = b.banner.t, al = Math.min(1, bt * 6, (1.1 - bt) * 5), yy = h * 0.42; ctx.save(); ctx.globalAlpha = Math.max(0, al); ctx.fillStyle = "rgba(12,14,36,.82)"; ctx.fillRect(0, yy - 32, w, 64); ctx.font = GB.font(30, 400, true); ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = b.banner.c; ctx.fillText(b.banner.text, w / 2 + (1 - Math.min(1, bt * 5)) * 40, yy); ctx.restore(); }
+  }
+  function under() {                         // 왼쪽 단추 밑에 사람이나 몬스터가 있으면 단추를 비치게
+    var m = dom.mates, x1 = m.offsetLeft + m.offsetWidth, y0 = m.offsetTop, y1 = y0 + m.offsetHeight, hid = !b.over && b.S.units.some(function (u) { var v = b.V[u.uid]; if (!v || v.alpha <= 0 || u.hp <= 0) return false; var c = uxy(v); return c.x - g.s * 0.3 < x1 && c.x > m.offsetLeft - g.s * 0.3 && c.y > y0 && c.y - g.s * 1.15 < y1; });
+    if (hid !== b.hid) { b.hid = hid; m.classList.toggle("thin", hid); }
   }
   function overview(on) {                    // 맵 전체 ↔ 가까이
     var u = sel(); b.over = on; b.camT = null; if (on) { b.pend = null; b.mode = null; b.hyp = null; g.min = Math.min(g.min, g.fit); V.setW(g.fit); V.look(11.5, 8.5); card(); scene.panel(); } else { V.setW(g.base); if (u) V.look(u.x, u.y); } GB.stage.requestDraw();

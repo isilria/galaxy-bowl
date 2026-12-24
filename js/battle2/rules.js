@@ -57,9 +57,10 @@ GB.rules2 = (function () {
     return base({ uid: k, key: k, side: 0, id: h.id, name: h.name, race: h.race, lv: rec.lv || 1, hp: Math.min(st.max, hp == null ? st.max : hp), max: st.max, atk: st.atk, def: st.def, mag: st.mag, res: st.res, luk: st.luk, spd: st.spd, mv: st.mv, elm: h.elm, kind: wp.kind || h.kind, re: wp.re || null, kiMax: st.kiMax, ki: 1, wise: st.magics.indexOf("m2") >= 0 ? RULE.wise : 1, magics: st.magics.filter(function (m) { return m !== "m2"; }),
                   rng: wp.rng, shape: "man", el: wp.el, gun: wp.rng > 1, critUp: G.crit, elUp: G.up, chill: G.chill, pick: G.pick, cover1: G.cover1, apMax: st.apMax, skills: st.skills, improv: h.race === "terran" });
   }
-  function monster(kind, i, week, elite) {
-    var m = B.MON[kind], a = m.atk * B.WEEK_ATK[Math.max(0, Math.min(3, week - 1))] * (elite ? 1.5 : 1), hp = Math.round(m.hp * B.WEEK_HP[Math.max(0, Math.min(3, week - 1))] * (elite ? 1.5 : 1));
-    return base({ uid: "m" + i, key: kind, side: 1, id: m.id, name: (elite ? "강한 " : "") + m.name, hp: hp, max: hp, atk: a, def: m.def, mag: m.mg ? a : m.mag, res: m.res, luk: m.luk, spd: m.spd, mv: m.mv, elm: m.elm, mg: !!m.mg, kind: "blunt",
+  // T(S.tune): 본편 원정에서만 쓰는 조절값 { hp, atk 배수, def, res 더하기, one 한 마리에 재료 하나, node { T, B, P } 한 그루에 달린 수(최대), calm 소란 여유 }. 시험판은 비어 있어요
+  function monster(kind, i, week, elite, T) {
+    T = T || {}; var m = B.MON[kind], a = (T.atk || 1) * m.atk * B.WEEK_ATK[Math.max(0, Math.min(3, week - 1))] * (elite ? 1.5 : 1), hp = Math.round((T.hp || 1) * m.hp * B.WEEK_HP[Math.max(0, Math.min(3, week - 1))] * (elite ? 1.5 : 1));
+    return base({ uid: "m" + i, key: kind, side: 1, id: m.id, name: (elite ? "강한 " : "") + m.name, hp: hp, max: hp, atk: a, def: m.def + (T.def || 0), mag: m.mg ? a : m.mag, res: m.res + (T.res || 0), luk: m.luk, spd: m.spd, mv: m.mv, elm: m.elm, mg: !!m.mg, kind: "blunt",
                   rng: m.rng, shape: m.shape, el: m.elm, gun: m.rng > 1, elite: !!elite, fy: 1 });
   }
 
@@ -69,7 +70,7 @@ GB.rules2 = (function () {
   function create(o) {
     var r = seeded(o.seed || 1), MP = o.map, TH = M2.THEME[MP.theme], flip = !!o.flip, wk = Math.max(1, Math.min(4, o.week || 1));
     W = MP.h[0].length; H = MP.h.length;
-    var S = { map: MP.id, theme: MP.theme, W: W, H: H, h: {}, ter: {}, gath: {}, vents: [], ice: {}, burn: {}, ash: {}, pads: [], noise: 0, stage: 0, wave: null, seed: o.seed || 1, picked: 0, turn: 1, week: wk, cover: {}, fog: {}, units: [], loot: [], xp: 0, over: null, ko: 0, lost: 0, auto: false, usedAuto: false, items: (o.items || []).slice() };
+    var S = { map: MP.id, theme: MP.theme, W: W, H: H, h: {}, ter: {}, gath: {}, vents: [], ice: {}, burn: {}, ash: {}, pads: [], noise: 0, stage: 0, wave: null, seed: o.seed || 1, picked: 0, turn: 1, week: wk, cover: {}, fog: {}, units: [], loot: [], xp: 0, over: null, ko: 0, lost: 0, auto: false, usedAuto: false, items: (o.items || []).slice() }; if (o.tune) S.tune = o.tune;
     var st = [], gr = { 1: [], 2: [], 3: [], 4: [] }, nF = 0, nO = 0, x, y;
     for (y = 0; y < H; y++) for (x = 0; x < W; x++) {
       var yy = flip ? H - 1 - y : y, k = key(x, y), c = MP.f[yy][x], h = +MP.h[yy][x], g = null;
@@ -84,14 +85,14 @@ GB.rules2 = (function () {
       else if (c === "f" || c === "v") { S.ter[k] = c === "f" ? "fire" : "steam"; S.vents.push({ x: x, y: y, kind: S.ter[k], off: S.vents.length % RULE.beat }); }
       else if (c === "T" || c === "B" || c === "P") g = TH[c];
       else if (c === "s") { st.push([x, y]); S.pads.push(k); } else if (c === "p") S.pads.push(k); else if (gr[c]) gr[c].push([x, y]);
-      if (g) { var G = M2.GATH[g]; S.gath[k] = { id: g, ing: G.ing, n: G.n, max: G.n }; if (c !== "P") S.cover[k] = { kind: c === "T" ? "full" : "half", id: g, g: true }; }
+      if (g) { var G = M2.GATH[g]; var gn = Math.min(G.n, o.tune && o.tune.node ? o.tune.node[c] : 9); S.gath[k] = { id: g, ing: G.ing, n: gn, max: gn }; if (c !== "P") S.cover[k] = { kind: c === "T" ? "full" : "half", id: g, g: true }; }
     }
     shuffle(st, r); [1, 2, 3, 4].forEach(function (g) { shuffle(gr[g], r); });
     o.party.forEach(function (p, i) { var u = hero(p.key, p.rec, p.hp), c = st[i % st.length]; u.x = c[0]; u.y = c[1]; u.fx = 1; u.fy = 0; S.units.push(u); });
     var n = 0;
     (o.mons || squads(TH, wk)).forEach(function (list, gi) {
       var d = [[0, -1], [1, 0], [0, 1]][Math.floor(r() * 3)];          // 무리는 한쪽을 같이 보고 있어요 (우리 쪽은 안 봄)
-      list.forEach(function (kk, i) { var m = monster(kk, n++, wk, gi >= 2 && o.party.length > 2 && i < Math.floor((wk + gi - 2) / 2)), c = gr[gi + 1][i % gr[gi + 1].length]; m.x = c[0]; m.y = c[1]; m.fx = d[0]; m.fy = d[1]; m.grp = gi + 1; m.awake = false; S.units.push(m); });
+      list.forEach(function (kk, i) { var m = monster(kk, n++, wk, gi >= 2 && o.party.length > 2 && i < Math.floor((wk + gi - 2) / 2), S.tune), c = gr[gi + 1][i % gr[gi + 1].length]; m.x = c[0]; m.y = c[1]; m.fx = d[0]; m.fy = d[1]; m.grp = gi + 1; m.awake = false; S.units.push(m); });
     });
     startParty(S);
     return S;
@@ -196,7 +197,7 @@ GB.rules2 = (function () {
   function iceStep(S, ev) { var z = []; Object.keys(S.ice).forEach(function (k) { var c = un(k); if (--S.ice[k] > 0) return; if (S.ter[k] === "deep" && at(S, c.x, c.y)) { S.ice[k] = 1; return; } delete S.ice[k]; z.push(k); }); if (z.length) ev.push({ t: "melt", ks: z }); }
 
   // ── 소란: 다 차면 발자국이 뜨고, 다음 차례가 끝날 때 그 자리로 몬스터가 와요 ──
-  function need(S) { return RULE.need[Math.min(S.stage, RULE.need.length - 1)]; }
+  function need(S) { return RULE.need[Math.min(S.stage, RULE.need.length - 1)] + (S.tune && S.tune.calm || 0); }
   function nextWave(S) {                    // 다음에 올 몬스터 (미리 정해져 있어서 언제든 볼 수 있어요)
     var r = seeded(S.seed * 31 + S.stage * 977 + 5), pl = []; M2.THEME[S.theme].mons[S.week - 1].forEach(function (l) { l.forEach(function (k) { if (!B.MON[k].shy && pl.indexOf(k) < 0) pl.push(k); }); });
     var n = Math.min(4, (S.week > 1 ? 2 : 1) + Math.floor((S.stage + 1) / 2)), el = Math.max(0, S.stage - (S.week > 1 ? 1 : 2)), out = []; for (var i = 0; i < n; i++) out.push({ k: pl[Math.floor(r() * pl.length)], elite: i < el }); return out;
@@ -218,7 +219,7 @@ GB.rules2 = (function () {
     var w = S.wave; if (!w || S.turn < w.at || S.over) return; S.wave = null; var us = [];
     w.list.forEach(function (q, i) {
       var c = w.cells[i], F = field(S, [c], null), k = Object.keys(F).filter(function (k) { var p = un(k); return !S.cover[k] && !at(S, p.x, p.y); }).sort(function (a, b) { return F[a] - F[b] || (a < b ? -1 : 1); })[0]; if (!k) return; c = un(k);
-      var m = monster(q.k, S.units.filter(function (u) { return u.side; }).length, S.week, q.elite); m.x = c.x; m.y = c.y; m.grp = 2 + S.stage; m.awake = true; m.extra = true; S.units.push(m);
+      var m = monster(q.k, S.units.filter(function (u) { return u.side; }).length, S.week, q.elite, S.tune); m.x = c.x; m.y = c.y; m.grp = 2 + S.stage; m.awake = true; m.extra = true; S.units.push(m);
       faceTo(m, alive(S, 0).sort(function (a, b) { return dist(a, m) - dist(b, m); })[0]); us.push(m.uid);
     });
     ev.push({ t: "arrive", uids: us });
@@ -423,7 +424,7 @@ GB.rules2 = (function () {
     var m = B.MON[t.key], star = lootStar(S, t, how), got = [];
     m.loot.forEach(function (l) {
       if (l.p && rnd() > l.p) return;
-      var n = l.min + Math.floor(rnd() * (l.max - l.min + 1));
+      var n = S.tune && S.tune.one ? 1 : l.min + Math.floor(rnd() * (l.max - l.min + 1));
       for (var i = 0; i < n; i++) { S.loot.push({ id: l.id, star: star }); }
       got.push({ id: l.id, n: n });
     });
@@ -637,8 +638,9 @@ GB.rules2 = (function () {
     // 무리 하나를 다 잡으면 숨 고르기: 잃은 체력을 조금 되찾아요
     [1, 2, 3, 4].forEach(function (g) {
       if ((S.beat = S.beat || {})[g] || !S.units.some(function (m) { return m.side && m.grp === g; }) || alive(S, 1).some(function (m) { return m.grp === g; })) return;
+      var lum = alive(S, 0).some(function (u) { return u.race === "lumina"; });          // 빛의 몸
       S.beat[g] = 1; ev.push({ t: "clear", grp: g, all: !alive(S, 1).length });
-      alive(S, 0).forEach(function (u) { var n = Math.round((u.max - u.hp) * RULE.rest); if (n > 0) { u.hp += n; ev.push({ t: "heal", u: u.uid, n: n, hp: u.hp }); } });
+      alive(S, 0).forEach(function (u) { var n = Math.round((u.max - u.hp) * RULE.rest * (lum ? 2 : 1)); if (n > 0) { u.hp += n; ev.push({ t: "heal", u: u.uid, n: n, hp: u.hp }); } });
     });
   }
 

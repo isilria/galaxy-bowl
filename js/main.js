@@ -50,8 +50,12 @@ window.addEventListener("DOMContentLoaded", function () {
     var sc = document.createElement("script"); sc.src = "js/lab.js?v=" + GB.config.version; sc.onload = function () { GB.go("lab"); }; sc.onerror = function () { GB.go("title"); }; document.head.appendChild(sc); return;
   }
   if (GB.config.labBattle) {      // 전투 시험판 파일도 그 주소로 왔을 때만 차례로 불러와요
-    var L = ["battle2/data", "battle2/dex", "battle2/art-list", "battle2/rules", "battle2/view", "battle2/fx", "battle2/wheel", "battle2/scene", "lab-battle"];
+    var L = ["battle2/style", "battle2/data", "battle2/dex", "battle2/art-list", "battle2/rules", "battle2/view", "battle2/fx", "battle2/wheel", "battle2/scene", "lab-battle"];
     (function next() { var f = L.shift(); if (!f) { GB.go("labBattle"); return; } var s = document.createElement("script"); s.src = "js/" + f + ".js?v=" + GB.config.version; s.onload = next; s.onerror = function () { GB.go("title"); }; document.head.appendChild(s); })(); return;
+  }
+  if (GB.config.trip) {           // 새 원정 해 보기: 새 전투 파일을 불러온 다음 시작 화면으로
+    var T = ["battle2/style", "battle2/data", "battle2/dex", "battle2/art-list", "battle2/rules", "battle2/view", "battle2/fx", "battle2/wheel", "battle2/scene", "battle2/plan", "battle2/trip"];
+    (function next() { var f = T.shift(); if (!f) { GB.go("title"); return; } var s = document.createElement("script"); s.src = "js/" + f + ".js?v=" + GB.config.version; s.onload = next; s.onerror = function () { GB.ui.balloon({ title: "불러오지 못했어요", text: "인터넷이 잠깐 끊긴 것 같아요.", closable: false, buttons: [{ label: "다시 열기", cls: "primary", onClick: function () { window.location.reload(); } }] }); }; document.head.appendChild(s); })(); return;
   }
   GB.go("title");
 });
