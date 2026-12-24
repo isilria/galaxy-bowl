@@ -63,7 +63,7 @@ GB.cookLab = (function () {
       if (HEAD[i]) { var h = el("h3", "cl-h", HEAD[i]); heads.push(h); box.appendChild(h); jump.appendChild(btn("", HEAD[i].replace("전투: ", "전투 "), function () { h.scrollIntoView({ block: "start", behavior: "smooth" }); })); row = el("div", "cl-row"); box.appendChild(row); }
       var b = btn("cl-n", "", function () { run(i); }); b.appendChild(el("b", "", String(i + 1))); b.appendChild(el("span", "", q[0])); bts.push(b); row.appendChild(b);
     });
-    var ver = el("p", "cl-ver", ""); box.appendChild(ver); (function tell() { if (!ver.isConnected && ver.textContent) return; var s = GB.sndReal ? GB.sndReal.state() : ""; ver.textContent = "게임 버전 " + GB.config.version + (s === "바꿈" ? " · 새 소리 여섯 가지 준비됨" : /못/.test(s) ? " · 새 소리를 못 받아서 예전 소리가 나요 (" + s + ")" : " · 새 소리 받는 중"); if (s !== "바꿈") setTimeout(tell, 500); })();      // 견본(js/snd/real.js)이 끼워졌는지 host.appendChild(box);
+    var ver = el("p", "cl-ver", ""); box.appendChild(ver); (function tell() { if (!ver.isConnected && ver.textContent) return; var s = GB.sndReal ? GB.sndReal.state() : ""; ver.textContent = "게임 버전 " + GB.config.version + (s === "바꿈" ? " · 새 소리 여섯 가지 준비됨" : /못/.test(s) ? " · 새 소리를 못 받아서 예전 소리가 나요 (" + s + ")" : " · 새 소리 받는 중"); if (s !== "바꿈") setTimeout(tell, 500); })();      /* 견본(js/snd/real.js)이 끼워졌는지 */ host.appendChild(box);
   }
   function close(fn) { stop(); if (box) box.remove(); box = null; if (fn) fn(); else location.href = "./"; }
   return { open: open, on: function () { return !!box; }, list: L, run: run, stop: stop };

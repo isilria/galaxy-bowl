@@ -8,31 +8,31 @@
 <title>은하 한 그릇 브금 듣기</title>
 <link rel="icon" href="icons/favicon-32.png?v=2" sizes="32x32" type="image/png">
 <link rel="stylesheet" href="fonts/jua/jua.css">
-<link rel="stylesheet" href="css/sound-lab.css?v=0.8.24">
-<link rel="stylesheet" href="css/bgm-lab.css?v=0.8.24">
+<link rel="stylesheet" href="css/sound-lab.css?v=0.8.25">
+<link rel="stylesheet" href="css/bgm-lab.css?v=0.8.25">
 <style>
 :root { --font-title: "Jua", sans-serif; --t: max(12px, env(safe-area-inset-top)); --b: max(12px, env(safe-area-inset-bottom)); --tlx: max(16px, env(safe-area-inset-left)); --brx: max(16px, env(safe-area-inset-right)); }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; } html, body { margin: 0; height: 100%; background: #1b2142; font-family: "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif; touch-action: manipulation; }
 </style>
 </head>
 <body>
-<script src="js/config.js?v=0.8.24"></script>
+<script src="js/config.js?v=0.8.25"></script>
 <script>
 // 게임의 소리 설정을 읽기만 해요
 GB.standalone = navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
 GB.layout = (function () { var k = GB.config.settingsKey, s = { sound: true, volume: 0.6 }; try { Object.assign(s, JSON.parse(localStorage.getItem(k) || "{}")); } catch (e) {}
   return { settings: function () { return s; }, saveSettings: function () { try { localStorage.setItem(k, JSON.stringify(s)); } catch (e) {} } }; })();
 </script>
-<script src="js/sound.js?v=0.8.24"></script>
-<script src="js/fresh.js?v=0.8.24"></script>
-<script src="js/cook/snd.js?v=0.8.24"></script>
-<script src="js/snd/kit.js?v=0.8.24"></script>
-<script src="js/snd/ui.js?v=0.8.24"></script>
-<script src="js/snd/shop.js?v=0.8.24"></script>
-<script src="js/snd/battle.js?v=0.8.24"></script>
-<script src="js/snd/real.js?v=0.8.24"></script>
-<script src="js/bgm.js?v=0.8.24"></script>
-<script src="js/bgm-lab.js?v=0.8.24"></script>
+<script src="js/sound.js?v=0.8.25"></script>
+<script src="js/fresh.js?v=0.8.25"></script>
+<script src="js/cook/snd.js?v=0.8.25"></script>
+<script src="js/snd/kit.js?v=0.8.25"></script>
+<script src="js/snd/ui.js?v=0.8.25"></script>
+<script src="js/snd/shop.js?v=0.8.25"></script>
+<script src="js/snd/battle.js?v=0.8.25"></script>
+<script src="js/snd/real.js?v=0.8.25"></script>
+<script src="js/bgm.js?v=0.8.25"></script>
+<script src="js/bgm-lab.js?v=0.8.25"></script>
 <script>GB.bgmLab.open();</script>
 </body>
 </html>
