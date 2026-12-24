@@ -843,6 +843,27 @@ GB.makeShop = function (show) {      // show: 시작 화면 뒤에서 저절로 
   }
 
   // 주문한 요리 그림 동그라미: 둘레 고리가 남은 인내심. 바 자리 손님 것은 홀 쪽 아래에 둬서 요리사 얼굴을 안 가려요
+  // 돈·손맛·연속 글씨: 진한 알약 바탕에 흰 글씨. 말풍선 위에 뜨고, 주문표나 다른 글씨에 걸리면 옆으로 비켜요
+  function drawFloats(ctx, w, blocks) {
+    if (!rt.floats.length) return;
+    var fz = Math.max(16, Math.min(20, cam.tw * 0.28)), bh = fz + 14, S = GB.layout.safe(), put = [], bars = [], n = document.querySelector("#ui .rail"), says = (blocks || []).filter(function (b) { return b.x0 != null; });
+    if (n && n.offsetWidth) bars.push({ x0: n.offsetLeft - 4, x1: n.offsetLeft + n.offsetWidth + 4, y0: -99, y1: n.offsetTop + n.offsetHeight + 3 });
+    ctx.save(); ctx.font = GB.font(fz); ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineWidth = 2;
+    rt.floats.forEach(function (f) {
+      var c = cellCenter(f.gx, f.gy), hw = ctx.measureText(f.text).width / 2 + 12, y0 = c.y - cam.tw * 1.12 - sayFont() - 18 - bh / 2;
+      if (f.t0 == null) f.t0 = f.t;
+      var at = function (d) { var x = Math.max(S.l + hw, Math.min(w - S.r - hw, c.x + d[0])), y = y0 + d[1]; return { x: x, y: y, x0: x - hw, x1: x + hw, y0: y - bh / 2, y1: y + bh / 2 }; };
+      var hit = function (b, list) { return list.some(function (q) { return b.x0 < q.x1 && b.x1 > q.x0 && b.y0 < q.y1 && b.y1 > q.y0; }); };
+      if (!f.at) {      // 처음 뜰 때 한 번 자리를 골라요
+        var side = hw + 66, low = bh / 2 + sayFont() / 2 + 13, L = [[0, 0], [side, low], [-side, low], [side, 0], [-side, 0], [0, -bh - 3], [side, low + bh + 3], [-side, low + bh + 3]];
+        f.at = L.filter(function (d) { return !hit(at(d), bars.concat(put, says)); })[0] || L.filter(function (d) { return !hit(at(d), bars.concat(put)); })[0] || L[1];
+      }
+      var b = at(f.at), up = Math.min(6, (f.t0 - f.t) * 14); put.push(b);
+      ctx.globalAlpha = Math.min(1, f.t * 2.5); ctx.fillStyle = "rgba(43,26,46,.94)"; ctx.strokeStyle = f.color; GB.assets.roundRect(ctx, b.x0, b.y0 - up, hw * 2, bh, bh / 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#fff"; ctx.fillText(f.text, b.x, b.y - up + 1);
+    });
+    ctx.restore();
+  }
   function ORD_R() { return Math.max(14.5, cam.tw * 0.255); }
   function dishBubbles(ctx, list) {
     var R = ORD_R(), put = [];
@@ -1394,13 +1415,7 @@ GB.makeShop = function (show) {      // show: 시작 화면 뒤에서 저절로 
       if (GB.eve && rt.phase === "open" && !show) GB.eve.draw(ctx, rt, cellCenter, cam.tw, t, out);      // 연기와 느낌표, 물컵, 졸음
       says.forEach(function (q) { bubble(ctx, q[0], q[0].bubble.text, { seated: q[1] }); });
       rt.walkers.forEach(function (wk) { if (wk.bubble) bubble(ctx, wk, wk.bubble.text); });
-      rt.floats.forEach(function (f) {
-        var c = cellCenter(f.gx, f.gy);
-        ctx.save(); ctx.globalAlpha = Math.min(1, f.t); ctx.font = GB.font(Math.max(15, cam.tw * 0.26)); ctx.textAlign = "center";
-        ctx.lineWidth = 3; ctx.strokeStyle = "rgba(20,20,40,.85)"; ctx.fillStyle = f.color;
-        var y = c.y - cam.tw * 1.4 - (1.6 - f.t) * 24;
-        ctx.strokeText(f.text, c.x, y); ctx.fillText(f.text, c.x, y); ctx.restore();
-      });
+      drawFloats(ctx, w, blocks);
     },
     tap: function (x, y) {
       if (!rt) return;
