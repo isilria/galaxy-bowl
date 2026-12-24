@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""맥에서 뽑은 효과음 견본(mp3) 18개를 게임용 한 파일로 묶기 (0.8.23, 인계서 0-44)
+"""맥에서 뽑은 효과음 견본(mp3) 18개와 광선검(21번)을 게임용 한 파일로 묶기 (0.8.23, 인계서 0-44)
    python3 tools/snd-pack.py <견본 폴더> : assets/snd/real.mp3 를 만들고 js/snd/real.js 의 MAP 줄을 고쳐요. ffmpeg 와 numpy 필요
    여기서는 자르기와 고르기만 하고, 크기와 세기는 js/snd/real.js 가 틀 때 맞춰요"""
 import sys, os, re, glob, subprocess, numpy as np
@@ -23,6 +23,7 @@ for i, (n, t) in enumerate(((7, 0.25), (8, 0.3), (9, 0.15))): C.append(("ship%d"
 for i, (n, t) in enumerate(((10, 0.695), (11, 0.638), (12, 0.555))): C.append(("egg%d" % i, cut(load(n), t, 0.5, 0.002, 0.12)))                          # 계란: 톡, 빠지직
 for i, (n, t) in enumerate(((13, 0.42), (14, 0.40), (15, 0.42))): C.append(("milk%d" % i, cut(even(eq(load(n), [(200, -12), (420, 0), (9000, 0), (15000, -6)]), 0.6, 0.85), t, 2.65)))      # 우유: 뒤로 갈수록 작아지는 것을 고르게
 for i, (n, t, z) in enumerate(((16, 0.028, .31), (16, 0.60, .3), (17, 0.075, .3), (17, 0.665, .27), (18, 0.072, .32), (18, 0.655, .3))): C.append(("tube%d" % i, cut(load(n), t, z, 0.002, 0.06)))
+C.append(("saber0", cut(eq(load(21), [(70, -20), (130, -12), (300, 0), (600, 6), (1200, 10), (3000, 11), (6000, 6), (12000, 0)]), 0.12, 1.42, 0.02, 0.35)))      # 광선검: 낮은 웅 소리가 폰에서 안 들려서 위를 올려요. 가장 센 때가 여기서 0.37초
 gap = np.zeros(int(0.06 * R)); mark = 0.9 * np.sin(2 * np.pi * 1000 * np.arange(441) / R); out = [np.zeros(4410), mark, gap]; at = 441 + len(gap); MAP = {}      # 맨 앞의 삐 는 자리 맞추기용 (mp3 는 풀 때마다 앞에 빈 데가 붙어요)
 for k, d in C:
     d = d / abs(d).max() * 0.8; q = MAP.setdefault(re.sub(r"\d+$", "", k), []); q.append([at, len(d)]); out += [d, gap]; at += len(d) + len(gap)

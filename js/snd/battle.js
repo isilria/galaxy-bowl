@@ -17,7 +17,7 @@
 
   // ── 휘두르고 쏘기
   def("swing", { n: 3, gap: 0.08, len: 0.24, db: -24 }, function (d, v) { hiss(d, 0, 0.22, "bp", [650 + v * 60, 2600], 1.5, function (k) { return Math.pow(Math.sin(Math.pow(k, 1.3) * Math.PI), 2); }); });
-  def("saber", { n: 3, gap: 0.08, len: 0.42, db: -21 }, function (d, v) { osc(d, 0, 0.4, line(118 + v * 8, 236 + v * 10, 142), hump(0.45, 1.1), SAW); osc(d, 0, 0.4, line(121 + v * 8, 241 + v * 10, 145), hump(0.45, 1.1), SAW); hiss(d, 0.05, 0.28, "bp", [900, 2300], 1.2, function (k) { return 0.6 * Math.pow(Math.sin(k * Math.PI), 2); }); });      // 부우웅
+  def("saber", { n: 3, gap: 0.08, len: 0.57, db: -21 }, function (d, v) { osc(d, 0.15, 0.4, line(118 + v * 8, 236 + v * 10, 142), hump(0.45, 1.1), SAW); osc(d, 0.15, 0.4, line(121 + v * 8, 241 + v * 10, 145), hump(0.45, 1.1), SAW); hiss(d, 0.2, 0.28, "bp", [900, 2300], 1.2, function (k) { return 0.6 * Math.pow(Math.sin(k * Math.PI), 2); }); });      // 부우웅 (견본을 못 받았을 때. 평소에는 js/snd/real.js)
   def("whip", { n: 2, gap: 0.1, len: 0.36, db: -23 }, function (d) { hiss(d, 0, 0.34, "bp", [500, 1100], 1.6, function (k) { return 0.6 * Math.sin(k * Math.PI) * (0.6 + 0.4 * Math.sin(k * 26)); }); hiss(d, 0.16, 0.19, "bp", [1100, 4200], 1.6, function (k) { return k * k * (k > 0.9 ? (1 - k) * 10 : 1); }); });      // 휘리릭
   def("claw", { n: 3, gap: 0.08, len: 0.2, db: -23 }, function (d, v) { [0, 0.035, 0.07].forEach(function (t, i) { hiss(d, t, 0.09, "bp", [1500 + i * 300 + v * 100, 3400], 1.8, function (k) { return 0.6 * Math.sin(k * Math.PI); }); }); });
   def("throw", { n: 2, gap: 0.1, len: 0.32, db: -23 }, function (d, v) { hiss(d, 0, 0.3, "bp", [700, 1700], 1.2, function (k) { return Math.sin(k * Math.PI) * (0.4 + 0.6 * Math.abs(Math.sin(k * (v ? 13 : 10)))); }); });
