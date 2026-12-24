@@ -91,7 +91,7 @@ GB.live = (function () {
   }
   // order: 주문한 요리 동그라미는 시킨 직후에만 잠깐 (가게가 안 가리게)
   // 장부 왼쪽의 빈 자리 가운데 (제목 아래로 조금 내려서)
-  function frame(n, w, h) { var L = LOOK[n]; return { tw: Math.max(box.w / L.cells, h * 0.105), at: L.at, x: box.x + box.w / 2, y: h * 0.56 }; }
+  function frame(n, w, h) { var L = LOOK[n]; return { tw: Math.max(Math.min(box.w / L.cells, h * 0.136), h * 0.105), at: L.at, x: box.x + box.w / 2, y: h * (box.w / L.cells > h * 0.136 ? 0.6 : 0.56) }; }      // 옆으로 긴 화면에서는 높이에 맞춰서, 제목이 주방을 덜 가리게
   function draw(ctx, w, h, t, left, right) {
     if (!on || shown <= 0) return 0;
     box = { x: left, w: right - left, h: h };

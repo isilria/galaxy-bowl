@@ -198,6 +198,10 @@ button { font-family: inherit; color: inherit; margin: 0; cursor: pointer; }
 .ledger-btns { display: flex; flex-direction: column; gap: 13px; } .ledger-btns .btn.go { min-height: calc(70px * var(--u)); font-size: calc(28px * var(--u)); }
 .version { margin-top: 12px; text-align: center; font-size: 15px; font-weight: 700; color: #6b4327; }
 .short.at-title #panel { padding: 12px 18px 16px; right: calc(var(--r) + 60px); } .short .ledger-row, .short .ledger-text { font-size: 16px; } .short .ledger-row b { font-size: 17px; } .short .ledger-btns { flex-direction: row; gap: 10px; } .short .ledger-btns .btn { flex: 1 1 0; padding: 6px; font-size: 19px; } .short .ledger-btns .btn.go { flex-grow: 1.4; font-size: 23px; } .short .version { display: none; }
+/* 접은 화면(높이 540 아래)의 시작 화면: 장부를 오른쪽에 작게 모아서 뒤의 가게가 보이게. 펼친 화면은 위 그대로 */
+.short.at-title #panel { width: 250px; right: max(var(--r), 2.5%); padding: 9px 13px 13px; border-radius: 17px; }
+.short.at-title .ledger-head { font-size: 18px; padding-bottom: 5px; margin-bottom: 4px; } .short.at-title .ledger-row { min-height: 23px; gap: 6px; font-size: 15px; white-space: nowrap; } .short.at-title .ledger-row b { font-size: 15px; } .short.at-title .ledger-text { font-size: 15px; line-height: 1.35; margin: 0 0 3px; }
+.short.at-title .ledger-bar { height: 12px; margin: 5px 0 9px; } .short.at-title .ledger-btns { gap: 8px; } .short.at-title .ledger-btns .btn { min-height: 44px; padding: 3px 4px; border-radius: 14px; border-width: 2.5px; font-size: 15px; white-space: nowrap; } .short.at-title .ledger-btns .btn.go { font-size: 19px; flex-grow: 1.35; min-width: 86px; }
 
 /* ── 낮 화면 ───────────────────────────── */
 .note { display: flex; align-items: center; gap: calc(16px * var(--u)); min-height: calc(74px * var(--u)); padding: 4px calc(20px * var(--u)) 4px calc(9px * var(--u)); border-radius: calc(24px * var(--u)); background: var(--cream); border: 3px solid var(--ink); box-shadow: 0 5px 0 rgba(60,35,20,.65); }
