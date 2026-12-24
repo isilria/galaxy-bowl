@@ -16,7 +16,7 @@ const GREED = process.argv[3] == null ? 1 : +process.argv[3], MS = M.MAP.slice(+
 for (const m of MS) for (let w = 1; w <= 4; w++) for (const n of [2, 3]) {
   let stg = 0, boom = 0, left0 = 0, win = 0, turns = 0, ko = 0, lost = 0, pick = 0, loot = 0, max = 0;
   for (let i = 0; i < N; i++) {
-    const S = R.create({ map: m, party: party(n, w), week: w, seed: i * 77 + w, flip: i % 2 === 1 }); S.greed = GREED; let guard = 0;
+    const S = R.create({ map: m, party: party(n, w), week: w, seed: i * 77 + w, flip: i % 2 === 1, nx: process.env.NX === "1" }); S.greed = GREED; let guard = 0;
     while (!S.over && S.turn < 60 && guard++ < 900) {
       const st = R.aiStep(S); if (st) { const ev = R.aiRun(S, st); boom += ev.filter(e => e.t === "boom").length; ev.forEach(e => { if (e.t === "magic" || e.t === "skill") used[e.id] = (used[e.id] || 0) + 1; }); continue; }
       const C = R.clone(S), pre = R.intents(C), at0 = {}; S.units.forEach(u => at0[u.uid] = [u.x, u.y, u.hp]);

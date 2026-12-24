@@ -13,6 +13,7 @@ GB.scenes.battle2 = (function () {
   var EMO = { rat: "🐭", shroom: "🍄", snail: "🐌", toad: "🐸", crab: "🦀", dillo: "🥔", pepper: "🌶", rabbit: "🐰" }, FACE = { owner: "지", nari: "나", rock: "바", ciel: "시" }, FCOL = { owner: "#f39a4c", nari: "#ff9a5c", rock: "#8d9a8a", ciel: "#5cb8e8" };
 
   function xy(x, y) { return V.xy(x, y); }
+  function gearOf(id) { return b && b.S.nx ? GB.b2next.gear(id) : BD.GEAR[id]; }
   function pref(k, d) { var v = GB.layout.settings()[k]; return v == null ? d : v; }
   function setPref(k, v) { GB.layout.settings()[k] = v; GB.layout.saveSettings(); }
   function starText(n) { return "★".repeat(n); }
@@ -41,7 +42,7 @@ GB.scenes.battle2 = (function () {
   function marksNow() {              // 위험 칸, 들키는 칸
     var on = pref("btDanger", false), u = sel(), x, y; b.danger = on ? R.danger(b.S) : null; b.sight = null; b.seen = {};
     if (on) { b.sight = {}; for (x = 0; x < g.W; x++) for (y = 0; y < g.H; y++) if (R.seenAt(b.S, { x: x, y: y }).length) b.sight[R.key(x, y)] = 1; }
-    if (u) Object.keys(b.reach).forEach(function (k) { if (b.reach[k].d && stand(k) && R.seenAt(b.S, R.un(k)).length) b.seen[k] = 1; });
+    if (u) Object.keys(b.reach).forEach(function (k) { if (b.reach[k].d && stand(k) && R.seenAt(b.S, R.un(k), u).length) b.seen[k] = 1; });
   }
 
   // ── 일어난 일 차례로 보여 주기 ─────────────
@@ -263,15 +264,16 @@ GB.scenes.battle2 = (function () {
   }
   function reachNow() { var u = sel(); b.reach = u ? R.reach(b.S, u, R.stepsLeft(b.S, u)) : {}; }
   function stand(k, u) { var c = b.reach[k]; return c && (!c.noStop || !c.d); }
-  function spec() { var u = sel(); return b.mode && b.mode !== "face" && b.mode !== "finish" && b.mode !== "item" ? R.skillSpec(b.mode) : R.weaponSpec(u); }
+  function spec() { var u = sel(); return b.mode && b.mode !== "atk" && b.mode !== "face" && b.mode !== "finish" && b.mode !== "item" ? R.skillSpec(b.mode) : R.weaponSpec(u); }
   function areaMode() { var K = BD.SKILL[b.mode]; return K && K.at === "cell" ? K : null; }
 
   // 이 적을 칠 수 있는 칸들 (앞·옆·뒤, 명중률)
   function spots(u, t) {
+    var cost = b.mode && BD.SKILL[b.mode] ? R.apCost(u, b.mode) : R.atkCost(u);
     var out = {}, sp = spec(), best = null;
     if (u.acted || u.sleep) return { list: out, best: null };
     Object.keys(b.reach).forEach(function (k) {
-      if (!stand(k) || R.apLeft(b.S, u, b.reach[k].d) < 2) return;
+      if (!stand(k) || R.apLeft(b.S, u, b.reach[k]) < cost) return;
       var p = R.un(k); if (!R.inRange(b.S, p, t, sp)) return;
       var c = R.calc(b.S, u, t, p, sp); out[k] = c;
       var s = c.ev - b.reach[k].d * 0.02 + (b.fog[k] ? -1 : 0);
@@ -284,7 +286,7 @@ GB.scenes.battle2 = (function () {
     b.hyp = null; var p = b.pend, u = sel();
     if (!p || !p.k || p.kind === "foe") return;
     var S = R.clone(b.S), v = R.get(S, u.uid), q = R.un(p.k), go = p.k !== R.key(u.x, u.y); v.x = q.x; v.y = q.y; if (go) v.face = false;
-    p.seen = R.seenAt(S, v).map(function (m) { return m.grp; }); S.units.forEach(function (m) { if (m.side && p.seen.indexOf(m.grp) >= 0) m.awake = true; });
+    p.seen = R.seenAt(S, v, v).map(function (m) { return m.grp; }); S.units.forEach(function (m) { if (m.side && p.seen.indexOf(m.grp) >= 0) m.awake = true; });
     S.fc = {};
     if (p.kind === "move") {
       p.dirs = dirsAt(S, v); var best = p.dirs.slice().sort(function (a, c) { return (a.dmg - c.dmg) || (p.look ? lookGap(q, p.look, a.d) - lookGap(q, p.look, c.d) : lookFoe(S, q, a.d) - lookFoe(S, q, c.d)); })[0];
@@ -311,13 +313,45 @@ GB.scenes.battle2 = (function () {
     b.pend.dir = d; confirm();
   }
   function here(u) { return R.key(u.x, u.y); }
+  /* 새 규칙의 공격 화면 (사용자 12-24): 공격이나 기술을 고르면 닿는 칸이 노란색 → 한 칸을 누르면 실제로 맞는 칸이 빨간색 → 빨간 칸을 한 번 더 누르면 공격
+     b.mode = "atk" 또는 기술 번호. 동료에게 쓰는 기술과 불 마무리, 물건은 예전 그대로예요 */
+  function zoning() { return !!(b && b.S.nx && b.mode && !b.busy && !(b.pend && b.pend.kind === "where") && (b.mode === "atk" || BD.SKILL[b.mode] && BD.SKILL[b.mode].to !== "ally")); }
+  function zone() {
+    if (!zoning()) return null; var u = sel(), S = b.S, id = b.mode, tag = id + u.uid + here(u) + S.turn + b.log.length, K = BD.SKILL[id], z = {}, x, y; if (!u) return null; if (b.zoneT === tag) return b.zoneC; b.zoneT = tag;
+    if (K && K.to === "self") red0(selfArea(u, id)).forEach(function (k) { z[k] = 1; });
+    else if (K && K.sweep) R.DIRS.forEach(function (d) { R.lineCells(S, u, d[0], d[1], K.rng).forEach(function (c) { z[R.key(c.x, c.y)] = 1; }); });
+    else for (x = Math.max(0, u.x - 12); x <= Math.min(g.W - 1, u.x + 12); x++) for (y = Math.max(0, u.y - 12); y <= Math.min(g.H - 1, u.y + 12); y++) {
+      var c = { x: x, y: y }, k = R.key(x, y), cv = S.cover[k]; if (x === u.x && y === u.y && !(K && K.at === "cell" && !K.wall)) continue;
+      if (K && K.at === "cell") { if (R.dist(u, c) <= K.rng) z[k] = 1; continue; }
+      if (cv && !(R.breakable(cv) && !K)) continue; if (R.inRange(S, u, c, cv && !K ? R.crateSpec(S, u, k) : spec())) z[k] = 1;
+    }
+    return b.zoneC = z;
+  }
+  function red0(l) { return l.map(function (c) { return typeof c === "string" ? c : R.key(c.x, c.y); }); }
+  function redOf(l) { var o = {}; red0(l).forEach(function (k) { o[k] = 1; }); return o; }
+  function selfArea(u, id) { var K = BD.SKILL[id], l = [], x, y; if (K.area) return R.areaCells(b.S, id, u, u); if (!K.rng) return [{ x: u.x, y: u.y }]; for (x = 0; x < g.W; x++) for (y = 0; y < g.H; y++) if (R.dist(u, { x: x, y: y }) <= K.rng) l.push({ x: x, y: y }); return l; }
+  function aimAt(x, y) {                     // 노란 칸을 눌렀을 때: 빨간 칸을 보여 줘요. empty = 맞을 이가 없음
+    var u = sel(), S = b.S, id = b.mode === "atk" ? null : b.mode, K = id && BD.SKILL[id], k = R.key(x, y), q = { x: x, y: y }, me = here(u), o = R.at(S, x, y), c = S.cover[k], p = null, red = [q];
+    if (K && K.at === "cell") { p = R.spellOk(S, u, id, q) ? spellPend(u, id, q) : null; red = R.areaCells(S, id, q, u); }
+    else if (K && K.sweep) {
+      var f = { x: u.x, y: u.y, fx: 0, fy: 0 }; R.faceTo(f, q); red = R.lineCells(S, u, f.fx, f.fy, K.rng); var hit = red.map(function (z) { return R.at(S, z.x, z.y); }).filter(function (m) { return m && m.side && R.inRange(S, u, m, spec()); }), tr = red.filter(function (z) { return R.castOk(S, u, id, z); })[0];
+      if (hit.length) { p = foePend(u, hit[0], id); p.also = hit.slice(1).map(function (m) { return m.uid; }); } else if (tr) p = { kind: "cast", x: tr.x, y: tr.y, k: me, skill: id };
+    } else if (o && o.side) p = foePend(u, o, id);
+    else if (K) p = R.castOk(S, u, id, q) ? { kind: "cast", x: x, y: y, k: me, skill: id } : null;
+    else if (c && R.breakable(c) && R.inRange(S, u, q, R.crateSpec(S, u, k))) { p = { kind: "crate", x: x, y: y, k: me }; if (c.gas) red = R.tankCells(S, x, y, c.gas); }
+    p = p || { kind: "empty", x: x, y: y, k: me, skill: id }; p.red = redOf(red); setPend(p); return true;
+  }
+  function foePend(u, t, id) { var sp = {}; sp[here(u)] = R.calc(b.S, u, t, u, spec()); return { kind: "foe", t: t.uid, spots: sp, k: here(u), skill: id }; }
+  function attackMode() { var u = sel(); b.pend = null; b.hyp = null; b.mode = "atk"; GB.sfx.play("tap"); refresh(); if (!R.alive(b.S, 1).some(function (m) { return zone()[R.key(m.x, m.y)]; })) GB.ui.toast(tooNear(u) ? NEAR : "노란 칸 안에 적이 없어요. 취소하고 파란 칸으로 다가가요", 2400); }
   function pendMove(k, look, redo) { b.mode = null; var q = R.un(k); follow(q.x, q.y); setPend({ kind: "move", k: k, look: look || null, redo: redo || null }); }
-  function stands(u, need, ok) { var out = {}; Object.keys(b.reach).forEach(function (k) { if (b.reach[k].d && stand(k) && R.apLeft(b.S, u, b.reach[k].d) >= need && ok(R.un(k))) out[k] = 1; }); return Object.keys(out).length ? out : null; }
+  function stands(u, need, ok) { var out = {}; Object.keys(b.reach).forEach(function (k) { if (b.reach[k].d && stand(k) && R.apLeft(b.S, u, b.reach[k]) >= need && ok(R.un(k))) out[k] = 1; }); return Object.keys(out).length ? out : null; }
   // 지금 자리에서는 안 닿을 때: 어디 서면 되는지 보여 주기만. 칸을 누르면 이동 고르기로
   function where(o) { b.pend = Object.assign({ kind: "where" }, o); b.hyp = null; GB.sfx.play("tap"); card(); scene.panel(); GB.stage.requestDraw(); return true; }
   function aim(t) {
     var u = sel(), sp = spots(u, t), me = here(u), md = b.mode;
     if (!sp.best) return false;
+    if (b.S.nx && sp.list[me] && md !== "finish" && md !== "item") { if (!md) b.mode = "atk"; return aimAt(t.x, t.y); }
+    if (md === "atk") md = null;
     if (!sp.list[me]) return where({ t: t.uid, spots: sp.list, look: { x: t.x, y: t.y }, skill: md, redo: function () { b.mode = md; var v = R.get(b.S, t.uid), w = sel(); if (v && v.hp > 0 && w && !w.acted && spots(w, v).list[here(w)]) aim(v); else b.mode = null; } });
     setPend({ kind: "foe", t: t.uid, spots: sp.list, k: me, skill: b.mode && b.mode !== "finish" && b.mode !== "item" ? b.mode : null, finish: b.mode === "finish" });
     return true;
@@ -327,7 +361,7 @@ GB.scenes.battle2 = (function () {
     var c = u.ap >= 1 && stands(u, 1, function (p) { return R.pickOk(b.S, u, k, p); }); return c ? (b.mode = null, where({ x: q.x, y: q.y, cells: c, name: CN[b.S.gath[k].id], redo: function () { if (R.pickOk(b.S, sel(), k)) aimPick(k); } })) : false;
   }
   function aimCrate(x, y) {           // 상자와 통
-    var u = sel(), k = R.key(x, y), c = b.S.cover[k], q = { x: x, y: y }, sp = R.crateSpec(b.S, u, k); if (u.acted || !R.breakable(c)) return false;
+    var u = sel(), k = R.key(x, y), c = b.S.cover[k], q = { x: x, y: y }, sp = R.crateSpec(b.S, u, k); if (u.acted || !R.breakable(c)) return false; if (b.S.nx && u.ap >= 2 && R.inRange(b.S, u, q, sp)) { b.mode = "atk"; return aimAt(x, y); }
     if (u.ap >= 2 && R.inRange(b.S, u, q, sp)) { b.mode = null; setPend({ kind: "crate", x: x, y: y, k: here(u) }); return true; }
     var l = stands(u, 2, function (p) { return R.inRange(b.S, p, q, sp); }); return l ? (b.mode = null, where({ x: x, y: y, cells: l, name: CN[c.id], look: q, tank: c.gas, redo: function () { aimCrate(x, y); } })) : false;
   }
@@ -355,7 +389,7 @@ GB.scenes.battle2 = (function () {
   function allySpots(u, id, v) {
     var best = null;
     Object.keys(b.reach).forEach(function (k) {
-      if (!stand(k) || R.apLeft(b.S, u, b.reach[k].d) < 2) return;
+      if (!stand(k) || R.apLeft(b.S, u, b.reach[k]) < 2) return;
       if (v === u && b.reach[k].d) return;
       if (R.allyOk(b.S, u, id, v, v === u ? null : R.un(k)) && (!best || b.reach[k].d < b.reach[best].d)) best = k;
     });
@@ -366,12 +400,12 @@ GB.scenes.battle2 = (function () {
   function castCells(u, id) {
     var out = {}, sp = R.skillSpec(id); if (!sp.re || !R.canSkill(u, id)) return out;
     var cs = []; for (var x = 0; x < g.W; x++) for (var y = 0; y < g.H; y++) if (R.reacts(b.S, R.key(x, y), sp.re)) cs.push({ x: x, y: y });
-    Object.keys(b.reach).forEach(function (k) { if (!stand(k) || R.apLeft(b.S, u, b.reach[k].d) < R.apCost(u, id)) return; var p = R.un(k); cs.forEach(function (c) { var q = R.key(c.x, c.y); if (R.castOk(b.S, u, id, c, p) && (!out[q] || b.reach[k].d < b.reach[out[q]].d)) out[q] = k; }); });
+    Object.keys(b.reach).forEach(function (k) { if (!stand(k) || R.apLeft(b.S, u, b.reach[k]) < R.apCost(u, id)) return; var p = R.un(k); cs.forEach(function (c) { var q = R.key(c.x, c.y); if (R.castOk(b.S, u, id, c, p) && (!out[q] || b.reach[k].d < b.reach[out[q]].d)) out[q] = k; }); });
     return out;
   }
   function gatherSpot(u, gk) {        // 그 열매를 딸 수 있는 가장 가까운 칸 (안 들키는 칸 먼저)
     var best = null;
-    Object.keys(b.reach).forEach(function (k) { if (!stand(k) || R.apLeft(b.S, u, b.reach[k].d) < 1 || !R.pickOk(b.S, u, gk, R.un(k))) return; var v = b.reach[k].d + (R.seenAt(b.S, R.un(k)).length ? 0.5 : 0); if (!best || v < best.v) best = { k: k, v: v }; });
+    Object.keys(b.reach).forEach(function (k) { if (!stand(k) || R.apLeft(b.S, u, b.reach[k]) < 1 || !R.pickOk(b.S, u, gk, R.un(k))) return; var v = b.reach[k].d + (R.seenAt(b.S, R.un(k), u).length ? 0.5 : 0); if (!best || v < best.v) best = { k: k, v: v }; });
     return best && best.k;
   }
   function follow(x, y) { if (!b || !V.visible(xy(x, y), g.w * 0.75)) { if (b) b.camT = V.target(x, y); } }
@@ -402,7 +436,7 @@ GB.scenes.battle2 = (function () {
   function confirm() {
     var p = b.pend, u = sel(); if (!p || b.busy || !u) return;
     var ev = [], tips = GB.state.get().tips; tips.n = (tips.n || 0) + 1; if (tips.n >= 12) tips.again = true;
-    if (p.kind === "where") return;
+    if (p.kind === "where" || p.kind === "empty") return;
     if (p.kind === "move") { var q = R.un(p.k); ev = (R.quiet(b.S) && pref("b2Party", true) ? R.march(b.S, u, q.x, q.y, p.dir) : R.move(b.S, u, q.x, q.y, p.dir)) || []; b.redo = p.redo; }
     else if (p.kind === "foe") {
       var t = R.get(b.S, p.t);
@@ -435,7 +469,13 @@ GB.scenes.battle2 = (function () {
   // ── 누르기 ─────────────────────────
   function faceMode() { b.pend = null; b.hyp = null; b.fdirs = null; b.mode = b.mode === "face" ? null : "face"; GB.sfx.play("tap"); card(); scene.panel(); GB.stage.requestDraw(); }
   function tapCell(x, y) {
-    var u = sel(), o = R.at(b.S, x, y), k = R.key(x, y), p = b.pend;
+    var u = sel(), o = R.at(b.S, x, y), k = R.key(x, y), p = b.pend, zn = u && zone();
+    if (zn) {                                // 노란 칸과 빨간 칸
+      if (p && p.red && p.red[k] && p.kind !== "empty") { confirm(); return; }
+      if (zn[k] && !(p && p.kind === "self")) { aimAt(x, y); return; }
+      if (o && o.side && b.mode !== "finish") { var md0 = b.mode; if (BD.SKILL[md0] && BD.SKILL[md0].to !== "foe") { GB.ui.toast("노란 칸 안을 골라 주세요"); return; } if (md0 === "atk") b.mode = null; if (aim(o)) return; b.mode = md0; GB.ui.toast(tooNear(u) ? NEAR : "이번 차례에는 안 닿아요. 노란 칸 안을 골라 주세요"); return; }
+      b.mode = null; b.pend = null; b.hyp = null; refresh(); return;
+    }
     if (b.mode === "face" && u) { b.mode = null; refresh(); return; }
     // 두 번째 누르기 = 실행
     if (p && ((p.kind === "foe" && o && o.uid === p.t) || (p.kind === "move" && p.k === k) || (p.kind === "ally" && o && o.uid === p.t) || ((p.kind === "crate" || p.kind === "cast" || p.kind === "spell") && p.x === x && p.y === y) || (p.kind === "gather" && p.gk === k) || (p.kind === "item" && (p.t ? o && o.uid === p.t : p.x != null ? p.x === x && p.y === y : o === u)))) { confirm(); return; }
@@ -490,7 +530,7 @@ GB.scenes.battle2 = (function () {
   function nzRow(n) { var S = b.S, N = R.need(S), full = !S.wave && S.noise + n >= N; return [full ? "warn" : "", full ? "소란이 다 차요! 다음 차례 끝에 몬스터 " + R.nextWave(S).length + "마리" : "소란 " + S.noise + "→" + (S.noise + n) + "/" + N]; }
   // ── 미리보기 (아래 상태 자리에 대신 나와요) ────────────
   function card() {
-    var el = dom.pv; if (!el) return;
+    var el = dom.pv; if (!el) return; if (dom.main) dom.main.classList.toggle("nx-wait", !!(zoning() && (!b.pend || b.pend.kind === "empty")));
     var p = b.pend, u = sel();
     el.innerHTML = ""; dom.info.classList.remove("has-pv"); var KT = p && p.skill && BD.SKILL[p.skill];
     if (!p || b.busy) return;
@@ -508,8 +548,11 @@ GB.scenes.battle2 = (function () {
         rows.push(["", "피해 " + (c.lo === c.hi ? c.lo : c.lo + "~" + c.hi) + (c.hits > 1 ? " ×" + c.hits : "") + " · 치명타 " + Math.round(c.crit * 100) + "%" + (c.shell ? " · 껍데기" : "") + (c.claw ? " · 집게가 막음" : "") + (c.cover ? " · " + (CN[c.coverId] || "엄폐") + " " + (c.cover === "full" ? "−50%" : "−25%") : "") + (c.dh ? (c.dh > 0 ? " · 위에서 +" : " · 아래에서 −") + Math.abs(c.dh) * 10 + "%" : "")]);
         var gT = R.ter(b.S, t); if (re === "fire" && gT === "grass") rows.push(["warn", "풀숲에 불이 붙어요"]); if (re === "ice" && gT === "water") rows.push(["loot", "물이 얼고 걸음 −2"]);
         if (u.gun && !p.skill) { var sy1 = R.strayOf(b.S, u, t), gy = sy1.k && b.S.gath[sy1.k]; if (gy && c.hit < 0.995) rows.push(["warn", "빗나가면 " + J2(CN[gy.id], "이/가") + " 맞아요" + ((gy.scar || 0) + 1 >= R.RULE.scar ? ". 이번에 맞으면 못 따요" : "")]); }
+        if (p.also && p.also.length) rows.push(["loot", "함께 맞아요: " + p.also.map(nm).join(", ")]);
         rows.push(["loot", "잡으면 " + nm0 + " " + starText(star) + (star < 3 && how.kind === "slash" ? " · 치명타면 ★★★" : "")]);
       }
+    } else if (p.kind === "empty") {
+      rows = [["big", "여기에는 맞을 적이 없어요"], ["", "빨간 칸이 맞는 자리예요. 적이 들어가는 노란 칸을 골라 주세요"]]; KT = null;
     } else if (p.kind === "info") {
       var m = R.get(b.S, p.t), M = BD.MON[m.key]; pos = m;
       rows = [["big", m.name + " · " + BD.EL[m.elm].name + "속성 · 체력 " + m.hp + "/" + m.max, [m.elm]], ["loot", affLine(m.elm)], ["", M.loot.map(function (l) { return ingName(l.id); }).join(", ")], ["", M.tip], ["loot", "꾹 누르면 기술, 재료, 요리까지 보여요"]];
@@ -518,8 +561,8 @@ GB.scenes.battle2 = (function () {
       pos = R.un(p.k);
       var d = b.reach[p.k].d, th = (b.hyp || []).filter(function (q) { return q.target === u.uid; });
       var T1 = R.ter(b.S, R.un(p.k)), dh = R.ht(b.S, R.un(p.k)) - R.ht(b.S, u), hot1 = R.hotCells(b.S)[p.k];
-      rows = [["big", "방향을 누르면 가요 · 걸음 " + d + (R.quiet(b.S) ? "/" + R.stepsLeft(b.S, u) : "") + " · 남는 행동력 " + R.apLeft(b.S, u, d) + (dh ? dh > 0 ? " · 높은 곳" : " · 낮은 곳" : "")]];
-      if (p.seen && p.seen.length) rows.push(["warn", "여기로 가면 들켜요!"]);
+      rows = [["big", "방향을 누르면 가요 · " + (b.S.nx ? d + "칸" + (b.reach[p.k].a && R.quiet(b.S) ? " (몬스터가 보는 " + b.reach[p.k].a + "칸은 행동력)" : "") : "걸음 " + d) + (b.S.nx ? "" : R.quiet(b.S) ? "/" + R.stepsLeft(b.S, u) : "") + " · 남는 행동력 " + R.apLeft(b.S, u, b.reach[p.k]) + (dh ? dh > 0 ? " · 높은 곳" : " · 낮은 곳" : "")]];
+      if (p.seen && p.seen.length) rows.push(["warn", b.S.nx ? "여기서 차례를 마치면 들켜요. 공격은 먼저 할 수 있어요" : "여기로 가면 들켜요!"]);
       if (hot1) rows.push(["warn", hot1 === "fire" ? "이번 차례 끝에 불샘이 솟아요 −" + R.RULE.geyser : hot1 === "burn" ? "이번 차례 끝에 불에 데어요 −" + R.RULE.burn : "이번 차례 끝에 증기로 덮여요"]);
       if (th.length) rows.push(["warn", "여기 있으면 " + th.map(function (q) { return nm(q.uid) + (q.act === "spore" ? " 포자" : " " + DIRNAME[q.dir] + "에서 " + Math.round(q.calc.base)); }).join(", ")]);
       else if (!(p.seen && p.seen.length)) rows.push(["", R.quiet(b.S) ? "아직 아무도 못 알아챘어요" : "여기 있으면 나를 노리는 적이 없어요"]);
@@ -614,9 +657,10 @@ GB.scenes.battle2 = (function () {
     kids.push(E("div", { class: "sx-h" }, [face ? E("span", { class: "sx-f" }, [face]) : null, E("div", { class: "grow" }, [E("div", { class: "sx-r" }, line.concat([E("b", { text: "체력 " + Math.max(0, u.hp) + "/" + u.max })])),
       E("div", { class: "sx-r" }, u.elm === "none" ? [E("span", { text: "상성 없음. 모든 속성에 ×1이에요" })] : [E("span", { text: hero ? "이 속성에 아파요" : "약점" })].concat(w.map(function (e) { return tag(e); })).concat(hero ? [] : [E("span", { text: "버팀" })].concat(BD.resists(u.elm).map(function (e) { return tag(e); }))))])].filter(Boolean)));
     var V7 = { hp: u.max, atk: Math.round(u.atk), def: u.def, mag: Math.round(u.mag), res: u.res, spd: u.spd, luk: u.luk }, TOP = { hp: 200, atk: 26, def: 16, mag: 26, res: 16, spd: 16, luk: 16 };
-    kids.push(E("div", { class: "sx-g" }, BD.STAT.map(function (q) { return E("div", { class: "sx-s", title: q[2] }, [E("span", { text: q[1] }), E("i", {}, [E("u", { style: "width:" + Math.round(Math.min(1, V7[q[0]] / TOP[q[0]]) * 100) + "%" })]), E("b", { text: String(V7[q[0]]) })]); }).concat([E("div", { class: "sx-s" }, [E("span", { text: "걸음 · 사거리" }), E("b", { text: R.mvOf(u) + "칸 · " + (u.shape === "box" ? "둘레" : (u.min ? u.min + "~" : "") + u.rng + "칸" + (u.shape === "line" ? " 일자" : "")) })])])));
-    if (hero) kids.push(E("div", { class: "list-item who-row" }, [u.wpn ? GB.bart.icon(u.wpn, 38) : null, E("span", { class: "grow" }, [E("b", { text: "무기 · " + (u.wpn ? BD.GEAR[u.wpn].name : H.weapon) }), u.wpn ? E("div", { class: "small-text", text: BD.GEAR[u.wpn].text }) : null].filter(Boolean))].filter(Boolean)));
+    kids.push(E("div", { class: "sx-g" }, BD.STAT.map(function (q) { return E("div", { class: "sx-s", title: q[2] }, [E("span", { text: q[1] }), E("i", {}, [E("u", { style: "width:" + Math.round(Math.min(1, V7[q[0]] / TOP[q[0]]) * 100) + "%" })]), E("b", { text: String(V7[q[0]]) })]); }).concat([E("div", { class: "sx-s" }, [E("span", { text: hero && b.S.nx ? "행동력 · 사거리" : "걸음 · 사거리" }), E("b", { text: (hero && b.S.nx ? u.apMax : R.mvOf(u) + "칸") + " · " + (u.shape === "box" ? "둘레" : (u.min ? u.min + "~" : "") + u.rng + "칸" + (u.shape === "line" ? " 일자" : "")) })])])));
+    if (hero) kids.push(E("div", { class: "list-item who-row" }, [u.wpn ? GB.bart.icon(u.wpn, 38) : null, E("span", { class: "grow" }, [E("b", { text: "무기 · " + (u.wpn ? BD.GEAR[u.wpn].name : H.weapon) }), u.wpn ? E("div", { class: "small-text", text: gearOf(u.wpn).text }) : null].filter(Boolean))].filter(Boolean)));
     if (hero && u.out) kids.push(E("div", { class: "list-item who-row" }, [GB.bart.icon("gear_out_" + u.out, 38), E("span", { class: "grow" }, [E("b", { text: "옷 · " + BD.GEAR["gear_out_" + u.out].name }), E("div", { class: "small-text", text: BD.GEAR["gear_out_" + u.out].text })])]));
+    if (hero && u.shoe) kids.push(E("div", { class: "list-item who-row" }, [GB.bart.icon(u.shoe, 38), E("span", { class: "grow" }, [E("b", { text: "신발 · " + gearOf(u.shoe).name }), E("div", { class: "small-text", text: gearOf(u.shoe).text })])]));
     kids.push(E("div", { class: "small-text", text: "공격력은 무기, 마력은 마법과 치유의 세기예요. 방어력은 무기를, 정신력은 마법을 막아요. 민첩은 명중과 회피, 행운은 치명타예요." }));
     function row(id, lock) { var K = BD.SKILL[id]; return E("div", { class: "list-item col" + (lock ? " sx-l" : "") }, [E("div", { class: "row-between" }, [E("span", { class: "sx-r" }, [K.el && K.magic ? FX.chip(K.el, 22) : null, E("b", { text: (K.magic ? "" : K.icon + " ") + K.name })].filter(Boolean)), E("span", { class: "tag", text: lock ? "레벨 " + lock + "에 배워요" : K.passive ? "늘 켜짐" : "기력 " + K.ki })]), E("div", { class: "small-text", text: (K.passive ? "" : short(id, u) + ". ") + K.text })]); }
     if (hero) {
@@ -635,8 +679,8 @@ GB.scenes.battle2 = (function () {
     if (b.params.onEnd) { res.quit = S.over === "quit"; res.picked = S.picked; b.params.onEnd(res); return; }
     var cnt = {}, ui = GB.ui, left = Object.keys(S.gath).reduce(function (n, k) { return n + S.gath[k].n; }, 0), P = b.params;
     S.loot.forEach(function (l) { var k = l.id + l.star; cnt[k] = cnt[k] || { id: l.id, star: l.star, n: 0 }; cnt[k].n++; });
-    ui.balloon({ title: res.win ? "무사히 돌아왔어요 " + starText(res.stars) : "모두 쓰러졌어요", closable: false, content: ui.el("div", { class: "b-scroll" }, [ui.text(res.win ? S.turn + "차례 동안 " + S.picked + "개를 땄고 " + left + "개를 두고 왔어요. 발소리는 " + S.stage + "번 들렸어요." : "챙긴 재료의 절반을 흘렸어요. 소란이 차기 전에 돌아가면 다 지킬 수 있어요."), ui.el("div", { class: "small-text", text: "★ 돌아오기 · ★ " + (S.ko ? "아무도 안 쓰러지기 (못 함)" : "아무도 안 쓰러지기") + " · ★ " + (all ? "무리 둘 잡기" : "무리 둘 잡기 (못 함)") + (P.practice ? " · 연습이라 가게에는 안 들어가요" : " · 시험판이라 가게에는 안 들어가요") })].concat(Object.keys(cnt).map(function (k) { var q = cnt[k]; return ui.el("div", { class: "list-item" }, [GB.bart.icon(q.id, 36), ui.el("b", { text: ingName(q.id) + " " + starText(q.star) }), ui.el("span", { text: q.n + "개" })]); }))),
-      buttons: [{ label: "한 번 더", onClick: function () { GB.go("battle2", Object.assign({}, P, { seed: 0 })); } }, P.practice ? { label: "돌아가기", cls: "primary", onClick: function () { GB.go(P.back || "day"); } } : { label: "다른 맵", cls: "primary", onClick: function () { GB.go("labBattle"); } }] });
+    ui.balloon({ title: res.win ? "무사히 돌아왔어요 " + starText(res.stars) : "모두 쓰러졌어요", closable: false, content: ui.el("div", { class: "b-scroll" }, [ui.text(res.win ? S.turn + "차례 동안 " + S.picked + "개를 땄고 " + left + "개를 두고 왔어요. 발소리는 " + S.stage + "번 들렸어요." : "챙긴 재료의 절반을 흘렸어요. 소란이 차기 전에 돌아가면 다 지킬 수 있어요."), ui.el("div", { class: "small-text", text: "★ 돌아오기 · ★ " + (S.ko ? "아무도 안 쓰러지기 (못 함)" : "아무도 안 쓰러지기") + " · ★ " + (all ? "무리 둘 잡기" : "무리 둘 잡기 (못 함)") + (P.practice ? " · 연습이라 가게에는 안 들어가요" : " · 시험판이라 가게에는 안 들어가요") })].concat(P.gain ? P.gain(S.xp).map(function (q) { return ui.el("div", { class: "list-item total", text: q }); }) : []).concat(Object.keys(cnt).map(function (k) { var q = cnt[k]; return ui.el("div", { class: "list-item" }, [GB.bart.icon(q.id, 36), ui.el("b", { text: ingName(q.id) + " " + starText(q.star) }), ui.el("span", { text: q.n + "개" })]); }))),
+      buttons: [{ label: "한 번 더", onClick: function () { if (P.again) P.again(); else GB.go("battle2", Object.assign({}, P, { seed: 0 })); } }, P.practice ? { label: "돌아가기", cls: "primary", onClick: function () { GB.go(P.back || "day"); } } : { label: "다른 맵", cls: "primary", onClick: function () { GB.go("labBattle"); } }] });
   }
   /* 첫 원정 안내: 하나씩, 그 일이 생길 때. when = 지금 보여 줄까, done = 해 봤으니 다음으로 (없으면 '알겠어요'를 눌러야) */
   var COACH = [
@@ -666,6 +710,11 @@ GB.scenes.battle2 = (function () {
   function learned(id) { if (b.params.onLearn) b.params.onLearn(id); }
   function helpBalloon(first) {
     var li = [["이동하고, 방향 고르고, 공격", "갈 칸을 누르면 방향 넷이 떠요. 방향을 누르면 그리로 가서 그쪽을 봐요. 빨간 숫자는 그쪽을 볼 때 맞을 피해예요. 공격은 이동한 다음 적을 따로 누르고, 공격하면 그쪽을 보게 돼요."], ["따고, 싸우고, 돌아가기", "옆에 있는 열매를 두 번 누르면 행동력 1로 하나 따요. 다 잡아도 끝나지 않아요. 돌아가기를 눌러야 챙긴 재료가 내 것이 돼요."], ["위쪽 막대는 소란", "차례가 끝날 때 1, 하나 딸 때 1, 통이 터지면 2씩 차요. 다 차면 빨간 발자국이 뜨고, 그다음 차례 끝에 그 자리로 몬스터가 더 와요. 옆의 얼굴이 다음에 올 몬스터예요."], ["나가는 방법은 둘", "쫓는 몬스터도 발자국도 없으면 그 자리에서 바로 돌아가요. 쫓기는 중이면 파란 우주선 칸에 모두 서야 해요. 우주선 칸은 맵 양쪽 끝 두 곳이에요."], ["맵은 돌려 볼 수 있어요", "두 손가락을 대고 비틀면 맵이 90도씩 돌아가요. 작은 지도 아래 단추를 눌러도 돼요. 뭉쳐 있어서 안 보일 때 돌려 보세요."], ["지형은 셋만 기억하기", "불은 풀숲을 태우고, 얼음은 물을 얼려 길을 내고, 번개는 이어진 물에 선 모두에게 퍼져요. 회오리와 바람 칼은 불을 번지게 하고 물 마법은 불을 꺼요."], ["속성과 상성", "수는 화를, 화는 풍을, 풍은 지를, 지는 수를 이겨요. 이기면 피해 1.5배, 지면 0.7배예요. 흑은 넷을 이기고 넷에게도 져요. 무는 상성이 없어요. 몬스터 머리 위 동전이 속성이에요."], ["무기마다 닿는 거리가 달라요", "광선검과 너클은 바로 옆, 채찍은 2칸, 열선 권총은 3칸, 냉각 소총은 4칸이에요. 저격총은 5칸에서 8칸까지 닿고 4칸 안은 못 쏴요. 너클은 두 번 치고, 채찍은 반 엄폐를 넘겨서 쳐요."], ["빗나간 총알 조심", "총알이 빗나가면 뒤로 날아가요. 근처 열매나무가 두 번 맞으면 타거나 얼어서 못 따요. 쏘기 전에 맞을 수 있는 나무를 주황색으로 보여 줘요."], ["무기는 방향, 마법은 상성", "무기 공격은 옆과 뒤에서 세고 엄폐에 막혀요. 마법은 방향과 엄폐를 안 타고 기력을 써요. 기력은 차례마다 1칸씩 차요."], ["행동 고르기", "사람을 누르면 오른쪽 아래에 원판이 펼쳐져요. 스킬이나 마법을 누르면 목록으로 바뀌고, 가운데를 누르면 뒤로 가요. 적을 바로 눌러도 공격할 수 있어요."], ["능력치 보기", "왼쪽 아래 이름을 누르면 능력치와 배운 마법, 다음에 풀리는 마법이 나와요. 몬스터는 꾹 누르면 나와요."], ["통은 누구나 터뜨려요", "3칸 안에서 누르면 돌을 던져요. 빨강은 불, 파랑은 얼음, 노랑은 번개예요. 누가 다치는지 먼저 보여 줘요."], ["조용할 때는 성큼성큼", "쫓는 몬스터가 없으면 일행이 함께, 한 차례에 8칸까지 행동력 없이 걸어요. 들키면 그때부터 한 칸에 행동력 1이에요. 8칸 넘게 달아나면 따돌려요. 오른쪽 위 작은 지도를 누르면 맵 전체가 보여요."], ["들키기 전이 기회", "몬스터는 4칸 안에 들어오면 알아채요. 풀숲에서는 2칸이에요. 느낌표가 뜬 칸은 들키는 칸이에요."], ["높은 데가 유리해요", "한 단 위에서 치면 명중과 피해가 10% 오르고, 올려 치면 명중이 10% 떨어져요. 오르막 한 칸은 행동력 2예요."], ["빨간 화살표는 예고", "지금 차례를 끝내면 몬스터가 갈 길과 때릴 사람이에요. 빨갛게 빛나는 칸은 이번 차례 끝에 데는 자리예요."]];
+    if (b ? b.S.nx : GB.labNx) {
+      var NL = { "무기마다 닿는 거리가 달라요": "광선검과 너클은 바로 옆, 채찍은 2칸, 열선 권총은 5칸, 냉각 소총은 6칸이에요. 저격총은 5칸에서 10칸까지 닿고 행동력이 3 들어요. 4칸 안은 못 쏴요.", "들키기 전이 기회": "느낌표가 뜬 칸은 몬스터가 보는 자리예요. 걷는 동안은 안 들키고, 거기서 공격하거나 차례를 마치면 들켜요. 뒤로 돌아가 먼저 치세요.", "조용할 때는 성큼성큼": "쫓는 몬스터가 없으면 일행이 함께, 한 차례에 8칸까지 행동력 없이 걸어요. 몬스터가 보는 칸과 싸우는 중에는 한 칸에 행동력 0.5예요. 8칸 넘게 달아나면 따돌려요.", "높은 데가 유리해요": "한 단 위에서 치면 명중과 피해가 10% 오르고, 올려 치면 명중이 10% 떨어져요. 오르막과 얕은 물은 한 칸에 행동력 1이에요.",
+        "행동 고르기": "사람을 누르면 오른쪽 아래에 원판이 펼쳐져요. 공격이나 마법을 누르면 닿는 칸이 노랗게 보이고, 한 칸을 누르면 맞는 자리가 빨갛게 보여요. 빨간 칸을 한 번 더 누르면 나가요. 적을 바로 눌러도 돼요." };
+      li.forEach(function (l) { if (NL[l[0]]) l[1] = NL[l[0]]; }); li.splice(1, 0, ["총은 길이 트여야 해요", "바위, 큰 나무, 높은 언덕 너머로는 총을 못 쏴요. 상자처럼 낮은 것은 넘겨 쏘지만 덜 맞아요. 높은 데서는 바위 너머로도 쏠 수 있어요."], ["레벨과 신발", "레벨은 10까지예요. 레벨 3, 5, 7, 9가 되면 행동력이 0.5씩 늘고, 신발을 신으면 더 늘어요. 행동력은 8이 끝이에요."]);
+    }
     GB.ui.balloon({ title: "싸우는 법", content: GB.ui.el("div", { class: "b-scroll" }, li.map(function (l) { return GB.ui.el("div", { class: "list-item col" }, [GB.ui.el("b", { text: l[0] }), GB.ui.el("div", { class: "small-text", text: l[1] })]); })), buttons: [{ label: first ? "해 볼게요" : "닫기", cls: "primary" }] });
   }
 
@@ -676,7 +725,7 @@ GB.scenes.battle2 = (function () {
     enter: function (p) {
       var s = GB.state.get(), map = M2.MAP.filter(function (m) { return m.id === p.map; })[0] || M2.MAP[0], party = p.party, seed = p.seed || Math.floor(Math.random() * 1e9);
       document.getElementById("app").classList.add("at-battle", "b2");
-      b = { S: p.snap || R.create({ map: map, party: party, week: p.week || 1, seed: seed, items: p.items || [], flip: p.flip, mons: p.mons, tune: p.tune }), params: p, V: {}, queue: [], floats: [], puffs: [], log: [], busy: false, sel: null, mode: null, pend: null,
+      b = { S: p.snap || R.create({ map: map, party: party, week: p.week || 1, seed: seed, items: p.items || [], flip: p.flip, mons: p.mons, tune: p.tune, nx: p.nx }), params: p, V: {}, queue: [], floats: [], puffs: [], log: [], busy: false, sel: null, mode: null, pend: null,
             room: { big: false }, canAuto: !p.trip || !!p.canAuto, auto: false, stop: 0, quake: 0, wait: 0, reach: {}, zoomT: 0 };
       g.mode = "iso"; V.use(b.S); b.S.units.forEach(function (m) { GB.spr.load(m.key, GB.spr.faceSet(m.key)); });
       this.resize(GB.stage.size().w, GB.stage.size().h); if (p.snap) { var fu = R.alive(b.S, 0)[0]; V.look(fu.x, fu.y); } else V.look(3, 9); if (GB.b2pose) setTimeout(function () { if (b) R.alive(b.S, 0).forEach(function (u) { GB.spr.need(u, "p"); }); }, 1200);
@@ -713,7 +762,7 @@ GB.scenes.battle2 = (function () {
       dom.st.innerHTML = "";
       if (u && !b.auto) {
         dom.st.appendChild(ui.el("span", { class: "sx-r" }, [FX.chip(u.elm, 24), ui.el("b", { text: u.name + " Lv" + u.lv })])); dom.st.appendChild(ui.el("span", { text: "체력 " + Math.max(0, u.hp) + "/" + u.max }));
-        dom.st.appendChild(ui.el("span", { class: "pp" }, ["행동력 "].concat(pips(u.ap, u.apMax)))); dom.st.appendChild(ui.el("span", { class: "pp" }, ["기력 "].concat(pips(u.ki, u.kiMax, "k")))); dom.st.appendChild(ui.el("span", { class: "sx-more", text: "능력치 ▸" }));
+        dom.st.appendChild(ui.el("span", { class: "pp" }, ["행동력 "].concat(S.nx ? [ui.el("i", { class: u.ap > 0 ? "on" : "" }), ui.el("b", { text: u.ap + "/" + u.apMax })] : pips(u.ap, u.apMax)))); dom.st.appendChild(ui.el("span", { class: "pp" }, ["기력 "].concat(pips(u.ki, u.kiMax, "k")))); dom.st.appendChild(ui.el("span", { class: "sx-more", text: "능력치 ▸" }));
       } else dom.st.appendChild(ui.el("b", { text: "자동으로 싸우는 중 · 재료 ★ 하나 낮아요" }));
       // 행동 원판: 사람을 누르면 펼쳐지고, 대상을 고르는 동안은 접혀요
       var acts = dom.acts, free = u && !b.busy && !b.auto && !S.over && !u.sleep; acts.innerHTML = ""; acts.style.cssText = "";
@@ -725,14 +774,14 @@ GB.scenes.battle2 = (function () {
       }
       if (b.menu) { dom.wheel.show(wheelOf(u, b.menu)); aside(u); } else dom.wheel.hide();
       dom.main.classList.toggle("tuck", !!b.menu);
-      var p = b.pend, big = p && p.kind !== "info" && p.kind !== "where" && !b.busy;
+      var p = b.pend, big = p && p.kind !== "info" && p.kind !== "where" && p.kind !== "empty" && !b.busy, pickZ = zoning() && !big;
       var label = big ? { item: p.kind === "item" ? BD.ITEM[S.items[p.i].id].name + " 쓰기" : "", move: "이동", gather: "따기", foe: p.finish ? "불로 마무리" : p.skill ? BD.SKILL[p.skill].name + " 쓰기" : "공격하기", ally: p.skill ? BD.SKILL[p.skill].name + " 쓰기" : "", self: p.skill ? BD.SKILL[p.skill].name + " 쓰기" : "", cast: p.kind === "cast" ? BD.SKILL[p.skill].name + " 쓰기" : "", spell: p.kind === "spell" ? BD.SKILL[p.skill].name + " 쓰기" : "", crate: p.kind === "crate" && S.cover[R.key(p.x, p.y)] ? CN[S.cover[R.key(p.x, p.y)].id] + (S.cover[R.key(p.x, p.y)].gas ? " 터뜨리기" : " 부수기") : "" }[p.kind] : "차례 끝내기";
-      var icon = !big ? "flag" : p.kind === "move" ? "foot" : p.kind === "gather" ? "leaf" : p.kind === "item" ? "potion" : p.kind === "crate" ? "blunt" : p.finish ? "fire" : p.skill ? BD.SKILL[p.skill].magic ? "magic" : SKICON[p.skill] || "star" : ELICON[u.kind] || "sword";
+      var icon = pickZ ? "look" : !big ? "flag" : p.kind === "move" ? "foot" : p.kind === "gather" ? "leaf" : p.kind === "item" ? "potion" : p.kind === "crate" ? "blunt" : p.finish ? "fire" : p.skill ? BD.SKILL[p.skill].magic ? "magic" : SKICON[p.skill] || "star" : ELICON[u.kind] || "sword";
       if (big && p.kind === "foe" && !p.skill && !p.finish && u.wpn) icon = GB.bart.icon(u.wpn, Math.round(46 * GB.layout.u()));
-      var main = ui.rb(b.busy ? null : icon, b.busy ? (b.enemy ? "몬스터 차례…" : "…") : label, function () { if (big) confirm(); else endTurn(); }, "big " + (big ? "or" : "blue"), 40);
-      if (b.busy || b.auto) main.setAttribute("disabled", "");
+      var main = ui.rb(b.busy ? null : icon, b.busy ? (b.enemy ? "몬스터 차례…" : "…") : pickZ ? "노란 칸 고르기" : label, function () { if (big) confirm(); else endTurn(); }, "big " + (big ? "or" : "blue"), 40);
+      if (b.busy || b.auto || pickZ) main.setAttribute("disabled", "");
       var left = R.alive(S, 0).filter(function (x) { return !x.acted && x.ap > 0 && !x.sleep; });
-      if (!big && !b.busy) main.appendChild(ui.el("span", { class: "sub", text: "소란 +1" + (left.length ? "\n" + left.length + "명 남음" : "") }));
+      if (!big && !b.busy && !pickZ) main.appendChild(ui.el("span", { class: "sub", text: "소란 +1" + (left.length ? "\n" + left.length + "명 남음" : "") }));
       if (b.busy && b.enemy) main.appendChild(ui.el("span", { class: "sub", text: "꾹 눌러 빨리" }));
       if (big && p.kind === "move") main.appendChild(ui.el("span", { class: "sub", text: "주황 쪽 보기" }));
       dom.main.innerHTML = ""; dom.main.appendChild(main);
@@ -771,7 +820,7 @@ GB.scenes.battle2 = (function () {
       if (b.ring || b.busy || b.auto || b.S.over || b.wait > 0 || b.spin || g.phi) return; if (b.over) { var oc = V.hit(x, y); overview(false); if (oc) V.look(oc.x, oc.y); GB.sfx.play("tap"); return; }
       var p = b.pend, rh = ringHit(x, y); if (rh) { pickDir(rh.d); return; }
       var ed = (b.edge || []).filter(function (e) { return Math.hypot(e.x - x, e.y - y) < 24; })[0]; if (ed) { b.camT = V.target(ed.u.x, ed.u.y); return; }
-      var c = V.hit(x, y, function (X, Y) { var q = R.key(X, Y); return R.at(b.S, X, Y) || b.reach[q] && b.reach[q].d && stand(q) || b.S.gath[q] && b.S.gath[q].n > 0 || R.breakable(b.S.cover[q]) || p && (p.spots && p.spots[q] || p.cells && p.cells[q]) || b.mode === "item" && b.cells && b.cells[q] || b.cast && b.cast[q]; }), k = c && R.key(c.x, c.y), o = unitAt(x, y);
+      var c = V.hit(x, y, function (X, Y) { var q = R.key(X, Y); return R.at(b.S, X, Y) || b.reach[q] && b.reach[q].d && stand(q) || b.S.gath[q] && b.S.gath[q].n > 0 || R.breakable(b.S.cover[q]) || p && (p.spots && p.spots[q] || p.cells && p.cells[q]) || b.mode === "item" && b.cells && b.cells[q] || b.cast && b.cast[q] || zoning() && zone()[q]; }), k = c && R.key(c.x, c.y), o = unitAt(x, y);
       // 칸을 먼저 보고, 갈 수 있는 칸이 아니면 그 자리에 몸이 보이는 사람·몬스터로
       var active = c && (R.at(b.S, c.x, c.y) || (p && (p.spots && p.spots[k] || p.cells && p.cells[k])) || (b.mode === "item" && b.cells && b.cells[k]) || (b.cast && b.cast[k]) || (!b.mode && sel() && R.pickOk(b.S, sel(), k) && (!o || !o.side)) || b.mode === "face" || (!o && true) || (b.reach[k] && b.reach[k].d && stand(k) && (y > V.xy(o.x, o.y).y || Math.abs(x - V.xy(o.x, o.y).x) > g.s * 0.2 || y < V.xy(o.x, o.y).y - g.s * 0.72)));
       if (!active && o) c = { x: o.x, y: o.y };
@@ -819,8 +868,8 @@ GB.scenes.battle2 = (function () {
     var S = b.S, ui = GB.ui, C = 35 * Math.max(0.85, GB.layout.u()), H = BD.HERO[u.key], items = [], big = Math.round(C), back = { art: GB.icon("back", 26), label: "뒤로", fn: function () { GB.sfx.play("tap"); openMenu("root"); } };
     function put(q) { var f = q.fn; q.fn = function () { if (b.busy) return; if (q.lock) { GB.sfx.play("tap"); ui.toast(q.name + ": 레벨 " + q.lock + "에 배워요. " + (q.text || ""), 2600); return; } if (q.why) { GB.sfx.play("tap"); ui.toast(q.name + ": " + q.why, 2200); return; } f(); if (b && (b.pend || b.mode)) { b.back = m === "root" ? null : m; b.menu = null; scene.panel(); } }; if (typeof q.art === "string") q.art = GB.icon(q.art, big); items.push(q); }
     if (m === "root") {
-      var wi = u.wpn ? GB.bart.icon(u.wpn, big + 8) : ELICON[u.kind] || "sword", done = u.acted ? "이번 차례에는 이미 행동했어요" : u.ap < 2 ? "행동력이 2 있어야 해요" : null, sn = usable(u, u.skills).length, mn = usable(u, u.magics).length;
-      put({ id: "atk", name: "공격", art: wi, why: done, fn: function () { var t = bestFoe(u); if (t) aim(t); else ui.toast(tooNear(u) ? NEAR : "이번 차례에 닿는 적이 없어요", 2400); } });
+      var wi = u.wpn ? GB.bart.icon(u.wpn, big + 8) : ELICON[u.kind] || "sword", done = u.acted ? "이번 차례에는 이미 행동했어요" : u.ap < R.atkCost(u) ? "행동력이 " + R.atkCost(u) + " 있어야 해요" : null, sn = usable(u, u.skills).length, mn = usable(u, u.magics).length;
+      put({ id: "atk", name: "공격", art: wi, why: done, fn: function () { if (S.nx) { attackMode(); return; } var t = bestFoe(u); if (t) aim(t); else ui.toast(tooNear(u) ? NEAR : "이번 차례에 닿는 적이 없어요", 2400); } });
       put({ id: "skill", name: "스킬", art: "star", badge: sn || null, fn: function () { openMenu("skill"); } });
       put({ id: "magic", name: "마법", art: FX.chip(u.elm, big), badge: mn || null, fn: function () { openMenu("magic"); } });
       var gk = u.ap >= 1 && Object.keys(S.gath).filter(function (k) { return S.gath[k].n > 0; }).map(function (k) { var q = gatherSpot(u, k); return q && { k: k, d: b.reach[q].d }; }).filter(Boolean).sort(function (a, c) { return a.d - c.d; })[0];
@@ -851,6 +900,10 @@ GB.scenes.battle2 = (function () {
     var u = sel(), K = BD.SKILL[id], S = b.S, ui = GB.ui; b.pend = null; b.hyp = null;
     if (b.mode === id) { if (K.to === "self") { b.pend = selfPend(id); confirm(); } else { b.mode = null; refresh(); } return; }
     b.mode = id; GB.sfx.play("tap");
+    if (S.nx && K.to !== "ally") {
+      if (K.to === "self") { if (K.mult && !R.spellOk(S, u, id) || id === "taunt" && !R.alive(S, 1).some(function (m) { return R.dist(m, u) <= K.rng; })) { b.mode = null; ui.toast(K.rng + "칸 안에 적이 없어요"); refresh(); return; } b.pend = selfPend(id); b.pend.red = redOf(selfArea(u, id)); card(); scene.panel(); GB.stage.requestDraw(); return; }
+      refresh(); if (K.to === "foe" && !R.alive(S, 1).some(function (m) { return zone()[R.key(m.x, m.y)]; })) ui.toast(K.name + ": 노란 칸 안에 적이 없어요. 취소하고 다가가거나 다른 걸 골라요", 2400); return;
+    }
     if (K.to === "self") { if (K.mult && !R.spellOk(S, u, id)) { b.mode = null; ui.toast(K.rng + "칸 안에 적이 없어요"); refresh(); return; } if (id === "taunt" && !R.alive(S, 1).some(function (m) { return R.dist(m, u) <= 2; })) { b.mode = null; ui.toast("2칸 안에 적이 없어요"); refresh(); return; } b.pend = selfPend(id); card(); scene.panel(); GB.stage.requestDraw(); return; }
     if (K.at === "cell") {
       var q = bestCell(u, id); if (q && aimSpell(q.x, q.y)) return;
@@ -893,7 +946,7 @@ GB.scenes.battle2 = (function () {
 
   function draw(ctx, w, h, t) {
     var S = b.S, s = g.s, cw = g.w, u = sel(), p = b.pend, live = !b.busy && !S.over && !b.auto, marks = {}, objs = [];
-    function mark(k, color, pad, stroke, lw) { if (typeof k !== "string") k = R.key(k.x, k.y); (marks[k] = marks[k] || []).push([color, pad == null ? 2 : pad, stroke, lw || 2.5]); }
+    function mark(k, color, pad, stroke, lw, dash, sight) { if (typeof k !== "string") k = R.key(k.x, k.y); (marks[k] = marks[k] || []).push([color, pad == null ? 2 : pad, stroke, lw || 2.5, dash, sight]); }
     function obj(d, o, f) { objs.push({ d: d, o: o, f: f }); }
     function inView(c) { return c.x > -cw && c.x < w + cw && c.y > -cw && c.y < h + cw * 1.6; }
     V.artCheck(); if (V.stale() && !(b.zoomT > 0)) V.bake(Math.min(window.devicePixelRatio || 1, 2));
@@ -911,19 +964,22 @@ GB.scenes.battle2 = (function () {
       Object.keys(b.danger).forEach(function (k) { mark(k, "rgba(255,80,100,.26)", 1); });
       if (b.sight) Object.keys(b.sight).forEach(function (k) { mark(k, "rgba(255,214,90,.24)", 1); });
     }
-    if (u && live && b.mode !== "face") Object.keys(b.reach).forEach(function (k) { if (b.reach[k].d && stand(k)) mark(k, p && (p.spots || p.cells) ? "rgba(110,200,255,.2)" : "rgba(90,195,255,.46)", 2, "rgba(200,240,255,.85)", 1.5); });
+    var zn = live && zone(), rd = zn && p && p.red;
+    if (u && live && b.mode !== "face" && !zn) Object.keys(b.reach).forEach(function (k) { if (b.reach[k].d && stand(k)) mark(k, p && (p.spots || p.cells) ? "rgba(110,200,255,.2)" : "rgba(90,195,255,.46)", 2, "rgba(200,240,255,.85)", 1.5); });
     if (live && p && p.cells) Object.keys(p.cells).forEach(function (k) { mark(k, "rgba(255,217,140,.6)", 2, "#ffe08a", 3); });
-    if (live && p && p.spots) Object.keys(p.spots).forEach(function (k) { var c = p.spots[k]; mark(k, c.magic ? "rgba(200,170,255,.34)" : { front: "rgba(255,255,255,.26)", side: "rgba(255,217,90,.4)", back: "rgba(255,100,120,.48)" }[c.dir], 2, c.magic ? "#e6ccff" : DIRCOL[c.dir], k === p.k ? 4 : 2); });
+    if (live && p && p.spots && !rd) Object.keys(p.spots).forEach(function (k) { var c = p.spots[k]; mark(k, c.magic ? "rgba(200,170,255,.34)" : { front: "rgba(255,255,255,.26)", side: "rgba(255,217,90,.4)", back: "rgba(255,100,120,.48)" }[c.dir], 2, c.magic ? "#e6ccff" : DIRCOL[c.dir], k === p.k ? 4 : 2); });
     if (live && p && p.kind === "move" && p.k) mark(p.k, "rgba(255,217,140,.55)", 2, "#ffe08a", 4);
     if (live && b.mode === "item" && b.cells && BD.ITEM[(S.items[b.item] || {}).id] && BD.ITEM[S.items[b.item].id].to === "cell") Object.keys(b.cells).forEach(function (k) { mark(k, "rgba(139,232,168,.4)", 2, "#9df5b5", 1.5); });
     if (live && p && p.kind === "item") mark(p.x != null ? p : p.t ? R.get(S, p.t) : u, p.x != null ? "rgba(255,217,140,.5)" : null, 2, p.x != null ? "#ffe08a" : "#9df5b5", 4);
-    if (live && areaMode()) { var AM = areaMode(); for (var ax = u.x - AM.rng; ax <= u.x + AM.rng; ax++) for (var ay = u.y - AM.rng; ay <= u.y + AM.rng; ay++) if (Math.abs(ax - u.x) + Math.abs(ay - u.y) <= AM.rng) mark(R.key(ax, ay), "rgba(255,255,255,.13)", 3, "rgba(255,255,255,.45)", 1.2); }
-    if (live && p && p.area) { var AE = BD.EL[BD.SKILL[p.skill].el], hx = parseInt(AE.col.slice(1), 16), ac = "rgba(" + (hx >> 16) + "," + (hx >> 8 & 255) + "," + (hx & 255) + "," + (0.42 + 0.14 * pul).toFixed(2) + ")"; p.area.forEach(function (q) { mark(q, ac, 2, p.x === q.x && p.y === q.y ? "#fff" : AE.lite, p.x === q.x && p.y === q.y ? 4 : 2.5); }); }
+    if (zn && !(p && p.kind === "self")) Object.keys(zn).forEach(function (k) { if (!rd || !rd[k]) mark(k, rd ? "rgba(255,200,0,.24)" : "rgba(255,200,0,.46)", 1, rd ? "rgba(255,232,56,.7)" : "#ffe838", rd ? 1.5 : 2.2); });
+    if (rd) Object.keys(rd).forEach(function (k) { mark(k, "rgba(255,44,62," + (0.5 + 0.16 * pul).toFixed(2) + ")", 1, "#fff", 5, null, true); });
+    if (live && areaMode() && !zn) { var AM = areaMode(); for (var ax = u.x - AM.rng; ax <= u.x + AM.rng; ax++) for (var ay = u.y - AM.rng; ay <= u.y + AM.rng; ay++) if (Math.abs(ax - u.x) + Math.abs(ay - u.y) <= AM.rng) mark(R.key(ax, ay), "rgba(255,255,255,.13)", 3, "rgba(255,255,255,.45)", 1.2); }
+    if (live && p && p.area && !rd) { var AE = BD.EL[BD.SKILL[p.skill].el], hx = parseInt(AE.col.slice(1), 16), ac = "rgba(" + (hx >> 16) + "," + (hx >> 8 & 255) + "," + (hx & 255) + "," + (0.42 + 0.14 * pul).toFixed(2) + ")"; p.area.forEach(function (q) { mark(q, ac, 2, p.x === q.x && p.y === q.y ? "#fff" : AE.lite, p.x === q.x && p.y === q.y ? 4 : 2.5); }); }
     if (live && p && p.kind === "ally") mark(R.get(S, p.t), null, 2, "#9df5b5", 4);
-    if (live && p && p.spots) mark(R.get(S, p.t), "rgba(255,90,110,.3)", 2, "#ff6f80", 3.5);
+    if (live && p && p.spots && !rd) mark(R.get(S, p.t), "rgba(255,90,110,.3)", 2, "#ff6f80", 3.5);
     if (live && u && u.gun && p && p.kind === "foe" && !p.skill && !p.finish) { var sy0 = R.strayOf(S, u, R.get(S, p.t)); if (sy0.k) mark(sy0.k, "rgba(255,150,60,.3)", 3, "#ffb04a", 3); }
-    if (live && p && p.kind === "crate" && S.cover[R.key(p.x, p.y)] && S.cover[R.key(p.x, p.y)].gas) R.tankCells(S, p.x, p.y, S.cover[R.key(p.x, p.y)].gas).forEach(function (k) { mark(k, { gas: "rgba(255,120,60,.45)", frost: "rgba(120,210,255,.5)", volt: "rgba(255,226,80,.45)" }[S.cover[R.key(p.x, p.y)].gas], 2, "#fff", 2); });
-    if (live && b.cast && !areaMode() && !(p && p.kind === "foe")) Object.keys(b.cast).forEach(function (k) { mark(k, "rgba(255,190,110,.4)", 2, "#ffe08a", p && p.kind === "cast" && p.x + "," + p.y === k ? 4 : 1.5); });
+    if (live && !rd && p && p.kind === "crate" && S.cover[R.key(p.x, p.y)] && S.cover[R.key(p.x, p.y)].gas) R.tankCells(S, p.x, p.y, S.cover[R.key(p.x, p.y)].gas).forEach(function (k) { mark(k, { gas: "rgba(255,120,60,.45)", frost: "rgba(120,210,255,.5)", volt: "rgba(255,226,80,.45)" }[S.cover[R.key(p.x, p.y)].gas], 2, "#fff", 2); });
+    if (live && !zn && b.cast && !areaMode() && !(p && p.kind === "foe")) Object.keys(b.cast).forEach(function (k) { mark(k, "rgba(255,190,110,.4)", 2, "#ffe08a", p && p.kind === "cast" && p.x + "," + p.y === k ? 4 : 1.5); });
     S.units.forEach(function (m) {           // 몸을 만 아르마딜로가 굴러올 줄
       if (!m.side || m.hp <= 0 || !m.roll || !live) return; var X = m.x, Y = m.y, hh = R.ht(S, m);
       for (var i = 0; i < 5; i++) { X += m.roll.x; Y += m.roll.y; var q = { x: X, y: Y }; if (X < 0 || Y < 0 || X >= g.W || Y >= g.H || b.cover[R.key(X, Y)] || R.ht(S, q) > hh || R.ter(S, q) === "deep") break; hh = R.ht(S, q); mark(q, "rgba(255,120,80," + (0.24 + 0.1 * Math.sin(t * 5)).toFixed(2) + ")", 3, "#ff8f6b", 2); }
@@ -957,7 +1013,7 @@ GB.scenes.battle2 = (function () {
       for (; j < cs.length && cs[j].d === d; j++) {
         var c0 = cs[j], pt = V.xy(c0.x, c0.y), on = inView(pt); if (!on) continue;
         V.ground(ctx, c0.x, c0.y, t);
-        (marks[c0.k] || []).forEach(function (q) { V.path(ctx, c0.x, c0.y, q[1]); if (q[0]) { ctx.fillStyle = q[0]; ctx.fill(); } if (q[2]) { ctx.strokeStyle = q[2]; ctx.lineWidth = q[3]; ctx.stroke(); } });
+        (marks[c0.k] || []).forEach(function (q) { V.path(ctx, c0.x, c0.y, q[1]); if (q[0]) { ctx.fillStyle = q[0]; ctx.fill(); } if (q[2]) { ctx.strokeStyle = q[2]; ctx.lineWidth = q[3]; if (q[4]) ctx.setLineDash(q[4]); ctx.stroke(); if (q[4]) ctx.setLineDash([]); if (q[5]) { [0.34, 0.16].forEach(function (z) { ctx.beginPath(); ctx.ellipse(pt.x, pt.y, cw * z, cw * z / 2, 0, 0, 7); ctx.lineWidth = Math.max(2, cw * 0.03); ctx.strokeStyle = "#fff"; ctx.stroke(); }); } } });
         V.terrain(ctx, c0.x, c0.y, t, hc[c0.k]); if (S.pads.indexOf(c0.k) >= 0) V.pad(ctx, c0.x, c0.y, t, live && !!R.canLeave(S));
         if (live && u && b.seen && b.seen[c0.k] && (!p || p.kind === "move" || p.kind === "gather")) { var e0 = V.xy(c0.x, c0.y); txt(ctx, "!", e0.x, e0.y, Math.max(14, s * 0.28), "#ffe08a"); }
       }
@@ -969,6 +1025,7 @@ GB.scenes.battle2 = (function () {
     if (b.over) { if (b.wave) b.wave.cells.forEach(function (q, i) { foot(ctx, q, b.wave.list[i], t); }); markers(ctx, t); ctx.restore(); return; }
     S.units.forEach(function (x) { var v = b.V[x.uid]; if (!v || v.alpha <= 0 || x.hp <= 0 || !behind(Math.round(v.x), Math.round(v.y))) return; ctx.save(); ctx.globalAlpha = 0.5; drawUnit(ctx, x, v, uxy(v, true), t, false, 0.5); ctx.restore(); });      // 언덕에 가려진 사람
     if (b.wave) b.wave.cells.forEach(function (q, i) { foot(ctx, q, b.wave.list[i], t); });
+    if (rd) Object.keys(rd).forEach(function (k) { var q = R.un(k); V.path(ctx, q.x, q.y, 1); ctx.lineJoin = "round"; ctx.lineWidth = 6; ctx.strokeStyle = "rgba(255,255,255,.9)"; ctx.stroke(); ctx.lineWidth = 3.2; ctx.strokeStyle = "rgba(255,30,50," + (0.75 + 0.25 * pul).toFixed(2) + ")"; ctx.stroke(); });      // 몸에 가려도 맞는 칸이 보이게
     if (b.zap) zap(ctx, b.zap, t);
     if (b.mag && b.V[b.mag.u]) { FX.shade(ctx, b.mag, b.mag.pp || 0, w, h); FX.over(ctx, b.mag, b.mag.pp || 0, t, b.V[b.mag.u]); }
     S.units.forEach(function (x) { var v = b.V[x.uid]; if (v && v.alpha > 0 && x.hp > 0) drawFace(ctx, x, v, uxy(v, false)); });
@@ -980,7 +1037,7 @@ GB.scenes.battle2 = (function () {
       if (it.act !== "wait") { var e = xy(it.to.x, it.to.y); ctx.save(); ctx.strokeStyle = "rgba(255,120,135,.95)"; ctx.lineWidth = 2; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.ellipse(e.x, e.y, s * 0.32, s * 0.17, 0, 0, 7); ctx.stroke(); ctx.restore(); }
     });
     // 앞·옆·뒤 글자와 명중률
-    if (live && p && p.spots) Object.keys(p.spots).forEach(function (k) {
+    if (live && p && p.spots && !rd) Object.keys(p.spots).forEach(function (k) {
       var q = R.un(k), c = xy(q.x, q.y), z = p.spots[k], big = k === p.k; if (Object.keys(p.spots).length > 8 && !big && g.w < 66) { txt(ctx, Math.round(z.hit * 100) + "%", c.x, c.y, Math.max(12, s * 0.23), DIRCOL[z.dir]); return; }
       if (z.magic) { txt(ctx, Math.round(z.hit * 100) + "%", c.x, c.y, Math.max(13, s * 0.24), "#fff"); return; }
       txt(ctx, DIRNAME[z.dir], c.x, c.y - s * 0.12, Math.max(13, s * (big ? 0.3 : 0.25)), DIRCOL[z.dir]); txt(ctx, Math.round(z.hit * 100) + "%", c.x, c.y + s * 0.15, Math.max(12, s * (big ? 0.26 : 0.22)), "#fff");

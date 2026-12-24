@@ -184,6 +184,19 @@ GB.bart = (function () {
     } else if (/shield/.test(id)) {
       ctx.beginPath(); ctx.moveTo(0, -s * 0.4); ctx.lineTo(s * 0.32, -s * 0.24); ctx.quadraticCurveTo(s * 0.32, s * 0.2, 0, s * 0.4); ctx.quadraticCurveTo(-s * 0.32, s * 0.2, -s * 0.32, -s * 0.24); ctx.closePath(); fs(ctx, "rgba(140,215,255,.85)", lw * 1.3);
       ctx.beginPath(); ctx.moveTo(-s * 0.02, -s * 0.2); ctx.lineTo(-s * 0.12, s * 0.03); ctx.lineTo(s * 0.02, s * 0.03); ctx.lineTo(-s * 0.02, s * 0.22); ctx.lineTo(s * 0.13, -s * 0.05); ctx.lineTo(0, -s * 0.05); ctx.closePath(); fs(ctx, "#fff6c2", lw * 0.7);
+    } else if (/_shoe_/.test(id)) {          // 신발 넷 (js/battle2/next.js)
+      var SH = { moss: ["#7fae5c", "#4f7a3a", "#d8ecb0"], spring: ["#ff9a5c", "#fff3d6", "#ffe08a"], magnet: ["#6d7bb8", "#e2483f", "#dfe6f2"], comet: ["#3f4f9c", "#8fe6ff", "#fff6c2"] }[id.slice(10)] || ["#aaa", "#777", "#fff"], hi = /magnet|comet/.test(id);
+      [-0.19, 0.13].forEach(function (d, i) {
+        ctx.save(); ctx.translate(d * s, (i ? 0.05 : -0.03) * s); var t0 = hi ? -0.32 : -0.12;
+        if (/comet/.test(id)) { ctx.beginPath(); ctx.moveTo(-s * 0.1, s * 0.02); ctx.quadraticCurveTo(-s * 0.3, -s * 0.02, -s * 0.36, s * 0.16); ctx.quadraticCurveTo(-s * 0.24, s * 0.1, -s * 0.08, s * 0.14); ctx.closePath(); fs(ctx, "#8fe6ff", lw * 0.6); }
+        ctx.beginPath(); ctx.moveTo(-s * 0.12, t0 * s); ctx.lineTo(s * 0.06, t0 * s); ctx.lineTo(s * 0.08, -s * 0.02); ctx.quadraticCurveTo(s * 0.3, s * 0.0, s * 0.29, s * 0.16); ctx.lineTo(-s * 0.13, s * 0.16); ctx.closePath(); fs(ctx, SH[0], lw);
+        rr(ctx, -s * 0.15, s * 0.13, s * 0.46, s * (/moss/.test(id) ? 0.12 : 0.08), s * 0.04); fs(ctx, SH[1], lw * 0.8); rr(ctx, -s * 0.14, t0 * s - s * 0.03, s * 0.22, s * 0.08, s * 0.03); fs(ctx, SH[2], lw * 0.7);
+        if (/spring/.test(id)) { ctx.beginPath(); for (var j = 0; j < 4; j++) { ctx.moveTo((-0.06 + (j % 2) * 0.2) * s, (0.22 + j * 0.045) * s); ctx.lineTo((0.14 - (j % 2) * 0.2) * s, (0.265 + j * 0.045) * s); } ctx.lineWidth = lw; ctx.strokeStyle = "#8a93a8"; ctx.stroke(); }
+        if (/moss/.test(id)) [-0.08, 0.06, 0.2].forEach(function (q) { ell(ctx, q * s, s * 0.25, s * 0.05, s * 0.04, "#a6d27a", lw * 0.5); });
+        if (/magnet/.test(id)) { rr(ctx, -s * 0.02, -s * 0.12, s * 0.1, s * 0.08, s * 0.02); fs(ctx, "#e2483f", lw * 0.6); }
+        if (/comet/.test(id)) { ell(ctx, s * 0.12, s * 0.06, s * 0.04, s * 0.04, "#fff6c2", 0); }
+        ctx.restore();
+      });
     } else if (/boots/.test(id)) {
       [-0.17, 0.15].forEach(function (d) { ctx.beginPath(); ctx.moveTo((d - 0.1) * s, -s * 0.28); ctx.lineTo((d + 0.08) * s, -s * 0.28); ctx.lineTo((d + 0.08) * s, s * 0.02); ctx.quadraticCurveTo((d + 0.24) * s, s * 0.04, (d + 0.22) * s, s * 0.17); ctx.lineTo((d - 0.1) * s, s * 0.17); ctx.closePath(); fs(ctx, "#d9583f", lw); ell(ctx, (d - 0.02) * s, s * 0.28, s * 0.07, s * 0.1, "#ffcf5a", lw * 0.6); });
     } else if (/goggles/.test(id)) {
