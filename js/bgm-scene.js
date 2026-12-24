@@ -5,6 +5,7 @@
    - 상점은 1초쯤 머물러야 곡이 바뀌어요 (WAIT). 잠깐 들렀다 나오면 낮 곡이 그대로 이어지고, 3분 안에 돌아온 곡은 멈춘 자리부터 이어요 (AGAIN)
    - KEEP 화면(조리, 심야 메뉴, 단골 이야기)은 하던 곡 그대로. 물약을 직접 만들 때도 물약 공방 곡이 이어져요
    - 크기: 설정의 소리 크기 × 배경음악 × 화면마다의 크기(DIM). 보고 화면은 지점장 말소리가 앞에 오게, 가게는 조리 소리가 앞에 오게
+   - 확인용: 주소 뒤에 ?bgm=1 을 붙이면 왼쪽 아래에 화면 이름, 지금 곡, 몇 초째인지, 돈 바퀴가 보여요
    - 소리 끄기, 배경음악 끄기, 소리 시험·효과음 듣기 화면이 떠 있는 동안에는 멈춰요 */
 GB.music = (function () {
   var SONG = { title: "title", settle: "report", chapter: "report", day: "day", hunt: "day", market: "market", tools: "tools", gear: "gear", potion: "potion", hire: "hire", shop: "evening", battle2: "battle" };
@@ -32,5 +33,9 @@ GB.music = (function () {
   function touch() { if (!GB.sfx.level("music") || lab()) return; GB.bgm.unlock(); touched = true; setTimeout(sync, 0); }
   ["touchend", "click", "keydown"].forEach(function (k) { document.addEventListener(k, touch, true); });
   setInterval(sync, 300);
+  if (window.location && /[?&]bgm=1/.test(window.location.search)) setTimeout(function () {
+    var n = document.createElement("div"); n.style.cssText = "position:fixed;left:8px;bottom:8px;z-index:9999;padding:4px 10px;border-radius:10px;background:rgba(0,0,0,.7);color:#fff;font-size:14px;pointer-events:none"; document.body.appendChild(n);
+    setInterval(function () { var w = GB.bgm.now(); n.textContent = "화면 " + at + " · " + (w ? w.name + " " + w.t.toFixed(1) + "/" + w.loop.toFixed(0) + "초 · " + (w.round + 1) + "바퀴" + (w.going ? "" : " · 멈춤") : "조용함") + (GB.bgm.fading() ? " · 잦아드는 중" : ""); }, 200);
+  }, 0);
   return { scene: scene, sync: sync, songs: SONG, _now: function () { return [at, song]; } };
 })();
