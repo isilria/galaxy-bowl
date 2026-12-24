@@ -390,7 +390,7 @@ GB.scenes.shop = (function () {
     var band = sat >= 1.0 ? "good" : sat >= 0.75 ? "ok" : "bad";
     rep(g.race, band === "good" ? 2 : band === "ok" ? 0.5 : -1.5);
     var lines = D.REVIEW[g.race][band], rv = j.ok === false || band !== "bad" ? GB.cookAmt.review(g.race, t.req, j) : null; if (t.req) s.today[j.ok ? "reqOk" : "reqNo"] = (s.today[j.ok ? "reqOk" : "reqNo"] || 0) + 1;
-    s.today.reviews.push({ race: g.race, band: band, text: g.reg ? GB.reg.review(g.reg, band, t.stars) : rv || lines[Math.floor(Math.random() * lines.length)], who: g.reg ? GB.reg.X[g.reg].name : undefined, dish: t.dish.name, stars: t.stars, sat: sat, taste: t.taste });
+    s.today.reviews.push({ race: g.race, band: band, text: g.reg ? GB.reg.review(g.reg, band, t.stars) : GB.eve && t.burnt && band !== "good" && j.ok !== false ? GB.eve.review(g.race) : rv || lines[Math.floor(Math.random() * lines.length)], who: g.reg ? GB.reg.X[g.reg].name : undefined, dish: t.dish.name, stars: t.stars, sat: sat, taste: t.taste });
     g.sat = sat; g.ate = true;
     t.st = "done";
     floatText(g, "+" + GB.ui.won(t.price) + (tip ? "  팁 +" + GB.ui.won(tip) + (mult > 1 ? " (×" + mult.toFixed(2).replace(/0$/, "") + ")" : "") : ""), tip ? "#ffe08a" : "#c4f5d3");
@@ -464,13 +464,14 @@ GB.scenes.shop = (function () {
     var st = list[0].dish.st, spot = SPOT[st];
     list.forEach(function (t) { t.st = "cook"; t.by = wk; t.t = 0; });
     var dur = Math.max.apply(null, list.map(function (t) { return t.dish.time; })) / GB.crew.speed(wk.key) * (1 + 0.12 * (list.length - 1));
+    if (GB.eve) GB.eve.cookStart(wk, list);
     wk.plan = [
       { to: spot },
-      { wait: dur, onTick: function (p) { list.forEach(function (t) { t.t = p; }); } },
+      { wait: dur, onTick: function (p) { list.forEach(function (t) { t.t = p; }); if (GB.eve) GB.eve.cookTick(wk, p, dur, rt.speed); } },
       { fn: function () {
         list.forEach(function (t) {
           if (t.cancel) { GB.ui.toast("손님이 가 버려서 " + t.dish.name + "는 버렸어요", 1400); t.st = "done"; return; }
-          t.st = "ready"; t.stars = roll(GB.crew.skill(wk.key), t.dish.id); t.amt = GB.cookAmt.staff(t.req, GB.crew.skill(wk.key), GB.state.familiar && GB.state.familiar(t.dish.id)); t.readyBy = wk;
+          t.st = "ready"; t.stars = roll(GB.crew.skill(wk.key), t.dish.id); t.amt = GB.cookAmt.staff(t.req, GB.crew.skill(wk.key), GB.state.familiar && GB.state.familiar(t.dish.id)); t.readyBy = wk; if (GB.eve) GB.eve.cookEnd(wk, t, rt);
         });
         GB.sfx.play("ding", 0.5);
         wk.cooking = null;
@@ -1026,7 +1027,7 @@ GB.scenes.shop = (function () {
     if (live.length > max && max > 1 && room - max * one < 34) max--;
     live.slice(0, max).forEach(function (t) {
       var bar = ui.el("div", { class: "pbar-fill" }); refs["#" + t.id] = { el: bar, t: t };
-      var who = t.st === "queue" ? "주문 대기" : t.st === "cook" ? (t.by ? t.by.info.name : "") + " 조리 중" : t.st === "player" ? "만들던 중" : t.st === "ready" ? "다 됐어요" : "나르는 중";
+      var who = t.st === "queue" ? "주문 대기" : t.st === "cook" ? (t.by ? t.by.info.name : "") + " 조리 중" : t.st === "player" ? "만들던 중" : t.burnt ? "조금 탔어요" : t.st === "ready" ? "다 됐어요" : "나르는 중";
       var b = ui.el("button", { type: "button", class: "tk " + t.st + (t === hot ? " hot" : "") + (t.gift ? " gift" : "") }, [dishImg(t.dish.id), ui.el("b", { text: t.dish.name }), t.gift && t.st !== "ready" && t.st !== "carry" ? ui.el("span", { class: "gf", text: GB.reg.X[t.guest.reg].name + "의 부탁" }) : t.req && t.st !== "ready" && t.st !== "carry" ? ui.el("span", { class: "rq", text: GB.cookAmt.label(t.req) }) : ui.el("span", { text: who }), ui.el("div", { class: "pbar" }, [bar])]);
       b.addEventListener("click", function () {
         if (!mineable(t)) { ui.toast(D.RACES[t.guest.race].name + " 손님 · " + t.dish.name + " · " + (t.cancel ? "손님이 가셨어요" : t.st === "served" || t.st === "done" ? "나갔어요" : "다 돼서 곧 나가요")); return; }
@@ -1157,7 +1158,7 @@ GB.scenes.shop = (function () {
             ? "주인님, 오늘 손님은 " + f.expect + "명쯤 올 것 같은데 지금 재료로는 " + have + "접시밖에 못 만들어요." + (shop.items.length ? " " + shop.items.map(function (i) { return i.name + " " + i.n + "개"; }).join(", ") + "가 더 있으면 돼요." : "")
             : "주인님, 오늘 손님은 " + f.expect + "명쯤 올 것 같아요. 재료는 " + have + "접시 만들 만큼 있어요. 준비됐어요!" }),
         ]));
-        if (GB.reg) nodes.push(GB.reg.prepNote());
+        if (GB.reg) nodes.push(GB.reg.prepNote()); if (GB.eve) nodes.push(GB.eve.prepNote());
         nodes.push(ui.el("div", { class: "sec", text: "오늘 낼 수 있는 요리 (손님이 고르면 그때 만들어요)" }));
         nodes.push(menuChips());
         if (GB.state.menu().some(function (m) { return !GB.state.familiar(m.dish); }))
@@ -1360,6 +1361,7 @@ GB.scenes.shop = (function () {
       });
       if (GB.reg) rt.guests.concat(rt.walkers).forEach(function (g) { if (g.reg) { var c = cellCenter(g.gx, g.gy); GB.regUI.tag(ctx, g.reg, c.x, c.y, cam.tw, g.state === "waiting" && g.seat.kind === "bar"); } });
       dishBubbles(ctx, ords);
+      if (GB.eve && rt.phase === "open") GB.eve.draw(ctx, rt, cellCenter, cam.tw, t, out);      // 연기와 느낌표, 물컵, 졸음
       says.forEach(function (q) { bubble(ctx, q[0], q[0].bubble.text, { seated: q[1] }); });
       rt.walkers.forEach(function (wk) { if (wk.bubble) bubble(ctx, wk, wk.bubble.text); });
       rt.floats.forEach(function (f) {
@@ -1372,6 +1374,7 @@ GB.scenes.shop = (function () {
     },
     tap: function (x, y) {
       if (!rt) return;
+      if (GB.eve && rt.phase === "open" && GB.eve.tap(x, y, rt)) return;      // 타기 전에 구하기, 물 채워 주기
       var all = rt.guests.map(function (g) { return { e: g, kind: "guest" }; })
         .concat(rt.workers.map(function (wk) { return { e: wk, kind: "worker" }; }))
         .concat(rt.walkers.map(function (wk) { return { e: wk, kind: "walker" }; }));
