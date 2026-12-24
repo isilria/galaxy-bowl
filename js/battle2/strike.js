@@ -56,7 +56,7 @@ GB.b2hit = (function () {
 
   /* 한 장면. A 치는 이 가슴, T 맞는 이 가슴, H 손(총구), Z 빗나간 총알이 가는 곳, s 사람 크기 */
   function draw(c, P, e, p, t, A, T, H, Z, s) {
-    var st = P.st, C = COL[st], an = Math.atan2(T.y - A.y, T.x - A.x), hit = p - P.c, k = cl(hit / (1 - P.c)), miss = e.kind === "miss", soft = e.kind === "graze" || e.dodge, crit = e.kind === "crit", big = crit ? 1.35 : soft ? 0.6 : 1, i; c.save(); c.lineCap = c.lineJoin = "round";
+    var st = P.st, C = COL[st]; if (e.stop) T = Z; var an = Math.atan2(T.y - A.y, T.x - A.x), hit = p - P.c, k = cl(hit / (1 - P.c)), miss = e.kind === "miss", soft = e.kind === "graze" || e.dodge, crit = e.kind === "crit", big = crit ? 1.35 : soft ? 0.6 : 1, i; c.save(); c.lineCap = c.lineJoin = "round";
     if (st === "blade" || st === "sword") {
       var up = e.i % 2 ? -1 : 1, z0 = P.c * 0.7, q = cl((p - z0) / (P.c + 0.06 - z0)), al = 1 - cl((p - P.c - 0.04) / 0.26), R = Math.min(Math.hypot(T.x - A.x, T.y - A.y), s * 1.5) + s * 0.42;
       if (p < z0) glow(c, H.x, H.y, s * 0.42 * cl(p / z0), C[0], 0.7);
