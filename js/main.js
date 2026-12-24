@@ -19,7 +19,7 @@ GB.go = function (name, params) {
   if (!next) { console.warn("없는 화면:", name); return; }
   if (GB.regUI) GB.regUI.leaving(name);
   GB.sfx.soft("whoosh", 4); GB.sndAuto.warm(name);
-  GB.ui.closeAll();
+  GB.ui.closeAll(); GB.voice.fresh();
   app.classList.add("fading");
   setTimeout(function () {
     if (GB.current && GB.current.leave) GB.current.leave();

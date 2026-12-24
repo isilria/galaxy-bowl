@@ -13,10 +13,10 @@ GB.regUI = (function () {
   // ── 가게: 단골이 들어오면 왼쪽에 잠깐 뜨는 쪽지 ──
   var note = null, noteT = 0;
   function clear() { document.getElementById("app").classList.remove("reg-on"); clearTimeout(noteT); if (note) note.remove(); note = null; }
-  function card(k, text, ms) {
+  function card(k, text, ms, said) {      // said: 쪽지 글이 하는 말이 아닐 때, 소리로 중얼거릴 말
     clear(); if (GB.currentName !== "shop") return;
     note = E("button", { type: "button", class: "reg-card", onclick: function () { clear(); } }, [face(k), E("span", { class: "tx" }, [E("b", {}, [X[k].name, E("em", { text: R.of(k).st >= 2 ? "단골" : X[k].job })]), E("span", { text: text })])]);
-    var n = note; document.getElementById("balloon-layer").appendChild(n); document.getElementById("app").classList.add("reg-on"); GB.sfx.play("heart");
+    var n = note; document.getElementById("balloon-layer").appendChild(n); document.getElementById("app").classList.add("reg-on"); GB.sfx.play("heart"); GB.voice.say(k, said || text, { cps: 26, max: 2, db: -25, wait: 420 });
     requestAnimationFrame(function () { requestAnimationFrame(function () { n.classList.add("show"); }); });
     noteT = setTimeout(function () { n.classList.remove("show"); setTimeout(function () { if (note === n) clear(); }, 350); }, ms || 5200);
   }
@@ -85,7 +85,7 @@ GB.regUI = (function () {
     enter: function (p) {
       st = { k: p.k, part: p.part, again: !!p.again, next: p.next || "day", L: X[p.k]["story" + p.part], i: 0, n: 0, pop: 0, end: false }; if (st.again) snap = null;
       ["normal", "happy", "surprised"].forEach(function (m) { GB.assets.load(X[p.k].art + m); }); ["", "_happy", "_surprised"].forEach(function (m) { GB.assets.load("chr_owner_stand" + m); });
-      this.panel();
+      this.panel(); talk();
     },
     leave: function () { st = null; box = null; },
     panel: function () {
@@ -107,6 +107,7 @@ GB.regUI = (function () {
     tap: function () { tap(); },
     _st: function () { return st; },
   };
+  function talk() { var q = st.L[st.i]; GB.voice.say(q[0] === "me" ? st.k : "owner", q[2], { cps: 34, mood: q[1] }); }      // 솰랴솰랴 (js/snd/voice.js)
   function mood(me) { for (var i = st.i; i >= 0; i--) if ((st.L[i][0] === "me") === me) return st.L[i][1]; return "normal"; }      // 말하지 않는 쪽은 마지막 표정 그대로
   function dim(r) { if (r.dim) return r.dim; var v = document.createElement("canvas"), x = v.getContext("2d"); v.width = r.img.width; v.height = r.img.height; x.drawImage(r.img, 0, 0); x.globalCompositeOperation = "source-atop"; x.fillStyle = "rgba(30,18,54,.44)"; x.fillRect(0, 0, v.width, v.height); return r.dim = v; }      // 듣는 사람은 조금 어둡게
   function stand(c, id, x, y, H, on, t, dir, alt) {
@@ -115,11 +116,11 @@ GB.regUI = (function () {
   }
   function type() { if (!box || !st) return; var s = st.L[st.i][2]; box.tx.textContent = s.slice(0, Math.floor(st.n)); box.go.style.visibility = st.n >= s.length ? "" : "hidden"; }
   function tap() {
-    if (!st || st.end || GB.currentName !== "regular") return; var s = st.L[st.i][2]; if (st.n < s.length) { st.n = s.length; type(); return; }
-    GB.sfx.play("say"); if (st.i >= st.L.length - 1) { finish(); return; } st.i++; st.n = 0; st.pop = 0; GB.scenes.regular.panel();
+    if (!st || st.end || GB.currentName !== "regular") return; var s = st.L[st.i][2]; if (st.n < s.length) { st.n = s.length; type(); GB.voice.stop(); return; }
+    if (st.i >= st.L.length - 1) { finish(); return; } st.i++; st.n = 0; st.pop = 0; GB.scenes.regular.panel(); talk();
   }
   function finish() {
-    if (!st || st.end) return; st.end = true; var k = st.k, next = st.next; if (st.again) { GB.go("day"); return; }
+    if (!st || st.end) return; st.end = true; GB.voice.stop(); var k = st.k, next = st.next; if (st.again) { GB.go("day"); return; }
     st.i = st.L.length - 1; st.n = 999; type(); R.told(k); (st.part === 1 ? askBox : learnBox)(k, function () { if (typeof next === "function") next(); else GB.go(next); });
   }
 

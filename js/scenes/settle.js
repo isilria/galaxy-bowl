@@ -159,10 +159,12 @@ GB.scenes.settle = (function () {
   var view = { i: 0, shown: 0 };
 
   function nextLine() {
-    if (view.shown < rep[view.i].length) { view.shown = rep[view.i].length; return; }
-    if (view.i < rep.length - 1) { view.i++; view.shown = 0; GB.sfx.play("pencil"); }
+    if (view.shown < rep[view.i].length) { view.shown = rep[view.i].length; GB.voice.stop(); return; }
+    if (view.i < rep.length - 1) { view.i++; view.shown = 0; GB.sfx.play("pencil", 0.6); talk(120); }
     scene.panel();
   }
+
+  function talk(wait) { GB.voice.say("owner", rep[view.i], { cps: 38, mood: ownerMood().slice(1), wait: wait, typed: 1 }); }      // 솰랴솰랴 (js/snd/voice.js)
 
   // 보고할 때 지점장 표정: 번 날은 웃고, 밑진 날은 놀란 얼굴, 손님을 많이 놓친 날은 찡그린 얼굴
   function ownerMood() {
@@ -233,7 +235,7 @@ GB.scenes.settle = (function () {
     assetGroup: "report",
     enter: function () {
       var self = this; sum = compute(); rep = null; view = { i: 0, shown: 0 }; tab = "day";
-      function go() { var s0 = GB.state.get().settledDay !== GB.state.get().day; apply(); rep = report(); if (sum.week) tab = "week"; if (s0) GB.sfx.play(sum.late ? "lose" : sum.paidDue ? "stamp" : "page"); if (s0 && sum.paidDue) GB.sfx.play("coin", 0.7); self.panel(); GB.stage.requestDraw(); }
+      function go() { var s0 = GB.state.get().settledDay !== GB.state.get().day; apply(); rep = report(); if (sum.week) tab = "week"; if (s0) GB.sfx.play(sum.late ? "lose" : sum.paidDue ? "stamp" : "page"); if (s0 && sum.paidDue) GB.sfx.play("coin", 0.7); talk(s0 ? sum.late || sum.paidDue ? 550 : 200 : 0); self.panel(); GB.stage.requestDraw(); }
       if (needAsk()) { GB.ui.setPanel([GB.ui.title(GB.state.get().day + "일차 정산"), GB.ui.text("돈을 세는 중이에요…")]); askLoan(go); } else go();
     },
     panel: function () {
@@ -263,7 +265,7 @@ GB.scenes.settle = (function () {
           if (s.failed) { failBalloon(); return; }
           GB.state.newDay(); GB.sfx.play("morning"); GB.go("day");
         }, "primary") : ui.button("보고 계속 듣기 (" + (view.i + 1) + "/" + rep.length + ")", nextLine, "primary"),
-        done ? null : ui.button("보고 건너뛰기", function () { view.i = rep.length - 1; view.shown = 999; scene.panel(); }, "small")]),
+        done ? null : ui.button("보고 건너뛰기", function () { view.i = rep.length - 1; view.shown = 999; GB.voice.stop(); scene.panel(); }, "small")]),
       ]);
     },
     update: function (dt) {

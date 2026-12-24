@@ -33,12 +33,13 @@ GB.scenes.hire = (function () {
       }, "primary"),
     ];
   }
+  function hello(k) { if (C.applicants().indexOf(k) >= 0) GB.voice.say(k, D.STAFF[k].hello, { cps: 17, max: 2.2, wait: 90 }); }      // 지원자 인사
   function board() {
     var ui = GB.ui, a = C.applicants(), wait = C.people().filter(function (k) { return !S().staff[k].hired && !C.open(k); });
     if (sel && !S().staff[sel].hired) return detail(sel).concat([ui.button("다른 지원자 보기", function () { sel = null; scene.panel(); GB.stage.requestDraw(); }, "small")]);
     return [
       ui.text(!GB.shops.get().hire ? "여기는 좁아서 지점장 혼자 일해요. 두 번째 가게로 이사하면 직원을 뽑을 수 있어요." : a.length ? "지원자가 " + a.length + "명 왔어요. 누르면 자세히 볼 수 있어요." : "지금은 새 지원자가 없어요."),
-      a.length ? ui.el("div", { class: "list" }, a.map(function (k) { var d = D.STAFF[k]; return row(k, d.name, D.RACES[d.race].name + " · " + d.role + " · 주급 " + ui.won(d.wage), function () { sel = k; GB.sfx.play("tap"); scene.panel(); GB.stage.requestDraw(); }); })) : null,
+      a.length ? ui.el("div", { class: "list" }, a.map(function (k) { var d = D.STAFF[k]; return row(k, d.name, D.RACES[d.race].name + " · " + d.role + " · 주급 " + ui.won(d.wage), function () { sel = k; GB.sfx.play("tap"); hello(k); scene.panel(); GB.stage.requestDraw(); }); })) : null,
       wait.length ? ui.el("div", { class: "sec", text: "곧 올 사람" }) : null,
       wait.length ? ui.el("div", { class: "list" }, wait.map(function (k) { return ui.el("div", { class: "list-item" }, [ui.el("span", { text: D.STAFF[k].name + " (" + D.STAFF[k].role + ")" }), ui.el("span", { text: whenOpen(k) })]); })) : null,
     ];
@@ -111,7 +112,7 @@ GB.scenes.hire = (function () {
         cards.push({ k: k, x: x - cw / 2, y: y - ch / 2, w: cw, h: ch });
       });
     },
-    tap: function (x, y) { cards.forEach(function (q) { if (x >= q.x && x <= q.x + q.w && y >= q.y && y <= q.y + q.h) { GB.sfx.play("tap"); if (S().staff[q.k].hired) { tab = "team"; sel = null; } else { tab = "board"; sel = q.k; } scene.panel(); GB.stage.requestDraw(); } }); },
+    tap: function (x, y) { cards.forEach(function (q) { if (x >= q.x && x <= q.x + q.w && y >= q.y && y <= q.y + q.h) { GB.sfx.play("tap"); if (S().staff[q.k].hired) { tab = "team"; sel = null; } else { tab = "board"; sel = q.k; hello(q.k); } scene.panel(); GB.stage.requestDraw(); } }); },
     _cards: function () { return cards; },
   };
   return scene;

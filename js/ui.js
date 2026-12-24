@@ -33,7 +33,7 @@ GB.ui = (function () {
     var p = document.getElementById("panel");
     p.innerHTML = "";
     nodes.forEach(function (n) { if (n) p.appendChild(n); });
-    p.scrollTop = 0;
+    p.scrollTop = 0; if (GB.voice) GB.voice.note(p);      // 지점장 쪽지가 있으면 짧게 중얼중얼
     document.getElementById("app").classList.toggle("no-panel", !p.childNodes.length);
     if (GB.stage) GB.stage.refit();
   }

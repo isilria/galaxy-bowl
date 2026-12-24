@@ -1,4 +1,4 @@
-/* 효과음 듣기 — 게임 효과음을 번호로 하나씩 눌러 들어 보는 목록 (1~24 조리는 0.8.16, 25부터는 0.8.17, 인계서 0-39)
+/* 효과음 듣기 — 게임 효과음을 번호로 하나씩 눌러 들어 보는 목록 (1~24 조리는 0.8.16, 25부터는 0.8.17, 131부터 말소리는 0.8.22, 인계서 0-39, 0-43)
    여는 법: 설정의 '효과음 듣기', 소리 시험 화면의 같은 단추, 또는 주소 sound.html?cook=1
    열려 있는 동안 영업은 멈춰요 (js/stage.js 가 GB.sndLab.on() 을 봐요). 번호는 사용자가 "몇 번이 아쉽다"고 말할 이름이라, 순서를 바꾸지 말고 새것은 뒤에 붙여요 */
 GB.cookLab = (function () {
@@ -34,7 +34,11 @@ GB.cookLab = (function () {
     ["전투: 알림과 채집"], ["우리 차례, 몬스터 차례", "my_turn foe"], ["들켰어요, 따돌렸어요", "alert calm"], ["발소리가 와요, 도착", "coming arrive"], ["몬스터 쓰러짐, 재료", "ko loot"], ["우리 편 기절", "faint*1"], ["무리 잡음, 이김, 짐", "clear win lose"], ["레벨 오름", "level*1"], ["열매 따기", "rustle pluck rustle pluck"], ["돌, 얼음 캐기", "mine*3"], ["상자 치기, 부서짐", "crate*2 crate_break"], ["쿵 부딪힘", "crash*1"], ["포자", "spore*1"],
     ["쥐, 버섯, 달팽이, 두꺼비", "v_rat v_shroom v_snail v_toad"], ["게, 아르마딜로, 고추, 토끼", "v_crab v_dillo v_pepper v_rabbit"],
     ["도장과 하루 보고"], ["도장 쾅", "stamp*2"], ["장부 덮기", "book*2"], ["별 셋 팡파르", "fanfare*1"],
-    ["가스레인지"], ["레버 돌려 불 켜기", function () { [0, 1700].forEach(function (z) { hit(z, "gasknob"); hit(z + 70, "gastick"); hit(z + 190, "gastick"); hit(z + 310, "gastick"); hit(z + 380, "ignite"); }); return 3200; }]];
+    ["가스레인지"], ["레버 돌려 불 켜기", function () { [0, 1700].forEach(function (z) { hit(z, "gasknob"); hit(z + 70, "gastick"); hit(z + 190, "gastick"); hit(z + 310, "gastick"); hit(z + 380, "ignite"); }); return 3200; }],
+    ["말소리"], talk("owner", "지점장", "주인님, 12일차 보고드려요. 손님 23명이 드시고 가셨고, 640 벌었어요. 오늘 최고 연속은 네 번이에요!", 38), talk("dok", "도크", "나는 소금 바다에서 자랐네. 일이 끝나면 다 같이 운석 갑각을 소금에 묻어 구워 먹었지.", 32), talk("opal", "오팔", "어릴 적 빛의 밤에는 얼음을 곱게 갈아 꿀을 뿌려 먹었어요. 입안에서 색이 바뀌었죠.", 34),
+    talk("nari", "나리"), talk("dodam", "도담"), talk("rock", "바위돌"), talk("pebble", "조약돌"), talk("ciel", "시엘"), talk("bandi", "반디"), talk("terran", "테란 손님", "캬, 하루 피로가 싹 가시네요! 한 잔 더 할까…"), talk("krag", "크라그 손님", "크하하! 이 맛이지! 술이 술술 들어가네!"), talk("lumina", "루미나 손님", "반짝반짝, 마음까지 녹아요. 딱 제 취향이에요!")];
+  // 인물의 말소리 (js/snd/voice.js). 글이 없으면 지원자 인사
+  function talk(k, name, text, cps) { var H = { nari: "손이 빨라요! 원정도 계속 같이 갈래요.", dodam: "볶음은 자신 있어요. 원정은 무서워서 가게만 볼게요.", rock: "…화덕, 맡겨 주시오.", pebble: "느려도 접시는 안 깨뜨려!", ciel: "디저트라면 저예요! 앗, 접시…", bandi: "제 머리칼 빛나죠? 손님도 금방 모여요." }; text = text || H[k]; cps = cps || 17; return [name, function () { GB.voice.say(k, text, { cps: cps }); return text.length / cps * 1000 + 500; }]; }
   function seq(str) {      // "a*3 b@0.5" 를 차례로
     var R = GB.sfx._debug().reg, q = [];
     str.split(" ").forEach(function (w) { var m = /^([a-z_0-9]+)(?:\*(\d+))?(?:@([\d.]+))?$/.exec(w), o = R[m[1]], n = m[2] ? +m[2] : str === w ? Math.max(2, o.n || 1) : 1; while (n--) q.push([m[1], +m[3] || 1, o]); });
@@ -43,7 +47,7 @@ GB.cookLab = (function () {
   var HEAD = { 0: "조리" }; MORE.forEach(function (m) { if (m.length === 1) HEAD[L.length] = m[0]; else L.push(m); });
   function el(t, c, x) { var n = document.createElement(t); if (c) n.className = c; if (x != null) n.textContent = x; return n; }
   function btn(c, x, fn) { var b = el("button", c, x); b.type = "button"; b.addEventListener("click", function (e) { e.stopPropagation(); fn(); }); return b; }
-  function stop() { T.forEach(clearTimeout); T = []; key = null; clearInterval(loop); loop = null; GB.sfx.bed(null, true); if (on >= 0 && typeof L[on][1] === "string") L[on][1].split(" ").forEach(function (w) { GB.sfx.cut(w.replace(/[*@].*/, "")); }); if (on >= 0) bts[on].classList.remove("on"); on = -1; }
+  function stop() { T.forEach(clearTimeout); T = []; key = null; clearInterval(loop); loop = null; GB.sfx.bed(null, true); GB.voice.stop(); if (on >= 0 && typeof L[on][1] === "string") L[on][1].split(" ").forEach(function (w) { GB.sfx.cut(w.replace(/[*@].*/, "")); }); if (on >= 0) bts[on].classList.remove("on"); on = -1; }
   function run(i) {
     var was = on; stop(); if (was === i) { msg.textContent = "멈췄어요."; return; }
     var s = GB.layout.settings(); if (s.sound === false) { msg.textContent = "소리가 꺼져 있어요. 설정에서 소리를 켜 주세요."; return; }
