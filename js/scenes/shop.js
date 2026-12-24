@@ -1179,14 +1179,14 @@ GB.scenes.shop = (function () {
         ]));
       } else if (rt.phase === "open") {
       } else {
-        var L = s.today.late, why = GB.late.why(), wait = GB.reg && GB.reg.pending();
+        var L = s.today.late, why = GB.late.why(), wait = !s.today.told && GB.reg && GB.reg.pending();      // 단골 이야기(하루에 하나)를 먼저 듣고, 그다음에 심야영업을 물어요
         nodes.push(ui.title(s.day + "일차 " + (L ? "심야영업 끝" : "영업 끝")));
         nodes.push(ui.text("손님 " + s.today.served + "명 · 매출 " + ui.won(s.today.sales) + (s.today.tips ? " · 팁 " + ui.won(s.today.tips) : "")));
         if (L) nodes.push(ui.text("그중 심야: 손님 " + (L.served || 0) + "명 · 매출 " + ui.won(L.sales || 0) + (L.tips ? " · 팁 " + ui.won(L.tips) : "")));
-        if (why != null) nodes.push(ui.el("div", { class: "boss-note" }, [ui.el("div", { class: "who", text: "지점장" }), ui.el("div", { text: why || "밤손님이 기웃거려요. 오늘은 심야영업도 열어 볼까요? 돈은 더 벌지만 피로가 많이 쌓여요." }), why ? null : ui.button("심야영업 정하기", function () { GB.late.choose(openLate); }, "small primary")]));
+        if (why != null && !wait) nodes.push(ui.el("div", { class: "boss-note" }, [ui.el("div", { class: "who", text: "지점장" }), ui.el("div", { text: why || "밤손님이 기웃거려요. 오늘은 심야영업도 열어 볼까요? 돈은 더 벌지만 피로가 많이 쌓여요." }), why ? null : ui.button("심야영업 정하기", function () { GB.late.choose(openLate); }, "small primary")]));
         nodes.push(ui.text(wait ? ui.josa(GB.reg.X[wait].name, "이/가") + " 문 닫을 때 다시 들렀어요. 할 말이 있대요." : "지점장이 오늘 보고를 준비했어요."));
         nodes.push(ui.el("div", { class: "spacer" }));
-        nodes.push(ui.button(wait ? ui.josa(GB.reg.X[wait].name, "과/와") + " 이야기하기" : "지점장 보고 듣기", function () { rt = null; if (!wait || !GB.regUI.after("settle")) GB.go("settle"); }, "primary"));
+        nodes.push(ui.button(wait ? ui.josa(GB.reg.X[wait].name, "과/와") + " 이야기하기" : "지점장 보고 듣기", function () { if (wait) { s.today.told = true; if (GB.regUI.after("shop")) return; } rt = null; GB.go("settle"); }, "primary"));
       }
       ui.setPanel(nodes);
       if (now) overlay();

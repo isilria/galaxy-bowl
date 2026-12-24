@@ -109,7 +109,7 @@ GB.state = (function () {
         s.prices = old.prices || {};
         if (Array.isArray(old.menu)) old.menu.forEach(function (m) { if (m.rate && m.rate !== 1) s.prices[m.dish] = m.rate; });   // 0.1.0 메뉴판 가격 이어받기
         delete s.menu;
-        if (s.today.late) s.today.late.on = false;      // 심야 중에 껐다 켜면 그 밤은 거기서 문을 닫은 걸로
+        if (s.today.late && s.today.late.on) delete s.today.late;      // 심야 중에 껐다 켜면 불 켜기 전으로 (그동안 번 돈과 쓴 재료도 저장 전이라 같이 돌아가요)
         if (!old.shopV) s.shopStage = (old.day || 1) > 1 || (old.today && old.today.served) || Object.keys(s.staff).some(function (k) { return s.staff[k].hired; }) ? 2 : 1;   // 0.4.1까지의 가게는 두 번째 가게와 같은 크기예요
         if (!old.prices && !Array.isArray(old.menu)) {          // 0.0.1 저장: 처음 창고를 채워 줌
           var st0 = fresh().stock;
