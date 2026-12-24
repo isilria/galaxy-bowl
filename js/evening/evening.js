@@ -64,12 +64,18 @@ GB.eve = (function () {
   // ── 가게 화면 맨 위에 그리기와 누르기. 누를 수 있는 것은 icons 에
   var icons = [];
   function badge(c, x, y, R, col, t) { var k = 1 + 0.08 * Math.sin(t * 7); c.save(); c.translate(x, y - 2 * Math.abs(Math.sin(t * 3.5))); c.scale(k, k); c.beginPath(); c.arc(0, 0, R, 0, 7); c.fillStyle = col; c.fill(); c.lineWidth = 3; c.strokeStyle = "#fff"; c.stroke(); c.beginPath(); c.arc(0, 0, R + 2, 0, 7); c.lineWidth = 1.6; c.strokeStyle = "#43281a"; c.stroke(); }
+  // 위쪽 주문표에 가려서 못 누르는 일이 없게, 주문표 아래로 내려요
+  var rail = { n: 0, l: 0, r: 0, b: 0 };
+  function under(x, y, R) {
+    if (rail.n-- <= 0) { rail.n = 20; rail.b = 0; rail.l = 1e9; rail.r = 0; var cv = document.getElementById("stage").getBoundingClientRect(); document.querySelectorAll(".tk").forEach(function (e) { var q = e.getBoundingClientRect(); if (!q.width) return; rail.b = Math.max(rail.b, q.bottom - cv.top); rail.l = Math.min(rail.l, q.left - cv.left); rail.r = Math.max(rail.r, q.right - cv.left); }); }
+    return x > rail.l - R && x < rail.r + R ? Math.max(y, rail.b + R + 5) : y;
+  }
   function draw(c, rt, cell, tw, t, skip) {
     icons = []; var R = Math.max(16, tw * 0.25);
-    rt.guests.forEach(function (g) { if (!thirsty(g)) return; var p = cell(g.gx, g.gy), x = p.x + tw * 0.46, y = p.y - tw * 1.0; badge(c, x, y, R, "#3f8fd0", t + g.uid); c.beginPath(); c.moveTo(-R * 0.42, -R * 0.5); c.lineTo(R * 0.42, -R * 0.5); c.lineTo(R * 0.3, R * 0.55); c.lineTo(-R * 0.3, R * 0.55); c.closePath(); c.fillStyle = "#fff"; c.fill(); c.beginPath(); c.moveTo(-R * 0.3, -R * 0.12); c.lineTo(R * 0.3, -R * 0.12); c.lineTo(R * 0.22, R * 0.45); c.lineTo(-R * 0.22, R * 0.45); c.closePath(); c.fillStyle = "#7cc8f5"; c.fill(); c.restore(); icons.push({ x: x, y: y, r: R, g: g }); once("water", "기다리다 지친 손님이에요. 물컵을 톡 누르면 물을 따라 줘요"); });
+    rt.guests.forEach(function (g) { if (!thirsty(g)) return; var p = cell(g.gx, g.gy), x = p.x + tw * 0.46, y = under(x, p.y - tw * 1.0, R); badge(c, x, y, R, "#3f8fd0", t + g.uid); c.beginPath(); c.moveTo(-R * 0.42, -R * 0.5); c.lineTo(R * 0.42, -R * 0.5); c.lineTo(R * 0.3, R * 0.55); c.lineTo(-R * 0.3, R * 0.55); c.closePath(); c.fillStyle = "#fff"; c.fill(); c.beginPath(); c.moveTo(-R * 0.3, -R * 0.12); c.lineTo(R * 0.3, -R * 0.12); c.lineTo(R * 0.22, R * 0.45); c.lineTo(-R * 0.22, R * 0.45); c.closePath(); c.fillStyle = "#7cc8f5"; c.fill(); c.restore(); icons.push({ x: x, y: y, r: R, g: g }); once("water", "기다리다 지친 손님이에요. 물컵을 톡 누르면 물을 따라 줘요"); });
     rt.workers.forEach(function (wk) {
       if (wk === skip) return; var p = cell(wk.gx, wk.gy);
-      if (smoking(wk)) { smoke(c, p.x + tw * 0.42, p.y - tw * 0.55, tw, t); var x = p.x + tw * 0.42, y = p.y - tw * 1.35; badge(c, x, y, R * 1.1, "#e0572f", t); c.fillStyle = "#fff"; c.font = GB.font(R * 1.5, 400, true); c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("!", 0, R * 0.08); c.restore(); icons.push({ x: x, y: y, r: R * 1.1, wk: wk }); }
+      if (smoking(wk)) { smoke(c, p.x + tw * 0.42, p.y - tw * 0.55, tw, t); var x = p.x + tw * 0.42, y = under(x, p.y - tw * 1.35, R * 1.1); badge(c, x, y, R * 1.1, "#e0572f", t); c.fillStyle = "#fff"; c.font = GB.font(R * 1.5, 400, true); c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("!", 0, R * 0.08); c.restore(); icons.push({ x: x, y: y, r: R * 1.1, wk: wk }); }
       else if (GB.crew.tired(wk.key)) zzz(c, p.x + tw * 0.28, p.y - tw * 1.15, tw, t);
     });
   }
@@ -86,6 +92,6 @@ GB.eve = (function () {
     if (T.saved) out.push("주인님이 탈 뻔한 요리를 " + T.saved + "번 구해 주셔서 다행이었어요."); return out.join(" ") || null;
   }
 
-  return { RULE: RULE, fat: fat, slipChance: slipChance, burnChance: burnChance, smokeChance: smokeChance, plan: plan, slip: slip, dozeTick: dozeTick, dozeDraw: dozeDraw, DOZE: DOZE, chipDraw: chipDraw, chipHit: chipHit,
+  return { _icons: function () { return icons; }, RULE: RULE, fat: fat, slipChance: slipChance, burnChance: burnChance, smokeChance: smokeChance, plan: plan, slip: slip, dozeTick: dozeTick, dozeDraw: dozeDraw, DOZE: DOZE, chipDraw: chipDraw, chipHit: chipHit,
            cookStart: cookStart, cookTick: cookTick, cookEnd: cookEnd, smoking: smoking, save: save, thirsty: thirsty, pour: pour, draw: draw, tap: tap, review: review, prepNote: prepNote, report: report };
 })();

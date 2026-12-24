@@ -1,0 +1,8 @@
+// 날마다 말이 맞는지: 5·8·11·15일 아침 소식, 도킹장 글, 할 일, 7일 보고, 준비 화면 / 연습 한 판 
+import {open} from './shot.mjs'; const [port,mode]=process.argv.slice(2); const T=await open({w:mode==='main'?951:678,h:mode==='main'?669:466,port:+port,q:mode==='main'?'':'',dpr:1.5}),{p}=T; const ev=(f,a)=>p.evaluate(f,a), wait=n=>p.waitForTimeout(n); const O='/home/claude/shots/D-'+mode+'-';
+await ev(()=>{GB.layout.settings().sound=false; GB.state.reset();});
+for(const d of [1,5,8,11,15]){ await ev(d=>{const s=GB.state.get(); s.day=d; s.cash=900; s.today.news=false; delete s.today.guide; GB.go('day');},d); await wait(1700); console.log(d,await ev(()=>(document.querySelector('.balloon.show')?.innerText||'소식 없음').replace(/\n/g,' | ')),'/ 할 일',await ev(()=>GB.guide.todos().map(q=>q.text).join(', '))); await ev(()=>GB.ui.closeAll()); }
+await ev(()=>GB.go('hunt')); await wait(2500); await p.screenshot({path:O+'prep.png'}); console.log(await ev(()=>document.getElementById('panel').innerText.replace(/\n/g,' ').slice(0,260)),'| battle2',await ev(()=>!!GB.scenes.battle2),'|',await ev(()=>GB.config.saveKey+' '+GB.config.weekKey+' '+Object.keys(GB.bdata.AREA)));
+await p.getByText('연습',{exact:true}).tap(); await wait(2600); await p.screenshot({path:O+'practice.png'}); console.log('연습',await ev(()=>GB.currentName)); 
+await ev(()=>{GB.go('day')}); await wait(900); await ev(()=>GB.layout.openSettings()); await wait(400); await p.getByText('전투 연습',{exact:true}).tap(); await wait(1500); console.log('설정에서 연습',await ev(()=>GB.currentName));
+console.log(await ev(()=>performance.getEntriesByType('resource').filter(r=>/battle2|assets\/battle\//.test(r.name)).length),'새 전투 파일 수',T.errs); await T.close();

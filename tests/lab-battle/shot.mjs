@@ -1,0 +1,5 @@
+import c from '@sparticuz/chromium'; import {chromium} from 'playwright'; import {spawn} from 'child_process';
+export async function open(o={}){ const srv=spawn('npx',['http-server','/home/claude/galaxy-bowl','-p',String(o.port||8099),'-s','-c-1'],{stdio:'ignore',detached:true}); await new Promise(r=>setTimeout(r,1500));
+ const b=await chromium.launch({executablePath:await c.executablePath(),args:['--no-sandbox','--disable-gpu','--disable-dev-shm-usage'],headless:true}); const x=await b.newContext({viewport:{width:o.w||951,height:o.h||669},deviceScaleFactor:o.dpr||1.5,hasTouch:true,isMobile:true}); const p=await x.newPage(); const errs=[]; p.on('pageerror',e=>errs.push(e.message+' '+(e.stack||'').split('\n')[1])); p.on('console',m=>{if(m.type()==='error'&&!/404/.test(m.text()))errs.push(m.text())});
+ await p.goto('http://localhost:'+(o.port||8099)+'/'+(o.q??'?lab=battle')); await p.waitForTimeout(o.wait||2500);
+ return {p,errs,close:async()=>{await b.close(); try{process.kill(-srv.pid)}catch(e){}}} }

@@ -5,7 +5,8 @@
    - 지점장이 100이 되면 다음 날 가게를 쉬어요 (crew.js closed)
    today.late = { on: 지금 여는 중, crew: 선 사람, sales, tips, served } — 있으면 오늘은 이미 열었어요 */
 GB.late = (function () {
-  var LEN = 120, SHARE = 0.36, AGAIN = 0.55;      // 게임 초(1배속 2분) = 밤 10시~새벽 2시, 저녁 행인의 몇 배, 하나 더 시킬 확률
+  var LEN = 120, AGAIN = 0.5;      // 게임 초(1배속 2분) = 밤 10시~새벽 2시, 하나 더 시킬 확률
+  function share() { return S().shopStage > 2 ? 0.25 : 0.36; }      // 저녁 행인의 몇 배. 큰 가게는 자리가 많아 그대로 두면 심야가 너무 벌려서 낮췄어요
   function S() { return GB.state.get(); }
   function F() { return GB.state.RULES.fat; }
   function on() { var l = S().today.late; return !!(l && l.on); }
@@ -18,7 +19,7 @@ GB.late = (function () {
   function open() { return why() === ""; }
   // 심야 메뉴로 잠깐 바꿔 놓고 셈하기 (몇 접시 나오나, 뭘 더 사야 하나)
   function peek(fn) { var T = S().today, old = T.late; T.late = { on: true, crew: [] }; try { return fn(); } finally { if (old) T.late = old; else delete T.late; } }
-  function guests() { return Math.max(2, Math.round(GB.forecast(true).expect * SHARE)); }
+  function guests() { return Math.max(2, Math.round(GB.forecast(true).expect * share())); }
   function orders() { return Math.round(guests() * (1 + AGAIN * 0.8)); }
   // 오늘 밤을 지나고 나면 피로가 얼마가 되나
   function after(k, late) { var f = GB.crew.cond(k).fat + F().evening + (late ? F().late : F().night); return Math.max(0, Math.min(100, f)); }
@@ -42,7 +43,8 @@ GB.late = (function () {
         q.shop.items.forEach(function (i) { GB.state.addStock(i.id, i.n); }); GB.state.addCash(-q.shop.cost); s.today.ingredient += q.shop.cost; GB.sfx.play("coin"); render();
       }, "small primary")]));
       kids.push(ui.el("div", { class: "sec", text: "누가 설까요" })); ["owner"].concat(team).forEach(function (k) { kids.push(row(k)); });
-      kids.push(ui.el("div", { class: "late-note" + (after("owner", true) >= 100 ? " bad" : ""), text: after("owner", true) >= 100 ? "오늘 열면 지점장이 앓아누워서 내일은 가게를 못 열어요!" : "심야에 서면 피로가 " + F().late + " 더 쌓이고 오늘 밤엔 안 풀려요. 지점장이 100이 되면 다음 날 가게를 쉬어요." }));
+      if (after("owner", true) >= 100) kids.splice(1, 0, ui.el("div", { class: "late-note bad", text: "오늘 열면 지점장이 앓아누워서 내일은 가게를 못 열어요!" }));      // 작은 화면에서도 바로 보이게 맨 위에
+      else kids.push(ui.el("div", { class: "late-note", text: "심야에 서면 피로가 " + F().late + " 더 쌓이고 오늘 밤엔 안 풀려요. 지점장이 100이 되면 다음 날 가게를 쉬어요." }));
       body.innerHTML = ""; kids.forEach(function (n) { body.appendChild(n); });
     }
     render();
@@ -52,5 +54,5 @@ GB.late = (function () {
     } }] });
     return box;
   }
-  return { LEN: LEN, SHARE: SHARE, AGAIN: AGAIN, on: on, why: why, open: open, choose: choose, guests: guests, orders: orders, peek: peek, after: after };
+  return { LEN: LEN, share: share, AGAIN: AGAIN, on: on, why: why, open: open, choose: choose, guests: guests, orders: orders, peek: peek, after: after };
 })();

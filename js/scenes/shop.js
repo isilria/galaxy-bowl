@@ -230,7 +230,7 @@ GB.scenes.shop = (function () {
     var s = GB.state.get(), f = forecast(true); s.today.late = { on: true, crew: crew, sales: 0, tips: 0, served: 0 };
     rt = freshRuntime(); rt.late = true; rt.phase = "open"; cam.zoom = 1; cam.panX = cam.panY = 0; rt.fc = f; rt.hadStock = {};
     GB.state.menu().forEach(function (m) { if (GB.state.servings(D.DISH[m.dish]) > 0) rt.hadStock[m.dish] = true; });
-    var F = f.passers * GB.late.SHARE, V = Math.max(12, Math.min(34, Math.round(F / 3.5))), i; rt.k = F / V;
+    var F = f.passers * GB.late.share(), V = Math.max(12, Math.min(34, Math.round(F / 3.5))), i; rt.k = F / V;
     for (i = 0; i < V; i++) rt.spawnList.push({ t: Math.max(1, GB.late.LEN * 0.84 * (i + Math.random()) / V), direct: false });
     rt.spawnList.sort(function (a, b) { return a.t - b.t; }); rt.stats = { passers: Math.round(F), entered: 0 };
     s.phase = "심야 영업"; GB.state.save(); GB.layout.refreshHud(); GB.ui.toast("등불을 켰어요! 밤 10시, 이자카야 문을 열어요", 1800); scene.panel();
