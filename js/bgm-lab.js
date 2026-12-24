@@ -38,7 +38,7 @@
     var hold = el("div", "bl-hold"); hold.appendChild(msg); var tr = el("div", "bl-bar"); bar = el("i"); tr.appendChild(bar); hold.appendChild(tr); hold.appendChild(tool); box.appendChild(hold);
     G.forEach(function (g) {
       var h = el("h2", "bl-h", g[0]); if (g[1]) h.appendChild(el("small", "", g[1])); box.appendChild(h); var row = el("div", "cl-row");
-      g[2].forEach(function (q) { var i = L.push(q) - 1, b = btn("cl-n bl-n", "", function () { run(i); }), w = el("span"); b.appendChild(el("b", "", String(i + 1))); w.appendChild(el("strong", "", q[1])); if (q[2]) w.appendChild(el("em", "", q[2])); b.appendChild(w); bts.push(b); row.appendChild(b); }); box.appendChild(row);
+      g[2].forEach(function (q) { var i = L.push(q) - 1, b = btn("cl-n bl-n", "", function () { run(i); }), w = el("span"); b.appendChild(el("b", "", String(i + 1))); w.appendChild(el("strong", "", q[1])); var s = Math.round(GB.bgm.loop(q[0])); w.appendChild(el("em", "", (q[2] ? q[2] + ", " : "한 바퀴 ") + Math.floor(s / 60) + "분 " + s % 60 + "초")); b.appendChild(w); bts.push(b); row.appendChild(b); }); box.appendChild(row);
     });
     box.appendChild(el("p", "cl-ver", "버전 " + GB.config.version)); document.body.appendChild(box);
     setInterval(function () { var n = GB.bgm.now(); if (n) bar.style.width = Math.min(100, n.t / n.loop * 100) + "%"; }, 200);

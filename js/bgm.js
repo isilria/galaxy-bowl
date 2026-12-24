@@ -67,7 +67,7 @@ GB.bgm = (function () {
   function trim(name) { used = used.filter(function (n) { return n !== name; }); used.push(name); var k = 0; while (used.length > 4 && k < used.length) { if (used[k] === cur || used[k] === want) k++; else delete raw[used.splice(k, 1)[0]]; } }
   function keep() { if (cur) pos[cur] = { t: els[on].currentTime, at: performance.now() }; }
   function get(name) {
-    return raw[name] ? Promise.resolve(raw[name]) : got[name] || (got[name] = fetch(DIR + name + ".mp3?v=" + GB.config.version).then(function (r) { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(function (b) { delete got[name]; raw[name] = b; trim(name); return b; }, function (e) { delete got[name]; note = "받기 " + e.message; throw e; }));
+    return raw[name] ? Promise.resolve(raw[name]) : got[name] || (got[name] = fetch(DIR + name + ".mp3?l=" + LOOP[name]).then(function (r) { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(function (b) { delete got[name]; raw[name] = b; trim(name); return b; }, function (e) { delete got[name]; note = "받기 " + e.message; throw e; }));
   }
   // again(ms): 그 안에 다시 부르면 멈췄던 자리부터 차츰 커지며
   function play(name, fn, again) {
