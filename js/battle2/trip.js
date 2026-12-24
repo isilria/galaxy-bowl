@@ -109,8 +109,25 @@ GB.trip = (function () {
     var ids = Object.keys(BD.ITEM).filter(function (id) { return GB.state.itemCount(id) > 0; }), n = ids.reduce(function (a, id) { return a + (carry[id] || 0); }, 0), size = GB.state.bagSize(); if (!ids.length) return [];
     return [E("div", { class: "sec", text: "가져갈 물약·도구 (가방 " + size + "칸 중 " + n + "칸)" }), E("div", { class: "list" }, ids.map(function (id) {
       var have = GB.state.itemCount(id), v = carry[id] || 0, set = function (d) { return function () { var q = v + d; if (q < 0 || q > have) return; if (d > 0 && n >= 6) { ui.toast("재료 넣을 자리도 남겨요. 여섯 개까지예요"); return; } carry[id] = q; GB.sfx.play("tap"); repaint(); }; };
-      return E("div", { class: "list-item" }, [GB.bart.icon(id, 38), E("span", { class: "grow" }, [E("b", { text: BD.ITEM[id].name }), E("div", { text: BD.ITEM[id].text })]), E("span", { class: "stepper" }, [ui.button("−", set(-1), "small"), E("span", { class: "step-val", text: v + "/" + have }), ui.button("+", set(1), "small")])]);
+      return E("div", { class: "list-item tr-i" }, [GB.bart.icon(id, 38), E("span", { class: "grow" }, [E("b", { text: BD.ITEM[id].name }), E("div", { text: BD.ITEM[id].text })]), E("span", { class: "stepper" }, [ui.button("−", set(-1), "small"), E("span", { class: "step-val", text: v + "/" + have }), ui.button("+", set(1), "small")])]);
     }))];
+  }
+  /* 무기 바꾸기. 해 보는 동안은 여섯 가지를 하나씩 그냥 넣어 줘요 (본편에 넣을 때는 armory 를 부르는 데를 지우고 장비 공방에서 사게 두면 돼요) */
+  function armory() { var s = S(); if (s.tips.arms) return; X.ARMS.forEach(function (id) { if (s.gear.some(function (q) { return q.id === id; })) return; s.gear.push({ u: s.gear.reduce(function (a, q) { return Math.max(a, q.u); }, 0) + 1, id: id, lv: 0, on: null }); }); s.tips.arms = true; GB.state.save(); }
+  var BASE = { owner: "바로 옆 1칸 · 뒤에서 베면 재료 ★★★", nari: "바로 옆 1칸 · 뒤에서 베면 재료 ★★★", rock: "바로 옆 1칸 · 묵직한 한 방", ciel: "2칸 총 · 빗나가면 나무가 얼어요" };
+  function gname(q) { return X.GEAR[q.id].name + (q.lv ? " +" + q.lv : ""); }
+  function armRows() {
+    return [E("div", { class: "sec", text: "무기 (눌러서 바꾸기)" }), E("div", { class: "list" }, party().map(function (k) {
+      var w = GB.crew.gearOf(k).w, r = E("button", { type: "button", class: "list-item who-row" }, [w ? GB.bart.icon(w.id, 42) : GB.bart.icon("", 42, k), E("span", { class: "grow" }, [E("b", { text: X.HERO[k].name + " · " + (w ? gname(w) : X.HERO[k].weapon) }), E("div", { text: w ? X.GEAR[w.id].text : BASE[k] })])]);
+      r.addEventListener("click", function () { armBox(k); }); return r;
+    })), E("div", { class: "small-text", text: "해 보는 동안은 무기 여섯 가지를 하나씩 넣어 뒀어요." })];
+  }
+  function armBox(k) {
+    var cur = GB.crew.gearOf(k).w, l = S().gear.filter(function (q) { return X.GEAR[q.id].slot === "w"; }).sort(function (a, c) { return X.ARMS.indexOf(a.id) - X.ARMS.indexOf(c.id); }), box;
+    function row(ic, a, t, on, fn) { var r = E("button", { type: "button", class: "list-item who-row" + (on ? " hl" : "") }, [ic, E("span", { class: "grow" }, [E("b", { text: a }), E("div", { text: t })])]); r.addEventListener("click", function () { box.close(); fn(); GB.sfx.play("place"); repaint(); GB.stage.requestDraw(); }); return r; }
+    box = ui.balloon({ title: X.HERO[k].name + "의 무기", content: E("div", { class: "b-scroll" }, [row(GB.bart.icon("", 42, k), X.HERO[k].weapon + " (기본)", BASE[k], !cur, function () { if (cur) { cur.on = null; GB.state.save(); } })].concat(l.map(function (q) {
+      return row(GB.bart.icon(q.id, 42), gname(q) + (q.on && q.on !== k ? " (" + X.HERO[q.on].name + "에게서)" : ""), X.GEAR[q.id].text, q === cur, function () { GB.crew.wear(q, k); });
+    }))), buttons: [{ label: "닫기" }] });
   }
   function repaint() { var p = document.getElementById("panel"), y = p.scrollTop; scene.panel(); p.scrollTop = y; }
   function prep() {
@@ -124,12 +141,13 @@ GB.trip = (function () {
     nodes.push(E("div", { class: "sec", text: "같이 갈 사람 (지점장 + 2명까지)" }));
     nodes.push(E("div", { class: "party-grid tr-p" }, ["owner", "nari", "rock", "ciel"].map(function (k) {
       var h = X.HERO[k], no = H.canJoin(k), st = R.heroStats(k, H.rec(k)); if (no && k !== "nari" && k !== "owner" && !s.staff[k].hired) return null;
-      var c = E("button", { type: "button", class: "party-card" + (mate(k) ? " on" : "") + (no ? " off" : "") }, [E("b", { class: "tr-n" }, [FX.chip(h.elm, 20), document.createTextNode(h.name + " Lv" + s.party[k].lv)]), E("span", { text: no || "체력 " + st.max + " · 공격 " + st.atk + " · 마력 " + st.mag }), E("span", { text: k === "owner" || s.staff[k].hired ? "피로 " + GB.crew.cond(k).fat : "저녁 한 그릇 대접" })]);
+      var c = E("button", { type: "button", class: "party-card" + (mate(k) ? " on" : "") + (no ? " off" : "") }, [E("b", { class: "tr-n" }, [FX.chip(h.elm, 20), document.createTextNode(h.name + " Lv" + s.party[k].lv)]), no ? E("span", { text: no }) : E("span", { class: "tr-s" }, [["체력", st.max], ["공격", st.atk], ["마력", st.mag]].concat(k === "owner" || s.staff[k].hired ? [["피로", GB.crew.cond(k).fat]] : []).map(function (q) { return E("i", {}, [E("u", { text: q[0] }), E("b", { text: String(q[1]) })]); })), no || k === "owner" || s.staff[k].hired ? null : E("span", { text: "저녁 한 그릇 대접" })].filter(Boolean));
       c.addEventListener("click", function () {
         if (k === "owner" || no) { ui.toast(no || "지점장은 꼭 가요"); return; }
         if (!pick[k] && ["nari", "rock", "ciel"].filter(function (x) { return pick[x]; }).length >= 2) { ui.toast("동료는 두 명까지예요"); return; } pick[k] = !pick[k]; GB.sfx.play("tap"); repaint();
       }); return c;
     }).filter(Boolean)));
+    nodes = nodes.concat(armRows());
     nodes = nodes.concat(itemRows());
     nodes.push(E("div", { class: "sec", text: "이곳에서 나는 재료 (노란 줄은 창고에 모자란 재료)" }));
     var kinds = kindsOf(at, t), ids = SRC[at].pick.map(function (id) { return [id, "따기"]; }); kinds.forEach(function (k) { var id = X.MON[k].loot[0].id, o = ids.filter(function (q) { return q[0] === id; })[0]; if (o) { if (o[1] === "따기") o[1] = "따기 · 잡기"; } else ids.push([id, "잡기"]); });
@@ -178,7 +196,7 @@ GB.trip = (function () {
     title: "", free: true, assetGroup: "hunt", _at: function (v) { if (v) at = v; return at; },
     enter: function () {
       var s = S(), e = s.exp; if (e && e.v !== 2) e = fixOld(e);
-      if (e) s.phase = "원정"; else { if (P.AREA[at].day > s.day) at = "pipes"; Object.keys(carry).forEach(function (id) { carry[id] = Math.min(carry[id], GB.state.itemCount(id)); }); pick = pick || { nari: true }; ["nari", "rock", "ciel"].forEach(function (k) { if (H.canJoin(k)) pick[k] = false; }); }
+      armory(); if (e) s.phase = "원정"; else { if (P.AREA[at].day > s.day) at = "pipes"; Object.keys(carry).forEach(function (id) { carry[id] = Math.min(carry[id], GB.state.itemCount(id)); }); pick = pick || { nari: true }; ["nari", "rock", "ciel"].forEach(function (k) { if (H.canJoin(k)) pick[k] = false; }); }
       this.panel(); if (e && e.res) show();
     },
     panel: function () { if (S().exp) back(); else prep(); },
@@ -192,6 +210,6 @@ GB.trip = (function () {
   };
   GB.scenes.hunt = scene;
   Object.assign(H, { start: start });
-  var st = document.createElement("style"); st.textContent = ".tr-e{display:inline-flex;align-items:center;gap:3px;color:#fff;border-radius:13px;padding:1px 8px 1px 2px;font-size:14px}.tr-a{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.tr-a i{font-style:normal}.tr-a .party-card{padding:7px 8px;min-height:54px}.tr-a .party-card b{font-size:15.5px;letter-spacing:-.6px;white-space:nowrap}.tr-a .party-card span{font-size:14px;letter-spacing:-.5px;white-space:nowrap}.short .tr-a{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}.short .tr-a .party-card{flex-direction:row;justify-content:space-between;align-items:center;padding:2px 8px;min-height:42px}.short .tr-a .party-card b{font-size:15px;letter-spacing:-1px}.short .tr-a i{display:none}.tr-b{flex-wrap:nowrap}.tr-b>.btn.small{flex:1 1 auto;padding-left:3px;padding-right:3px;min-width:0;letter-spacing:-.6px}.tr-p{grid-template-columns:repeat(2,minmax(0,1fr))}.short .tr-p .party-card{padding:7px 8px}.party-card .tr-n{white-space:nowrap;letter-spacing:-.4px}.tr-n{display:inline-flex;align-items:center;gap:6px}"; document.head.appendChild(st);
+  var st = document.createElement("style"); st.textContent = ".tr-e{display:inline-flex;align-items:center;gap:3px;color:#fff;border-radius:13px;padding:1px 8px 1px 2px;font-size:14px}.tr-a{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.tr-a i{font-style:normal}.tr-a .party-card{padding:7px 8px;min-height:54px}.tr-a .party-card b{font-size:15.5px;letter-spacing:-.6px;white-space:nowrap}.tr-a .party-card span{font-size:14px;letter-spacing:-.5px;white-space:nowrap}.short .tr-a{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}.short .tr-a .party-card{flex-direction:row;justify-content:space-between;align-items:center;padding:2px 8px;min-height:42px}.short .tr-a .party-card b{font-size:15px;letter-spacing:-1px}.short .tr-a i{display:none}.tr-b{flex-wrap:nowrap}.tr-b>.btn.small{flex:1 1 auto;padding-left:3px;padding-right:3px;min-width:0;letter-spacing:-.6px}.tr-p{grid-template-columns:repeat(2,minmax(0,1fr))}.short .tr-p .party-card{padding:7px 8px}.party-card .tr-n{white-space:nowrap;letter-spacing:-.4px}.short .tr-i{flex-wrap:wrap}.short .tr-i .grow{min-width:130px}.short .tr-i .stepper{margin-left:auto}.party-card .tr-s{display:grid;grid-template-columns:auto auto;gap:0 12px;justify-content:start}.tr-s i{font-style:normal;white-space:nowrap}.tr-s u{text-decoration:none;margin-right:5px}.tr-s b,.party-card .tr-s b{font-size:14.5px}.tr-n{display:inline-flex;align-items:center;gap:6px}"; document.head.appendChild(st);
   return { where: where, count: count, news: news, choose: choose, go: go, show: show, fixOld: fixOld, preview: preview, from: from, kindsOf: kindsOf, SRC: SRC };
 })();

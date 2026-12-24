@@ -97,6 +97,10 @@ GB.b2view = (function () {
   function put(ctx, n, x, y) {               // 그림 한 장. 없거나 아직 안 왔으면 false
     if (!art(n)) return false; var a = LIST[n]; stamp(ctx, sheet(n, a[0] / 200, a[1] / 200, a[2] / 200, a[3] / 200, function (c, w) { raw(c, n, w); }), x, y); return true;
   }
+  var SOOT = { burn: "rgba(30,18,18,.76)", ice: "rgba(112,204,255,.62)" };
+  function putScar(ctx, n, x, y, how) {      // 타거나 언 열매나무: 그림에 색을 덮어서
+    if (!art(n)) return false; var a = LIST[n]; stamp(ctx, sheet(n + "|" + how, a[0] / 200, a[1] / 200, a[2] / 200, a[3] / 200, function (c, w) { raw(c, n, w); c.globalCompositeOperation = "source-atop"; c.fillStyle = SOOT[how]; c.fillRect(-w * 2, -w * 3, w * 4, w * 5); }), x, y); return true;
+  }
   function ground(ctx, x, y, t) {
     var S = g.S, k = x + "," + y, h = S.h[k] || 0, T = S.ter[k], th = S.theme, p = xy(x, y), key, r = g.art; if (T !== "water" && T !== "deep") T = "";
     function H(a, b) { return a < 0 || b < 0 || a >= S.W || b >= S.H ? -1 : S.h[a + "," + b] || 0; }
@@ -203,5 +207,5 @@ GB.b2view = (function () {
   }
   function use(S, plain) { g.S = S; g.plain = !!plain; g.T = null; g.W = S.W; g.H = S.H; cache.map = ""; g.art = !plain && ready(S.theme); }          // plain = 고르는 화면의 작은 그림 (3D 그림은 고른 곳 것만 불러와요)
   function artCheck() { if (!g.art && ready(g.S.theme)) { g.art = true; cache.map = ""; } }      // 그림이 다 오면 갈아 끼우기
-  return { put: put, coverArt: coverArt, gathArt: gathArt, mini: mini, artCheck: artCheck, art: art, g: g, MODE: MODE, xy: xy, flat: flat, depth: depth, path: path, hit: hit, look: look, target: target, drag: drag, zoom: zoom, resize: resize, setW: setW, clampCam: clampCam, visible: visible, bake: bake, stale: stale, ground: ground, sky: sky, terrain: terrain, grass: grass, burning: burning, pad: pad, gath: gath, gas: gas, use: use, hAt: hAt };
+  return { putScar: putScar, LIST: LIST, put: put, coverArt: coverArt, gathArt: gathArt, mini: mini, artCheck: artCheck, art: art, g: g, MODE: MODE, xy: xy, flat: flat, depth: depth, path: path, hit: hit, look: look, target: target, drag: drag, zoom: zoom, resize: resize, setW: setW, clampCam: clampCam, visible: visible, bake: bake, stale: stale, ground: ground, sky: sky, terrain: terrain, grass: grass, burning: burning, pad: pad, gath: gath, gas: gas, use: use, hAt: hAt };
 })();
