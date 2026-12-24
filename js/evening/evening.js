@@ -3,10 +3,12 @@
    - 맡긴 요리: 가끔 연기가 나요. 그냥 두면 그중 일부가 타서 ★이 하나 내려가요 (손에 익은 요리는 ★2 아래로 안 내려가요)
    - 타기 전에 구하기: 연기의 느낌표를 톡 누르거나, 주문표를 눌러 넘겨받으면 안 타요
    - 물 채워 주기: 기다리다 지친 손님의 물컵을 톡 누르면 인내심이 조금 차요. 손님마다 한 번
+   - 자리 닦기: 손님이 먹고 간 자리의 걸레를 쓱쓱 문지르면(톡톡 세 번도 돼요) 자리가 바로 비고, 반짝이는 자리에 오는 손님은 더 빨리 앉고, 조금 더 기다려 주고, 팁도 조금 더 줘요. 안 닦아도 직원이 예전처럼 치워요
    값은 모두 우리가 정한 것: RULE 한 곳 */
 GB.eve = (function () {
   var RULE = { from: 40, slip: [0.10, 0.25], burn: [0.07, 0.18], burnBase: 0.03, smoke: [0.20, 0.42], smokeBase: 0.15,      // 피로 40에서 100까지 고르게 늘어요. burn = 안 구했을 때 접시마다 타는 확률
-    window: 0.32, windowMin: 3.5, water: { below: 0.6, add: 0.25 } };
+    window: 0.32, windowMin: 3.5, water: { below: 0.6, add: 0.25 },
+    wipe: { rub: 4.2, taps: 3, after: 0.7, walk: 1.6, read: 0.8, hold: 5, calm: 1.15, tip: 0.06, show: 3 } };      // rub 문지를 거리(걸레 반지름 배수), after 손님이 일어난 뒤 걸레가 뜰 때까지, walk·read 반짝이는 자리 손님의 걸음 배수와 메뉴 보는 시간(원래 1.6초), hold 닦을 자리가 있으면 문 앞에서 기다려 주는 시간, calm 인내심 배수, tip 불만 없이 먹었을 때 더 주는 팁(값의 몇 배), show 연기·물컵까지 더해 한꺼번에 뜨는 수. 급한 것이 많으면 걸레는 하나만
   var FREE = { fill: 1, lid: 1, simmer: 1, dish: 1, nori: 1, serve: 1, collect: 1 };                      // 재료를 옮기기만 하는 동작에서는 안 삐끗해요
   function S() { return GB.state.get(); }
   function fat(k) { return GB.crew.cond(k).fat; }
@@ -48,7 +50,8 @@ GB.eve = (function () {
   function cookStart(wk, list) { if (list[0].dish.st === "bar") { wk.burn = null; return; } var w = smokeChance(wk.key), b = burnChance(wk.key) / w; wk.burn = Math.random() < w ? { list: list.filter(function () { return Math.random() < b; }), on: false, saved: false } : null; }
   // 다 되기 조금 전부터 연기. 빠르기를 올려도 3.5초쯤은 볼 수 있게
   function cookTick(wk, p, dur, speed) { var b = wk.burn; if (!b || b.on || (1 - p) * dur > Math.min(dur * 0.7, Math.max(dur * RULE.window, RULE.windowMin * (speed || 1)))) return; b.on = true; GB.sfx.play("sizzle", 0.6); once("smoke", "요리에서 연기가 나요! 느낌표를 톡 누르면 안 타요"); }
-  function once(k, txt) { var s = S(); if (s.tips[k] || GB.currentName !== "shop") return; s.tips[k] = true; GB.ui.toast(txt, 3200); }
+  var tipAt = 0;      // 처음 알려 주는 말은 한 번에 하나씩
+  function once(k, txt) { var s = S(), n = Date.now(); if (s.tips[k] || GB.currentName !== "shop" || n - tipAt < 3400) return; tipAt = n; s.tips[k] = true; GB.ui.toast(txt, 3200); }
   function smoking(wk) { return !!(wk.cooking && wk.burn && wk.burn.on && !wk.burn.saved); }
   function save(wk, rt) { if (!smoking(wk)) return false; wk.burn.saved = true; add("saved"); GB.sfx.play("perfect", 0.7); GB.cookKit.buzz(14); rt.floats.push({ gx: wk.gx, gy: wk.gy, text: "휴, 구했다!", color: "#c4f5d3", t: 1.8 }); return true; }
   function cookEnd(wk, t, rt) {
@@ -70,6 +73,73 @@ GB.eve = (function () {
     if (rail.n-- <= 0) { rail.n = 20; rail.b = 0; rail.l = 1e9; rail.r = 0; var cv = document.getElementById("stage").getBoundingClientRect(); document.querySelectorAll(".tk").forEach(function (e) { var q = e.getBoundingClientRect(); if (!q.width) return; rail.b = Math.max(rail.b, q.bottom - cv.top); rail.l = Math.min(rail.l, q.left - cv.left); rail.r = Math.max(rail.r, q.right - cv.left); }); }
     return x > rail.l - R && x < rail.r + R ? Math.max(y, rail.b + R + 5) : y;
   }
+  // ── 자리 닦기. rag = 지금 문지르는 걸레 { i 자리, x, y 단추 자리, fx, fy 손가락, k 닦은 만큼 0~1 }
+  var rags = [], rag = null, seen = {}, seenRt = null, foam = [];
+  function wipable(rt, i) {
+    var d = rt.dirtySeats[i]; if (!d || rt.phase !== "open" || rt.t > GB.shopApi.len()) return false;
+    return d === true || !(d.plan[0] && d.plan[0].wait != null && !d.path.length);      // 직원이 벌써 치우는 중이면 맡겨요
+  }
+  function wiped(rt, i, seat) {      // 다 닦음: 자리가 바로 비고, 치우러 오던 직원은 다른 일을 하러 가요
+    var d = rt.dirtySeats[i]; if (!d) return false; if (d !== true) { d.plan = []; d.path = []; }
+    delete rt.dirtySeats[i]; rt.shine = rt.shine || {}; rt.shine[i] = true; rt.dirty = true; add("wiped");
+    GB.sfx.play("good", 0.7); GB.sfx.play("ding", 0.3); GB.cookKit.buzz(12); rt.floats.push({ gx: seat.c.gx, gy: seat.c.gy, text: "반짝!", color: "#fff3b0", t: 1.5 }); return true;
+  }
+  // 문 앞에 온 손님: 자리는 없는데 치울 자리가 있으면 잠깐 기다려요
+  function hold(w, rt) { if (!Object.keys(rt.dirtySeats).length) return false; if (w.holdTo == null) { w.holdTo = rt.t + RULE.wipe.hold; w.bubble = { text: "치우면 앉을게요", t: RULE.wipe.hold }; } if (rt.t < w.holdTo) return true; w.bubble = null; return false; }
+  function sit(g, rt) { if (rt.shine && rt.shine[g.seat.i]) { delete rt.shine[g.seat.i]; g.quick = true; g.patience *= RULE.wipe.calm; g.patienceMax *= RULE.wipe.calm; } }
+  function cleanTip(g, price, sat) { return g.quick && sat >= 0.75 ? Math.max(1, Math.round(price * RULE.wipe.tip)) : 0; }
+  function quick(g) { return g.quick ? RULE.wipe : null; }
+  function spark(c, x, y, r) { c.beginPath(); for (var i = 0; i < 8; i++) { var a = i * Math.PI / 4, q = i % 2 ? r * 0.3 : r; c[i ? "lineTo" : "moveTo"](x + Math.cos(a) * q, y + Math.sin(a) * q); } c.closePath(); c.lineJoin = "round"; c.lineWidth = 3; c.strokeStyle = "#8a5a1e"; c.stroke(); c.fillStyle = "#fff6b8"; c.fill(); }
+  function cloth(c, R, sq) {      // 접은 노란 걸레
+    c.save(); c.rotate(-0.14); c.scale(1 + sq, 1 - sq); c.lineJoin = "round"; c.beginPath(); c.moveTo(-R * 0.62, -R * 0.3); c.quadraticCurveTo(0, -R * 0.52, R * 0.6, -R * 0.34); c.quadraticCurveTo(R * 0.72, R * 0.08, R * 0.62, R * 0.42); c.quadraticCurveTo(0, R * 0.56, -R * 0.64, R * 0.4); c.quadraticCurveTo(-R * 0.74, R * 0.02, -R * 0.62, -R * 0.3); c.closePath();
+    c.fillStyle = "#ffd75e"; c.fill(); c.lineWidth = Math.max(1.6, R * 0.11); c.strokeStyle = "#43281a"; c.stroke(); c.beginPath(); c.moveTo(-R * 0.62, R * 0.12); c.quadraticCurveTo(0, R * 0.26, R * 0.66, R * 0.12); c.lineWidth = Math.max(2, R * 0.16); c.strokeStyle = "#fff"; c.stroke(); c.restore();
+  }
+  function ragR(tw) { return Math.max(16, tw * 0.23); }
+  // 걸레 단추 자리: 접시 바로 위가 먼저, 요리 동그라미나 물컵에 걸리면 옆으로 비켜요
+  function layRags(rt, tw, plate, blocks) {
+    if (seenRt !== rt) { seen = {}; seenRt = rt; rag = null; foam = []; } var R = ragR(tw), old = rags, lim = Math.max(1, RULE.wipe.show - icons.length); rags = [];
+    Object.keys(seen).forEach(function (i) { if (!rt.dirtySeats[i]) delete seen[i]; });
+    Object.keys(rt.dirtySeats).forEach(function (i) { if (seen[i] == null) seen[i] = rt.t; });
+    Object.keys(rt.dirtySeats).sort(function (a, b) { return seen[a] - seen[b]; }).forEach(function (i) {
+      if (rag && rag.i === i) { rags.push(rag); return; } if (rt.t - seen[i] < RULE.wipe.after || !wipable(rt, i)) return; var was = old.filter(function (q) { return q.i === i; })[0];
+      if (!was && Math.max(rags.length, old.length) >= lim) return;      // 떠 있던 걸레는 그대로 두고, 새로 뜨는 것만 줄여요
+      var p = plate(+i), best = null, bs = 1e9;
+      [[0, -1.05], [0.9, -0.7], [-0.9, -0.7], [1.2, 0.2], [-1.2, 0.2], [0, 1.2], [0, -2.3], [1.9, -1.4], [-1.9, -1.4]].forEach(function (o, n) {
+        var x = p.x + o[0] * R, y = under(x, p.y + o[1] * R, R), s = n * 2; blocks.concat(rags).forEach(function (b) { var bx = b.x != null ? b.x : Math.max(b.x0, Math.min(b.x1, x)), by = b.x != null ? b.y : Math.max(b.y0, Math.min(b.y1, y)), over = (b.r || 0) + R + 3 - Math.hypot(x - bx, y - by); if (over > 0) s += 12 + over * 2; });
+        if (was && was.n === n) s -= 6; if (s < bs) { bs = s; best = { i: i, n: n, x: x, y: y, r: R, k: was ? was.k : 0, px: p.x, py: p.y }; }
+      }); rags.push(best);
+    });
+    if (rag && !rt.dirtySeats[rag.i]) { rag = null; foam = []; }
+  }
+  function drawRags(c, rt, tw, t, plate) {
+    var R = ragR(tw), wait = rt.walkers.some(function (w) { return w.holdTo > rt.t; });
+    Object.keys(rt.shine || {}).forEach(function (i) { var p = plate(+i); [0, 1, 2].forEach(function (n) { var k = (t * 0.7 + n / 3) % 1, z = Math.sin(k * Math.PI) * Math.max(5, tw * 0.085); if (z > 1) spark(c, p.x + [-0.2, 0.2, 0.02][n] * tw, p.y - [0.02, 0.08, 0.2][n] * tw, z); }); });
+    if (rags.length) once("wipe", "다 먹은 자리예요. 걸레를 쓱쓱 문지르면 다음 손님이 더 빨리 앉아요");
+    rags.forEach(function (q) {
+      var on = q === rag, x = on ? q.fx : q.x, y = on ? q.fy - R * 0.2 : q.y, z = wait && !on ? 1 + 0.07 * Math.sin(t * 7) : 1;
+      if (on) { c.save(); foam.forEach(function (f) { f.t += 0.02; c.globalAlpha = Math.max(0, 0.9 - f.t); c.beginPath(); c.arc(f.x, f.y - f.t * 6, f.r, 0, 7); c.fillStyle = "#fff"; c.fill(); c.lineWidth = 1.4; c.strokeStyle = "#8fc9e8"; c.stroke(); }); c.restore(); foam = foam.filter(function (f) { return f.t < 0.9; }); }
+      c.save(); c.translate(on ? q.x : x, on ? q.y : y); c.scale(z, z); c.globalAlpha = on ? 0.45 : 1; c.beginPath(); c.arc(0, 0, R, 0, 7); c.fillStyle = "#1d8f7d"; c.fill(); c.lineWidth = 2.6; c.strokeStyle = "#fff"; c.stroke(); c.beginPath(); c.arc(0, 0, R + 1.8, 0, 7); c.lineWidth = 1.5; c.strokeStyle = "#43281a"; c.stroke(); c.globalAlpha = 1;
+      if (q.k > 0) { c.beginPath(); c.arc(0, 0, R, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, q.k)); c.lineWidth = 5; c.strokeStyle = "#ffe066"; c.stroke(); }
+      if (!on) cloth(c, R, 0); c.restore();
+      if (on) { c.save(); c.translate(x, y); cloth(c, R * 1.45, 0.06 * Math.sin(q.k * 30)); c.restore(); }
+    });
+  }
+  function scrub(rt, dk) {      // 닦은 만큼 더하기. 다 닦으면 끝
+    rag.k += dk; var n = Math.floor(rag.k * 4); if (n !== rag.n4) { rag.n4 = n; GB.sfx.play("scrub", 0.6); } if (rag.k < 1) return;
+    var i = rag.i, st = GB.shopApi.seat(i); rags = rags.filter(function (q) { return q !== rag; }); rag = null; foam = []; wiped(rt, i, st);
+  }
+  function grab(x, y, rt) {      // 걸레를 잡았나. 연기와 물컵이 먼저예요
+    if (rt.phase !== "open" || pick(x, y)) return false; var best = null, bd = 1e9;
+    rags.forEach(function (q) { var d = Math.min(Math.hypot(x - q.x, y - q.y), Math.hypot(x - q.px, y - q.py) + 8); if (d < Math.max(27, q.r + 8) && d < bd) { bd = d; best = q; } });
+    if (!best || !rt.dirtySeats[best.i]) return false; rag = best; rag.fx = x; rag.fy = y; rag.go = 0; return true;
+  }
+  function rub(x, y, rt) {
+    if (!rag) return; var d = Math.hypot(x - rag.fx, y - rag.fy), far = Math.hypot(x - rag.x, y - rag.y) > Math.max(80, rag.r * 4); rag.fx = x; rag.fy = y; rag.go += d; if (far || !rt.dirtySeats[rag.i]) return;
+    if (d > 2) foam.push({ x: x + (Math.random() - 0.5) * rag.r, y: y + rag.r * (0.4 + Math.random() * 0.5), r: 2 + Math.random() * 3.5, t: 0 }); if (foam.length > 26) foam.shift();
+    scrub(rt, Math.min(0.3, d / (rag.r * 2 * RULE.wipe.rub)));
+  }
+  function drop(rt) { if (rag && rag.go < 8 && rt.dirtySeats[rag.i]) scrub(rt, 1 / RULE.wipe.taps + 0.001); rag = null; foam = []; }      // 문지르지 않고 톡 눌렀으면 한 번에 3분의 1
+
   function draw(c, rt, cell, tw, t, skip) {
     icons = []; var R = Math.max(16, tw * 0.25);
     rt.guests.forEach(function (g) { if (!thirsty(g)) return; var p = cell(g.gx, g.gy), x = p.x + tw * 0.46, y = under(x, p.y - tw * 1.0, R); badge(c, x, y, R, "#3f8fd0", t + g.uid); c.beginPath(); c.moveTo(-R * 0.42, -R * 0.5); c.lineTo(R * 0.42, -R * 0.5); c.lineTo(R * 0.3, R * 0.55); c.lineTo(-R * 0.3, R * 0.55); c.closePath(); c.fillStyle = "#fff"; c.fill(); c.beginPath(); c.moveTo(-R * 0.3, -R * 0.12); c.lineTo(R * 0.3, -R * 0.12); c.lineTo(R * 0.22, R * 0.45); c.lineTo(-R * 0.22, R * 0.45); c.closePath(); c.fillStyle = "#7cc8f5"; c.fill(); c.restore(); icons.push({ x: x, y: y, r: R, g: g }); once("water", "기다리다 지친 손님이에요. 물컵을 톡 누르면 물을 따라 줘요"); });
@@ -79,8 +149,12 @@ GB.eve = (function () {
       else if (GB.crew.tired(wk.key)) zzz(c, p.x + tw * 0.28, p.y - tw * 1.15, tw, t);
     });
   }
-  function tap(x, y, rt) {
+  function pick(x, y) {
     var best = null, bd = 1e9; icons.forEach(function (i) { var d = Math.hypot(x - i.x, y - i.y), lim = Math.max(27, i.r + 9), up = i.wk && x > i.x - lim && x < i.x + lim && y > i.y && y < i.y + i.r * 3.6 ? 0 : d; if (Math.min(d, up) < lim && d - (i.wk ? 6 : 0) < bd) { bd = d - (i.wk ? 6 : 0); best = i; } });
+    return best;
+  }
+  function tap(x, y, rt) {
+    var best = pick(x, y);
     return !!best && (best.wk ? save(best.wk, rt) : pour(best.g));
   }
   function review(race) { return { terran: "끝이 조금 탔어요. 맛은 괜찮았는데 아쉬워요.", krag: "탄 맛이 나는군. 다음엔 불을 좀 봐!", lumina: "그을린 향이 조금 났어요." }[race]; }
@@ -89,9 +163,9 @@ GB.eve = (function () {
   function prepNote() { var L = GB.crew.working().filter(function (k) { return fat(k) >= RULE.from; }); return L.length ? GB.ui.el("div", { class: "boss-note warn" }, [GB.ui.el("div", { class: "who", text: "지친 사람" }), GB.ui.el("div", { text: L.map(function (k) { return GB.data.STAFF[k].name + " " + fat(k); }).join(", ") + ". 가끔 요리를 태우거나 손이 삐끗할 수 있어요." })]) : null; }
   function report(T) {
     var a = [], out = []; if (T.burnt) a.push("태운 요리가 " + T.burnt + "접시"); if (T.slips) a.push("주인님이 졸다가 삐끗한 요리가 " + T.slips + "접시"); if (a.length) out.push("오늘 " + a.join(", ") + " 있었어요." + (T.burntTired || T.slips ? " 다들 지쳐서 그래요. 낮에 원정을 쉬면 피로가 40 줄어요." : " 다음엔 불을 더 잘 볼게요."));
-    if (T.saved) out.push("주인님이 탈 뻔한 요리를 " + T.saved + "번 구해 주셔서 다행이었어요."); return out.join(" ") || null;
+    var h = []; if (T.saved) h.push("탈 뻔한 요리를 " + T.saved + "번 구해"); if (T.wiped) h.push("자리를 " + T.wiped + "번 닦아"); if (h.length) out.push("주인님이 " + h.join(" 주시고 ") + " 주셔서 " + (T.saved ? "다행이었어요." : "손님이 금방 앉았어요.")); return out.join(" ") || null;
   }
 
   return { _icons: function () { return icons; }, under: under, RULE: RULE, fat: fat, slipChance: slipChance, burnChance: burnChance, smokeChance: smokeChance, plan: plan, slip: slip, dozeTick: dozeTick, dozeDraw: dozeDraw, DOZE: DOZE, chipDraw: chipDraw, chipHit: chipHit,
-           cookStart: cookStart, cookTick: cookTick, cookEnd: cookEnd, smoking: smoking, save: save, thirsty: thirsty, pour: pour, draw: draw, tap: tap, review: review, prepNote: prepNote, report: report };
+           cookStart: cookStart, cookTick: cookTick, cookEnd: cookEnd, smoking: smoking, save: save, thirsty: thirsty, pour: pour, wipable: wipable, wiped: wiped, hold: hold, sit: sit, quick: quick, cleanTip: cleanTip, layRags: layRags, drawRags: drawRags, grab: grab, rub: rub, drop: drop, _rags: function () { return rags; }, draw: draw, tap: tap, review: review, prepNote: prepNote, report: report };
 })();
