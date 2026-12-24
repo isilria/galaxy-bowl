@@ -5,7 +5,7 @@ GB.scenes = GB.scenes || {};   // 화면들 (js/scenes/*.js 가 여기에 등록
 
 GB.config = {
   name: "은하 한 그릇",
-  version: "0.8.10",          // 접은 화면의 시작 화면 장부를 작게
+  version: "0.8.11",         // 도크의 남은 돈 별 기준을 ₵15,000으로
   saveKey: "galaxyBowl.save.v0",
   settingsKey: "galaxyBowl.settings.v0",
   // 그림 파일을 찾을 폴더. 파일 이름 = 에셋 주문서의 ID (예: assets/chr_owner_stand.png)

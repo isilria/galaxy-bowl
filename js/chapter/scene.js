@@ -23,7 +23,7 @@
     me("normal", "잘한 일마다 별 도장을 하나씩 찍어 주겠네. 모두 셋일세.");
     me("normal", "먼저 빚일세. 어디 보자…"); o.push(["stamp", 0]); me("happy", (c.lates ? "한 번 늦기는 했네만, " : "") + won(GB.state.RULES.debtTotal) + ", 한 푼도 안 빠지고 다 들어왔네. 별 하나일세!");
     o.push(["turn"]); me("normal", "다음은 금고일세."); o.push([c.stars[1] ? "stamp" : "miss", 1]);
-    if (c.stars[1]) me("happy", "빚을 다 갚고도 " + won(c.cash) + "이 남았군. 살림을 잘했네!"); else me("surprised", won(c.cash) + "이라. " + won(C.GOAL.cash - c.cash) + "이 모자라는군. 여기는 비워 두겠네.");
+    if (c.stars[1]) me("happy", "빚을 다 갚고도 " + won(c.cash) + "이 남았군. 살림을 잘했네!"); else me("surprised", won(c.cash) + "이라. " + won(C.cash(c) - c.cash) + "이 모자라는군. 여기는 비워 두겠네.");
     o.push(["turn"]); me("normal", "마지막은 손님들 마음일세. 이건 내가 직접 물어보고 다녔네."); o.push([c.stars[2] ? "stamp" : "miss", 2]);
     if (c.stars[2]) me("happy", "테란도 크라그도 루미나도 자네 가게 이야기만 하더군. 크흠, 나도 그중 하나일세."); else me("surprised", bad.join(", ") + " 손님들이 아직 고개를 갸웃하더군. 이 칸은 다음에 채우게.");
     o.push(["turn"]);
@@ -83,9 +83,9 @@
       GB.sart.box(c, X, 516, R - X, 34, 17, "#eadcb8", 3.5, INK); c.save(); GB.assets.roundRect(c, X, 516, R - X, 34, 17); c.clip(); c.fillStyle = q.fail ? "#d9826b" : "#ee9a4a"; c.fillRect(X, 516, (R - X) * Math.min(1, q.repaid / T), 34); c.restore(); GB.assets.roundRect(c, X, 516, R - X, 34, 17); pen(c, INK, 3.5); c.stroke();
       txt(c, q.fail ? "남은 빚 " + won(T - q.repaid) : "남은 빚 없음", (X + R) / 2, 608, 36, q.fail ? RED : INK, { a: "center" });
     } else if (n === 1) {
-      var x0 = X + 4, x1 = R - 6, y0 = 440, y1 = 186, top = Math.max(1600, q.cash, Math.max.apply(null, [0].concat(h.map(function (x) { return x.cash; })))), px = function (d) { return x0 + (d - 1) / Math.max(27, q.day - 1) * (x1 - x0); }, py = function (v) { return y0 - Math.max(0, v) / top * (y0 - y1); };
+      var x0 = X + 4, x1 = R - 6, y0 = 440, y1 = 186, goal = C.cash(q), top = Math.max(goal * (goal > 1000 ? 1.12 : 1.6), q.cash, Math.max.apply(null, [0].concat(h.map(function (x) { return x.cash; })))), px = function (d) { return x0 + (d - 1) / Math.max(27, q.day - 1) * (x1 - x0); }, py = function (v) { return y0 - Math.max(0, v) / top * (y0 - y1); };
       if (h.length > 1) { c.beginPath(); c.moveTo(px(h[0].d), y0); h.forEach(function (x) { c.lineTo(px(x.d), py(x.cash)); }); c.lineTo(px(h[h.length - 1].d), y0); c.closePath(); c.fillStyle = "rgba(111,174,99,.28)"; c.fill(); c.beginPath(); h.forEach(function (x) { c.lineTo(px(x.d), py(x.cash)); }); pen(c, "#4d8a45", 6); c.stroke(); var e = h[h.length - 1]; c.beginPath(); c.arc(px(e.d), py(e.cash), 10, 0, 7); c.fillStyle = "#4d8a45"; c.fill(); }
-      pen(c, INK, 4); c.beginPath(); c.moveTo(x0, y1 - 14); c.lineTo(x0, y0); c.lineTo(x1, y0); c.stroke(); c.save(); pen(c, RED, 3.5); c.setLineDash([12, 10]); c.beginPath(); c.moveTo(x0, py(1000)); c.lineTo(x1, py(1000)); c.stroke(); c.restore(); txt(c, "₵1,000", x0 + 10, py(1000) - 9, 28, RED);
+      pen(c, INK, 4); c.beginPath(); c.moveTo(x0, y1 - 14); c.lineTo(x0, y0); c.lineTo(x1, y0); c.stroke(); c.save(); pen(c, RED, 3.5); c.setLineDash([12, 10]); c.beginPath(); c.moveTo(x0, py(goal)); c.lineTo(x1, py(goal)); c.stroke(); c.restore(); txt(c, won(goal), x0 + 10, py(goal) - 9, 28, RED);
       [7, 14, 21, 28].forEach(function (d) { txt(c, d + "일", px(d), y0 + 34, 28, INK, { a: d === 28 ? "right" : "center" }); });
       txt(c, "빚을 갚고 남은 돈", X, 538, 34); txt(c, won(q.cash), R - 4, 612, 60, PEN, { a: "right" }); under(c, R - 250, R, 628, PEN);
     } else if (n === 2) Object.keys(D.RACES).forEach(function (r, k) {
@@ -97,8 +97,8 @@
   }
   function right(c, n) {
     var q = st.c, x = SLOT.x; if (n < 3) {
-      txt(c, C.NAME[n], x, 112, 42, PEN, { a: "center", max: 400 }); slot(c, x, SLOT.y, SLOT.r, st.done[n] === 0); if (st.done[n] === 1) ink(c, n, x, SLOT.y, SLOT.r);
-      if (st.done[n] === 0) { c.save(); c.translate(x, SLOT.y); c.rotate(-0.09); var t = n === 0 ? won(GB.state.RULES.debtTotal - q.repaid) + " 남음" : n === 1 ? won(C.GOAL.cash - q.cash) + " 모자람" : C.low(q.rep).map(function (r) { return D.RACES[r].name + " " + C.repStar(q.rep[r]) + "개"; }).join(", "); txt(c, t, 0, 4, 40, PENCIL, { a: "center", max: 250 }); txt(c, n === 0 ? "아직일세" : "다음엔 꼭!", 0, 52, 34, PENCIL, { a: "center" }); c.restore(); }
+      txt(c, C.names(q)[n], x, 112, 42, PEN, { a: "center", max: 400 }); slot(c, x, SLOT.y, SLOT.r, st.done[n] === 0); if (st.done[n] === 1) ink(c, n, x, SLOT.y, SLOT.r);
+      if (st.done[n] === 0) { c.save(); c.translate(x, SLOT.y); c.rotate(-0.09); var t = n === 0 ? won(GB.state.RULES.debtTotal - q.repaid) + " 남음" : n === 1 ? won(C.cash(q) - q.cash) + " 모자람" : C.low(q.rep).map(function (r) { return D.RACES[r].name + " " + C.repStar(q.rep[r]) + "개"; }).join(", "); txt(c, t, 0, 4, 40, PENCIL, { a: "center", max: 250 }); txt(c, n === 0 ? "아직일세" : "다음엔 꼭!", 0, 52, 34, PENCIL, { a: "center" }); c.restore(); }
       txt(c, st.done[n] === 1 ? "합격" : "", x, 610, 46, RED, { a: "center" }); return; }
     var m = C.count(q), t2 = m === 3 ? ["빈칸이 하나도 없군.", "잘했네!"] : m === 2 ? ["한 칸만 더 채우면", "별 셋일세."] : ["빈칸 둘은 다음에", "채우러 오게."]; txt(c, "관리인의 말", 548, 112, 46, PEN); t2.forEach(function (s, i) { txt(c, s, 552, 188 + i * 54, 38); }); txt(c, "도크", 930, 312, 42, PEN, { a: "right" }); under(c, 838, 936, 326, PEN);
   }

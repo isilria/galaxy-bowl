@@ -3,7 +3,7 @@
 // 직접 조리는 "한 접시에 게임 시간 9초(진짜 30초쯤), ★3 받을 확률"로, 원정은 "그곳에서 나는 재료 열두어 개"로 어림
 import c from '@sparticuz/chromium'; import {chromium} from 'playwright-core'; import {spawn} from 'child_process';
 const [who='good',N='4',port='8400',extra='{}']=process.argv.slice(2), ROOT=process.env.ROOT||'/home/claude/galaxy-bowl';
-const PLAN={ idle:{hand:0,trips:0,smart:0}, idleTrip:{hand:0,trips:3,smart:0}, mid:{hand:5,trips:3,s3:.6,smart:.5,care:1}, good:{hand:12,trips:4,s3:.85,smart:1,care:1,tap:1}, goodLate:{hand:12,trips:3,s3:.85,smart:1,care:1,tap:1,late:2} }[who];
+const PLAN={ idle:{hand:0,trips:0,smart:0}, idleTrip:{hand:0,trips:3,smart:0}, mid:{hand:5,trips:3,s3:.6,smart:.5,care:1,wipe:.4}, good:{hand:12,trips:4,s3:.85,smart:1,care:1,tap:1,wipe:.8}, goodLate:{hand:12,trips:3,s3:.85,smart:1,care:1,tap:1,wipe:.8,late:2} }[who];
 const srv=spawn('http-server',[ROOT,'-p',port,'-s','-c-1'],{stdio:'ignore',detached:true}); await new Promise(r=>setTimeout(r,1200));
 const b=await chromium.launch({executablePath:await c.executablePath(),args:['--no-sandbox','--disable-gpu','--disable-dev-shm-usage'],headless:true}), p=await(await b.newContext({viewport:{width:844,height:390}})).newPage(), errs=[]; p.on('pageerror',e=>errs.push(e.message+(e.stack||'').split('\n')[1]));
 await p.goto('http://localhost:'+port+'/'); await p.waitForTimeout(2500);
@@ -12,7 +12,7 @@ for(let i=0;i<+N;i++){ const r=await p.evaluate(P=>{
   const D=GB.data, st=GB.state, R=st.RULES, C=GB.crew; st.reset(); const log=[]; let failed=0;
   const buy=(id,n)=>{ const q=D.ING[id]; n=Math.min(Math.ceil(n),Math.floor(st.get().cash/q.price)); if(n>0){ st.addStock(id,n); st.addCash(-n*q.price); st.get().today.ingredient+=n*q.price; } };
   for(let d=1; d<=28; d++){
-    const s=st.get(); st.newlyKnown();
+    const s=st.get(); st.newlyKnown(); if(P.some!=null) P.smart=Math.random()<P.some?.5:0;
     // 고용·이사·도구: 갚을 돈은 남겨 두고
     const due=GB.guide.due(), keep=due.left<=2?due.need:due.need*(1-due.left/8);
     const lastWeek=d>22;
@@ -21,6 +21,7 @@ for(let i=0;i<+N;i++){ const r=await p.evaluate(P=>{
     ['burner','oven','cold'].forEach(k=>{ const q=GB.shops.next(k); if(q&&!GB.shops.why(k)&&s.cash>=q.cost+200+keep&&!lastWeek) GB.shops.buy(k); });
     if(P.smart===1&&!s.fancySign&&s.shopStage>1&&s.cash>=R.fancySignCost+300+keep){ s.fancySign=true; st.addCash(-R.fancySignCost); s.today.facility+=R.fancySignCost; }
     if(P.care&&st.hiredList().length){ const lo=st.hiredList().sort((a,b)=>C.cond(a).mor-C.cond(b).mor)[0]; C.praise(lo); }
+    if(P.gear&&d%3===0&&s.cash>=P.gear+250+(due.left<=2?due.need:0)){ st.addCash(-P.gear); s.today.gear=(s.today.gear||0)+P.gear; }      // 장비·물약 값 (전투 결과에는 안 넣음)
     // 원정
     if(P.trips&&!C.closed()&&(d%7)<=P.trips*7/7&&[1,2,4,6,3,5,0].indexOf(d%7)<P.trips&&C.cond('owner').fat<75){
       const areas=GB.b2plan.LIST.filter(a=>GB.b2plan.AREA[a].day<=d&&s.cash>=GB.b2plan.AREA[a].fuel+30), hunt=Object.keys(D.ING).filter(id=>D.ING[id].where&&id!=='ing_king_crab');
@@ -36,6 +37,7 @@ for(let i=0;i<+N;i++){ const r=await p.evaluate(P=>{
     // 저녁
     const run=(late)=>{ const rt=GB.scenes.shop._debug.rt(), hand0=late?Math.ceil(P.hand/3):P.hand; let used=0, busy=null, n=0; const dt=.1;
       while(rt.phase==='open'&&n++<12000){ GB.shopApi.tick(dt);
+        if(P.wipe&&n%24===0){ const k=Object.keys(rt.dirtySeats).find(k=>GB.eve.wipable(rt,k)); if(k!=null&&Math.random()<P.wipe) GB.eve.wiped(rt,k,GB.shopApi.seat(k)); }
         if(P.tap&&n%20===0){ rt.workers.forEach(w=>{ if(GB.eve.smoking(w)&&Math.random()<.6) GB.eve.save(w,rt); }); rt.guests.forEach(g=>{ if(GB.eve.thirsty(g)&&Math.random()<.5) GB.eve.pour(g); }); }
         if(busy){ busy.t-=dt; if(busy.t<=0){ const t=GB.shopApi.ticket(busy.id); if(t){ if(t.cancel) GB.shopApi.drop(busy.id); else { const ok=Math.random()<P.s3, slip=Math.random()<GB.eve.slipChance(); const amt={}; if(t.req) amt[t.req.k]=Math.random()<P.s3?t.req.lv:2; GB.shopApi.deliver(busy.id, ok&&!slip?3:Math.random()<.85?2:1, amt); } } busy=null; } }
         else if(used<hand0&&n%5===0){ const l=GB.shopApi.tickets().filter(t=>t.st==='queue').sort((a,b)=>(b.gift?1:0)-(a.gift?1:0)||(st.get().rep[a.race]-(a.req?8:0))-(st.get().rep[b.race]-(b.req?8:0))); if(l.length&&GB.shopApi.take(l[0].id)){ used++; busy={id:l[0].id,t:9}; } } } };
@@ -48,6 +50,6 @@ for(let i=0;i<+N;i++){ const r=await p.evaluate(P=>{
     if(s.failed){ failed=d; break; }
     if(d<28) st.newDay();
   }
-  const s=st.get(), F=r=>Math.round(s.rep[r]/20)>=4; return {day:s.day,failed,cash:Math.round(s.cash),repaid:s.repaid,rep:Object.values(s.rep).map(v=>Math.round(v)),stars:[s.repaid>=R.debtTotal,s.repaid>=R.debtTotal&&s.cash>=1000,F('terran')&&F('krag')&&F('lumina')].map(Number).join(''),log:log.join('  ')};
+  const s=st.get(), F=r=>Math.round(s.rep[r]/20)>=4; return {day:s.day,failed,cash:Math.round(s.cash),repaid:s.repaid,rep:Object.values(s.rep).map(v=>Math.round(v)),stars:[s.repaid>=R.debtTotal,s.repaid>=R.debtTotal&&s.cash>=GB.chap.GOAL.cash,F('terran')&&F('krag')&&F('lumina')].map(Number).join(''),log:log.join('  ')};
  },Object.assign({},PLAN,JSON.parse(extra))); console.log(who,i,JSON.stringify(r)); }
 console.log('ERR',errs.slice(0,3)); await b.close(); try{process.kill(-srv.pid)}catch(e){}

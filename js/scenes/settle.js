@@ -90,7 +90,7 @@ GB.scenes.settle = (function () {
     var care = GB.state.hiredList().concat(["owner"]).filter(function (k) { return C.tired(k); })[0], blue = C.blue()[0];
     if (ev && care === "owner" && (T.slips || T.burntTired)) ; else if (care && s.day % 7) L.push(care === "owner" ? "사실 저도 좀 지쳤어요. 피로가 " + C.cond("owner").fat + "이라 손이 굼떠요. 낮에 하루 쉬면 나아져요." : D.STAFF[care].name + " 피로가 " + C.cond(care).fat + "이에요. 하루 '쉬기' 자리로 빼 주세요.");
     else if (blue) L.push(GB.ui.josa(D.STAFF[blue].name, "이/가") + " 그만둘까 고민하나 봐요. 고용 게시판의 '우리 직원'에서 칭찬해 주세요.");
-    else if (s.day === 21 && !s.failed) L.push("일주일 뒤면 1장 마지막 날이에요. 그날 도크가 장부를 넘겨 보면서 별 도장을 셋까지 찍어 준대요. 무엇을 보는지는 장부 '1장 전체'에 적어 뒀어요.");
+    else if (s.day === 21 && !s.failed) L.push("일주일 뒤면 1장 마지막 날이에요. 그날 도크가 장부를 넘겨 보면서 별 도장을 셋까지 찍어 준대요. 빚을 갚고도 " + GB.ui.won(GB.chap.GOAL.cash) + "이 남으면 그중 하나래요. 나머지는 장부 '1장 전체'에 적어 뒀어요.");
     else if (s.day === 7 && !s.failed) L.push("첫 주를 버텼어요! 내일은 소금 바다까지 갈 수 있어요." + (s.staff.rock.hired ? "" : " 바위돌도 고용 게시판에 와 있을 거예요."));
     return L;
   }
