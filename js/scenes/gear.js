@@ -1,7 +1,8 @@
 /* 장비 공방 — 장비 사기, 입히기, 강화 (장비점 + 도크 공방). 낮 행동을 쓰지 않아요
-   무대: 고른 사람과 입은 장비 세 칸. 판: 세 칸 + 살 수 있는 장비 */
+   무대: 고른 사람과 입은 장비 세 칸(누르면 그 탭으로). 판: 사람 고르기(얼굴 단추) → 무기·방어구·장신구 탭 → 지금 낀 것, 가진 것, 살 수 있는 것
+   강화는 지금 낀 것 옆에, 가방 넓히기는 장신구 탭 맨 아래에 있어요 */
 GB.scenes.gear = (function () {
-  var BD = GB.bdata, C = GB.crew, who = "owner", spots = [];
+  var BD = GB.bdata, C = GB.crew, who = "owner", tab = "w", spots = [];
   function S() { return GB.state.get(); }
   function people() { return ["owner", "nari", "rock", "ciel"].filter(function (k) { return k === "owner" || k === "nari" || S().staff[k].hired; }); }
   function gname(g) { return BD.GEAR[g.id].name + (g.lv ? " +" + g.lv : ""); }
@@ -24,12 +25,10 @@ GB.scenes.gear = (function () {
       ui.el("div", { class: "who-top" }, [GB.bart.icon(id, 60), ui.text(G.text)]), after < d.need ? ui.text("사고 나면 " + d.day + "일차까지 " + ui.won(d.need - after) + "을 더 모아야 해요.") : null, ui.text("누가 쓸까요?"),
       ui.row(people().map(function (k) { return ui.button(BD.HERO[k].name, function () { box.close(); C.wear(C.buyGear(id), k); who = k; GB.sfx.play("coin"); ui.toast(ui.josa(BD.HERO[k].name, "이/가") + " " + ui.josa(G.name, "을/를") + " 갖췄어요!"); redraw(); }, "small primary"); }))]), buttons: [{ label: "안 사기" }] });
   }
-  function change(slot) {           // 이 칸에 무엇을 입힐지
-    var ui = GB.ui, list = S().gear.filter(function (g) { return BD.GEAR[g.id].slot === slot; }), cur = C.gearOf(who)[slot], box;
-    if (!list.length) { ui.toast("가진 " + ui.josa(BD.SLOT[slot], "이/가") + " 없어요. 아래에서 사 보세요"); return; }
-    box = ui.balloon({ title: BD.HERO[who].name + " · " + BD.SLOT[slot], content: ui.el("div", { class: "b-scroll" }, list.map(function (g) {
-      return pickRow(g.id, gname(g), g === cur ? "지금 입고 있어요" : g.on ? BD.HERO[g.on].name + "에게서 가져와요" : "쉬고 있어요", function () { box.close(); C.wear(g, who); GB.sfx.play("place"); redraw(); });
-    }).concat(cur ? [ui.button("벗기", function () { box.close(); cur.on = null; GB.state.save(); redraw(); }, "small")] : [])), buttons: [{ label: "닫기" }] });
+  function setTab(v) { if (tab === v) return; tab = v; GB.sfx.play("tap"); redraw(); }
+  function put(g) {                // 가진 것을 고른 사람에게
+    var ui = GB.ui, from = g.on; C.wear(g, who); GB.sfx.play("place");
+    ui.toast(from ? ui.josa(BD.HERO[from].name, "이/가") + " 쓰던 " + ui.josa(gname(g), "을/를") + " 가져왔어요" : ui.josa(BD.HERO[who].name, "이/가") + " " + ui.josa(gname(g), "을/를") + " 갖췄어요!"); redraw();
   }
   function strong(g) {
     var ui = GB.ui, s = S(), m = C.upMat(), cost = BD.UPCOST[g.lv], slot = BD.GEAR[g.id].slot;
@@ -37,27 +36,55 @@ GB.scenes.gear = (function () {
     if (s.cash < cost) { ui.toast("돈이 " + ui.won(cost - s.cash) + " 모자라요"); return; }
     ui.confirm(gname(g) + " 강화", ui.won(cost) + "과 " + GB.data.ING[m].name + " 2개로 +" + (g.lv + 1) + "이 돼요. " + upText(slot) + ". 실패는 없어요.", "강화하기", function () { if (C.upgrade(g)) { GB.sfx.play("perfect"); ui.toast(gname(g) + "이 됐어요!"); redraw(); } });
   }
-  function pickRow(id, a, b, fn, right) { var ui = GB.ui, x = ui.el("button", { type: "button", class: "list-item who-row" }, [GB.bart.icon(id, 42), ui.el("span", { class: "grow" }, [ui.el("b", { text: a }), ui.el("div", { text: b })]), right ? ui.el("b", { text: right }) : null]); x.addEventListener("click", fn); return x; }
+  function kind(id) { var G = BD.GEAR[id]; return G.slot === "w" ? (G.gun ? "총" : "근접") : ""; }
+  function row(id, name, text, fn, right, tag) {
+    var ui = GB.ui, x = ui.el("button", { type: "button", class: "list-item who-row" }, [GB.bart.icon(id, 42), ui.el("span", { class: "grow" }, [ui.el("b", {}, [tag ? ui.el("i", { class: "g-tag" + (tag === "총" ? " gun" : ""), text: tag }) : null, document.createTextNode(name)].filter(Boolean)), ui.el("div", { text: text })]), right ? ui.el("b", { text: right }) : null]);
+    x.addEventListener("click", fn); return x;
+  }
+  var EMPTY = { w: "⚔", a: "🦺", x: "✨" }, BOSS = { w: "충격봉", a: "갑각 조끼", x: "행운 열쇠고리" };
+  function peopleRow() {           // 사람: 얼굴 단추
+    var ui = GB.ui;
+    return ui.el("div", { class: "g-who" }, people().map(function (k) { var b = ui.el("button", { type: "button", class: k === who ? "on" : "", "aria-label": BD.HERO[k].name }, [GB.bart.icon("", 44, k), k === who ? ui.el("span", { text: BD.HERO[k].name }) : null].filter(Boolean)); b.addEventListener("click", function () { if (who === k) return; who = k; GB.sfx.play("tap"); redraw(); }); return b; }));
+  }
+  function tabRow(g, ad) {         // 종류: 서류철 같은 탭. 지금 낀 것 그림과 가진 개수
+    var ui = GB.ui;
+    return ui.el("div", { class: "g-tabs", role: "tablist" }, ["w", "a", "x"].map(function (sl) {
+      var n = S().gear.filter(function (q) { return BD.GEAR[q.id].slot === sl; }).length, it = g[sl], rec = sl !== tab && ad.id && BD.GEAR[ad.id].slot === sl, b = ui.el("button", { type: "button", role: "tab", "aria-selected": String(sl === tab), class: sl === tab ? "on" : "" }, [it ? GB.bart.icon(it.id, 30) : ui.el("span", { class: "g-none", text: EMPTY[sl] }), ui.el("span", { class: "g-t" }, [ui.el("b", { text: BD.SLOT[sl] }), rec ? ui.el("span", { class: "g-rec", text: "추천 있음" }) : ui.el("span", { text: n ? n + "개 있음" : "없음" })])]);
+      b.addEventListener("click", function () { setTab(sl); }); return b;
+    }));
+  }
 
   var scene = {
     title: "", free: true, assetGroup: "gear",
-    enter: function () { if (people().indexOf(who) < 0) who = "owner"; this.panel(); },
+    enter: function () { scene._keep = null; if (people().indexOf(who) < 0) who = "owner"; this.panel(); },
     panel: function () {
-      var ui = GB.ui, s = S(), g = C.gearOf(who), st = GB.rules2.heroStats(who, C.rec(who)), ad = advice(), nodes = [ui.title("장비 공방")];
-      nodes.push(ui.segmented(people().map(function (k) { return { label: BD.HERO[k].name, value: k }; }), who, function (v) { who = v; redraw(); }));
-      nodes.push(ui.text("체력 " + st.max + " · 공격 " + st.atk + " · 방어 " + st.def + " · 걸음 " + st.mv + "칸"));
-      nodes.push(ui.el("div", { class: "list" }, ["w", "a", "x"].map(function (sl) {
-        var it = g[sl], up = it && it.lv < 3;
-        return ui.el("div", { class: "list-item" }, [it ? GB.bart.icon(it.id, 40) : ui.el("span", { class: "gi empty", text: { w: "⚔", a: "🦺", x: "✨" }[sl] }), ui.el("span", { class: "grow" }, [ui.el("b", { text: it ? gname(it) : baseName(who, sl) }), ui.el("div", { text: it ? BD.GEAR[it.id].text : BD.SLOT[sl] })]),
-          up ? ui.button("강화", function () { strong(it); }, "small") : null, s.gear.some(function (q) { return BD.GEAR[q.id].slot === sl && q !== it; }) ? ui.button("바꾸기", function () { change(sl); }, "small") : null]);
-      })));
-      nodes.push(ui.el("div", { class: "boss-note" }, [ui.el("div", { class: "who", text: "지점장" }), ui.el("div", { text: ad.text })]));
-      nodes.push(ui.el("div", { class: "sec", text: "살 수 있는 장비" }));
-      nodes.push(ui.el("div", { class: "list" }, Object.keys(BD.GEAR).map(function (id) { var G = BD.GEAR[id], n = s.gear.filter(function (q) { return q.id === id; }).length, r = pickRow(id, G.name + (n ? " (" + n + "개 있음)" : ""), G.text, function () { buy(id); }, ui.won(G.cost)); if (id === ad.id) r.classList.add("hl"); if (s.cash < G.cost) r.classList.add("poor"); return r; })));
-      if (!s.bag) nodes.push(ui.el("div", { class: "list-item" }, [ui.el("span", { class: "grow" }, [ui.el("b", { text: "원정 가방 넓히기" }), ui.el("div", { text: "12칸 → 16칸" })]), ui.button(ui.won(GB.state.RULES.bagCost), function () { var R = GB.state.RULES; if (s.cash < R.bagCost) { ui.toast("돈이 모자라요"); return; } GB.state.addCash(-R.bagCost); s.today.facility += R.bagCost; s.bag = R.bagPlus; GB.state.save(); GB.sfx.play("coin"); ui.toast("가방이 16칸이 됐어요!"); redraw(); }, "small")]));
-      nodes.push(ui.text("우두머리 재료로 만드는 충격봉, 갑각 조끼, 행운 열쇠고리는 우두머리가 나타나면 만들 수 있어요."));
+      var ui = GB.ui, s = S(), g = C.gearOf(who), st = GB.rules2.heroStats(who, C.rec(who)), ad = advice(), it = g[tab], word = BD.SLOT[tab], box = [], nodes = [ui.title("장비 공방"), peopleRow()];
+      nodes.push(ui.el("div", { class: "g-stat" }, [["체력", st.max], ["공격", st.atk], ["방어", st.def], ["걸음", st.mv + "칸"]].map(function (q) { return ui.el("span", {}, [q[0] + " ", ui.el("b", { text: String(q[1]) })]); })));
+      nodes.push(tabRow(g, ad));
+      function sec(t) { box.push(ui.el("div", { class: "sec", text: t })); }
+      sec("지금 낀 " + word);
+      box.push(ui.el("div", { class: "list" }, [ui.el("div", { class: "list-item g-now" }, [it ? GB.bart.icon(it.id, 46) : tab === "w" ? GB.bart.icon("", 46, who) : ui.el("span", { class: "gi empty", text: EMPTY[tab] }),
+        ui.el("span", { class: "grow" }, [ui.el("b", { text: it ? gname(it) : baseName(who, tab) }), ui.el("div", { text: it ? BD.GEAR[it.id].text + (it.lv >= 3 ? " · 끝까지 강화했어요" : "") : tab === "w" ? "처음부터 쓰던 무기예요" : "아직 아무것도 안 꼈어요" })]),
+        it ? ui.el("span", { class: "g-btns" }, [it.lv < 3 ? ui.button("강화", function () { strong(it); }, "small primary") : null, ui.button("빼기", function () { it.on = null; GB.state.save(); GB.sfx.play("tap"); redraw(); }, "small")].filter(Boolean)) : null].filter(Boolean))]));
+      var mine = s.gear.filter(function (q) { return BD.GEAR[q.id].slot === tab && q !== it; });
+      if (mine.length) {
+        sec("가진 " + word + " (누르면 껴요)");
+        box.push(ui.el("div", { class: "list" }, mine.map(function (q) { return row(q.id, gname(q), q.on ? ui.josa(BD.HERO[q.on].name, "이/가") + " 끼고 있어요. 누르면 가져와요" : BD.GEAR[q.id].text, function () { put(q); }, q.on ? "" : "끼기", kind(q.id)); })));
+      }
+      sec("살 수 있는 " + word);
+      var ids = Object.keys(BD.GEAR).filter(function (id) { return BD.GEAR[id].slot === tab; });
+      (tab === "w" ? ["근접", "총"] : [""]).forEach(function (kd) {
+        if (kd) box.push(ui.el("div", { class: "g-sub" }, [ui.el("i", { class: "g-tag" + (kd === "총" ? " gun" : ""), text: kd }), ui.el("span", { text: kd === "총" ? "멀리서 쏴요. 빗나가면 나무가 상해요" : "바로 옆이나 2칸 앞까지 닿아요" })]));
+        box.push(ui.el("div", { class: "list" }, ids.filter(function (id) { return kind(id) === kd; }).map(function (id) {
+          var G = BD.GEAR[id], n = s.gear.filter(function (q) { return q.id === id; }).length, r = row(id, G.name + (n ? " (" + n + "개 있음)" : ""), G.text, function () { buy(id); }, ui.won(G.cost), id === ad.id ? "추천" : ""); if (id === ad.id) r.classList.add("hl"); if (s.cash < G.cost) r.classList.add("poor"); return r;
+        })));
+      });
+      if (tab === "x" && !s.bag) { sec("원정 가방"); box.push(ui.el("div", { class: "list" }, [ui.el("div", { class: "list-item" }, [ui.el("span", { class: "gi empty", text: "🎒" }), ui.el("span", { class: "grow" }, [ui.el("b", { text: "가방 넓히기" }), ui.el("div", { text: "12칸 → 16칸" })]), ui.button(ui.won(GB.state.RULES.bagCost), function () { var R = GB.state.RULES; if (s.cash < R.bagCost) { ui.toast("돈이 모자라요"); return; } GB.state.addCash(-R.bagCost); s.today.facility += R.bagCost; s.bag = R.bagPlus; GB.state.save(); GB.sfx.play("coin"); ui.toast("가방이 16칸이 됐어요!"); redraw(); }, "small")])])); }
+      box.push(ui.el("div", { class: "boss-note" }, [ui.el("div", { class: "who", text: "지점장" }), ui.el("div", { text: ad.text })]));
+      box.push(ui.text(ui.josa(BOSS[tab], "은/는") + " 우두머리가 나타나면 우두머리 재료로 만들 수 있어요."));
+      nodes.push(ui.el("div", { class: "g-box" }, box));
       nodes.push(ui.el("div", { class: "spacer" }), ui.el("div", { class: "sticky-bottom" }, [ui.button("정거장으로 돌아가기", function () { GB.go("day", { at: "gear" }); }, "small")]));
-      var p = document.getElementById("panel"), y = p.scrollTop; ui.setPanel(nodes); p.scrollTop = scene._keep === who ? y : 0; scene._keep = who;
+      var p = document.getElementById("panel"), y = p.scrollTop, k = who + tab; ui.setPanel(nodes); var top = p.querySelector(".g-box").offsetTop - p.querySelector(".g-tabs").offsetHeight; p.scrollTop = scene._keep === k ? y : Math.min(y, Math.max(0, top)); scene._keep = k;      // 탭을 바꾸면 그 탭 맨 위부터
     },
     update: function () { return true; },
     bg: function (c, w, h, t) {
@@ -74,11 +101,11 @@ GB.scenes.gear = (function () {
       A.ell(c, x, y, s * 0.42, s * 0.1, "rgba(255,226,160,.55)"); GB.bart.unit(c, { id: BD.HERO[who].id, key: who, side: 0 }, x, y, s, t, { vx: 0, vy: 1 });
       ["w", "a", "x"].forEach(function (sl, i) {
         var q = Math.min(76, w * 0.17, s * 0.5 - 24), X = i === 1 ? x + s * 0.5 + q * 0.3 : x - s * 0.5 - q * 0.3, Y = y - s * [0.74, 0.5, 0.2][i], it = g[sl]; X = Math.max(q * 0.6, Math.min(w - q * 0.6, X));
-        A.box(c, X - q / 2, Y - q / 2, q, q, 14, it ? "#fff8ea" : "rgba(255,248,234,.5)", 3, "#7a4a2a"); if (it) GB.bart.gear(c, it.id, X, Y, q * 0.8);
+        if (sl === tab) A.box(c, X - q / 2 - 5, Y - q / 2 - 5, q + 10, q + 10, 18, "#f0913f", 0); A.box(c, X - q / 2, Y - q / 2, q, q, 14, it ? "#fff8ea" : sl === tab ? "#f3dfc0" : "rgba(255,248,234,.5)", 3, "#7a4a2a"); if (it) GB.bart.gear(c, it.id, X, Y, q * 0.8);
         GB.assets.label(c, it ? BD.GEAR[it.id].name + (it.lv ? " +" + it.lv : "") : BD.SLOT[sl], X, Y + q / 2 + 13, 14, w * 0.32); spots.push({ sl: sl, x: X, y: Y, r: q * 0.7 });
       });
     },
-    tap: function (x, y) { spots.forEach(function (q) { if (Math.hypot(x - q.x, y - q.y) < q.r) { GB.sfx.play("tap"); change(q.sl); } }); },
+    tap: function (x, y) { spots.forEach(function (q) { if (Math.hypot(x - q.x, y - q.y) < q.r) { setTab(q.sl); } }); },
   };
   return scene;
 })();

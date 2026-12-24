@@ -178,7 +178,7 @@ GB.bart = (function () {
       rr(ctx, -s * 0.2, -s * 0.02, s * 0.14, s * 0.3, s * 0.04); fs(ctx, "#5b6478", lw); rr(ctx, -s * (long ? 0.42 : 0.26), -s * 0.16, s * (L + (long ? 0.3 : 0.16)), s * 0.2, s * 0.05); fs(ctx, body, lw);
       rr(ctx, s * (L - 0.14), -s * 0.11, s * 0.2, s * 0.1, s * 0.03); fs(ctx, "#e9eef4", lw); ell(ctx, -s * 0.04, -s * 0.06, s * 0.045, s * 0.045, hot ? "#ffe08a" : "#fff", lw * 0.7);
       if (long) { rr(ctx, -s * 0.12, -s * 0.27, s * 0.24, s * 0.08, s * 0.03); fs(ctx, "#3f63a8", lw); }
-    } else if (/vest/.test(id)) {
+    } else if (/_vest/.test(id)) {
       ctx.beginPath(); ctx.moveTo(-s * 0.3, -s * 0.3); ctx.lineTo(-s * 0.12, -s * 0.34); ctx.quadraticCurveTo(0, -s * 0.16, s * 0.12, -s * 0.34); ctx.lineTo(s * 0.3, -s * 0.3); ctx.lineTo(s * 0.26, s * 0.34); ctx.lineTo(-s * 0.26, s * 0.34); ctx.closePath(); fs(ctx, "#6fa39b", lw);
       ctx.beginPath(); ctx.moveTo(0, -s * 0.22); ctx.lineTo(0, s * 0.33); ctx.lineWidth = lw; ctx.strokeStyle = INK; ctx.stroke(); [-1, 1].forEach(function (d) { rr(ctx, d * s * 0.14 - s * 0.075, s * 0.05, s * 0.15, s * 0.14, s * 0.02); fs(ctx, "#ffcf5a", lw * 0.8); });
     } else if (/shield/.test(id)) {
