@@ -33,7 +33,7 @@ GB.scenes.settle = (function () {
     ui.balloon({ title: "갚을 돈이 " + ui.won(short) + " 모자라요", closable: false, content: GB.spr.hasFace("dok") ? ui.el("img", { class: "dok-face", src: GB.config.assetDir + "face_dok_normal.webp", alt: "도크" }) : null,
       text: can ? "도크가 급전 " + ui.won(R.loanGet) + "을 빌려준대요. 다음 주에 " + ui.won(R.loanBack) + "을 갚으면 돼요. 1장에서 한 번만 빌릴 수 있어요." + (s.lates ? " 이번에 못 갚으면 가게를 잃어요." : " 안 빌리면 이번 한 번은 도크가 봐주지만, 다음 갚는 날에 연체료 " + ui.won(R.lateFee) + "이 붙어요.")
         : "급전 " + ui.won(R.loanGet) + "을 빌려도 모자라요." + (s.lates ? "" : " 이번 한 번은 도크가 봐줘요. 다음 갚는 날에 연체료 " + ui.won(R.lateFee) + "이 붙어요."),
-      buttons: can ? [{ label: s.lates ? "안 빌리기" : "한 번 봐달라기", onClick: done }, { label: "급전 빌리기", cls: "primary", onClick: function () { s.loan = { day: s.day + 7, amt: R.loanBack }; s.today.loan = R.loanGet; GB.state.addCash(R.loanGet); done(); } }] : [{ label: "알겠어요", cls: "primary", onClick: done }] });
+      buttons: can ? [{ label: s.lates ? "안 빌리기" : "한 번 봐달라기", onClick: done }, { label: "급전 빌리기", cls: "primary", onClick: function () { s.loan = { day: s.day + 7, amt: R.loanBack }; s.today.loan = R.loanGet; GB.state.addCash(R.loanGet); GB.sfx.play("coin"); done(); } }] : [{ label: "알겠어요", cls: "primary", onClick: done }] });
   }
 
   function apply() {
@@ -160,7 +160,7 @@ GB.scenes.settle = (function () {
 
   function nextLine() {
     if (view.shown < rep[view.i].length) { view.shown = rep[view.i].length; return; }
-    if (view.i < rep.length - 1) { view.i++; view.shown = 0; }
+    if (view.i < rep.length - 1) { view.i++; view.shown = 0; GB.sfx.play("pencil"); }
     scene.panel();
   }
 
@@ -233,7 +233,7 @@ GB.scenes.settle = (function () {
     assetGroup: "report",
     enter: function () {
       var self = this; sum = compute(); rep = null; view = { i: 0, shown: 0 }; tab = "day";
-      function go() { apply(); rep = report(); if (sum.week) tab = "week"; self.panel(); GB.stage.requestDraw(); }
+      function go() { var s0 = GB.state.get().settledDay !== GB.state.get().day; apply(); rep = report(); if (sum.week) tab = "week"; if (s0) GB.sfx.play(sum.late ? "lose" : sum.paidDue ? "stamp" : "page"); if (s0 && sum.paidDue) GB.sfx.play("coin", 0.7); self.panel(); GB.stage.requestDraw(); }
       if (needAsk()) { GB.ui.setPanel([GB.ui.title(GB.state.get().day + "일차 정산"), GB.ui.text("돈을 세는 중이에요…")]); askLoan(go); } else go();
     },
     panel: function () {
@@ -261,7 +261,7 @@ GB.scenes.settle = (function () {
         ui.el("div", { class: "sticky-bottom" }, [done ? ui.button(judged ? "도크에게 보여 주기" : s.failed ? "다시 해 보기" : "다음 날로", function () {
           if (judged) { GB.go("chapter"); return; }      // 1장 마지막 날: 도크가 별 도장을 찍어 줘요 (js/chapter/)
           if (s.failed) { failBalloon(); return; }
-          GB.state.newDay(); GB.go("day");
+          GB.state.newDay(); GB.sfx.play("morning"); GB.go("day");
         }, "primary") : ui.button("보고 계속 듣기 (" + (view.i + 1) + "/" + rep.length + ")", nextLine, "primary"),
         done ? null : ui.button("보고 건너뛰기", function () { view.i = rep.length - 1; view.shown = 999; scene.panel(); }, "small")]),
       ]);

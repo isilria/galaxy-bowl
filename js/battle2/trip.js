@@ -75,6 +75,7 @@ GB.trip = (function () {
     var e = S().exp, r = e.res; if (!r) return;
     var fin = function () { H.pack(r.loot, function () { e.res = { loot: [], win: r.win, done: true }; GB.state.save(); H.traits(function () { H.home(r.old ? "돌아왔어요" : r.win || r.smoke ? "가게로 돌아왔어요" : "겨우 돌아왔어요"); }); }); };
     if (r.done || r.old) { if (r.old && !r.over) { H.pack(r.loot, function () { e.res = null; GB.state.save(); GB.go("hunt"); }); return; } fin(); return; }
+    GB.sfx.play("ship_land"); if ((r.ups || []).length) setTimeout(function () { if (GB.currentName === "battle2" || GB.currentName === "hunt") GB.sfx.play("level"); }, 1250);
     var body = [];
     if (r.win) body.push(E("div", { class: "result-stars", text: H.starStr(r.stars) + "☆".repeat(3 - r.stars) }), ui.text("★ 돌아오기 · " + (r.ko ? "☆" : "★") + " 아무도 안 쓰러지기 · " + (r.stars - (r.ko ? 1 : 2) > 0 ? "★" : "☆") + " 무리 둘 잡기"));
     else body.push(ui.text(r.smoke ? "연기 속으로 빠져나왔어요. 챙긴 재료는 그대로예요." : r.quit ? "서둘러 빠져나오느라 재료 절반을 흘렸어요." : "죽지는 않아요. 챙긴 재료의 절반을 흘리고 우주선에 실려 왔어요."));
@@ -115,7 +116,7 @@ GB.trip = (function () {
   }
   function armBox(k) {
     var cur = GB.crew.gearOf(k).w, l = S().gear.filter(function (q) { return X.GEAR[q.id].slot === "w"; }).sort(function (a, c) { return X.ARMS.indexOf(a.id) - X.ARMS.indexOf(c.id); }), box;
-    function row(ic, a, t, on, fn) { var r = E("button", { type: "button", class: "list-item who-row" + (on ? " hl" : "") }, [ic, E("span", { class: "grow" }, [E("b", { text: a }), E("div", { text: t })])]); r.addEventListener("click", function () { box.close(); fn(); GB.sfx.play("place"); repaint(); GB.stage.requestDraw(); }); return r; }
+    function row(ic, a, t, on, fn) { var r = E("button", { type: "button", class: "list-item who-row" + (on ? " hl" : "") }, [ic, E("span", { class: "grow" }, [E("b", { text: a }), E("div", { text: t })])]); r.addEventListener("click", function () { box.close(); fn(); GB.sfx.play("equip"); repaint(); GB.stage.requestDraw(); }); return r; }
     box = ui.balloon({ title: X.HERO[k].name + "의 무기", content: E("div", { class: "b-scroll" }, [row(GB.bart.icon("", 42, k), X.HERO[k].weapon + " (기본)", BASE[k], !cur, function () { if (cur) { cur.on = null; GB.state.save(); } })].concat(l.map(function (q) {
       return row(GB.bart.icon(q.id, 42), gname(q) + (q.on && q.on !== k ? " (" + X.HERO[q.on].name + "에게서)" : ""), X.GEAR[q.id].text, q === cur, function () { GB.crew.wear(q, k); });
     }))), buttons: [{ label: "닫기" }] });
@@ -156,7 +157,7 @@ GB.trip = (function () {
     nodes.push(E("div", { class: "sticky-bottom" }, [
       ui.button("원정 출발", function () {
         if (H.canJoin("owner")) { ui.toast("지점장이 오늘은 쉬어야 해요"); return; } if (s.cash < A.fuel) { ui.toast("연료비 " + ui.won(A.fuel) + "이 모자라요"); return; }
-        var bring = []; Object.keys(carry).forEach(function (id) { for (var i = 0; i < carry[id]; i++) bring.push(id); }); start(at, party(), bring); carry = {}; GB.sfx.play("steam"); go();
+        var bring = []; Object.keys(carry).forEach(function (id) { for (var i = 0; i < carry[id]; i++) bring.push(id); }); start(at, party(), bring); carry = {}; GB.sfx.play("ship_fly"); go();
       }, "primary"),
       E("div", { class: "panel-row tr-b" }, [ui.button("뒤로", function () { GB.go("day"); }, "small"), ui.button("연습", function () { practice("hunt"); }, "small"), ui.button("싸우는 법", function () { GB.scenes.battle2.help(); }, "small")])]));
     ui.setPanel(nodes);

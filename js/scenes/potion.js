@@ -24,15 +24,15 @@ GB.scenes.potion = (function () {
     if (q.miss.length) { ui.toast(ui.josa(q.miss.join(", "), "은/는") + " 원정에서 구해 와야 해요"); return; }
     if (s.cash < q.buy) { ui.toast("재료 살 돈이 모자라요"); return; }
     ui.balloon({ title: I.name, content: ui.el("div", { class: "b-col" }, [ui.el("div", { class: "who-top" }, [GB.bart.icon(id, 60), ui.text(I.text)]), ui.text(needText(id) + (q.buy ? ". 모자란 재료는 " + ui.won(q.buy) + "에 사서 만들어요." : "")), I.kind === "potion" ? ui.text("직접 만들어 ★3이 나오면 효과가 1.25배예요.") : null]),
-      buttons: I.kind !== "potion" ? [{ label: "닫기" }, { label: "만들기", cls: "primary", onClick: function () { if (pay(id)) { made(id, 2); GB.sfx.play("good"); ui.toast(I.name + " 하나를 챙겼어요"); scene.panel(); } } }]
-        : [{ label: "맡기기 (★2)", onClick: function () { if (pay(id)) { made(id, 2); GB.sfx.play("good"); ui.toast(I.name + " ★★이 됐어요"); scene.panel(); } } }, { label: "직접 만들기", cls: "primary", onClick: function () { if (pay(id)) GB.go("cook", { brew: id }); } }] });
+      buttons: I.kind !== "potion" ? [{ label: "닫기" }, { label: "만들기", cls: "primary", onClick: function () { if (pay(id)) { made(id, 2); GB.sfx.play("potion"); ui.toast(I.name + " 하나를 챙겼어요"); scene.panel(); } } }]
+        : [{ label: "맡기기 (★2)", onClick: function () { if (pay(id)) { made(id, 2); GB.sfx.play("potion"); ui.toast(I.name + " ★★이 됐어요"); scene.panel(); } } }, { label: "직접 만들기", cls: "primary", onClick: function () { if (pay(id)) GB.go("cook", { brew: id }); } }] });
   }
   function lunch() {
     var ui = GB.ui, box, ds = GB.state.menu().map(function (m) { return D.DISH[m.dish]; }).filter(function (d) { return !d.kit && GB.state.servings(d) > 0; }).sort(function (a, b) { return a.cost - b.cost; });
     if (!ds.length) { ui.toast("도시락을 쌀 재료가 창고에 없어요"); return; }
-    box = ui.balloon({ title: "무엇을 싸 갈까요?", content: ui.el("div", { class: "b-scroll" }, ds.slice(0, 6).map(function (d) { var f = GB.state.familiar(d.id); return ui.choice("🍱", d.name, (f ? "손에 익어서 ★3 도시락 · 체력 50" : "체력 40") + " · 저녁에 팔 것이 한 접시 줄어요", function () { box.close(); GB.state.takeFor(d); made("item_lunchbox", f ? 3 : 2); GB.sfx.play("good"); ui.toast(d.name + " 도시락을 쌌어요"); scene.panel(); }); })), buttons: [{ label: "닫기" }] });
+    box = ui.balloon({ title: "무엇을 싸 갈까요?", content: ui.el("div", { class: "b-scroll" }, ds.slice(0, 6).map(function (d) { var f = GB.state.familiar(d.id); return ui.choice("🍱", d.name, (f ? "손에 익어서 ★3 도시락 · 체력 50" : "체력 40") + " · 저녁에 팔 것이 한 접시 줄어요", function () { box.close(); GB.state.takeFor(d); made("item_lunchbox", f ? 3 : 2); GB.sfx.play("dish"); ui.toast(d.name + " 도시락을 쌌어요"); scene.panel(); }); })), buttons: [{ label: "닫기" }] });
   }
-  function buyTool(id) { var ui = GB.ui, I = BD.ITEM[id], s = S(); if (s.cash < I.cost) { ui.toast("돈이 모자라요"); return; } GB.state.addCash(-I.cost); s.today.items += I.cost; made(id, 2); GB.sfx.play("coin"); ui.toast(ui.josa(I.name, "을/를") + " 샀어요"); scene.panel(); }
+  function buyTool(id) { var ui = GB.ui, I = BD.ITEM[id], s = S(); if (s.cash < I.cost) { ui.toast("돈이 모자라요"); return; } GB.state.addCash(-I.cost); s.today.items += I.cost; made(id, 2); GB.sfx.play("buy"); ui.toast(ui.josa(I.name, "을/를") + " 샀어요"); scene.panel(); }
 
   function row(id) {
     var ui = GB.ui, I = BD.ITEM[id], q = I.need ? cost(id) : null, off = q && q.miss.length, x = ui.el("button", { type: "button", class: "list-item who-row" + (off ? " poor" : "") }, [GB.bart.icon(id, 42),

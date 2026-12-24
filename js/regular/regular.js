@@ -61,7 +61,7 @@ GB.reg = (function () {
     if (band === "bad" && t.stars >= 2) band = "ok";      // 바쁜 날 오래 기다려도 ★2 이상이면 맛있게 먹은 걸로 (안 그러면 큰 가게에서는 거의 안 쌓여요)
     var k = g.reg, q = X[k], r = of(k), s = S(); r.last = s.day;
     if (t.gift) {
-      if (t.stars >= X.PASS) { r.held = null; r.st = 4; GB.sfx.play("perfect"); return "💜 " + q.yes; }
+      if (t.stars >= X.PASS) { r.held = null; r.st = 4; GB.sfx.play("heart"); return "💜 " + q.yes; }
       r.tries++; ui.toast("별 두 개부터예요. 재료는 그대로 남겨 뒀으니 다음에 다시 만들어 봐요", 3000); return q.no;
     }
     if (r.st === 1 && band !== "bad") { r.n++; if (r.n >= X.VISITS) r.st = 2; return "💜 " + q.full + " (" + r.n + "/" + X.VISITS + ")"; }

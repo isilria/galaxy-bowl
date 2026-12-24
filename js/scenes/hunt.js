@@ -59,7 +59,7 @@ GB.hunt = (function () {
     var p = GB.state.pendingTraits().filter(function (t) { return !S().exp || S().exp.party.indexOf(t.k) >= 0; })[0], ui = GB.ui;
     if (!p) { done(); return; }
     var h = BD.HERO[p.k], K = BD.SKILL[h.extra];
-    function pick(v) { return function () { box.close(); S().party[p.k].traits[p.lv] = v; GB.state.save(); GB.sfx.play("perfect"); traits(done); }; }
+    function pick(v) { return function () { box.close(); S().party[p.k].traits[p.lv] = v; GB.state.save(); GB.sfx.play("level"); traits(done); }; }
     var box = ui.balloon({ title: h.name + " 레벨 " + p.lv + " · 특기 고르기", closable: false, buttons: [], content: ui.el("div", { class: "b-col" }, [
       ui.choice("⚔", "원정 쪽", p.lv === 3 ? "새 기술 '" + K.name + "' — " + K.text : "체력 +15, 공격 +2", pick("war")),
       ui.choice("🍳", "요리 쪽", "가게에서 요리와 걸음이 15% 빨라져요", pick("shop")),

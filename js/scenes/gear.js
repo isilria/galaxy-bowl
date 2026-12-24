@@ -23,18 +23,18 @@ GB.scenes.gear = (function () {
     if (s.cash < G.cost) { ui.toast("돈이 " + ui.won(G.cost - s.cash) + " 모자라요"); return; }
     var after = s.cash - G.cost, box = ui.balloon({ title: G.name + " " + ui.won(G.cost), content: ui.el("div", { class: "b-col" }, [
       ui.el("div", { class: "who-top" }, [GB.bart.icon(id, 60), ui.text(G.text)]), after < d.need ? ui.text("사고 나면 " + d.day + "일차까지 " + ui.won(d.need - after) + "을 더 모아야 해요.") : null, ui.text("누가 쓸까요?"),
-      ui.row(people().map(function (k) { return ui.button(BD.HERO[k].name, function () { box.close(); C.wear(C.buyGear(id), k); who = k; GB.sfx.play("coin"); ui.toast(ui.josa(BD.HERO[k].name, "이/가") + " " + ui.josa(G.name, "을/를") + " 갖췄어요!"); redraw(); }, "small primary"); }))]), buttons: [{ label: "안 사기" }] });
+      ui.row(people().map(function (k) { return ui.button(BD.HERO[k].name, function () { box.close(); C.wear(C.buyGear(id), k); who = k; GB.sfx.play("buy"); ui.toast(ui.josa(BD.HERO[k].name, "이/가") + " " + ui.josa(G.name, "을/를") + " 갖췄어요!"); redraw(); }, "small primary"); }))]), buttons: [{ label: "안 사기" }] });
   }
   function setTab(v) { if (tab === v) return; tab = v; GB.sfx.play("tap"); redraw(); }
   function put(g) {                // 가진 것을 고른 사람에게
-    var ui = GB.ui, from = g.on; C.wear(g, who); GB.sfx.play("place");
+    var ui = GB.ui, from = g.on; C.wear(g, who); GB.sfx.play("equip");
     ui.toast(from ? ui.josa(BD.HERO[from].name, "이/가") + " 쓰던 " + ui.josa(gname(g), "을/를") + " 가져왔어요" : ui.josa(BD.HERO[who].name, "이/가") + " " + ui.josa(gname(g), "을/를") + " 갖췄어요!"); redraw();
   }
   function strong(g) {
     var ui = GB.ui, s = S(), m = C.upMat(), cost = BD.UPCOST[g.lv], slot = BD.GEAR[g.id].slot;
     if (!m) { ui.toast("사냥 재료가 같은 걸로 2개 필요해요"); return; }
     if (s.cash < cost) { ui.toast("돈이 " + ui.won(cost - s.cash) + " 모자라요"); return; }
-    ui.confirm(gname(g) + " 강화", ui.won(cost) + "과 " + GB.data.ING[m].name + " 2개로 +" + (g.lv + 1) + "이 돼요. " + upText(slot) + ". 실패는 없어요.", "강화하기", function () { if (C.upgrade(g)) { GB.sfx.play("perfect"); ui.toast(gname(g) + "이 됐어요!"); redraw(); } });
+    ui.confirm(gname(g) + " 강화", ui.won(cost) + "과 " + GB.data.ING[m].name + " 2개로 +" + (g.lv + 1) + "이 돼요. " + upText(slot) + ". 실패는 없어요.", "강화하기", function () { if (C.upgrade(g)) { GB.sfx.play("forge"); ui.toast(gname(g) + "이 됐어요!"); redraw(); } });
   }
   function kind(id) { var G = BD.GEAR[id]; return G.slot === "w" ? (G.gun ? "총" : "근접") : ""; }
   function row(id, name, text, fn, right, tag) {
@@ -79,7 +79,7 @@ GB.scenes.gear = (function () {
           var G = BD.GEAR[id], n = s.gear.filter(function (q) { return q.id === id; }).length, r = row(id, G.name + (n ? " (" + n + "개 있음)" : ""), G.text, function () { buy(id); }, ui.won(G.cost), id === ad.id ? "추천" : ""); if (id === ad.id) r.classList.add("hl"); if (s.cash < G.cost) r.classList.add("poor"); return r;
         })));
       });
-      if (tab === "x" && !s.bag) { sec("원정 가방"); box.push(ui.el("div", { class: "list" }, [ui.el("div", { class: "list-item" }, [ui.el("span", { class: "gi empty", text: "🎒" }), ui.el("span", { class: "grow" }, [ui.el("b", { text: "가방 넓히기" }), ui.el("div", { text: "12칸 → 16칸" })]), ui.button(ui.won(GB.state.RULES.bagCost), function () { var R = GB.state.RULES; if (s.cash < R.bagCost) { ui.toast("돈이 모자라요"); return; } GB.state.addCash(-R.bagCost); s.today.facility += R.bagCost; s.bag = R.bagPlus; GB.state.save(); GB.sfx.play("coin"); ui.toast("가방이 16칸이 됐어요!"); redraw(); }, "small")])])); }
+      if (tab === "x" && !s.bag) { sec("원정 가방"); box.push(ui.el("div", { class: "list" }, [ui.el("div", { class: "list-item" }, [ui.el("span", { class: "gi empty", text: "🎒" }), ui.el("span", { class: "grow" }, [ui.el("b", { text: "가방 넓히기" }), ui.el("div", { text: "12칸 → 16칸" })]), ui.button(ui.won(GB.state.RULES.bagCost), function () { var R = GB.state.RULES; if (s.cash < R.bagCost) { ui.toast("돈이 모자라요"); return; } GB.state.addCash(-R.bagCost); s.today.facility += R.bagCost; s.bag = R.bagPlus; GB.state.save(); GB.sfx.play("buy"); ui.toast("가방이 16칸이 됐어요!"); redraw(); }, "small")])])); }
       box.push(ui.el("div", { class: "boss-note" }, [ui.el("div", { class: "who", text: "지점장" }), ui.el("div", { text: ad.text })]));
       box.push(ui.text(ui.josa(BOSS[tab], "은/는") + " 우두머리가 나타나면 우두머리 재료로 만들 수 있어요."));
       nodes.push(ui.el("div", { class: "g-box" }, box));

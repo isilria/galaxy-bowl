@@ -40,7 +40,7 @@ GB.late = (function () {
       var q = stock(), kids = [ui.el("div", { class: "place-text", text: "밤 10시부터 새벽 2시까지 칵테일과 꼬치를 팔아요. 손님은 " + guests() + "명쯤이고, 지금 재료로는 " + q.have + "접시 나와요." })];
       if (q.shop.items.length) kids.push(ui.el("div", { class: "late-buy" }, [ui.el("span", { class: "grow", text: q.shop.items.map(function (i) { return i.name + " " + i.n; }).join(", ") }), ui.button("재료 사기 " + ui.won(q.shop.cost), function () {
         if (s.cash < q.shop.cost) { ui.toast("돈이 모자라요"); return; }
-        q.shop.items.forEach(function (i) { GB.state.addStock(i.id, i.n); }); GB.state.addCash(-q.shop.cost); s.today.ingredient += q.shop.cost; GB.sfx.play("coin"); render();
+        q.shop.items.forEach(function (i) { GB.state.addStock(i.id, i.n); }); GB.state.addCash(-q.shop.cost); s.today.ingredient += q.shop.cost; GB.sfx.play("buy"); render();
       }, "small primary")]));
       kids.push(ui.el("div", { class: "sec", text: "누가 설까요" })); ["owner"].concat(team).forEach(function (k) { kids.push(row(k)); });
       if (after("owner", true) >= 100) kids.splice(1, 0, ui.el("div", { class: "late-note bad", text: "오늘 열면 지점장이 앓아누워서 내일은 가게를 못 열어요!" }));      // 작은 화면에서도 바로 보이게 맨 위에

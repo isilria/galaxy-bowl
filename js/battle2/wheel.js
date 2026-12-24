@@ -22,7 +22,7 @@ GB.b2wheel = (function () {
       setTimeout(function () { r.remove(); }, 115);
     }
     function turnPlate(d, ms) { spin += d; if (calm() || !plate.animate) return; plate.animate([{ transform: "rotate(" + -d + "deg)" }, { transform: "rotate(0deg)" }], { duration: ms, easing: "cubic-bezier(.2,.9,.3,1.12)" }); }
-    function clicks(n) { for (var i = 0; i < n; i++) setTimeout(function () { GB.sfx.play("click"); }, i * 55); }
+    function clicks(n) { for (var i = 0; i < n; i++) setTimeout(function () { GB.sfx.play("ratchet"); }, i * 55); }
     function chamber(q, i, m) {
       var a = i * 360 / m, b = el("button", { type: "button", class: "rv-c" + (q.why ? " no" : "") + (q.lock ? " lock" : "") + (q.on ? " on" : "") + (q.col ? " mg" : ""), "aria-label": q.name + (q.lock ? ", 레벨 " + q.lock + "에 배워요" : q.why ? ", " + q.why : ""), "data-id": q.id });
       if (q.col) b.style.setProperty("--mc", q.col); b._a = a; b.style.transform = pose(a, C * 1.36, 1);

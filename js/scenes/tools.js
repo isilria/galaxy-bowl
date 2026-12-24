@@ -35,7 +35,7 @@ GB.scenes.tools = (function () {
     if (no) { ui.toast(no); return; }
     var note = after < d.need ? "사고 나면 " + d.day + "일차까지 " + ui.won(d.need - after) + "을 더 모아야 해요." : to && s.cash >= to.move && after < to.move ? "사고 나면 " + to.name + "로 옮길 돈이 " + ui.won(to.move - after) + " 모자라요." : "";
     ui.confirm(q.name + " " + ui.won(q.cost), q.say + " 만들 수 있어요. 쓰던 " + ui.josa(GB.shops.now(k).name, "은/는") + " 가게에서 가져가요." + (note ? " " + note : ""), "사기", function () {
-      if (!GB.shops.buy(k)) return; pick = k; pop = 1; GB.sfx.play("perfect"); ui.toast(ui.josa(q.name, "을/를") + " 들여놨어요! 이제 한 번에 " + q.n + "접시예요", 2400); redraw();
+      if (!GB.shops.buy(k)) return; pick = k; pop = 1; GB.sfx.play("install"); ui.toast(ui.josa(q.name, "을/를") + " 들여놨어요! 이제 한 번에 " + q.n + "접시예요", 2400); redraw();
     }, "안 사기");
   }
 

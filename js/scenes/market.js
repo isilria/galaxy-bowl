@@ -11,7 +11,7 @@ GB.scenes.market = {
     var s = GB.state.get(), cost = g.price * n;
     if (s.cash < cost) { GB.ui.toast("돈이 모자라요"); return; }
     GB.state.addCash(-cost);
-    s.today.ingredient += cost;
+    s.today.ingredient += cost; GB.sfx.play("buy");
     GB.state.addStock(g.id, n);
     GB.ui.toast(g.name + " " + n + "개 샀어요 (−" + GB.ui.won(cost) + ")", 900);
     this.panel(); GB.stage.requestDraw();
@@ -42,7 +42,7 @@ GB.scenes.market = {
       have < expect && shop.items.length ? ui.button("지점장 말대로 사기 (" + ui.won(shop.cost) + ")", function () {
         if (s.cash < shop.cost) { ui.toast("돈이 모자라요"); return; }
         shop.items.forEach(function (i) { GB.state.addStock(i.id, i.n); });
-        GB.state.addCash(-shop.cost); s.today.ingredient += shop.cost;
+        GB.state.addCash(-shop.cost); s.today.ingredient += shop.cost; GB.sfx.play("buy");
         ui.toast("지점장이 말한 재료를 샀어요 (−" + ui.won(shop.cost) + ")"); self.panel(); GB.stage.requestDraw();
       }, "small primary") : null,
     ]);

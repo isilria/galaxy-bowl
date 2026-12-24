@@ -57,11 +57,11 @@ GB.orderRail = (function () {
   function draw(c, list, x0, x1, y, h, t) {
     var dt = last == null ? 0 : Math.max(0, Math.min(0.05, t - last)); last = t; bump = Math.max(0, bump - dt * 3); var mx = x1 - PW, end = mx - 6, full = Math.min(h > 58 ? 156 : 138, end - x0), P = place(list, x0, end, full), seen = {}, order = []; chips = [];
     list.forEach(function (o, i) {
-      var r = R[o.id], to = P.at[i]; seen[o.id] = 1; if (!r) { r = R[o.id] = { hold: ready ? 0.55 : 0, x: ready ? mx + 4 : to ? to.x : mx, w: full, fresh: ready }; if (ready) { bump = 1; GB.sfx.play("ding", 0.45); GB.sfx.play("swish", 0.7); } }
+      var r = R[o.id], to = P.at[i]; seen[o.id] = 1; if (!r) { r = R[o.id] = { hold: ready ? 0.55 : 0, x: ready ? mx + 4 : to ? to.x : mx, w: full, fresh: ready }; if (ready) { bump = 1; GB.sfx.play("order", 0.9); } }
       r.o = o; var hide = !to, gx = hide ? mx + 4 : to.x, gw = hide ? SLIM : to.w, x = r.x;
       if (r.hold > 0) { r.hold -= dt; gx = Math.max(gx, mx - full - 4); gw = full; }      // 먼저 다 나와서 무슨 주문인지 보여 준 다음
       var d = gx - r.x, v = Math.min(Math.abs(d) * 9, 760) * dt; r.x = Math.abs(d) < 0.6 ? gx : r.x + Math.sign(d) * Math.min(Math.abs(d), Math.max(v, 12 * dt)); r.w += (gw - r.w) * Math.min(1, dt * 9); if (Math.abs(gw - r.w) < 0.5) r.w = gw;
-      r.z = (r.z || 0) + (Math.max(-0.05, Math.min(0.05, dt ? (r.x - x) / dt / 9000 : 0)) - (r.z || 0)) * Math.min(1, dt * 12); if (r.fresh && !r.hold2 && r.hold <= 0 && Math.abs(gx - r.x) < 1) { r.fresh = false; GB.sfx.play("click", 0.6); } r.hide = hide && Math.abs(r.x - gx) < 2; order.push(r);
+      r.z = (r.z || 0) + (Math.max(-0.05, Math.min(0.05, dt ? (r.x - x) / dt / 9000 : 0)) - (r.z || 0)) * Math.min(1, dt * 12); if (r.fresh && !r.hold2 && r.hold <= 0 && Math.abs(gx - r.x) < 1) { r.fresh = false; GB.sfx.play("tap"); } r.hide = hide && Math.abs(r.x - gx) < 2; order.push(r);
     });
     for (var id in R) if (!seen[id]) { if (!R[id].hide) ghosts.push({ o: R[id].o, x: R[id].x, w: R[id].w, t: 0.35 }); delete R[id]; }
     ready = true;

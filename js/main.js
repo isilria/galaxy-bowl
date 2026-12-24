@@ -6,6 +6,7 @@ GB.go = function (name, params) {
   var next = GB.scenes[name];
   if (!next) { console.warn("없는 화면:", name); return; }
   if (GB.regUI) GB.regUI.leaving(name);
+  GB.sfx.soft("whoosh", 4); GB.sndAuto.warm(name);
   GB.ui.closeAll();
   app.classList.add("fading");
   setTimeout(function () {

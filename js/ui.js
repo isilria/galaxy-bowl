@@ -86,11 +86,11 @@ GB.ui = (function () {
       if (dim) dim.addEventListener("click", function () { close(); });
     }
     if (dim) layer.appendChild(dim);
-    layer.appendChild(box);
+    layer.appendChild(box); if (GB.sfx) GB.sfx.soft("open", 3);
     if (opt.spot) placeBy(layer, box, opt.spot);
     requestAnimationFrame(function () { requestAnimationFrame(function () { box.classList.add("show"); dim && dim.classList.add("show"); }); });
     function close() {
-      if (closed) return; closed = true;
+      if (closed) return; closed = true; if (GB.sfx) GB.sfx.soft("close", 2);
       box.classList.remove("show"); box.classList.add("hide");
       if (dim) dim.classList.remove("show");
       setTimeout(function () { box.remove(); dim && dim.remove(); }, 260);
@@ -131,6 +131,7 @@ GB.ui = (function () {
 
   var toastTimer = null, toastEl = null;
   function toast(msg, ms) {
+    if (GB.sndAuto) GB.sndAuto.toast(msg);
     var layer = document.getElementById("balloon-layer");
     if (toastEl) toastEl.remove();
     toastEl = el("div", { class: "toast", text: msg });

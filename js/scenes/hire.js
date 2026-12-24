@@ -28,7 +28,7 @@ GB.scenes.hire = (function () {
       ui.button("고용하기", function () {
         var after = GB.guide.due();
         ui.confirm(ui.josa(d.name, "을/를") + " 고용할까요?", "주급은 " + ui.won(d.wage) + "이고 7일째마다 나가요." + (part ? " 이번 주는 일한 날만큼 " + ui.won(part) + "이에요." : "") + " " + after.day + "일차에 나갈 돈이 모두 " + ui.won(after.need + (part || d.wage)) + "이 돼요.", "고용하기", function () {
-          C.hire(k); GB.sfx.play("happy"); tab = "team"; sel = null; ui.toast(ui.josa(d.name, "이/가") + " 왔어요! 자리는 " + s.staff[k].role + (s.staff[k].role === "쉬기" ? " (영업 준비에서 바꿔요)" : "예요"), 2400); scene.panel(); GB.stage.requestDraw();
+          C.hire(k); GB.sfx.play("join"); tab = "team"; sel = null; ui.toast(ui.josa(d.name, "이/가") + " 왔어요! 자리는 " + s.staff[k].role + (s.staff[k].role === "쉬기" ? " (영업 준비에서 바꿔요)" : "예요"), 2400); scene.panel(); GB.stage.requestDraw();
         });
       }, "primary"),
     ];
@@ -53,7 +53,7 @@ GB.scenes.hire = (function () {
       out.push(ui.el("div", { class: "list-item care-card" }, [GB.bart.icon("", 42, k), ui.el("div", { class: "grow" }, [
         ui.el("div", { class: "row-between" }, [ui.el("b", { text: D.STAFF[k].name + " " + C.face(k) }), ui.el("span", { text: C.off(k) ? "오늘 쉬는 날" : s.staff[k].role })]),
         bar("피로", c.fat, C.tired(k) ? "low" : "ok"), bar("사기", c.mor, c.mor < M.low ? "low" : c.mor < 50 ? "mid" : "ok"),
-        ui.row([ui.button("칭찬", function () { if (!C.praise(k)) { ui.toast("칭찬은 하루에 한 명, 한 번이에요"); return; } GB.sfx.play("happy"); ui.toast(D.STAFF[k].name + " 사기 +" + M.praise); scene.panel(); }, "small" + (s.today.praised ? "" : " primary")), ui.button("내보내기", function () { letGo(k); }, "small")]),
+        ui.row([ui.button("칭찬", function () { if (!C.praise(k)) { ui.toast("칭찬은 하루에 한 명, 한 번이에요"); return; } GB.sfx.play("happy_" + D.STAFF[k].race); ui.toast(D.STAFF[k].name + " 사기 +" + M.praise); scene.panel(); }, "small" + (s.today.praised ? "" : " primary")), ui.button("내보내기", function () { letGo(k); }, "small")]),
       ])]));
     });
     if (!list.length) out.push(ui.text("아직 직원이 없어요. '지원자'에서 골라 보세요."));
@@ -70,7 +70,7 @@ GB.scenes.hire = (function () {
     if (!ds.length) { ui.toast("창고에 만들 재료가 없어요"); return; }
     var good = function (d) { return hired().filter(function (k) { return D.STAFF[k].like === d.id || d.taste[D.STAFF[k].race] === 2; }).map(function (k) { return D.STAFF[k].name; }); };
     ds.sort(function (a, b) { return good(b).length - good(a).length || a.cost - b.cost; });
-    box = ui.balloon({ title: "직원 식사 (하루 한 번)", content: ui.el("div", { class: "b-scroll" }, ds.slice(0, 8).map(function (d) { var g = good(d); return ui.choice("🍚", d.name, g.length ? ui.josa(g.join("·"), "이/가") + " 좋아해요" : "무난해요", function () { var r = C.meal(d.id); box.close(); if (r) { GB.sfx.play("happy"); ui.toast("잘 먹었습니다! " + r.map(function (q) { return D.STAFF[q.k].name + " 사기 +" + q.n; }).join(", "), 2200); } scene.panel(); }); })), buttons: [{ label: "닫기" }] });
+    box = ui.balloon({ title: "직원 식사 (하루 한 번)", content: ui.el("div", { class: "b-scroll" }, ds.slice(0, 8).map(function (d) { var g = good(d); return ui.choice("🍚", d.name, g.length ? ui.josa(g.join("·"), "이/가") + " 좋아해요" : "무난해요", function () { var r = C.meal(d.id); box.close(); if (r) { GB.sfx.play("eat_terran"); GB.sfx.play("heart"); ui.toast("잘 먹었습니다! " + r.map(function (q) { return D.STAFF[q.k].name + " 사기 +" + q.n; }).join(", "), 2200); } scene.panel(); }); })), buttons: [{ label: "닫기" }] });
   }
   function letGo(k) {
     var ui = GB.ui, d = D.STAFF[k], pay = d.wage + C.cond(k).tips;

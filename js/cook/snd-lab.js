@@ -1,5 +1,5 @@
-/* 조리 소리 듣기 — 조리 소리를 번호로 하나씩 눌러 들어 보는 목록 (0.8.16, 인계서 0-38)
-   여는 법: 설정의 '조리 소리 듣기', 소리 시험 화면의 같은 단추, 또는 주소 sound.html?cook=1
+/* 효과음 듣기 — 게임 효과음을 번호로 하나씩 눌러 들어 보는 목록 (1~24 조리는 0.8.16, 25부터는 0.8.17, 인계서 0-39)
+   여는 법: 설정의 '효과음 듣기', 소리 시험 화면의 같은 단추, 또는 주소 sound.html?cook=1
    열려 있는 동안 영업은 멈춰요 (js/stage.js 가 GB.sndLab.on() 을 봐요). 번호는 사용자가 "몇 번이 아쉽다"고 말할 이름이라, 순서를 바꾸지 말고 새것은 뒤에 붙여요 */
 GB.cookLab = (function () {
   var box = null, on = -1, T = [], loop = null, key = null, bts = [], msg = null;
@@ -19,20 +19,45 @@ GB.cookLab = (function () {
     ["꼬치 석쇠", function () { hit(0, "sear", 0.8); bed(150, "bed_grill1"); hit(2600, "turn"); hit(4300, "flare"); bed(4300, "bed_grill2"); bed(6400, "bed_grill1"); bed(8000, null); return 8900; }],
     ["긁어 담기", four("scrape", 330)], ["붓기", four("pour", 420, 3)], ["재료 놓기, 접시 놓기", function () { hit(0, "put"); hit(350, "put"); hit(700, "put"); hit(1300, "plate"); hit(1900, "plate"); return 2500; }],
     ["완성 종", four("bell", 1600, 1)], ["불 켜기, 달걀, 젓기, 소스", function () { hit(0, "ignite"); hit(1100, "egg"); hit(1700, "egg"); hit(2400, "stir"); hit(2850, "stir"); hit(3600, "squirt"); hit(3900, "squirt"); return 4500; }]];
+  /* 25번부터: [묶음 이름] 다음에 [이름, "소리 소리*번 소리@크기"]. *번이 없으면 가짓수만큼(적어도 두 번) 들려줘요. bed_ 는 이어지는 소리 */
+  var MORE = [
+    ["단추와 알림"], ["톡 고르기", "tap*4"], ["단추 누르기", "btn*3"], ["풍선창 열기, 닫기", "open close open close"], ["안 돼요 툭툭", "no*2"], ["알림 글 뜰 때", "notice*2"], ["화면 넘기기", "whoosh*3"], ["장부 넘기기, 연필", "page*2 pencil*3"], ["이야기 넘기기", "say*4"],
+    ["잘함, 완벽, 아쉬움", "good perfect miss"], ["'지금' 신호", "cue*3"], ["별 하나, 둘, 셋", "star1 star2 star3"], ["접시 내기", "dish*2"], ["돈 들어오는 소리", "coin*3"], ["물건 사기", "buy*2"],
+    ["낮과 가게 밖"], ["새 하루", "morning"], ["우주선 떠나기 (시동, 떠오르기, 멀리)", "ship_go*1"], ["원정 출발, 머리 위로 부웅", "ship_fly*1"], ["돌아와 내려앉기", "ship_land*1"], ["이삿짐 옮기기", "boxes*1"], ["장비 끼우기", "equip*2"], ["장비 강화", "forge*1"], ["조리도구 들이기", "install*1"], ["물약 만들기", "potion*1"], ["새 직원, 새 요리", "join learn"], ["단골이 왔어요", "heart*1"],
+    ["저녁 영업"], ["영업 시작, 끝", "shop_open shop_close"], ["심야 등불 켜기", "lantern*1"], ["마지막 손님 종", "last*1"], ["손 흔들어 부르기", "call*2"], ["손님 들어옴, 나감", "door_in*2 door_out*2"], ["의자에 앉기", "chair*3"], ["새 주문", "order*2"], ["요리 다 됐어요", "ready*2"], ["손님 앞에 놓기", "serve*2"], ["그릇 치우기", "dishes*2"], ["먹기: 테란, 크라그, 루미나", "eat_terran eat_krag eat_lumina"], ["후루룩", "slurp*2"],
+    ["기쁨: 테란, 크라그, 루미나", "happy_terran happy_krag happy_lumina"], ["화남: 테란, 크라그, 루미나", "angry_terran angry_krag angry_lumina"], ["한숨", "sigh*2"], ["아직이야? 재촉", "hurry*2"], ["연속 5, 연속 10", "combo5 combo10"], ["자리 닦기, 반짝", "wipe*4 shine"], ["물 따라 주기", "water*2"], ["연기, 탔어요", "smoke burnt"], ["하품, 삐끗", "yawn slip"],
+    ["조리 더하기"], ["거품기, 문지르기", "whisk*3 rub*3"], ["뚝 끊기, 톡 터뜨리기", "snap*3 pop*3"], ["주무르기, 씻기", "squish*3 scrub*3"], ["뿌리기, 바르기", "sprinkle*3 brush*3"], ["얼음 갈기, 얼리기", "shave*3 frost"], ["오븐 굽는 동안", "bed_oven1"], ["오븐 타이머", "timer*1"], ["헛손질", "whiff*2"],
+    ["심야 바"], ["믹서 돌리기", "bed_blend1 bed_blend2"], ["따르기, 꿀렁", "bed_pour glug"], ["탄산", "bed_fizz"], ["얼음, 셰이커 뚜껑", "ice*2 cap*2"], ["셰이커 흔들기", "shk*6"], ["건배", "cheers*1"], ["꼬치 꽂기", "skewer*3"],
+    ["전투: 움직임과 공격"], ["발소리: 배관, 들판, 바다", "step_pipes*3 step_field*3 step_sea*3"], ["발소리: 사막, 산", "step_desert*3 step_peak*3"], ["원판 도는 소리", "ratchet*6"], ["광선 칼", "swing hit_cut swing hit_cut"], ["광선검", "saber hit_saber saber hit_saber"], ["광선 채찍", "whip hit_whip whip hit_whip"], ["너클", "swing hit_knuckle hit_knuckle"], ["돌주먹", "swing hit_fist swing hit_fist"], ["몬스터 할퀴기", "claw hit_claw claw hit_claw"],
+    ["열선 권총", "gun_up gun_heat hit_fire"], ["냉각총", "gun_up gun_cryo hit_ice"], ["저격총", "snipe_up snipe hit_snipe"], ["돌, 쟁반 던지기", "throw hit_rock throw hit_tray"], ["불씨, 증기", "ember steam"], ["치명타", "crit*2"], ["빛 장막이 막음", "guard*2"],
+    ["전투: 마법과 기술"], ["불 마법", "cast_fire m_fire"], ["바람 마법", "cast_wind m_wind"], ["물, 얼음 마법", "cast_water m_water m_ice"], ["땅 마법", "cast_earth m_earth"], ["어둠 마법", "cast_dark m_dark"], ["큰 폭발", "boom*1"], ["번개, 불샘", "zap geyser"], ["불 꺼짐", "douse*2"], ["치유, 힘내기", "heal buff"], ["응원, 도발 고함", "cheer taunt"], ["물약, 돌벽", "drink wall"],
+    ["전투: 알림과 채집"], ["우리 차례, 몬스터 차례", "my_turn foe"], ["들켰어요, 따돌렸어요", "alert calm"], ["발소리가 와요, 도착", "coming arrive"], ["몬스터 쓰러짐, 재료", "ko loot"], ["우리 편 기절", "faint*1"], ["무리 잡음, 이김, 짐", "clear win lose"], ["레벨 오름", "level*1"], ["열매 따기", "rustle pluck rustle pluck"], ["돌, 얼음 캐기", "mine*3"], ["상자 치기, 부서짐", "crate*2 crate_break"], ["쿵 부딪힘", "crash*1"], ["포자", "spore*1"],
+    ["쥐, 버섯, 달팽이, 두꺼비", "v_rat v_shroom v_snail v_toad"], ["게, 아르마딜로, 고추, 토끼", "v_crab v_dillo v_pepper v_rabbit"],
+    ["도장과 하루 보고"], ["도장 쾅", "stamp*2"], ["장부 덮기", "book*2"], ["별 셋 팡파르", "fanfare*1"]];
+  function seq(str) {      // "a*3 b@0.5" 를 차례로
+    var R = GB.sfx._debug().reg, q = [];
+    str.split(" ").forEach(function (w) { var m = /^([a-z_0-9]+)(?:\*(\d+))?(?:@([\d.]+))?$/.exec(w), o = R[m[1]], n = m[2] ? +m[2] : str === w ? Math.max(2, o.n || 1) : 1; while (n--) q.push([m[1], +m[3] || 1, o]); });
+    return function () { var t = 0; q.forEach(function (x) { if (x[2].bed) { bed(t, x[0]); t += 3600; bed(t, null); t += 700; } else { hit(t, x[0], x[1]); var l = (x[2].len || 0.4) * 1000; t += l < 250 ? 240 : l < 500 ? 430 : l * 0.8 + 180; } }); return t + 500; };
+  }
+  var HEAD = { 0: "조리" }; MORE.forEach(function (m) { if (m.length === 1) HEAD[L.length] = m[0]; else L.push(m); });
   function el(t, c, x) { var n = document.createElement(t); if (c) n.className = c; if (x != null) n.textContent = x; return n; }
   function btn(c, x, fn) { var b = el("button", c, x); b.type = "button"; b.addEventListener("click", function (e) { e.stopPropagation(); fn(); }); return b; }
-  function stop() { T.forEach(clearTimeout); T = []; key = null; clearInterval(loop); loop = null; GB.sfx.bed(null, true); if (on >= 0) bts[on].classList.remove("on"); on = -1; }
+  function stop() { T.forEach(clearTimeout); T = []; key = null; clearInterval(loop); loop = null; GB.sfx.bed(null, true); if (on >= 0 && typeof L[on][1] === "string") L[on][1].split(" ").forEach(function (w) { GB.sfx.cut(w.replace(/[*@].*/, "")); }); if (on >= 0) bts[on].classList.remove("on"); on = -1; }
   function run(i) {
     var was = on; stop(); if (was === i) { msg.textContent = "멈췄어요."; return; }
     var s = GB.layout.settings(); if (s.sound === false) { msg.textContent = "소리가 꺼져 있어요. 설정에서 소리를 켜 주세요."; return; }
-    on = i; bts[i].classList.add("on"); msg.textContent = (i + 1) + "번 " + L[i][0]; var len = L[i][1]();
+    on = i; bts[i].classList.add("on"); msg.textContent = (i + 1) + "번 " + L[i][0]; var q = L[i][1], len = (typeof q === "string" ? seq(q) : q)();
     loop = setInterval(function () { if (key) GB.sfx.bed(key); }, 50); at(len, stop);
   }
   function open(host, onClose) {
     if (box) return; GB.sfx.hush(false); GB.sfx.probeEnd(""); GB.sfx.hum(0); GB.cookSnd.ready(); bts = [];
-    box = el("div", "snd-lab cook-lab"); var top = el("div", "sl-top"); top.appendChild(el("b", "", "조리 소리 듣기")); top.appendChild(btn("sl-x", onClose ? "닫기" : "게임으로", function () { close(onClose); })); box.appendChild(top);
+    box = el("div", "snd-lab cook-lab"); var top = el("div", "sl-top"); top.appendChild(el("b", "", "효과음 듣기")); top.appendChild(btn("sl-x", onClose ? "닫기" : "게임으로", function () { close(onClose); })); box.appendChild(top);
     msg = el("p", "sl-how", "번호를 누르면 나고, 한 번 더 누르면 멈춰요. 아쉬운 소리는 번호로 말해 주세요."); msg.setAttribute("aria-live", "polite"); box.appendChild(msg);
-    var row = el("div", "cl-row"); L.forEach(function (q, i) { var b = btn("cl-n", "", function () { run(i); }); b.appendChild(el("b", "", String(i + 1))); b.appendChild(el("span", "", q[0])); bts.push(b); row.appendChild(b); }); box.appendChild(row);
+    var jump = el("div", "cl-jump"), row, heads = []; box.appendChild(jump);
+    L.forEach(function (q, i) {
+      if (HEAD[i]) { var h = el("h3", "cl-h", HEAD[i]); heads.push(h); box.appendChild(h); jump.appendChild(btn("", HEAD[i].replace("전투: ", "전투 "), function () { h.scrollIntoView({ block: "start", behavior: "smooth" }); })); row = el("div", "cl-row"); box.appendChild(row); }
+      var b = btn("cl-n", "", function () { run(i); }); b.appendChild(el("b", "", String(i + 1))); b.appendChild(el("span", "", q[0])); bts.push(b); row.appendChild(b);
+    });
     box.appendChild(el("p", "cl-ver", "게임 버전 " + GB.config.version)); host.appendChild(box);
   }
   function close(fn) { stop(); if (box) box.remove(); box = null; if (fn) fn(); else location.href = "./"; }

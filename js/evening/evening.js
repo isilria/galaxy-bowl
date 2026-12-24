@@ -27,7 +27,7 @@ GB.eve = (function () {
   var DOZE = 2.1;
   function dozeTick(st, dt) {
     var d = st.doze, K = GB.cookKit; if (!d) return; var a = d.t; d.t += dt;
-    if (a < 0.05 && d.t >= 0.05) GB.sfx.play("foe", 0.35); if (a < 0.75 && d.t >= 0.75) { K.hit(0.9, 0.05); GB.sfx.play("crack", 0.6); GB.sfx.play("miss"); var z = st.X.m && st.X.m.zone, p = z === "stove" ? K.S : z === "plate" ? K.D : K.B; K.burst(p.x, p.y - 20, 16, "#ffd9a0", 0.9, { up: true }); K.ring(p.x, p.y, 200, "#ffb0a0"); }
+    if (a < 0.05 && d.t >= 0.05) GB.sfx.play("yawn"); if (a < 0.75 && d.t >= 0.75) { K.hit(0.9, 0.05); GB.sfx.play("slip"); var z = st.X.m && st.X.m.zone, p = z === "stove" ? K.S : z === "plate" ? K.D : K.B; K.burst(p.x, p.y - 20, 16, "#ffd9a0", 0.9, { up: true }); K.ring(p.x, p.y, 200, "#ffb0a0"); }
     if (d.t >= DOZE) st.doze = null;
   }
   // 눈꺼풀이 감겼다가 번쩍
@@ -49,21 +49,21 @@ GB.eve = (function () {
   function smokeChance(k) { return Math.max(RULE.smokeBase, ramp(fat(k), RULE.smoke)); }
   function cookStart(wk, list) { if (list[0].dish.st === "bar") { wk.burn = null; return; } var w = smokeChance(wk.key), b = burnChance(wk.key) / w; wk.burn = Math.random() < w ? { list: list.filter(function () { return Math.random() < b; }), on: false, saved: false } : null; }
   // 다 되기 조금 전부터 연기. 빠르기를 올려도 3.5초쯤은 볼 수 있게
-  function cookTick(wk, p, dur, speed) { var b = wk.burn; if (!b || b.on || (1 - p) * dur > Math.min(dur * 0.7, Math.max(dur * RULE.window, RULE.windowMin * (speed || 1)))) return; b.on = true; GB.sfx.play("sizzle", 0.6); once("smoke", "요리에서 연기가 나요! 느낌표를 톡 누르면 안 타요"); }
+  function cookTick(wk, p, dur, speed) { var b = wk.burn; if (!b || b.on || (1 - p) * dur > Math.min(dur * 0.7, Math.max(dur * RULE.window, RULE.windowMin * (speed || 1)))) return; b.on = true; GB.sfx.play("smoke"); once("smoke", "요리에서 연기가 나요! 느낌표를 톡 누르면 안 타요"); }
   var tipAt = 0;      // 처음 알려 주는 말은 한 번에 하나씩
   function once(k, txt) { var s = S(), n = Date.now(); if (s.tips[k] || GB.currentName !== "shop" || n - tipAt < 3400) return; tipAt = n; s.tips[k] = true; GB.ui.toast(txt, 3200); }
   function smoking(wk) { return !!(wk.cooking && wk.burn && wk.burn.on && !wk.burn.saved); }
-  function save(wk, rt) { if (!smoking(wk)) return false; wk.burn.saved = true; add("saved"); GB.sfx.play("perfect", 0.7); GB.cookKit.buzz(14); rt.floats.push({ gx: wk.gx, gy: wk.gy, text: "휴, 구했다!", color: "#c4f5d3", t: 1.8 }); return true; }
+  function save(wk, rt) { if (!smoking(wk)) return false; wk.burn.saved = true; add("saved"); GB.sfx.play("shine"); GB.cookKit.buzz(14); rt.floats.push({ gx: wk.gx, gy: wk.gy, text: "휴, 구했다!", color: "#c4f5d3", t: 1.8 }); return true; }
   function cookEnd(wk, t, rt) {
     var b = wk.burn; if (!b || b.saved) return; if (b.list.indexOf(t) < 0) { if (!b.list.length && b.on && !b.said) { b.said = true; rt.floats.push({ gx: wk.gx, gy: wk.gy, text: "휴, 아슬아슬…", color: "#ffe9c4", t: 1.6 }); } return; } var was = t.stars; t.stars = Math.max(GB.state.familiar(t.dish.id) ? 2 : 1, t.stars - 1); t.burnt = true; add("burnt"); if (fat(wk.key) >= RULE.from) add("burntTired");
-    GB.sfx.play("miss"); rt.floats.push({ gx: wk.gx, gy: wk.gy, text: "앗, 조금 탔어요!", color: "#ffd2b0", t: 2.2 });
+    GB.sfx.play("burnt"); rt.floats.push({ gx: wk.gx, gy: wk.gy, text: "앗, 조금 탔어요!", color: "#ffd2b0", t: 2.2 });
     GB.ui.toast(GB.ui.josa(wk.info.name, "이/가") + (fat(wk.key) >= RULE.from ? " 지쳐서 " : " 깜빡해서 ") + GB.ui.josa(t.dish.name, "을/를") + " 조금 태웠어요" + (was !== t.stars ? " (★" + was + " → ★" + t.stars + ")" : ""), 1900);
   }
   function smoke(c, x, y, tw, t) { c.save(); for (var i = 0; i < 7; i++) { var k = (t * 0.55 + i / 7) % 1; c.globalAlpha = 0.85 * (1 - k); c.fillStyle = i % 2 ? "#3f363e" : "#6b5f66"; c.beginPath(); c.arc(x + Math.sin(i * 2 + t * 2) * tw * 0.14, y - k * tw * 1.3, tw * (0.1 + k * 0.2), 0, 7); c.fill(); } c.restore(); }
   function zzz(c, x, y, tw, t) { c.save(); c.textAlign = "center"; c.lineJoin = "round"; for (var i = 0; i < 2; i++) { var k = (t * 0.45 + i * 0.5) % 1; c.globalAlpha = Math.min(1, (1 - k) * 2); c.font = GB.font(Math.max(13, tw * (0.2 + k * 0.12)), 700); c.lineWidth = 3.5; c.strokeStyle = "rgba(30,20,50,.9)"; c.fillStyle = "#d9c6ff"; var X = x + k * tw * 0.35, Y = y - k * tw * 0.5; c.strokeText("z", X, Y); c.fillText("z", X, Y); } c.restore(); }
   // ── 손님 물: 지친 손님 옆에 물컵
   function thirsty(g) { return g.state === "waiting" && !g.path.length && !g.watered && g.patience > 0 && g.patience < g.patienceMax * RULE.water.below && !(g.ticket && /ready|carry/.test(g.ticket.st)); }
-  function pour(g) { if (!thirsty(g)) return false; g.watered = true; g.patience = Math.min(g.patienceMax, g.patience + g.patienceMax * RULE.water.add); g.bubble = { text: "💧 시원하다!", t: 1.6 }; add("water"); GB.sfx.play("bubble"); GB.sfx.play("good", 0.6); GB.cookKit.buzz(10); return true; }
+  function pour(g) { if (!thirsty(g)) return false; g.watered = true; g.patience = Math.min(g.patienceMax, g.patience + g.patienceMax * RULE.water.add); g.bubble = { text: "💧 시원하다!", t: 1.6 }; add("water"); GB.sfx.play("water"); GB.cookKit.buzz(10); return true; }
   // ── 가게 화면 맨 위에 그리기와 누르기. 누를 수 있는 것은 icons 에
   var icons = [];
   function badge(c, x, y, R, col, t) { var k = 1 + 0.08 * Math.sin(t * 7); c.save(); c.translate(x, y - 2 * Math.abs(Math.sin(t * 3.5))); c.scale(k, k); c.beginPath(); c.arc(0, 0, R, 0, 7); c.fillStyle = col; c.fill(); c.lineWidth = 3; c.strokeStyle = "#fff"; c.stroke(); c.beginPath(); c.arc(0, 0, R + 2, 0, 7); c.lineWidth = 1.6; c.strokeStyle = "#43281a"; c.stroke(); }
@@ -82,7 +82,7 @@ GB.eve = (function () {
   function wiped(rt, i, seat) {      // 다 닦음: 자리가 바로 비고, 치우러 오던 직원은 다른 일을 하러 가요
     var d = rt.dirtySeats[i]; if (!d) return false; if (d !== true) { d.plan = []; d.path = []; }
     delete rt.dirtySeats[i]; rt.shine = rt.shine || {}; rt.shine[i] = true; rt.dirty = true; add("wiped");
-    GB.sfx.play("good", 0.7); GB.sfx.play("ding", 0.3); GB.cookKit.buzz(12); rt.floats.push({ gx: seat.c.gx, gy: seat.c.gy, text: "반짝!", color: "#fff3b0", t: 1.5 }); return true;
+    GB.sfx.play("shine"); GB.cookKit.buzz(12); rt.floats.push({ gx: seat.c.gx, gy: seat.c.gy, text: "반짝!", color: "#fff3b0", t: 1.5 }); return true;
   }
   // 문 앞에 온 손님: 자리는 없는데 치울 자리가 있으면 잠깐 기다려요
   function hold(w, rt) { if (!Object.keys(rt.dirtySeats).length) return false; if (w.holdTo == null) { w.holdTo = rt.t + RULE.wipe.hold; w.bubble = { text: "치우면 앉을게요", t: RULE.wipe.hold }; } if (rt.t < w.holdTo) return true; w.bubble = null; return false; }
@@ -125,7 +125,7 @@ GB.eve = (function () {
     });
   }
   function scrub(rt, dk) {      // 닦은 만큼 더하기. 다 닦으면 끝
-    rag.k += dk; var n = Math.floor(rag.k * 4); if (n !== rag.n4) { rag.n4 = n; GB.sfx.play("scrub", 0.6); } if (rag.k < 1) return;
+    rag.k += dk; var n = Math.floor(rag.k * 4); if (n !== rag.n4) { rag.n4 = n; GB.sfx.play("wipe"); } if (rag.k < 1) return;
     var i = rag.i, st = GB.shopApi.seat(i); rags = rags.filter(function (q) { return q !== rag; }); rag = null; foam = []; wiped(rt, i, st);
   }
   function grab(x, y, rt) {      // 걸레를 잡았나. 연기와 물컵이 먼저예요

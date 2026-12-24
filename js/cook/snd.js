@@ -122,14 +122,17 @@
   S.bell = { n: 1, gap: 0.5, gen: function () { var d = buf(1.5); tick(d, 0, 0.0008, 0.3); [[1568, 0.24, 0.3], [2093, 0.34, 0.62], [2099, 0.36, 0.4], [4215, 0.2, 0.26], [6290, 0.1, 0.1], [8450, 0.05, 0.05]].forEach(function (m) { ring(d, 0, m[0], m[1], m[2]); }); return shot(d, -15); } };      // 완성 땡
 
   Object.keys(S).forEach(function (k, i) { var g = S[k].gen; S[k].gen = function (v) { seed = 7919 * (i + 1) + 104729 * (v + 1); for (var j = 0; j < 5; j++) rnd(); return g(v); }; });      // 늘 같은 소리가 나오게 (잰 값이 폰마다 같아요)
-  GB.sfx.add(S); GB.sfx.seg(SEG, FADE);
+  GB.sfx.add(S); GB.sfx.seg(SEG, FADE); var MINE = Object.keys(S);
+  // 가게, 전투, 단추 소리(js/snd/)도 같은 도구로 빚어요
+  GB.sndKit = { R: R, S: S, SEG: SEG, buf: buf, rnd: rnd, noise: noise, rr: rr, rl: rl, ring: ring, tick: tick, hiss: hiss, sway: sway, scatter: scatter, up: up, dec: dec, filt: filt, rms: rms, soft: soft, bed: bed, oil: oil, board: board, crunch: crunch, coal: coal,
+    seed: function (i, v) { seed = 7919 * i + 104729 * (v + 1); for (var j = 0; j < 5; j++) rnd(); } };
 
   // 조리 화면이 쓰는 묶음 ─────────────────
   var C = GB.cookSnd = {
     MAT: { leek: "leaf", pepper: "leaf", moss: "leaf", fruit: "leaf", potato: "hard", meat: "meat", rat: "meat", bread: "bread" },
     cut: function (ing) { return "cut_" + (C.MAT[ing] || "leaf"); },
     // 화면에 들어올 때 미리 빚기: 이어지는 소리와 자주 나는 소리부터
-    ready: function () { if (C.warmed) return; C.warmed = true; GB.sfx.warm(Object.keys(S).sort(function (a, b) { return (S[b].bed ? 1 : 0) - (S[a].bed ? 1 : 0); })); },
+    ready: function () { if (C.warmed) return; C.warmed = true; GB.sfx.warm(MINE.sort(function (a, b) { return (S[b].bed ? 1 : 0) - (S[a].bed ? 1 : 0); })); },
     // 불 위의 팬. base 는 익은 정도에 맞는 세기(2~5), heat 는 팬이 달아오른 정도. 불에서 빼면 heat 가 식으면서 차례로 작아져요
     pan: function (heat, base, some) { GB.sfx.bed(!some || heat < 0.08 ? null : "bed_pan" + (heat < 0.3 ? 1 : heat < 0.62 ? Math.min(2, base) : base)); },
     // 달아오른 팬에 재료가 닿으면 한 번 촤아. m 은 지금 동작

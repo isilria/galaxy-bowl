@@ -16,7 +16,7 @@ GB.regUI = (function () {
   function card(k, text, ms) {
     clear(); if (GB.currentName !== "shop") return;
     note = E("button", { type: "button", class: "reg-card", onclick: function () { clear(); } }, [face(k), E("span", { class: "tx" }, [E("b", {}, [X[k].name, E("em", { text: R.of(k).st >= 2 ? "단골" : X[k].job })]), E("span", { text: text })])]);
-    var n = note; document.getElementById("balloon-layer").appendChild(n); document.getElementById("app").classList.add("reg-on"); GB.sfx.play("happy", 0.5);
+    var n = note; document.getElementById("balloon-layer").appendChild(n); document.getElementById("app").classList.add("reg-on"); GB.sfx.play("heart");
     requestAnimationFrame(function () { requestAnimationFrame(function () { n.classList.add("show"); }); });
     noteT = setTimeout(function () { n.classList.remove("show"); setTimeout(function () { if (note === n) clear(); }, 350); }, ms || 5200);
   }
@@ -40,7 +40,7 @@ GB.regUI = (function () {
   function askBox(k, done) { ui.balloon({ cls: "reg-box", title: "단골 부탁: " + R.dish(k).name, closable: false, content: E("div", { class: "b-scroll" }, [askBody(k)]), buttons: [{ label: "부탁 들어줄게요", cls: "wood go", onClick: done }] }); }
   function learnBox(k, done) {
     var q = X[k], d = R.dish(k), cook = Object.keys(D.STAFF).filter(function (n) { return D.STAFF[n].race === q.race && D.STAFF[n].role === "요리사"; })[0], has = GB.state.hasCook(q.race), free = R.of(k).free;
-    GB.sfx.play("perfect");
+    GB.sfx.play("learn");
     ui.balloon({ cls: "reg-box", title: free ? ui.josa(q.name, "과/와") + " 더 친해졌어요!" : "특별 요리를 배웠어요!", closable: false, content: E("div", { class: "b-scroll" }, [E("div", { class: "reg-ask" }, [pic(d), E("div", { class: "grow" }, [
       E("div", { class: "reg-name", text: d.name }),
       E("div", { class: "facts" }, [E("span", {}, ["값 ", E("b", { text: ui.won(GB.state.price({ dish: d.id, rate: S().prices[d.id] || 1 })) })]), E("span", {}, ["좋아하는 손님 ", E("b", { text: D.RACES[q.race].name })])]),
@@ -116,7 +116,7 @@ GB.regUI = (function () {
   function type() { if (!box || !st) return; var s = st.L[st.i][2]; box.tx.textContent = s.slice(0, Math.floor(st.n)); box.go.style.visibility = st.n >= s.length ? "" : "hidden"; }
   function tap() {
     if (!st || st.end || GB.currentName !== "regular") return; var s = st.L[st.i][2]; if (st.n < s.length) { st.n = s.length; type(); return; }
-    GB.sfx.play("tap"); if (st.i >= st.L.length - 1) { finish(); return; } st.i++; st.n = 0; st.pop = 0; GB.scenes.regular.panel();
+    GB.sfx.play("say"); if (st.i >= st.L.length - 1) { finish(); return; } st.i++; st.n = 0; st.pop = 0; GB.scenes.regular.panel();
   }
   function finish() {
     if (!st || st.end) return; st.end = true; var k = st.k, next = st.next; if (st.again) { GB.go("day"); return; }

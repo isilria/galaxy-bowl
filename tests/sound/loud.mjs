@@ -1,3 +1,4 @@
+// 0.8.17부터 소리는 숫자로 빚은 것(REG)이라 이 파일은 옛 소리(떨림판) 재는 용도였어요. 이제는 node tests/snd/measure.js 를 쓰세요
 // 소리마다 크기 재기: 폰 스피커가 잘 내는 400Hz 위만 따로 봄
 import {open} from '../title/lib.mjs';
 const {E,close}=await open({port:8411,wait:800});

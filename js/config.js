@@ -5,7 +5,7 @@ GB.scenes = GB.scenes || {};   // 화면들 (js/scenes/*.js 가 여기에 등록
 
 GB.config = {
   name: "은하 한 그릇",
-  version: "0.8.16",         // 조리 소리를 실감 나게, 조리 소리 듣기 목록
+  version: "0.8.17",         // 효과음을 화면마다 새로, 우주선 날아가는 소리, 효과음 듣기 129가지
   saveKey: "galaxyBowl.save.v0",
   settingsKey: "galaxyBowl.settings.v0",
   // 그림 파일을 찾을 폴더. 파일 이름 = 에셋 주문서의 ID (예: assets/chr_owner_stand.png)

@@ -170,18 +170,18 @@
   // ── 진행 ──
   function next() {
     if (!st || st.over) return; var q = st.L[++st.i]; if (!q) return; st.act = null; var k = q[0];
-    if (k === "say") { st.mood = q[1]; st.pop = 0; st.n = 0; st.text = q[2]; type(); GB.sfx.play("tap", 0.5); }
+    if (k === "say") { st.mood = q[1]; st.pop = 0; st.n = 0; st.text = q[2]; type(); GB.sfx.play("say"); }
     else if (k === "end") finish();
-    else { st.act = { k: k, i: q[1], t: 0 }; if (k !== "stamp" && k !== "miss") GB.sfx.play("flip"); else st.mood = "normal"; wait(); }
+    else { st.act = { k: k, i: q[1], t: 0 }; if (k !== "stamp" && k !== "miss") GB.sfx.play("page"); else st.mood = "normal"; wait(); }
   }
   function got(i, v, now) { st.done[i] = v; st.got[i] = { v: v, t: now ? -9 : st.now }; }
   function tick(dt) {
     var a = st.act; if (!a) return; var b = a.t; a.t += dt; function at(x) { return b < x && a.t >= x; }
     if (a.k === "open") { st.open = Math.min(1, a.t / OPEN); if (a.t > OPEN + 0.1) next(); }
-    else if (a.k === "shut") { st.open = Math.max(0, 1 - a.t / OPEN); if (a.t > OPEN + 0.1) { GB.sfx.play("place"); next(); } }
+    else if (a.k === "shut") { st.open = Math.max(0, 1 - a.t / OPEN); if (a.t > OPEN + 0.1) { GB.sfx.play("book"); next(); } }
     else if (a.k === "turn") { if (a.t > TURN) { st.page++; next(); } }
-    else if (a.k === "stamp") { if (at(0.05)) GB.sfx.play("swish"); if (at(A.hit)) { got(a.i, 1); GB.sfx.play("thud"); GB.sfx.play("bighit", 0.7); GB.cookKit.buzz(30); st.shake = 0.28; } if (at(A.hit + 0.2)) GB.sfx.play("perfect"); if (a.t > A.out) next(); }
-    else if (a.k === "miss") { if (at(0.05)) GB.sfx.play("swish"); if (at(M.in + 0.35)) { GB.sfx.play("foe", 0.4); st.mood = "surprised"; } if (at(M.hold)) got(a.i, 0); if (a.t > M.out) { GB.sfx.play("miss", 0.6); next(); } }
+    else if (a.k === "stamp") { if (at(0.05)) GB.sfx.play("whoosh"); if (at(A.hit)) { got(a.i, 1); GB.sfx.play("stamp"); GB.cookKit.buzz(30); st.shake = 0.28; } if (at(A.hit + 0.2)) { GB.sfx.play("star" + (a.i + 1)); GB.sfx.play("perfect", 0.6); } if (a.t > A.out) next(); }
+    else if (a.k === "miss") { if (at(0.05)) GB.sfx.play("whoosh"); if (at(M.in + 0.35)) { GB.sfx.play("alert", 0.5); st.mood = "surprised"; } if (at(M.hold)) got(a.i, 0); if (a.t > M.out) { GB.sfx.play("sigh"); next(); } }
   }
   function type() { if (!say || !st) return; var s = st.text || ""; say.tx.textContent = s.slice(0, Math.floor(st.n)); say.go.style.visibility = !st.over && !st.act && st.n >= s.length ? "" : "hidden"; }
   function wait() { if (say) say.go.style.visibility = "hidden"; }
@@ -192,7 +192,7 @@
   function finish() {
     if (!st || st.over) return; if (st.c.fail) { st.over = true; GB.scenes.settle.fail(); return; }
     var c = st.c, last = st.L[st.L.length - 2]; st.over = true; st.act = null; st.open = 1; st.page = 3; for (var i = 0; i < 3; i++) if (st.got[i] == null) got(i, c.stars[i], true); st.done = c.stars.slice(); st.mood = last[1]; st.text = last[2]; st.n = 999;
-    if (!c.seen) GB.sfx.play(C.count(c) === 3 ? "win" : "happy"); C.seen(); GB.scenes.chapter.panel(); GB.stage.requestDraw();
+    if (!c.seen) GB.sfx.play(C.count(c) === 3 ? "fanfare" : "clear"); C.seen(); GB.scenes.chapter.panel(); GB.stage.requestDraw();
   }
 
   // ── 다시 하기 ──

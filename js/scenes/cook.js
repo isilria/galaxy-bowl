@@ -40,7 +40,7 @@ GB.scenes.cook = (function () {
   }
   function goNextOrShop() { var n = nextId(); if (n != null) switchTo(n); else GB.go("shop", {}); }
   // 올려 둔 냄비·찜통·오븐은 다른 손질을 하는 동안에도, 다른 주문을 만드는 동안에도 익어요
-  function bgTick(x, dt, quiet) { var b = x.X.b.bg; if (!b || x.finished) return; b.t += dt; if (b.t >= b.dur && !b.dinged) { b.dinged = true; GB.sfx.play("ding"); if (quiet) GB.ui.toast(x.name + ": " + GB.ui.josa(b.name, "이/가") + " 다 됐어요", 1300); } }
+  function bgTick(x, dt, quiet) { var b = x.X.b.bg; if (!b || x.finished) return; b.t += dt; if (b.t >= b.dur && !b.dinged) { b.dinged = true; GB.sfx.play("timer"); if (quiet) GB.ui.toast(x.name + ": " + GB.ui.josa(b.name, "이/가") + " 다 됐어요", 1300); } }
   // 만들다 둔 요리: 냄비는 익고, 손님이 가 버리면 정리
   GB.cookPark = {
     tick: function (dt) {
@@ -78,7 +78,7 @@ GB.scenes.cook = (function () {
   function finishDish() {
     var sc = st.sc, me = st; if (me.brew) GB.scenes.potion.made(me.dish, sc);
     setTimeout(function () {
-      if (st !== me || GB.current !== scene) return;
+      if (st !== me || GB.current !== scene) return; GB.sfx.play(sc > 1 ? "dish" : "miss"); [1, 2, 3].slice(0, sc).forEach(function (n) { setTimeout(function () { if (st === me) GB.sfx.play("star" + n, 0.8); }, 200 + n * 170); });
       var count = function (k) { return st.results.filter(function (x) { return x === k; }).length; };
       GB.ui.balloon({
         title: st.name + " 완성 " + "★".repeat(sc),

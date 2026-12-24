@@ -51,7 +51,7 @@ GB.scenes.day = (function () {
     else if (VISIT[k]) GB.go(k);
     else if (k === "dock") {                       // 우주선이 떠난 다음 원정 준비로
       var r = rectOf("dock"), far = r.x < 0 || r.y < 0 || r.x + r.w > view.w || r.y + r.h > view.h;
-      flying = { t: 0 }; GB.sfx.play("steam");
+      flying = { t: 0 };      // 소리는 배가 움직이기 시작할 때 (아래 update)
       if (far) panTo(center("dock"));
     }
   }
@@ -105,11 +105,11 @@ GB.scenes.day = (function () {
   function moveTo(n) {
     var W = world(), a = W.shops[GB.shops.get().n], b = W.shops[n], q = GB.shops.move(); if (!q) return;
     moving = { t: 0, a: { x: a.x + a.w / 2, y: 276 }, b: { x: b.x + b.w / 2, y: 276 }, n: n };
-    GB.sfx.play("coin"); ui0(); cam.k = Math.min(cam.k, baseK()); panTo(clamp({ k: cam.k, x: b.x + b.w / 2, y: b.y + b.h / 2 }));
+    GB.sfx.play("boxes"); ui0(); cam.k = Math.min(cam.k, baseK()); panTo(clamp({ k: cam.k, x: b.x + b.w / 2, y: b.y + b.h / 2 }));
   }
   function ui0() { GB.ui.setOverlay([]); }
   function moved(n) {
-    var ui = GB.ui, q = GB.shops.LIST[n]; GB.sfx.play("perfect"); GB.guide.plan(); scene.panel();
+    var ui = GB.ui, q = GB.shops.LIST[n]; GB.sfx.play("fanfare"); GB.guide.plan(); scene.panel();
     var L = n === 2 ? ["자리가 " + GB.shops.seats(2) + "개로 늘었어요. 이제 고용 게시판에서 직원을 구할 수 있어요.", "쓰던 화구와 화덕은 그대로 가져왔어요. 조리도구 가게에 2단 오븐도 새로 들어왔어요."]
       : ["자리가 " + GB.shops.seats(3) + "개예요. 냉각대가 딸려 있어서 차가운 요리도 낼 수 있어요.", "가게가 번듯해서 같은 요리도 값을 더 받아요. 6구 화구와 3단 큰 오븐을 들이면 손님이 더 와요."].concat(GB.state.get().staff.ciel.hired && GB.state.get().staff.ciel.role === "냉각대" ? ["냉각대는 시엘이 맡았어요."] : []);
     ui.balloon({ cls: "cream", title: q.name + "로 이사했어요!", content: ui.el("div", { class: "b-col" }, L.concat(["오늘 저녁에는 구경 온 손님이 조금 더 올 거예요."]).map(function (t) { return ui.el("div", { class: "place-text", text: t }); })), buttons: [{ label: "좋아요", cls: "wood go" }] });
@@ -192,10 +192,10 @@ GB.scenes.day = (function () {
       box = null; waiting = null; move = null; flying = null; moving = null; fly = 0; sized = "";
       GB.guide.plan(); GB.state.save();
       this.panel();
-      if (!first && fresh.length) setTimeout(function () { if (GB.current === scene) GB.ui.toast("오늘부터 " + GB.ui.josa(fresh.slice(0, 3).map(function (id) { return GB.data.DISH[id].name; }).join(", ") + (fresh.length > 3 ? " 등 " + fresh.length + "가지" : ""), "을/를") + " 낼 수 있어요!", 2600); }, 500);
+      if (!first && fresh.length) setTimeout(function () { if (GB.current === scene) GB.sfx.play("learn", 0.8), GB.ui.toast("오늘부터 " + GB.ui.josa(fresh.slice(0, 3).map(function (id) { return GB.data.DISH[id].name; }).join(", ") + (fresh.length > 3 ? " 등 " + fresh.length + "가지" : ""), "을/를") + " 낼 수 있어요!", 2600); }, 500);
       news(s);
     },
-    leave: function () { flying = null; waiting = null; },
+    leave: function () { if (flying && !flying.gone) GB.sfx.cut("ship_go"); flying = null; waiting = null; },
     panel: function () {
       var ui = GB.ui, f = info(), G = GB.guide, s = GB.state.get(), td = G.todos(), tiny = document.getElementById("app").classList.contains("short");
       var next = td.filter(function (q) { return !q.done; })[0] || td[0];
@@ -221,7 +221,7 @@ GB.scenes.day = (function () {
         if (move.t >= 1) { var d = move.done; move = null; if (d) d(); }
       }
       if (moving) { moving.t += dt; if (moving.t > 2.1) { var mn = moving.n; moving = null; moved(mn); } }
-      if (flying && !move) { flying.t += dt; fly = Math.min(1, flying.t / (GB.room ? GB.room.FLY : 0.85)); if (fly >= 1 && !flying.gone) { flying.gone = true; GB.go("hunt"); } }
+      if (flying && !move) { if (!flying.t) GB.sfx.play("ship_go"); flying.t += dt; fly = Math.min(1, flying.t / (GB.room ? GB.room.FLY : 0.85)); if (fly >= 1 && !flying.gone) { flying.gone = true; GB.go("hunt"); } }
       return true;
     },
     draw: function (c, w, h, t) {
@@ -243,7 +243,7 @@ GB.scenes.day = (function () {
     },
     tap: function (x, y) {
       if (box || waiting || flying || moving) return;
-      for (var i = tags.length - 1; i >= 0; i--) if (hit(tags[i], x, y, 4)) { GB.sfx.play("swish"); panTo(center(tags[i].k)); return; }
+      for (var i = tags.length - 1; i >= 0; i--) if (hit(tags[i], x, y, 4)) { GB.sfx.play("whoosh"); panTo(center(tags[i].k)); return; }
       for (i = 0; i < plates.length; i++) if (hit(plates[i], x, y, 2)) { pick(plates[i].k); return; }
       for (i = 0; i < ORDER.length; i++) if (hit(rectOf(ORDER[i]), x, y, 0)) { pick(ORDER[i]); return; }
       for (i = 1; i <= 3; i++) if (hit(rectOf("shop" + i), x, y, 0)) { pick("shop" + i); return; }
