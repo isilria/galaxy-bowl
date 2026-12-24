@@ -99,7 +99,7 @@ GB.scenes.cook = (function () {
   // 완성 풍선에 넣은 양과 부탁 한 줄
   function amtNote() {
     if (st.brew) return null; var T = GB.cookAmt, a = st.X.b.amt, r = st.req, kids = [], fl = T.flavor(st.dish, a); if (r) { var ok = (a[r.k] == null ? 2 : a[r.k]) === r.lv; kids.push(GB.ui.el("p", { class: ok ? "pos" : "neg", text: "부탁: " + T.label(r) + (ok ? " · 딱 맞췄어요!" : " · 양이 달라요") })); }
-    if (fl) kids.push(GB.ui.el("p", { text: fl })); return kids.length ? GB.ui.el("div", { class: "amt-note" }, kids) : null;
+    if (fl) kids.push(GB.ui.el("p", { text: fl })); if (st.uid && st.sc >= 3) kids.push(GB.ui.el("p", { class: "pos", text: "★3 손맛! 손님이 팁을 더 얹어 줘요" })); return kids.length ? GB.ui.el("div", { class: "amt-note" }, kids) : null;
   }
   // 화면 오른쪽 위에 늘 붙어 있는 손님 부탁 쪽지. 맞추면 초록으로
   function drawReq(c, t) {

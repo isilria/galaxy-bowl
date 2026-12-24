@@ -397,8 +397,10 @@ GB.makeShop = function (show) {      // show: 시작 화면 뒤에서 저절로 
   function finishMeal(g) {
     var s = GB.state.get(), R = GB.state.RULES, t = g.ticket, q = satOf(g, t), j = q.j, sat = q.sat;
     var mult = comboMult(t.combo), base = (t.taste === 2 && sat >= 0.95 ? t.price * R.tipRate : 0) + (j.ok ? t.price * R.reqTip : 0);
-    var tip = Math.round(base * mult) + (GB.eve ? GB.eve.cleanTip(g, t.price, sat) : 0);      // 닦아 둔 자리면 팁을 조금 더
+    var hand = t.player && t.stars >= 3 ? Math.round(t.price * R.handTip * mult) : 0;      // 직접 ★3으로 만든 요리의 손맛 팁
+    var tip = Math.round(base * mult) + hand + (GB.eve ? GB.eve.cleanTip(g, t.price, sat) : 0);      // 닦아 둔 자리면 팁을 조금 더
     GB.state.addCash(t.price + tip);
+    if (t.player) { var H = s.today.hand = s.today.hand || { n: 0, inn: 0, tip: 0 }; H.n++; H.inn += t.price + tip; H.tip += hand; }
     s.today.sales += t.price; s.today.tips += tip; if (!g.again) s.today.served++;
     if (rt.late) { var L = s.today.late; L.sales = (L.sales || 0) + t.price; L.tips = (L.tips || 0) + tip; if (!g.again) L.served = (L.served || 0) + 1; }
     if (g.again) s.today.again = (s.today.again || 0) + 1;
@@ -411,7 +413,7 @@ GB.makeShop = function (show) {      // show: 시작 화면 뒤에서 저절로 
     s.today.reviews.push({ race: g.race, band: band, text: g.reg ? GB.reg.review(g.reg, band, t.stars) : GB.eve && t.burnt && band !== "good" && j.ok !== false ? GB.eve.review(g.race) : rv || lines[Math.floor(Math.random() * lines.length)], who: g.reg ? GB.reg.X[g.reg].name : undefined, dish: t.dish.name, stars: t.stars, sat: sat, taste: t.taste });
     g.sat = sat; g.ate = true;
     t.st = "done";
-    floatText(g, "+" + GB.ui.won(t.price) + (tip ? "  팁 +" + GB.ui.won(tip) + (mult > 1 ? " (×" + mult.toFixed(2).replace(/0$/, "") + ")" : "") : ""), tip ? "#ffe08a" : "#c4f5d3");
+    floatText(g, "+" + GB.ui.won(t.price) + (tip ? "  팁 +" + GB.ui.won(tip) + (hand ? " (★손맛 " + GB.ui.won(hand) + ")" : mult > 1 ? " (×" + mult.toFixed(2).replace(/0$/, "") + ")" : "") : ""), tip ? "#ffe08a" : "#c4f5d3", hand ? 2.2 : 1.6);      // 손맛 팁이 있으면 연속 배수 자리에 (배수는 왼쪽 위에 늘 보여요)
     GB.sfx.play("coin"); if (band === "good") GB.sfx.play("happy");
     if (oneMore(g, sat)) return;
     rt.dirtySeats[g.seat.i] = true;
@@ -434,7 +436,7 @@ GB.makeShop = function (show) {      // show: 시작 화면 뒤에서 저절로 
       rt.floats.push({ gx: g.gx, gy: g.gy - 0.6, text: "연속 " + rt.combo + "!" + (rt.combo === 10 ? " 팁 1.5배" : ""), color: "#ffd36b", t: 2 });
     }
   }
-  function floatText(g, text, color) { rt.floats.push({ gx: g.gx, gy: g.gy, text: text, color: color, t: 1.6 }); }
+  function floatText(g, text, color, t) { rt.floats.push({ gx: g.gx, gy: g.gy, text: text, color: color, t: t || 1.6 }); }
 
   // ── 일꾼(지점장·직원) 할 일 고르기 ─────────
   // 한 사람이 한 번에 만드는 접시 수는 조리도구가 정해요 (shops.js TOOLS). 바위돌은 화덕에 한 접시 더
@@ -1394,7 +1396,7 @@ GB.makeShop = function (show) {      // show: 시작 화면 뒤에서 저절로 
       rt.walkers.forEach(function (wk) { if (wk.bubble) bubble(ctx, wk, wk.bubble.text); });
       rt.floats.forEach(function (f) {
         var c = cellCenter(f.gx, f.gy);
-        ctx.save(); ctx.globalAlpha = Math.min(1, f.t); ctx.font = GB.font(Math.max(13, cam.tw * 0.26)); ctx.textAlign = "center";
+        ctx.save(); ctx.globalAlpha = Math.min(1, f.t); ctx.font = GB.font(Math.max(15, cam.tw * 0.26)); ctx.textAlign = "center";
         ctx.lineWidth = 3; ctx.strokeStyle = "rgba(20,20,40,.85)"; ctx.fillStyle = f.color;
         var y = c.y - cam.tw * 1.4 - (1.6 - f.t) * 24;
         ctx.strokeText(f.text, c.x, y); ctx.fillText(f.text, c.x, y); ctx.restore();
