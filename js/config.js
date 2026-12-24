@@ -5,7 +5,7 @@ GB.scenes = GB.scenes || {};   // 화면들 (js/scenes/*.js 가 여기에 등록
 
 GB.config = {
   name: "은하 한 그릇",
-  version: "0.8.40",         // 입는 옷 열 벌 (입으면 원정에서 모습이 달라짐)
+  version: "0.8.41",         // 새 전투 규칙(자유로운 걸음, 원거리, 노란 칸과 빨간 칸, 레벨, 신발)을 전투 시험판에만
   saveKey: "galaxyBowl.save.v0",
   settingsKey: "galaxyBowl.settings.v0",
   // 그림 파일을 찾을 폴더. 파일 이름 = 에셋 주문서의 ID (예: assets/chr_owner_stand.png)
