@@ -13,8 +13,8 @@
   function sfx(n, g) { GB.sfx.play(n, g); }
   // 같이 트는 소리: 실제 게임에서 나는 소리를 비슷한 빠르기로
   var SEQ = { cook: [[0, "sear"], [900, "rattle"], [1500, "cut_leaf"], [1760, "cut_leaf"], [2020, "cut_leaf"], [2280, "cut_leaf"], [3300, "turn"], [4600, "cut_meat"], [5000, "cut_meat"], [6200, "turn"], [7400, "plate"], [8200, "bell"]],
-    shop: [[0, "ding"], [900, "step"], [1300, "step"], [2300, "happy"], [3600, "plate"], [4300, "coin"], [5200, "ding"], [6600, "happy"], [7600, "coin"]],
-    fight: [[0, "step"], [300, "step"], [900, "slash"], [1050, "thud"], [2300, "shot"], [2500, "ice"], [3700, "foe"], [4300, "bighit"], [5400, "charge"], [6000, "snipe"], [7300, "cheer"]] }, LEN = 9200, T = [];
+    shop: [[0, "door_in"], [900, "chair"], [1700, "order"], [2700, "ready"], [3300, "serve"], [4100, "eat_terran"], [4900, "happy_terran"], [5800, "coin"], [6700, "dishes"], [7600, "door_in"], [8300, "happy_krag"]],
+    fight: [[0, "step_field"], [260, "step_field"], [520, "step_field"], [1100, "saber"], [1250, "hit_saber"], [2400, "gun_cryo"], [2600, "hit_ice"], [3700, "v_rat"], [4300, "claw"], [4450, "hit_claw"], [5500, "cast_fire"], [6000, "m_fire"], [7300, "crit"], [8100, "ko"]] }, LEN = 9200, T = [];
   function mixOff() { T.forEach(clearTimeout); T = []; clearInterval(mixT); clearInterval(bedT); mixT = bedT = null; GB.sfx.bed(null, true); }
   function mixOn() {
     mixOff(); if (!mix) return; var t0 = performance.now();
