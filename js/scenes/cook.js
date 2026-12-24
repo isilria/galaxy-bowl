@@ -56,12 +56,13 @@ GB.scenes.cook = (function () {
 
   function startStep(i) { st.i = i; st.gap = 0; st.snap = JSON.stringify(st.X.b); st.w0 = K.W; var s = st.steps[i], o = s.opt; if (o.eat) { if (st.X.b.onBoard || st.X.b.stock.length) { st.X.b.onBoard = null; st.X.b.stock = []; } } st.X.plateItem = null; E.start(st.X, s); scene.panel(); }
   function afterStep() {
-    var r = st.X.m.res; if (GB.eve && GB.eve.slip(st, r)) r = "삐끗"; st.results.push(r); if (st.X.m.why && r !== "삐끗") st.why.push({ kind: st.X.m.kind, n: st.steps[st.i].name, r: r, t: st.X.m.why }); if (r === "삐끗") { st.gap = GB.eve.DOZE; return; } if (r) { st.flash = { text: r, t: 0.9 }; if (r === "아쉬움") GB.sfx.play("miss"); }
+    var r = st.X.m.res; if (st.X.m.short) st.short = 1; if (GB.eve && GB.eve.slip(st, r)) r = "삐끗"; st.results.push(r); if (st.X.m.why && r !== "삐끗") st.why.push({ kind: st.X.m.kind, n: st.steps[st.i].name, r: r, t: st.X.m.why }); if (r === "삐끗") { st.gap = GB.eve.DOZE; return; } if (r) { st.flash = { text: r, t: 0.9 }; if (r === "아쉬움") GB.sfx.play("miss"); }
     if (st.results.length >= st.steps.length) {
-      st.finished = true; st.serve = 0; st.sc = GB.cookGrade.stars(st.results, st.steps.map(function (s) { return s.kind; })); if (st.uid && api()) { api().deliver(st.uid, st.sc, st.X.b.amt); st.delivered = true; }   // 다 되면 바로 배식구로
-      GB.sfx.bed(null); GB.sfx.play("bell"); scene.panel(); finishDish(); return;
+      st.finished = true; st.serve = 0; st.sc = GB.cookGrade.stars(st.results, st.steps.map(function (s) { return s.kind; })); if (st.short) st.sc = 1;      // 반쯤 빈 접시로 벨을 눌렀으면 ★1
+      if (st.uid && api()) { api().deliver(st.uid, st.sc, st.X.b.amt); st.delivered = true; }   // 다 되면 바로 배식구로
+      GB.sfx.bed(null); if (!st.rung) GB.sfx.play("bell"); scene.panel(); finishDish(); return;
     }
-    st.gap = r ? 0.7 : 0.4;
+    st.gap = st.rung ? 0.45 : r ? 0.7 : 0.4;
   }
   function pic(ctx, x, y, w, h, o) { if (st.brew) GB.bart.item(ctx, st.dish, x, y, Math.min(w, h)); else A().draw(ctx, st.dish, x, y, w, h, o); }
   function finishDish() {
@@ -163,7 +164,7 @@ GB.scenes.cook = (function () {
         if (!st.finished && !st.dead) { var tk = A2.ticket(st.uid); if (!tk || tk.cancel || tk.st !== "player") { st.dead = true; if (tk) A2.drop(st.uid); GB.ui.toast("손님이 기다리다 가셔서 " + GB.ui.josa(st.name, "은/는") + " 그만 만들었어요", 1800); goNextOrShop(); return true; } }
       }
       K.fxTick(dt); if (st.finished) { st.serve = Math.min(1, st.serve + dt * 1.6); return true; } if (st.pause) return true; if (fx.stop > 0) { fx.stop -= dt; return true; }
-      st.time += dt; if (st.doze) GB.eve.dozeTick(st, dt); K.camTick(dt); bgTick(st, dt, false); GB.cookEarly.tick(X, dt); var cold = X.m.kind === "freeze" ? 1 : 0; st.cs = K.lerp(st.cs, cold, K.ease(0.002, dt)); E.tick(X, dt);
+      st.time += dt; if (st.doze) GB.eve.dozeTick(st, dt); K.camTick(dt); bgTick(st, dt, false); GB.cookEarly.tick(X, dt); GB.cookBell.tick(st, dt); if (st.rung && !(st.gap > 0) && X.m.kind === "serve" && !X.m.out && !X.m.done) X.m.bell(); var cold = X.m.kind === "freeze" ? 1 : 0; st.cs = K.lerp(st.cs, cold, K.ease(0.002, dt)); E.tick(X, dt);
       if (st.gap > 0) { st.gap -= dt; if (st.gap <= 0) startStep(st.i + 1); } else if (X.m.done) afterStep();
       return true;
     },
@@ -171,7 +172,7 @@ GB.scenes.cook = (function () {
       if (!st) return;
       if (ty === "down" && V.strip && y - V.f.t < V.strip) { var h = GB.orderRail.hit(x); if (!h && x < st._clock + 60 && x > V.f.tlx + 56) { GB.ui.toast(GB.dayClock.left(api() ? api().progress() : 0), 1800); return; } if (h) { if (h.id != null) switchTo(h.id); else menu(); return; } }
       if (ty === "down" && GB.eve && !st.finished && GB.eve.chipHit(x, y)) return;
-      if (st.finished || st.pause) return; if (ty === "down" && GB.cookEarly.press(st.X, x, y)) return; if (st.gap > 0 && ty === "down") return; E.ptr(st.X, ty, x, y);
+      if (st.finished || st.pause) return; if (ty === "down" && (GB.cookEarly.press(st.X, x, y) || GB.cookBell.press(st, x, y))) return; if (st.gap > 0 && ty === "down") return; E.ptr(st.X, ty, x, y);
     },
     draw: function (c, w, h, t) {
       if (!st) return; var f = GB.layout.safe(); if (!V.f || V.w !== f.W || V.h !== f.H) { if (size()) redo(); }
@@ -183,8 +184,8 @@ GB.scenes.cook = (function () {
         if (st.brew || A().load(st.dish).ok) pic(c, w / 2, h * 0.45 + by, S * 1.15, S * 0.95, { shape: "round", fit: true, showId: false }); else { c.save(); c.translate(w / 2, h * 0.45 + by); c.scale(S / 520, S / 520); B.drawPlate(c, st.X.b, t, { plateItem: { x: 0, y: 0, z: 1, lift: 0 } }); c.restore(); }      // 요리 그림이 아직 없으면 방금 담은 접시를 그대로 K.text(c, st.name + " " + "★".repeat(st.sc || 2), w / 2, h * 0.45 + S * 0.62, Math.max(24, fs * 1.3), "#ffd95a", q, true); return;
       }
       drawReq(c, t); if (GB.eve && !st.brew) GB.eve.chipDraw(c, V.f.tlx, y0 + (V.w < 760 ? 52 : 10), t);
-      // 할 일 한 줄과 단계 별
-      var txt = st.X.m.hint(), n = st.steps.length, sw = Math.min(26, fs * 1.05), hy = y0 + fs * 1.05; c.save(); c.font = GB.font(fs, 400, true); var tw = c.measureText(txt).width; c.restore(); U.box(c, cx - tw / 2 - fs * 0.8, hy - fs * 0.85, tw + fs * 1.6, fs * 1.7, fs * 0.85, "rgba(51,37,74,.92)", 2.5, "#fff"); K.text(c, txt, cx, hy + fs * 0.04, fs, "#fff", 1, true);
+      // 할 일 한 줄과 단계 별. 벨은 그 뒤에서 스르륵 내려와요
+      var txt = st.X.m.hint(), n = st.steps.length, sw = Math.min(26, fs * 1.05), hy = y0 + fs * 1.05; GB.cookBell.draw(c, st, cx - n * sw / 2 - 8, hy + fs * 0.85, hy + fs * 1.5 + sw * 0.45, fs, t); c.save(); c.font = GB.font(fs, 400, true); var tw = c.measureText(txt).width; c.restore(); U.box(c, cx - tw / 2 - fs * 0.8, hy - fs * 0.85, tw + fs * 1.6, fs * 1.7, fs * 0.85, "rgba(51,37,74,.92)", 2.5, "#fff"); K.text(c, txt, cx, hy + fs * 0.04, fs, "#fff", 1, true);
       var yy = hy + fs * 1.5; U.box(c, cx - n * sw / 2 - 8, yy - sw * 0.52, n * sw + 16, sw * 1.04, sw * 0.52, "rgba(51,37,74,.82)"); for (var i = 0; i < n; i++) { var r = st.results[i], on = i < st.results.length; K.star(c, cx + (i - (n - 1) / 2) * sw, yy, sw * (i === st.i && !on ? 0.42 + 0.05 * Math.sin(t * 6) : 0.38), r === "아쉬움" ? "#ff9aa6" : r === "삐끗" ? "#c9a2ff" : r === "좋음" ? "#8be8a8" : on ? "#ffd95a" : i === st.i ? "#fff" : "rgba(255,255,255,.35)", 1.6); }
       if (st.flash) { var z = st.flash, a = Math.min(1, z.t * 3), up = (0.9 - z.t) * 26; K.text(c, z.text + "!", cx + n * sw / 2 + 58, yy - up * 0.3, fs * (z.text === "완벽" ? 1.15 : 0.95), z.text === "완벽" ? "#ffd95a" : z.text === "좋음" ? "#c4f5d3" : "#ffc2ca", a, true); }
       GB.cookEarly.label(c, st.X, V.f, yy + sw * 0.7, fs, t);

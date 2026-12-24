@@ -8,7 +8,15 @@
   def("door_out", { gap: 0.5, len: 0.6, db: -30, lo: 1 }, function (d) { ring(d, 0, 420, 0.03, 0.6, 0.85); ring(d, 0, 800, 0.014, 0.4); jingle(d, 0.05, 0.6, 0.94); jingle(d, 0.15, 0.25, 1.05); });
   def("chair", { n: 3, gap: 0.3, len: 0.3, db: -30, lo: 1 }, function (d, v) { var f = 62 + v * 11; hiss(d, 0, 0.15, "bp", [780 + v * 90, 1050], 2.4, function (k) { return Math.sin(k * Math.PI) * (0.35 + 0.65 * Math.pow(Math.abs(Math.sin(k * 0.15 * f * Math.PI)), 3)); }); ring(d, 0.17, 520, 0.016, 0.35, 0.85); tick(d, 0.17, 0.003, 0.12); });      // 드륵
   // ── 주문
-  def("order", { n: 2, gap: 0.3, len: 0.7, db: -23.5 }, function (d, v) { for (var i = 0; i < 6; i++) { hiss(d, i * 0.024, 0.015, "bp", [2700 + v * 200, 3300], 1.4, function (k) { return 0.45 * (1 - k); }); } tick(d, 0.16, 0.0012, 0.3); kal(d, 0.18, 1175, 0.5, 0.7); kal(d, 0.27, 1568, 0.5); });      // 지지직, 딩동
+  // 주문이 쌓일 때: 돈통이 열리는 찰캉! (12-25 사용자가 정함. 그전에는 지지직, 딩동)
+  def("order", { n: 3, gap: 0.3, len: 0.85, db: -21.5 }, function (d, v) {
+    var q = [1, 1.05, 0.95][v];
+    tick(d, 0, 0.0014, 1); K.metal(d, 0, [2150 * q, 3380 * q, 5100 * q], 0.02, 0.8); ring(d, 0, 520, 0.014, 0.6, 0.8);      // 찰: 걸쇠
+    hiss(d, 0.03, 0.075, "bp", [1500, 3000], 0.9, function (k) { return 0.45 * Math.sin(k * Math.PI); });      // 서랍이 밀려 나옴
+    tick(d, 0.1, 0.002, 1); ring(d, 0.1, 168, 0.045, 1, 0.8); ring(d, 0.1, 342 * q, 0.03, 0.6, 0.9); K.metal(d, 0.1, [1180 * q, 1870 * q, 2790 * q, 4120 * q, 5630 * q], 0.085, 0.75);      // 캉: 끝에 턱
+    for (var i = 0; i < 9; i++) { var u = 0.115 + 0.3 * Math.pow(i / 9, 1.25) + rr(0, 0.012), g = 0.95 * Math.pow(0.84, i), p = rr(0.92, 1.1); [[2950, 0.022, 0.5], [4380, 0.035, 0.5], [6240, 0.024, 0.32]].forEach(function (m) { ring(d, u, m[0] * p, m[1], m[2] * g); }); tick(d, u, 0.0005, 0.25 * g); }      // 동전이 찰그랑
+    ring(d, 0.13, 2093, 0.13, 0.2); ring(d, 0.13, 4190, 0.07, 0.1);      // 작은 종 울림
+  });
   def("ready", { gap: 0.4, len: 0.6, db: -23 }, function (d) { tick(d, 0, 0.0008, 0.12); ring(d, 0, 2349, 0.16, 0.6); ring(d, 0, 2357, 0.15, 0.3); ring(d, 0, 4720, 0.07, 0.2); ring(d, 0, 1175, 0.05, 0.2); });      // 직원 요리 완성 띵
   def("serve", { n: 3, gap: 0.2, len: 0.22, db: -25, lo: 1 }, function (d, v) { var q = [1, 1.06, 0.95][v]; [0, 0.048].forEach(function (t, i) { var g = i ? 0.35 : 1; ring(d, t, 640 * q, 0.012, 0.5 * g); ring(d, t, 1640 * q, 0.025, 0.45 * g); ring(d, t, 2920 * q, 0.02, 0.3 * g); tick(d, t, 0.0008, 0.2 * g); }); });      // 손님 앞에 톡
   def("dishes", { n: 3, gap: 0.3, len: 0.5, db: -27, lo: 1 }, function (d, v) { var t = 0; for (var i = 0; i < 4; i++) { var q = rr(0.88, 1.14), g = rr(0.4, 1); ring(d, t, 910 * q, 0.012, 0.3 * g); ring(d, t, 1720 * q, 0.032, 0.45 * g); ring(d, t, 3050 * q, 0.026, 0.32 * g); ring(d, t, 4620 * q, 0.015, 0.15 * g); tick(d, t, 0.0007, 0.2 * g); t += rr(0.05, 0.12); } });      // 빈 그릇 달그락

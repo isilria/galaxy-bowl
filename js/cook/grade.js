@@ -21,9 +21,9 @@ GB.cookGrade = (function () {
     function dab(x, y) { var d = dist(P, x, y); n++; off += Math.min(1, Math.max(0, d / px - R.free) / R.far); w = d; P.forEach(function (z, i) { if (!H[i] && Math.hypot(z[0] - x, z[1] - y) < near) H[i] = 1; }); }
     return {
       add: function (x, y, on) { if (on && last) { var d = Math.hypot(x - last[0], y - last[1]), k = Math.max(1, Math.ceil(d / 12)), i; for (i = 1; i <= k; i++) dab(last[0] + (x - last[0]) * i / k, last[1] + (y - last[1]) * i / k); ink += d; } else dab(x, y); last = [x, y]; },
-      cov: function () { return H.reduce(function (a, z) { return a + z; }, 0) / H.length; }, away: function () { return w / px; }, over: function () { return ink > total * R.stop; },
+      cov: function () { return H.reduce(function (a, z) { return a + z; }, 0) / H.length; }, away: function () { return w / px; }, over: function () { return ink > total * R.stop; }, drawn: function () { return ink / total; },      // drawn: 점선 길이에 견줘 그은 길이
       end: function () {
-        var c = this.cov(), a = n ? 1 - off / n : 0, cv = clamp((c - R.cov[0]) / (R.cov[1] - R.cov[0]), 0, 1), ex = Math.max(0, ink / total - R.ink) * R.inkCut, q = clamp(0.7 * a + 0.3 * cv - ex, 0, 1); if (c < 0.75) q = Math.min(q, 0.7);
+        var c = this.cov(), a = n ? 1 - off / n : 0, cv = clamp((c - R.cov[0]) / (R.cov[1] - R.cov[0]), 0, 1), ex = Math.max(0, ink / total - R.ink) * R.inkCut, q = clamp(0.7 * a + 0.3 * cv - ex, 0, 1); if (c < 0.75) q = Math.min(q, 0.25 + 0.6 * c);
         return { q: q, cov: c, acc: a, ink: ink / total, why: ex > 0.12 && ex > (1 - a) * 0.7 ? "점선보다 너무 많이 그었어요" : (1 - cv) * 0.3 > (1 - a) * 0.7 ? "점선을 빠뜨린 데가 있어요" : "점선에서 벗어났어요" };
       },
     };

@@ -34,6 +34,8 @@ GB.cookArt = (function () {
 
   // ── 배식구, 화구, 오븐, 냉각대
   F.ck_pass = function (c) { U.box(c, -400, -100, 800, 165, 28, "#8a5a38", lw(1.4), INK); U.box(c, -375, -100, 750, 138, 18, "#ffe2a8", lw(1), INK); };
+  F.ck_desk_bell = function (c) { U.ell(c, 0, 50, 88, 42, "#7a4d30"); round(c, 0, 5, 68, "#ffcf5a"); round(c, 0, -66, 20, "#dd5542", lw(0.9)); };
+  F.ck_desk_bell_down = F.ck_desk_bell;
   F.ck_bell = function (c) { round(c, 0, 0, 36, "#ffcf5a"); round(c, 0, 0, 11, "#fff3c4", lw(0.8)); };
   function stove(n, col, inn) { return function (c) {
     U.box(c, -280, -320, 560, 640, 40, col, lw(1.6), INK); U.box(c, -262, -302, 524, 604, 30, inn, lw(0.8), "rgba(40,30,50,.5)"); if (n > 4) U.box(c, -262, -302, 524, 14, 6, "#e2b34a", lw(0.6), INK);
