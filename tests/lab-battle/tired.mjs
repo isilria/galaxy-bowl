@@ -1,0 +1,17 @@
+// 평소와 지친 모습 나란히: node tired.mjs 포트  → shots/tired-sheet.png, tired-N.png(움직임), tired-battle.png
+import {open} from './shot.mjs'; const T=await open({w:951,h:669,port:+process.argv[2],q:'?lab=battle',wait:1500,dpr:2}),{p}=T,O='/home/claude/shots/';
+await p.evaluate(async()=>{GB.layout.settings().sound=false; const H=[['owner','지점장','gear_laser_sword'],['nari','나리','gear_beam_whip'],['rock','바위돌','gear_beam_knuckle'],['ciel','시엘','gear_sniper_rifle']],M=['rat','shroom','snail','toad','crab','dillo','pepper','rabbit'].map(k=>[k,GB.b2dex.MON[k].name]); window.L=H.concat(M); L.forEach(q=>{GB.spr.load(q[0],'d');GB.spr.load(q[0],'w')}); await document.fonts.ready; await new Promise(r=>setTimeout(r,1500));
+ window.sheet=(t,tight)=>{const CW=460,CH=tight?330:372,TOP=tight?0:96,cv=document.createElement('canvas');cv.width=CW*4+60;cv.height=TOP+CH*3+24;const c=cv.getContext('2d');c.fillStyle='#6f6ca6';c.fillRect(0,0,cv.width,cv.height);c.textAlign='center';c.textBaseline='middle';
+  if(!tight){c.font=GB.font(46,400,true);c.fillStyle='#fff';c.fillText('평소와 지친 모습',cv.width/2,52);}
+  L.forEach((q,i)=>{const x=30+(i%4)*CW,y=TOP+Math.floor(i/4)*CH; GB.assets.roundRect(c,x+8,y+6,CW-16,CH-14,26);c.fillStyle=i<4?'#8f8cc6':'#7f7cb6';c.fill();c.lineWidth=4;c.strokeStyle='#3a3663';c.stroke();});
+  L.forEach((q,i)=>{const x=30+(i%4)*CW,y=TOP+Math.floor(i/4)*CH,hero=i<4,u={key:q[0],id:hero?GB.b2data.HERO?q[0]:q[0]:q[0],side:hero?0:1,uid:'z'+i,wpn:q[2],gear:{},kind:'',hp:10,max:10};
+   const s={toad:186,crab:172,rock:178,snail:172,ciel:186}[q[0]]||194; [0,1].forEach(j=>{const X=x+CW*(j?.735:.265),Y=y+(tight?262:246);c.beginPath();c.ellipse(X,Y-2,62,24,0,0,7);c.fillStyle='rgba(30,20,60,.28)';c.fill();GB.spr.battle(c,u,X,Y+6,s*1.12,t+j*.0,{vx:0,vy:1,iso:true,tired:!!j,weapon:q[2]});
+    c.font=GB.font(24);c.lineWidth=6;c.strokeStyle='#2a1b24';c.strokeText(j?'지침':'평소',X,y+(tight?300:292));c.fillStyle=j?'#ffd98a':'#fff';c.fillText(j?'지침':'평소',X,y+(tight?300:292));});
+   if(!tight){c.font=GB.font(30);c.lineWidth=7;c.strokeStyle='#2a1b24';c.strokeText(q[1],x+CW/2,y+332);c.fillStyle='#fff';c.fillText(q[1],x+CW/2,y+332);} }); return cv.toDataURL('image/png');};});
+import fs from 'fs'; const save=(n,d)=>fs.writeFileSync(O+n,Buffer.from(d.split(',')[1],'base64'));
+save('tired-sheet.png',await p.evaluate(()=>sheet(.42)));
+for(let i=0;i<20;i++) save(`tired-${String(i).padStart(2,'0')}.png`,await p.evaluate(t=>sheet(t,true),i*(4/3)/20*2));
+await p.evaluate(()=>{GB.state.get().tips.battle2=true;}); await p.locator('.lb-c button').nth(0).tap(); await p.waitForTimeout(2600);
+await p.evaluate(()=>{const D=GB.scenes.battle2._debug,b=D.b(),S=b.S,R=GB.rules2; ['cover','ter','gath'].forEach(q=>{for(let x=4;x<15;x++)for(let y=4;y<14;y++)delete S[q][x+','+y]}); for(let x=4;x<15;x++)for(let y=4;y<14;y++)delete S.h[x+','+y];
+ const u=R.alive(S,0),ms=R.alive(S,1),at=[[10,8],[10,10],[12,8]],k=['rat','snail','toad']; u[0].x=8;u[0].y=9;u[1].x=7;u[1].y=8;u[2].x=8;u[2].y=11;u[0].hp=20;u[1].hp=15;u[2].hp=30; ms.forEach((m,i)=>{const z=k[i%3],M=GB.b2dex.MON[z]; m.key=z;m.name=M.name;m.elm=M.elm;m.max=M.hp;m.hp=Math.round(M.hp*[.2,.3,1][i%3]); if(at[i]){m.x=at[i][0];m.y=at[i][1];m.awake=true;m.grp=0;m.fx=-1;m.fy=0;}else{m.x=20;m.y=2+i;}}); b.V={}; D.select(u[0]); GB.b2view.look(9,9);});
+await p.waitForTimeout(2500); await p.screenshot({path:O+'tired-battle.png'}); console.log(T.errs); await T.close();

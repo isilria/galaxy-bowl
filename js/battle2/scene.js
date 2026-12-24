@@ -591,6 +591,7 @@ GB.scenes.battle2 = (function () {
     ui.balloon({ title: "아직은 못 떠나요", content: ui.text((S.wave ? "몬스터가 오는 중이라" : "몬스터가 쫓아와서") + " 가까운 파란 우주선 칸까지 모두 가야 해요. " + (S.wave && R.quiet(S) ? "" : "8칸 넘게 따돌리거나 다 잡으면 그 자리에서도 돌아갈 수 있어요.")), buttons: [{ label: "닫기" }, { label: b.params.trip ? "포기하기" : "그만하기", onClick: function () { setTimeout(quit, 60); } }].concat(walk ? [{ label: "우주선으로", cls: "primary", onClick: function () { simple(R.runHome(b.S)); } }] : []) });
   }
   // 사람과 몬스터 창: 속성과 상성, 능력치 일곱, 기술, 마법과 다음에 풀리는 것
+  var TIRED = 0.35;                         // 체력이 이만큼 아래면 지친 모습 (우리가 정한 값)
   function info(u) {
     if (u.side) { GB.b2foe.open(u, foeCtx()); return; }
     var ui = GB.ui, E = ui.el, kids = [], hero = !u.side, face = GB.bart.badge(u, 58), H = hero ? BD.HERO[u.key] : null, M = hero ? null : BD.MON[u.key];
@@ -1045,7 +1046,7 @@ GB.scenes.battle2 = (function () {
     if (isSel) { ctx.save(); ctx.strokeStyle = "#ffe08a"; ctx.lineWidth = 3.5; ctx.beginPath(); ctx.ellipse(c.x, c.y, s * 0.39, s * 0.19, 0, 0, 7); ctx.stroke(); ctx.restore(); }
     if (x.side && x.elm !== "none") { ctx.save(); ctx.globalAlpha = 0.85 * v.alpha * (al || 1); ctx.beginPath(); ctx.ellipse(c.x, c.y + s * 0.02, s * 0.37, s * 0.18, 0, 0, 7); ctx.lineWidth = Math.max(4, s * 0.075); ctx.strokeStyle = "#17132b"; ctx.stroke(); ctx.lineWidth = Math.max(2.5, s * 0.045); ctx.strokeStyle = BD.EL[x.elm].col; ctx.stroke(); ctx.restore(); }
     var acted = !x.side && x.acted && x.ap <= 0 && !b.busy;
-    var fc = V.face(v.fx, v.fy); GB.bart.unit(ctx, x, sx, foot - (v.hop || 0) * s, s, t, { vx: fc[0], vy: fc[1], sleep: v.sleep, curl: v.curl, dizzy: v.dizzy, act: !x.side && b.S.over === "win" && !b.busy ? { k: "j" } : v.act, alpha: v.alpha * (acted ? 0.72 : 1) * (al || 1), flash: v.flash, iso: true });
+    var fc = V.face(v.fx, v.fy); if (x.hp / x.max <= 0.6) GB.spr.load(x.key, "w"); GB.bart.unit(ctx, x, sx, foot - (v.hop || 0) * s, s, t, { vx: fc[0], vy: fc[1], tired: (v.hp == null ? x.hp : v.hp) / x.max <= TIRED && b.S.over !== "win", sleep: v.sleep, curl: v.curl, dizzy: v.dizzy, act: !x.side && b.S.over === "win" && !b.busy ? { k: "j" } : v.act, alpha: v.alpha * (acted ? 0.72 : 1) * (al || 1), flash: v.flash, iso: true });
   }
   function drawFace(ctx, x, v, c) {      // 바라보는 쪽 세모 (땅에 안 가리게 따로)
     var s = g.s, d = sd(v.fx, v.fy), tx = c.x + d.x * 0.62, ty = c.y + d.y * 0.62, an = Math.atan2(d.y, d.x), ts = s * 0.13; ctx.save(); ctx.globalAlpha = v.alpha;

@@ -10,7 +10,7 @@ GB.b2foe = (function () {
   // 살아 움직이는 그림: 창이 열려 있는 동안만 (1초에 열 번)
   function portrait(u) {
     var cv = E("canvas", { width: 260, height: 260, class: "fo-pic", "aria-label": u.name }), c = cv.getContext("2d"), n = 0, id = setInterval(paint, 100);
-    function paint() { if (n > 3 && !cv.isConnected) { clearInterval(id); return; } n++; c.clearRect(0, 0, 260, 260); GB.bart.unit(c, u, 130, 212, 200, n / 10, { vx: 0, vy: 1, iso: true, sleep: u.sleep > 0, dizzy: !!u.dizzy, curl: u.roll ? 1 : 0, act: null }); }
+    function paint() { if (n > 3 && !cv.isConnected) { clearInterval(id); return; } n++; c.clearRect(0, 0, 260, 260); GB.bart.unit(c, u, 130, 212, 200, n / 10, { vx: 0, vy: 1, iso: true, tired: u.hp / u.max <= 0.35, sleep: u.sleep > 0, dizzy: !!u.dizzy, curl: u.roll ? 1 : 0, act: null }); }
     paint(); return E("div", { class: "fo-pw", style: "background:radial-gradient(circle at 50% 38%," + BD.EL[u.elm].lite + "," + BD.EL[u.elm].col + ")" }, [cv]);
   }
   function helper(u, S) {                    // 우리 편 가운데 누구의 무슨 마법이 잘 통하나
