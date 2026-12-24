@@ -3,7 +3,7 @@
    talk(소리 줄) 은 그 자리에서 빚은 긴 소리(말소리, js/snd/voice.js) 하나를 내요. 새로 부르면 앞의 것은 끊겨요.
    cut("ship_go") 는 나던 소리를 끊어요. soft("btn") 은 '이번에 다른 소리가 안 났으면' 나는 소리예요 (단추, 풍선창, 알림 글. js/snd/auto.js)
    한꺼번에 많이 나면(crowd) 작은 소리부터 빼고 나머지는 조금 줄여요. <audio> 길에는 한계 장치가 없어서 꼭 있어야 해요
-   크기: 효과음은 설정 volume × fxVol, 배경음악은 level("music") = volume × musicVol (둘 다 없으면 1). 음악을 넣을 때 이 자리를 쓰세요
+   크기: 효과음은 설정 volume × fxVol, 배경음악은 level("music") = volume × musicVol (없으면 0.7). 음악은 js/bgm-scene.js 가 이 값을 봐요
 
    내보내는 길이 넷이에요 (0.8.15, 인계서 0-37). 아이폰은 한 길이 막혀도 "잘 나고 있다"고만 알려 줘서, 어느 길이 들리는지는 귀로 골라야 해요 (js/sound-lab.js)
    - tag    : 소리를 미리 WAV 로 구워 <audio> 여러 개로 틀어요. 웹 오디오의 출구를 안 써요. 아이폰·아이패드의 기본
@@ -31,7 +31,7 @@ GB.sfx = (function () {
     if (shut) return 0; if (loud) return kind === "music" ? 0 : loud;
     var s = cfg(), k = kind === "music" ? s.musicVol : s.fxVol;
     if (s.sound === false) return 0;
-    return (s.volume == null ? 0.6 : s.volume) * (k == null ? 1 : k);
+    return (s.volume == null ? 0.6 : s.volume) * (k == null ? (kind === "music" ? 0.7 : 1) : k);
   }
   function vol() { return level("fx"); }
   function way() { var w = forced || cfg().sndWay; return WAYS[w] ? w : IOS ? "tag" : "web"; }
