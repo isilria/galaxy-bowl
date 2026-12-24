@@ -40,8 +40,9 @@ def plan(x, segs, at):
         b, a = segs[i - 1][1], segs[i][0]; a, r = fine(m, b, a); ib, ia = int(b / .02), int(a / .02); o = int(np.argmin(e[ib + 5: ib + 240] + e[ia + 5: ia + 240])) + 5; o = o * .02; b += o; a += o; n = int(.09 * SR); g = np.linspace(0, np.pi / 2, n); start = int(segs[i - 1][0] * SR) if i == 1 else None
         A = x[:, start: int(b * SR)].copy() if i == 1 else out; f = x[:, int(b * SR): int(b * SR) + n] * np.cos(g) + x[:, int(a * SR): int(a * SR) + n] * np.sin(g); out = np.concatenate([A, f, x[:, int(a * SR) + n:]], 1); L = A.shape[1] / SR + segs[-1][1] - a; note.append("%.2f → %.2f 이음, 맞음 %.2f" % (b, a, r))
     return (out, L, " · ".join(note)) if len(segs) > 1 else (x, segs[-1][1], note[0])
-def one(job):
-    src, name = job; x = load(src); fix = None
+def shape(src, name):
+    """게임에 넣을 소리까지 다듬기 (압축 앞까지). tools/music/carol.py 도 이 자리에서 시작해요"""
+    x = load(src); fix = None
     if name in PLAN: x, fix, note0 = plan(x, *PLAN[name])
     e = env(x); top = np.percentile(e, 90); on = np.where(e > top - 42)[0]; x = x[:, max(0, int((on[0] * .05 - .02) * SR)): int((on[-1] + 1) * .05 * SR)]; T = x.shape[1] / SR; e = env(x); note = ""
     if fix or e[-8:].mean() >= top - 20:
@@ -50,7 +51,10 @@ def one(job):
         end = min(x.shape[1], int((loop + 2.6) * SR)); x = x[:, :end]; t = np.arange(end) / SR - (loop - 1.0); u = np.clip(t / (end / SR - loop + 1.0), 0, 1); x = x * np.cos(u * np.pi / 2) ** 1.6
     else: loop = min(T - .2, np.where(e > top - 18)[0][-1] * .05 + .35); how = "스스로 끝남"
     k = int(.012 * SR); x[:, :k] *= np.linspace(0, 1, k); x[:, -k:] *= np.linspace(1, 0, k); x = S.filt(x, "high", 35, 2); lu = LU.get(name, -19.5); x *= 10 ** ((lu - G.lufs(x)) / 20); c = .7; m = np.abs(x); x = np.where(m > c, np.sign(x) * (c + (.9 - c) * np.tanh((m - c) / (.9 - c))), x)
-    p = os.path.join(OUT, name + ".mp3"); subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "s16le", "-ar", str(SR), "-ac", "2", "-i", "-", "-c:a", "libmp3lame", "-b:a", "128k", "-joint_stereo", "1", "-write_xing", "0", "-id3v2_version", "0", p], input=(np.clip(x.T, -1, 1) * 32767).astype("<i2").tobytes(), check=True)
+    return x, loop, T, how, note
+def pack(x, p): subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "s16le", "-ar", str(SR), "-ac", "2", "-i", "-", "-c:a", "libmp3lame", "-b:a", "128k", "-joint_stereo", "1", "-write_xing", "0", "-id3v2_version", "0", p], input=(np.clip(x.T, -1, 1) * 32767).astype("<i2").tobytes(), check=True)
+def one(job):
+    src, name = job; x, loop, T, how, note = shape(src, name); p = os.path.join(OUT, name + ".mp3"); pack(x, p)
     y = np.concatenate([x[:, : int(loop * SR)], np.zeros((2, 6 * SR))], 1); a = int(loop * SR); q = x[:, a:]; y[:, a: a + q.shape[1]] += q; y[:, a: a + 6 * SR] += x[:, : 6 * SR]; ey = env(y); i = int(loop / .05); ph = S.filt(x, "high", 500, 3); rms = lambda z: 10 * np.log10(np.mean(z * z) + 1e-12)
     near, rest = ey[i - 60: i + 60], ey[20: i - 60]; mid = np.median(rest)
     def gap(z):

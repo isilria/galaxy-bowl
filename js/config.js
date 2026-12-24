@@ -5,7 +5,7 @@ GB.scenes = GB.scenes || {};   // 화면들 (js/scenes/*.js 가 여기에 등록
 
 GB.config = {
   name: "은하 한 그릇",
-  version: "0.8.42",         // 새 전투 규칙과 신발을 본편에, 명중 확률, 피하는 동작, 누르기 고치기, 막히는 총알과 터지는 통, 조리 벨, 주문 소리, 크리스마스 하루 산타 모자와 트리
+  version: "0.8.43",         // 크리스마스 하루 시작 화면과 영업 브금을 캐롤 편곡으로
   saveKey: "galaxyBowl.save.v0",
   settingsKey: "galaxyBowl.settings.v0",
   // 그림 파일을 찾을 폴더. 파일 이름 = 에셋 주문서의 ID (예: assets/chr_owner_stand.png)
