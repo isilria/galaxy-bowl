@@ -92,6 +92,6 @@ GB.eve = (function () {
     if (T.saved) out.push("주인님이 탈 뻔한 요리를 " + T.saved + "번 구해 주셔서 다행이었어요."); return out.join(" ") || null;
   }
 
-  return { _icons: function () { return icons; }, RULE: RULE, fat: fat, slipChance: slipChance, burnChance: burnChance, smokeChance: smokeChance, plan: plan, slip: slip, dozeTick: dozeTick, dozeDraw: dozeDraw, DOZE: DOZE, chipDraw: chipDraw, chipHit: chipHit,
+  return { _icons: function () { return icons; }, under: under, RULE: RULE, fat: fat, slipChance: slipChance, burnChance: burnChance, smokeChance: smokeChance, plan: plan, slip: slip, dozeTick: dozeTick, dozeDraw: dozeDraw, DOZE: DOZE, chipDraw: chipDraw, chipHit: chipHit,
            cookStart: cookStart, cookTick: cookTick, cookEnd: cookEnd, smoking: smoking, save: save, thirsty: thirsty, pour: pour, draw: draw, tap: tap, review: review, prepNote: prepNote, report: report };
 })();

@@ -372,12 +372,16 @@ GB.scenes.shop = (function () {
     rt.dirty = true;
   }
 
-  function finishMeal(g) {
-    var s = GB.state.get(), R = GB.state.RULES, t = g.ticket;
+  // 만족도. 먹는 동안은 안 바뀌어서, 나온 순간의 값으로 머리 위 반응(yum.js)을 미리 정할 수 있어요
+  function satOf(g, t) {
     var tasteF = [0.55, 0.85, 1.1][t.taste], qualF = { 1: 0.8, 2: 1.0, 3: 1.3 }[t.stars] || 1;
     var priceF = t.rate <= 0.9 ? 1.08 : t.rate <= 1.05 ? 1.0 : t.rate <= 1.15 ? 0.92 : 0.82;
     var waitF = 1 - 0.35 * (1 - Math.max(0, g.patience) / g.patienceMax);
     var j = GB.cookAmt.judge(t.dish.id, g.race, t.req, t.amt), sat = tasteF * qualF * priceF * waitF * j.f;      // 넣은 양과 부탁
+    return { j: j, sat: sat };
+  }
+  function finishMeal(g) {
+    var s = GB.state.get(), R = GB.state.RULES, t = g.ticket, q = satOf(g, t), j = q.j, sat = q.sat;
     var mult = comboMult(t.combo), base = (t.taste === 2 && sat >= 0.95 ? t.price * R.tipRate : 0) + (j.ok ? t.price * R.reqTip : 0);
     var tip = Math.round(base * mult);
     GB.state.addCash(t.price + tip);
@@ -502,6 +506,7 @@ GB.scenes.shop = (function () {
       wk.carry = null;
       if (t.cancel || g.state !== "waiting") { t.st = "done"; return; }
       t.st = "served"; g.state = "eating"; g.wow = t.stars >= 3 ? 1.2 : 0; g.timer = 6 + Math.random() * 3; g.bubble = { text: "★".repeat(t.stars), t: 1.6 };
+      var q = satOf(g, t); g.yum = { k: GB.yum.of(q.sat, q.j.ok, t.burnt) };      // ★ 다음에 뜨는 먹는 반응
       addCombo(t, g);
       rt.dirty = true;
     } });
@@ -798,10 +803,11 @@ GB.scenes.shop = (function () {
     }
   }
 
+  function sayFont() { return Math.max(12, Math.min(16, cam.tw * 0.24)); }
   function bubble(ctx, ent, text, opt) {
     opt = opt || {};
     var c = cellCenter(ent.gx, ent.gy), y = c.y - cam.tw * (opt.seated ? 1.0 : 1.12);
-    var size = Math.max(12, Math.min(16, cam.tw * 0.24));
+    var size = sayFont();
     ctx.save();
     ctx.font = GB.font(size);
     var tw = ctx.measureText(text).width, bw = tw + 14, bh = size + 10;
@@ -820,8 +826,9 @@ GB.scenes.shop = (function () {
   }
 
   // 주문한 요리 그림 동그라미: 둘레 고리가 남은 인내심. 바 자리 손님 것은 홀 쪽 아래에 둬서 요리사 얼굴을 안 가려요
+  function ORD_R() { return Math.max(14.5, cam.tw * 0.255); }
   function dishBubbles(ctx, list) {
-    var R = Math.max(14.5, cam.tw * 0.255), put = [];
+    var R = ORD_R(), put = [];
     list.sort(function (a, b) { return a.bar !== b.bar ? (a.bar ? -1 : 1) : a.bar ? a.x - b.x : b.x - a.x; });
     list.forEach(function (q) {
       q.y0 = q.y; var go = true, n = 0;
@@ -1361,6 +1368,10 @@ GB.scenes.shop = (function () {
       });
       if (GB.reg) rt.guests.concat(rt.walkers).forEach(function (g) { if (g.reg) { var c = cellCenter(g.gx, g.gy); GB.regUI.tag(ctx, g.reg, c.x, c.y, cam.tw, g.state === "waiting" && g.seat.kind === "bar"); } });
       dishBubbles(ctx, ords);
+      var blocks = ords.map(function (q) { return { x: q.x, y: q.y, r: ORD_R() + 2 }; });      // 먹는 반응이 피할 것: 요리 동그라미, 말풍선, 물컵과 연기 느낌표
+      says.concat(rt.walkers.filter(function (wk) { return wk.bubble; }).map(function (wk) { return [wk, false]; })).forEach(function (q) { var c = cellCenter(q[0].gx, q[0].gy), y = c.y - cam.tw * (q[1] ? 1.0 : 1.12), sz = sayFont(); ctx.font = GB.font(sz); var hw = ctx.measureText(q[0].bubble.text).width / 2 + 7; blocks.push({ x0: c.x - hw, x1: c.x + hw, y0: y - sz - 10, y1: y + 5 }); });
+      if (GB.eve && rt.phase === "open") blocks = blocks.concat(GB.eve._icons());
+      GB.yum.draw(ctx, rt.guests, cellCenter, cam.tw, t, blocks, GB.eve && rt.phase === "open" ? GB.eve.under : null);
       if (GB.eve && rt.phase === "open") GB.eve.draw(ctx, rt, cellCenter, cam.tw, t, out);      // 연기와 느낌표, 물컵, 졸음
       says.forEach(function (q) { bubble(ctx, q[0], q[0].bubble.text, { seated: q[1] }); });
       rt.walkers.forEach(function (wk) { if (wk.bubble) bubble(ctx, wk, wk.bubble.text); });
@@ -1399,7 +1410,7 @@ GB.scenes.shop = (function () {
       if (hit.e.reg) { GB.regUI.who(hit.e); return; }
       if (hit.kind === "walker") { ui.toast("지나가는 " + D.RACES[hit.e.race].name + " · " + D.RACES[hit.e.race].likes); return; }
       var g = hit.e, R0 = D.RACES[g.race], P0 = D.PERSONA[g.persona];
-      var st = { toSeat: "자리로 가는 중", reading: "메뉴 보는 중", waiting: "주문한 요리를 기다려요", eating: "맛있게 먹는 중", toilet: "화장실에 들렀어요", leaving: "돌아가는 중" }[g.state];
+      var st = { toSeat: "자리로 가는 중", reading: "메뉴 보는 중", waiting: "주문한 요리를 기다려요", eating: GB.yum.say(g), toilet: "화장실에 들렀어요", leaving: "돌아가는 중" }[g.state];
       ui.balloon({ title: R0.name + " 손님 " + P0.icon, dim: false,
         html: "<b>성격</b> " + P0.name + " · <b>입맛</b> " + R0.likes + "<br><b>지금</b> " + st +
           (g.ticket ? "<br><b>주문</b> " + g.ticket.dish.name + " " + GB.ui.won(g.ticket.price) + (g.ticket.req ? "<br><b>부탁</b> " + GB.cookAmt.label(g.ticket.req) : "") : "") +
