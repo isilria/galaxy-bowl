@@ -1079,6 +1079,7 @@ GB.scenes.shop = (function () {
     title: "",
     assetGroup: "shop",
     enter: function (p) {
+      GB.cookArt.preload();      // 조리 화면 그림을 미리
       var s = GB.state.get();
       setup();
       if (!rt || rt.day !== s.day || rt.shop !== s.shopStage) { rt = freshRuntime(); s.phase = "영업 준비"; }

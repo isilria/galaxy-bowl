@@ -267,3 +267,6 @@ button { font-family: inherit; color: inherit; margin: 0; cursor: pointer; }
 /* 낮 화면 큰 단추: 지도 아래 줄 안에 들어가서 우주선을 안 가려요 */
 .rb.wide { flex-direction: row; width: auto; height: calc(72px * var(--u)); padding: 0 calc(22px * var(--u)) 0 calc(18px * var(--u)); border-radius: calc(26px * var(--u)); gap: calc(9px * var(--u)); }
 .rb.wide span:not(.ic) { font-family: var(--font-title); font-weight: 400; font-size: max(18px, calc(23px * var(--u))); letter-spacing: 0; white-space: nowrap; }
+
+/* 직접 조리: 왼쪽 위 나가기, 오른쪽 위 차례·설정 */
+.cook-x { left: var(--tlx); top: var(--t); } .cook-m { right: var(--r); top: var(--t); }
