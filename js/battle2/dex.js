@@ -1,0 +1,86 @@
+/* 전투 시험판의 속성·능력치·마법 (사용자 결정: 속성 화·풍·수·지·흑·무, 몬스터에게도 속성, 속성마다 마법 두어 개에 레벨로 해금)
+   본편 자료(js/battle/data.js)를 베껴 고친 GB.b2dex 를 시험판만 써요. 본편은 그대로
+   숫자와 상성 고리는 우리가 정한 것이라 바꿔도 돼요
+   - 무기(공격력↔방어력)는 방향·엄폐를 타고 속성은 무. 마법(마력↔정신력)은 방향·엄폐를 안 타고 상성을 타요 */
+GB.b2dex = (function () {
+  var D = GB.bdata, o = function () { return Object.assign.apply(null, [{}].concat([].slice.call(arguments))); };
+  // 상성: beats = 이 속성이 이기는 것. 흑은 넷을 이기고 넷에게도 져요
+  var EL = {
+    fire:  { name: "화", full: "불", col: "#ff7a3c", dark: "#a82f12", lite: "#ffe28a", beats: ["wind", "dark"] },
+    wind:  { name: "풍", full: "바람", col: "#5fd08a", dark: "#1d6b48", lite: "#e2ffe4", beats: ["earth", "dark"] },
+    water: { name: "수", full: "물", col: "#4aa8f0", dark: "#1c4f9a", lite: "#d6f3ff", beats: ["fire", "dark"] },
+    earth: { name: "지", full: "땅", col: "#d2a04a", dark: "#6e4718", lite: "#ffe9b8", beats: ["water", "dark"] },
+    dark:  { name: "흑", full: "어둠", col: "#8a5bd6", dark: "#2c1458", lite: "#e6ccff", beats: ["fire", "wind", "water", "earth"] },
+    none:  { name: "무", full: "무속성", col: "#aab0c4", dark: "#4a5068", lite: "#ffffff", beats: [] },
+  };
+  var STRONG = 1.5, SOFT = 0.7;
+  function aff(a, t) {                    // 치는 속성 a → 맞는 쪽 속성 t 의 배수
+    if (!a || !t || !EL[a] || !EL[t] || a === "none" || t === "none") return 1;
+    if (EL[a].beats.indexOf(t) >= 0) return STRONG;
+    return a === t || EL[t].beats.indexOf(a) >= 0 ? SOFT : 1;
+  }
+  function weakTo(t) { return Object.keys(EL).filter(function (a) { return aff(a, t) > 1; }); }
+  function resists(t) { return Object.keys(EL).filter(function (a) { return aff(a, t) < 1; }); }
+
+  /* 능력치 일곱. b = 레벨 1 값, g = 레벨마다 오르는 값
+     hp 체력 · atk 공격력(무기 피해) · def 방어력(무기 막기) · mag 마력(마법 피해와 치유) · res 정신력(마법 막기) · spd 민첩(명중과 회피, 몬스터는 차례) · luk 행운(치명타) */
+  var STAT = [
+    ["hp", "체력", "다 닳으면 기절해요"], ["atk", "공격력", "무기 공격의 피해"], ["def", "방어력", "무기 공격을 덜 아프게"], ["mag", "마력", "마법 피해와 치유의 양"],
+    ["res", "정신력", "마법 공격을 덜 아프게"], ["spd", "민첩", "잘 맞히고 잘 피하기"], ["luk", "행운", "치명타가 날 확률"]];
+  function hero(k, elm, b, g, kind, magic, skills) { return o(D.HERO[k], b, { elm: elm, el: "none", kind: kind, grow: g, magic: magic, skills: skills || D.HERO[k].skills }); }
+  var L = function (lv, id) { return { lv: lv, id: id }; };
+  var HERO = {
+    owner: hero("owner", "fire",  { atk: 10, def: 3, mag: 10, res: 4, spd: 6, luk: 6 }, { hp: 8, atk: 1, def: 0.8, mag: 1, res: 0.8, spd: 0.3, luk: 0.4 }, "slash",
+      [L(1, "ember"), L(1, "pillar"), L(4, "meteor"), L(5, "grasp"), L(6, "shroud"), L(8, "hole")], [L(1, "cheer"), L(2, "bite"), L(5, "sauce"), L(8, "fullcourse")]),
+    nari:  hero("nari", "wind",   { atk: 9, def: 3, mag: 9, res: 4, spd: 9, luk: 9 },  { hp: 7, atk: 1, def: 0.7, mag: 0.9, res: 0.7, spd: 0.5, luk: 0.6 }, "slash",
+      [L(1, "gust"), L(1, "tail"), L(4, "twister"), L(7, "m2")], [L(1, "cheer"), L(1, "tray"), L(2, "bite")]),
+    rock:  hero("rock", "earth",  { atk: 13, def: 6, mag: 7, res: 3, spd: 3, luk: 3 }, { hp: 10, atk: 1.1, def: 1, mag: 0.8, res: 0.6, spd: 0.2, luk: 0.2 }, "blunt",
+      [L(1, "stone"), L(1, "wall"), L(4, "quake"), L(7, "m2")], [L(1, "taunt"), L(1, "cover"), L(2, "headbutt")]),
+    ciel:  hero("ciel", "water",  { atk: 7, def: 2, mag: 13, res: 7, spd: 8, luk: 5 }, { hp: 6, atk: 0.7, def: 0.6, mag: 1.3, res: 1, spd: 0.3, luk: 0.3 }, "blunt",
+      [L(1, "drop"), L(1, "frost"), L(3, "rain"), L(4, "blizzard"), L(7, "m2")], [L(1, "heal"), L(2, "veil")]),
+  };
+
+  /* 마법. pow × 마력 = 피해. at: foe(적 하나) · line(앞쪽 일자) · cell(칸을 골라 둘레까지) · self(내 둘레) · ally(동료)
+     area: one · cross(다섯 칸) · box(아홉 칸) · row(가로 세 칸). re = 지형 반응 (fire 태우기 · ice 얼리기 · water 불 끄기 · wind 불 번지게, 증기 걷기) */
+  function M(el, name, ki, at, x) { return o({ el: el, name: name, ki: ki, at: at, magic: true, to: at === "line" ? "foe" : at, area: "one", rng: 3, mult: 0 }, x); }
+  var MAGIC = {
+    ember:    M("fire", "불씨", 1, "foe", { mult: 1.2, re: "fire", text: "3칸 안 적 하나에게 불씨를 던져요. 풀숲에 불이 붙어요." }),
+    pillar:   M("fire", "불기둥", 2, "cell", { mult: 1.3, area: "cross", re: "fire", text: "고른 칸과 위아래 옆 다섯 칸에서 불기둥이 솟아요." }),
+    meteor:   M("fire", "유성", 3, "cell", { mult: 2, area: "box", rng: 4, re: "fire", noise: 2, text: "별똥별을 떨어뜨려 아홉 칸을 덮쳐요. 소란 +2." }),
+    gust:     M("wind", "바람 칼", 1, "line", { mult: 1.2, shape: "line", rng: 4, sweep: true, kind: "slash", re: "wind", text: "앞쪽 일자 4칸을 베고 지나가요. 치명타로 잡으면 재료 ★★★예요." }),
+    tail:     M("wind", "순풍", 1, "ally", { rng: 3, steps: 3, text: "3칸 안 동료나 내가 이번 차례에 행동력 없이 3칸 더 걸어요." }),
+    twister:  M("wind", "회오리", 3, "cell", { mult: 1.7, area: "box", rng: 4, re: "wind", text: "아홉 칸을 휩쓸어요. 타는 풀숲이 있으면 불이 크게 번져요." }),
+    drop:     M("water", "물방울 탄", 1, "foe", { mult: 1.2, re: "water", text: "3칸 안 적 하나를 맞혀요. 타는 불도 꺼요." }),
+    frost:    M("water", "서리 숨결", 2, "line", { mult: 1.4, shape: "line", sweep: true, re: "ice", text: "앞쪽 일자 3칸의 적 모두. 물을 얼려 길을 내요." }),
+    rain:     M("water", "치유의 비", 2, "cell", { heal: 1.5, area: "box", re: "water", text: "아홉 칸 안 우리 편을 모두 치유하고 불을 꺼요." }),
+    blizzard: M("water", "눈보라", 3, "cell", { mult: 1.5, area: "box", rng: 4, re: "ice", slow: 2, text: "아홉 칸을 얼려요. 맞은 적은 걸음 −2칸." }),
+    stone:    M("earth", "돌 던지기", 1, "foe", { mult: 1.4, kind: "blunt", text: "3칸 안 적 하나에게 바위를 던져요." }),
+    wall:     M("earth", "돌벽 세우기", 1, "cell", { area: "row", wall: 3, text: "가로 세 칸에 3차례 동안 완전 엄폐 벽을 세워요. 몬스터의 길도 막아요." }),
+    quake:    M("earth", "지진", 3, "self", { mult: 1.7, area: "wide", rng: 3, slow: 1, noise: 2, text: "내 둘레 3칸 안 적 모두. 맞으면 걸음 −1칸. 소란 +2." }),
+    grasp:    M("dark", "그림자 손", 1, "foe", { mult: 1.1, drain: 0.5, text: "3칸 안 적 하나를 움켜쥐고, 준 피해의 절반만큼 내 체력을 채워요." }),
+    shroud:   M("dark", "어둠 장막", 2, "self", { area: "wide", rng: 2, dim: 0.3, hush: 4, text: "2칸 안 우리 편을 가려요. 이번 적 차례에 맞을 확률 −30%, 소란 −4." }),
+    hole:     M("dark", "작은 블랙홀", 3, "cell", { mult: 1.8, area: "box", rng: 4, slow: 9, text: "아홉 칸을 집어삼켜요. 맞은 적은 다음 차례에 못 걸어요." }),
+    m2:       { passive: true, magic: true, name: "마법 다듬기", text: "모든 마법의 피해와 치유가 20% 올라요." },
+  };
+  var SKILL = o(D.SKILL, MAGIC);
+  Object.keys(D.SKILL).forEach(function (k) { if (MAGIC[k]) return; var q = D.SKILL[k]; SKILL[k] = o(q, { el: "none", kind: q.el === "slash" ? "slash" : "blunt" }); });
+
+  // 몬스터: 속성과 능력치. mg = 마법으로 치는 몬스터 (정신력으로 막아요)
+  var MX = {
+    rat:    { elm: "none",  mag: 0, res: 0, luk: 6 },
+    shroom: { elm: "dark",  mag: 6, res: 3, luk: 3, mg: true },
+    snail:  { elm: "earth", mag: 0, res: 1, luk: 2 },
+    toad:   { elm: "water", mag: 6, res: 4, luk: 4, mg: true },
+    crab:   { elm: "water", mag: 0, res: 1, luk: 4 },
+    dillo:  { elm: "earth", mag: 0, res: 2, luk: 4 },
+    pepper: { elm: "fire",  mag: 9, res: 5, luk: 6, mg: true },
+    rabbit: { elm: "wind",  mag: 0, res: 3, luk: 9 },
+  }, MON = {};
+  Object.keys(D.MON).forEach(function (k) { MON[k] = o(D.MON[k], MX[k] || { elm: "none", mag: 0, res: 0, luk: 4 }); delete MON[k].weak; });
+  MON.snail.tip = "앞과 옆은 껍데기가 무기를 막아요. 뒤로 돌아가거나 마법을 쓰세요.";
+  MON.pepper.tip = "3칸 밖에서 불씨를 던져요. 불로 치면 오히려 체력을 채워 줘요. 물 마법에 약해요.";
+  var WEEK_HP = [1, 1.1, 1.25, 1.4];         // 주차마다 몬스터 체력 (마법이 생긴 만큼)
+
+  var GEAR = o(D.GEAR); GEAR.gear_laser_sword = o(GEAR.gear_laser_sword, { el: "none", kind: "slash" }); GEAR.gear_heat_pistol = o(GEAR.gear_heat_pistol, { re: "fire" }); GEAR.gear_cryo_rifle = o(GEAR.gear_cryo_rifle, { el: "water", re: "ice" });
+  return o(D, { EL: EL, STAT: STAT, aff: aff, weakTo: weakTo, resists: resists, STRONG: STRONG, SOFT: SOFT, HERO: HERO, SKILL: SKILL, MON: MON, WEEK_HP: WEEK_HP, GEAR: GEAR });
+})();

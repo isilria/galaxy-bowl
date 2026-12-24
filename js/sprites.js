@@ -4,6 +4,7 @@
    - 그림이 아직 안 왔거나 없는 사람이면 false를 돌려줘서, 부르는 쪽이 옛 자리 그림을 그려요 */
 GB.spr = (function () {
   var D = GB.sprData || { v: "", who: {} }, cache = {}, INK = "#2a1b24";
+  function faceSet(k) { return GB.b2data && has(k, "d") ? "d" : "b"; }       // 얼굴로 쓸 그림: 시험판은 마름모 그림, 본편은 전과 같이
   function has(who, set) { return !!(D.who[who] && D.who[who][set]); }
   function load(who, set) {
     var k = who + "_" + set; if (cache[k]) return cache[k];
@@ -110,7 +111,7 @@ GB.spr = (function () {
   (D.faces || []).forEach(function (k) { FACE[k] = 1; });
   /* 몬스터 작은 얼굴: 앞모습 그림에서 얼굴 둘레만 잘라 동그라미에 담아요 */
   function monFace(c, who, x, y, r) {
-    var st = has(who, "d") ? "d" : "b"; if (!ready(who, st)) return false;
+    var st = faceSet(who); if (!ready(who, st)) return false;
     var m = frame(who, st, st === "d" ? "r_se_0" : "r_d_0"), im = load(who, st).img, z = (D.who[who].f || [0, -60, 60]), k = r / z[2];
     c.save(); c.beginPath(); c.arc(x, y, r, 0, 7); c.clip(); c.imageSmoothingQuality = "high"; c.drawImage(im, m[0], m[1], m[2], m[3], x + (m[4] - z[0]) * k, y + (m[5] - z[1]) * k, m[2] * k, m[3] * k); c.restore(); return true;
   }
@@ -123,5 +124,5 @@ GB.spr = (function () {
     if (group === "hunt" && s && s.exp && s.exp.rooms) s.exp.rooms.forEach(function (r) { (r.mons || []).forEach(function (m) { load(m.k || m, "b"); }); });
     if (group === "station") load("owner", "b");
   }
-  return { has: has, load: load, ready: ready, waiting: waiting, draw: draw, frame: frame, dirOf: dirOf, side: side, SCALE: SCALE, battle: battle, held: held, monFace: monFace, preload: preload, faceSet: function (k) { return has(k, "d") ? "d" : "b"; }, hasFace: function (k) { return !!FACE[k]; } };
+  return { has: has, load: load, ready: ready, waiting: waiting, draw: draw, frame: frame, dirOf: dirOf, side: side, SCALE: SCALE, battle: battle, held: held, monFace: monFace, preload: preload, faceSet: faceSet, hasFace: function (k) { return !!FACE[k]; } };
 })();

@@ -8,10 +8,10 @@
    - 지형 반응 셋: 불은 풀숲을 태우고 얼음을 녹여요 · 얼음은 물을 얼려 길을 내요 · 번개는 이어진 물에 선 모두에게 퍼져요 */
 GB.rules2 = (function () {
   var W = 24, H = 18, DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]];
-  var B = GB.bdata, M2 = GB.b2data;
+  var B = GB.b2dex, M2 = GB.b2data;
   var RULE = {
     side: { hit: 0.10, dmg: 1.10, crit: 0.15 }, back: { hit: 0.20, dmg: 1.25, crit: 0.30 }, front: { hit: 0, dmg: 1, crit: 0 },
-    hitMelee: 0.90, hitGun: 0.80, hitMon: 0.75, hitMax: 0.95, half: 0.25, full: 0.50, graze: 0.3, crit: 0.10, critMul: 1.5,
+    hitMelee: 0.90, hitGun: 0.80, hitMon: 0.75, hitMax: 0.95, half: 0.25, full: 0.50, graze: 0.3, crit: 0.04, luk: 0.01, critMul: 1.5, hitMagic: 0.95, foeAff: 0.5, wise: 1.2, shell: 0.5,
     fog: 0.20, streak: 0.10, overwatch: 0.15, defPer: 0.04, defMax: 0.6, finishAt: 0.30, guard: 0.6, brace: 0.5, crateHp: 30, ap: 4, kiMax: 3,
     up: 0.10, upDmg: 0.10, fall: 10, sight: 4, sightGrass: 2, blastEar: 5, geyser: 12, beat: 3, rest: 0.15,
     tank: { gas: { dmg: 20, el: "fire" }, frost: { dmg: 8, el: "ice" }, volt: { dmg: 14, el: "volt" } }, tankRng: 3, burn: 10, iceT: 3, iceSlow: 2,
@@ -43,22 +43,24 @@ GB.rules2 = (function () {
   function heroStats(k, rec) {
     var h = B.HERO[k], lv = rec.lv || 1, tr = rec.traits || {}, g = worn(rec);
     var war = [6, 10].filter(function (l) { return tr[l] === "war"; }).length;
-    return { max: h.hp + 8 * (lv - 1) + war * 15 + g.hp, atk: h.atk + (lv - 1) + war * 2 + g.atk, def: h.def + (lv - 1) + g.def, mv: h.mv + g.mv, gear: g, apMax: RULE.ap + (lv >= 4 ? 1 : 0) + (lv >= 8 ? 1 : 0),
+    function up(s) { return Math.round(h[s] + (h.grow[s] || 0) * (lv - 1)); }
+    return { max: up("hp") + war * 15 + g.hp, atk: up("atk") + war * 2 + g.atk, def: up("def") + g.def, mag: up("mag") + war * 2, res: up("res"), spd: up("spd"), luk: up("luk"), mv: h.mv + g.mv, gear: g, apMax: RULE.ap + (lv >= 4 ? 1 : 0) + (lv >= 8 ? 1 : 0),
+             kiMax: RULE.kiMax + (lv >= 4 ? 1 : 0) + (lv >= 8 ? 1 : 0), magics: h.magic.filter(function (s) { return s.lv <= lv; }).map(function (s) { return s.id; }),
              skills: h.skills.filter(function (s) { return s.lv <= lv; }).map(function (s) { return s.id; }).concat(tr[3] === "war" ? [h.extra] : []) };
   }
   function base(o) {
     return Object.assign({ x: 0, y: 0, fx: 0, fy: -1, ap: 0, ki: 0, moved: 0, acted: false, sleep: 0, veil: 0, guard: 1, still: false, over: false, streak: 0, face: false,
-                           protect: null, taunt: null, buff: 0, pot: {}, slow: 0, slowT: 0, bait: null, roll: null, dizzy: 0, improv: false, clock: 0, elite: false }, o);
+                           protect: null, taunt: null, dim: 0, free: 0, buff: 0, pot: {}, slow: 0, slowT: 0, bait: null, roll: null, dizzy: 0, improv: false, clock: 0, elite: false }, o);
   }
   function hero(k, rec, hp) {
     var h = B.HERO[k], st = heroStats(k, rec), G = st.gear, wp = G.weapon || h;
-    return base({ uid: k, key: k, side: 0, id: h.id, name: h.name, race: h.race, lv: rec.lv || 1, hp: Math.min(st.max, hp == null ? st.max : hp), max: st.max, atk: st.atk, def: st.def, spd: h.spd, mv: st.mv,
+    return base({ uid: k, key: k, side: 0, id: h.id, name: h.name, race: h.race, lv: rec.lv || 1, hp: Math.min(st.max, hp == null ? st.max : hp), max: st.max, atk: st.atk, def: st.def, mag: st.mag, res: st.res, luk: st.luk, spd: st.spd, mv: st.mv, elm: h.elm, kind: wp.kind || h.kind, re: wp.re || null, kiMax: st.kiMax, ki: 1, wise: st.magics.indexOf("m2") >= 0 ? RULE.wise : 1, magics: st.magics.filter(function (m) { return m !== "m2"; }),
                   rng: wp.rng, shape: "man", el: wp.el, gun: wp.rng > 1, critUp: G.crit, elUp: G.up, chill: G.chill, pick: G.pick, cover1: G.cover1, apMax: st.apMax, skills: st.skills, improv: h.race === "terran" });
   }
   function monster(kind, i, week, elite) {
-    var m = B.MON[kind], a = m.atk * B.WEEK_ATK[Math.max(0, Math.min(3, week - 1))] * (elite ? 1.5 : 1), hp = Math.round(m.hp * (elite ? 1.5 : 1));
-    return base({ uid: "m" + i, key: kind, side: 1, id: m.id, name: (elite ? "강한 " : "") + m.name, hp: hp, max: hp, atk: a, def: m.def, spd: m.spd, mv: m.mv,
-                  rng: m.rng, shape: m.shape, el: "mon", weak: m.weak, gun: m.rng > 1, elite: !!elite, fy: 1 });
+    var m = B.MON[kind], a = m.atk * B.WEEK_ATK[Math.max(0, Math.min(3, week - 1))] * (elite ? 1.5 : 1), hp = Math.round(m.hp * B.WEEK_HP[Math.max(0, Math.min(3, week - 1))] * (elite ? 1.5 : 1));
+    return base({ uid: "m" + i, key: kind, side: 1, id: m.id, name: (elite ? "강한 " : "") + m.name, hp: hp, max: hp, atk: a, def: m.def, mag: m.mg ? a : m.mag, res: m.res, luk: m.luk, spd: m.spd, mv: m.mv, elm: m.elm, mg: !!m.mg, kind: "blunt",
+                  rng: m.rng, shape: m.shape, el: m.elm, gun: m.rng > 1, elite: !!elite, fy: 1 });
   }
 
   // 무리 넷: 가까운 1은 쉽고, 먼 4는 다음 주차만큼 세요
@@ -149,9 +151,13 @@ GB.rules2 = (function () {
     for (var i = 0; i < q.length; i++) { var c = un(q[i]); DIRS.forEach(function (d) { var k = key(c.x + d[0], c.y + d[1]); if (!seen[k] && wet(S, k)) { seen[k] = 1; q.push(k); } }); }
     return q;
   }
-  function reacts(S, k, el) { return el === "fire" ? S.ter[k] === "grass" && !S.burn[k] || !!S.ice[k] : el === "ice" ? wet(S, k) || !!S.burn[k] : el === "volt" ? wet(S, k) : false; }
+  function reacts(S, k, el) { return el === "fire" ? S.ter[k] === "grass" && !S.burn[k] || !!S.ice[k] : el === "ice" ? wet(S, k) || !!S.burn[k] : el === "volt" ? wet(S, k) : el === "water" ? !!S.burn[k] : el === "wind" ? !!S.burn[k] || !!S.fog[k] : false; }
   function react(S, cs, el, ev) {          // 불·얼음이 닿은 칸이 바뀌어요
     var ks = cs.map(function (c) { return key(c.x, c.y); }).filter(function (k) { return reacts(S, k, el); }); if (!ks.length) return;
+    if (el === "wind") {                   // 바람: 증기를 걷고, 타는 불을 옆 풀숲으로 바로 번지게
+      var fg = ks.filter(function (k) { return S.fog[k]; }), nx = {}; fg.forEach(function (k) { delete S.fog[k]; }); if (fg.length) ev.push({ t: "clearfog", ks: fg });
+      ks.forEach(function (k) { if (S.burn[k]) { var c = un(k); around(c.x, c.y).forEach(function (q) { nx[key(q.x, q.y)] = 1; }); } }); react(S, Object.keys(nx).map(un).filter(function (c) { return S.ter[key(c.x, c.y)] === "grass"; }), "fire", ev); return;
+    }
     var a = [], z = [];
     ks.forEach(function (k) {
       var c = un(k);
@@ -165,7 +171,7 @@ GB.rules2 = (function () {
     var ks = around(x, y).map(function (c) { return key(c.x, c.y); });
     if (kind === "volt") pool(S, ks).forEach(function (k) { if (ks.indexOf(k) < 0) ks.push(k); }); return ks;
   }
-  function chill(u) { u.slow = Math.max(u.slowT > 0 ? u.slow : 0, RULE.iceSlow); u.slowT = Math.max(u.slowT, u.side ? 1 : 2); }
+  function chill(u, n) { u.slow = Math.max(u.slowT > 0 ? u.slow : 0, n || RULE.iceSlow); u.slowT = Math.max(u.slowT, u.side ? 1 : 2); }
   function boom(S, x, y, ev) {              // 통 터짐: 가스(불) · 얼음 · 전기(번개). 옆의 통도 이어서 터져요
     var kind = S.cover[key(x, y)].gas, T = RULE.tank[kind], ks = tankCells(S, x, y, kind), next = [];
     delete S.cover[key(x, y)]; ev.push({ t: "boom", x: x, y: y, kind: kind, ks: ks });
@@ -266,8 +272,8 @@ GB.rules2 = (function () {
     return res;
   }
   function pathTo(rch, k) { var p = []; while (k && rch[k] && rch[k].prev) { p.unshift(un(k)); k = rch[k].prev; } return p; }
-  function stepsLeft(S, u) { if (u.still || u.sleep) return 0; if (!u.side && quiet(S)) return Math.max(0, RULE.march - u.moved); return Math.max(0, Math.min(u.ap, u.mv - (u.slowT > 0 ? u.slow : 0) - u.moved)); }
-  function apLeft(S, u, d) { return quiet(S) ? u.ap : u.ap - d; }          // 그만큼 걷고 남는 행동력 (조용할 때는 걷기가 공짜)
+  function stepsLeft(S, u) { if (u.still || u.sleep) return 0; if (!u.side && quiet(S)) return Math.max(0, RULE.march - u.moved); return (u.free || 0) + Math.max(0, Math.min(u.ap, u.mv - (u.slowT > 0 ? u.slow : 0) - u.moved)); }
+  function apLeft(S, u, d) { return quiet(S) ? u.ap : u.ap - Math.max(0, d - (u.free || 0)); }          // 그만큼 걷고 남는 행동력 (조용할 때는 걷기가 공짜)
   function field(S, list, u) {       // 목표까지 걸음 값 (사람은 무시, 오르막·물 셈)
     var D = {}, q = [], i, n, fk = S.fc && (u && u.side && SWIM[u.key] ? "w" : "") + list.map(function (t) { return t.x + "," + t.y; }).join(";"); if (fk && S.fc[fk]) return S.fc[fk]; if (fk) S.fc[fk] = D;
     function put(d, c) { (q[d] = q[d] || []).push(c); }
@@ -316,13 +322,13 @@ GB.rules2 = (function () {
     }
     return dx + dy <= spec.rng;
   }
-  function weaponSpec(u) { return { rng: u.rng, shape: u.shape, mult: 1, el: u.el, name: "공격", weapon: true }; }
-  function skillSpec(id) { var k = B.SKILL[id]; return { rng: k.rng, shape: k.shape || "man", mult: k.mult || 1, el: k.el, name: k.name, skill: id, hits: k.hits || 1, push: k.push, sweep: k.sweep }; }
+  function weaponSpec(u) { return { rng: u.rng, shape: u.shape, mult: 1, el: u.el, kind: u.kind, re: u.re, name: "공격", weapon: true, magic: !!u.mg }; }
+  function skillSpec(id) { var k = B.SKILL[id]; return { rng: k.rng, shape: k.shape || "man", mult: k.mult || 1, el: k.el, kind: k.kind, re: k.re, magic: !!k.magic, drain: k.drain, slow: k.slow, name: k.name, skill: id, hits: k.hits || 1, push: k.push, sweep: k.sweep }; }
 
   // 한 번 치면 어떻게 되나 (p = 치는 자리)
   function calc(S, a, t, p, spec, opt) {
     opt = opt || {};
-    var D = dist(p, t), cv = coverOf(S, p, t), dir = cv ? "front" : sideOf(p, t), R = RULE[dir];
+    var D = dist(p, t), spell = spec.magic && !a.side, cv = spell ? null : coverOf(S, p, t), dir = cv || spell ? "front" : sideOf(p, t), R = RULE[dir];      // 마법은 방향과 엄폐를 안 타요
     var hit = a.side ? RULE.hitMon : (spec.weapon && a.gun && D > 1 ? RULE.hitGun : RULE.hitMelee);
     if (spec.weapon && a.rng > 1 && D === a.rng) hit -= 0.10;
     hit += R.hit + a.streak * RULE.streak + (a.pot.hit || 0);
@@ -332,24 +338,24 @@ GB.rules2 = (function () {
     if (opt.over) hit -= RULE.overwatch;
     var dh = ht(S, p) - ht(S, t);                                                // 높은 데서 칠수록 잘 맞고 세요
     hit += RULE.up * dh;
-    hit -= Math.min(0.10, Math.max(0, t.spd - 6) * 0.01);
+    hit += Math.max(-0.10, Math.min(0.10, (a.spd - t.spd) * 0.01)); if (t.dim) hit -= t.dim;       // 민첩
+    if (spell) hit = RULE.hitMagic;
     hit = Math.max(0.10, Math.min(RULE.hitMax, hit));
-    var crit = RULE.crit + R.crit + (a.critUp || 0), m = spec.mult * R.dmg * (1 + RULE.upDmg * Math.max(0, dh));
-    if (!spec.weapon && a.elUp && a.elUp[spec.el]) m *= 1 + a.elUp[spec.el];
+    var crit = RULE.crit + a.luk * RULE.luk + R.crit + (a.critUp || 0), m = spec.mult * R.dmg * (1 + RULE.upDmg * Math.max(0, dh));
+    var up = !spec.weapon && a.elUp && (a.elUp[spec.el] || a.elUp[spec.kind]); if (up) m *= 1 + up; if (spell) m *= a.wise || 1;
     if (spec.weapon && a.gun && D === 1 && !a.side) m *= 0.7;                 // 총은 바로 옆에서 약해요
     if (a.buff > 0) m *= 1.2;
     if (a.pot.atkT > 0) m *= 1 + a.pot.atk;
-    var weak = t.weak && t.weak === spec.el;
-    if (weak) m *= 1.5;
+    var af = B.aff(spec.el, t.elm); if (a.side) af = 1 + (af - 1) * RULE.foeAff; m *= af;                                   // 상성
     var shell = t.side && B.MON[t.key].shell && dir !== "back";
-    if (shell && spec.el === "slash") m *= 0.5;
-    var df = t.def + (shell ? 3 : 0) + (t.pot.defT > 0 ? t.pot.def : 0) + (t.roll ? 3 : 0), v = a.atk * m * (1 - Math.min(RULE.defMax, RULE.defPer * df));
+    if (shell && !spec.magic) m *= RULE.shell;
+    var df = (spec.magic ? t.res : t.def + (shell ? 2 : 0)) + (t.pot.defT > 0 ? t.pot.def : 0) + (t.roll ? 3 : 0), v = (spell ? a.mag : a.atk) * m * (1 - Math.min(RULE.defMax, RULE.defPer * df));
     if (t.race === "krag" && dir === "front") v *= 0.7;
     v *= t.guard;
     var lo = Math.max(1, Math.round(v * 0.9)), hi = Math.max(1, Math.round(v * 1.1));
     var ev = hit * v * (1 + crit * (RULE.critMul - 1)) + (1 - hit) * v * RULE.graze;
-    if (t.side && B.MON[t.key].fireproof && spec.el === "fire") return { hit: hit, crit: 0, base: v, lo: lo, hi: hi, ev: 0.01, dir: dir, cover: cv ? cv.kind : null, soak: true, dh: dh, hits: spec.hits || 1 };   // 불을 먹고 나아요
-    return { claw: !!claw, dh: dh, hit: hit, crit: crit, base: v, lo: lo, hi: hi, ev: t.veil ? 0.01 : ev * (spec.hits || 1), dir: dir, cover: cv ? cv.kind : null, coverId: cv ? cv.id : null, weak: !!weak, shell: !!shell, veil: !!t.veil, hits: spec.hits || 1 };
+    if (t.side && B.MON[t.key].fireproof && spec.el === "fire") return { hit: hit, crit: 0, base: v, lo: lo, hi: hi, ev: 0.01, dir: dir, cover: cv ? cv.kind : null, soak: true, magic: spell, af: af, dh: dh, hits: spec.hits || 1 };   // 불을 먹고 나아요
+    return { claw: !!claw, dh: dh, hit: hit, crit: crit, base: v, lo: lo, hi: hi, ev: t.veil ? 0.01 : ev * (spec.hits || 1), dir: dir, cover: cv ? cv.kind : null, coverId: cv ? cv.id : null, af: af, magic: spell, weak: af > 1, soft: af < 1, shell: !!shell && !spec.magic, veil: !!t.veil, hits: spec.hits || 1 };
   }
 
   function faceTo(u, p) {
@@ -371,7 +377,7 @@ GB.rules2 = (function () {
     var hits = spec.hits || 1;
     for (var i = 0; i < hits && t.hp > 0; i++) {
       var c = calc(S, a, t, a, spec, opt), roll = rnd(), kind, dmg, mult = opt.mult || 1, isCrit = false;
-      var e = { t: "hit", a: a.uid, u: t.uid, dir: c.dir, el: spec.el, skill: spec.skill || null, gun: dist(a, t) > 1, fx: a.fx, fy: a.fy, over: !!opt.over };
+      var e = { t: "hit", a: a.uid, u: t.uid, dir: c.dir, el: spec.el, kind0: spec.kind, mg: !!c.magic, soft: c.soft, skill: spec.skill || null, gun: dist(a, t) > 1, fx: a.fx, fy: a.fy, over: !!opt.over };
       if (c.soak) { var sk = Math.min(t.max - t.hp, Math.round(c.base * 0.5)); t.hp += sk; ev.push({ t: "text", uid: t.uid, text: "불을 먹었어요!", c: "#ffb86b" }, { t: "heal", u: t.uid, n: sk, hp: t.hp }); a.pot.hit = 0; continue; }
       if (t.veil) { t.veil = 0; e.kind = "veil"; e.dmg = 0; e.hp = t.hp; ev.push(e); continue; }
       if (opt.sure || roll < c.hit) {
@@ -386,14 +392,16 @@ GB.rules2 = (function () {
       if (t.sleep && t.hp > 0) { t.sleep = 0; e.woke = true; }
       e.kind = kind; e.dmg = dmg; e.hp = t.hp; e.weak = c.weak;
       ev.push(e);
-      if (t.hp <= 0) down(S, a, t, { el: opt.el || spec.el, dir: c.dir, crit: isCrit }, ev);
+      if (spec.drain && a.hp < a.max) { var dn = Math.min(a.max - a.hp, Math.round(real * spec.drain)); if (dn > 0) { a.hp += dn; ev.push({ t: "heal", u: a.uid, n: dn, hp: a.hp }); } }
+      if (spec.slow && spec.magic && kind !== "graze" && t.hp > 0) { chill(t, spec.slow); ev.push({ t: "text", uid: t.uid, text: spec.slow > 5 ? "꼼짝 못 해요!" : "걸음 −" + spec.slow, c: B.EL[spec.el].lite }); }
+      if (t.hp <= 0) down(S, a, t, { el: opt.el || spec.el, kind: spec.kind, dir: c.dir, crit: isCrit }, ev);
     }
     a.pot.hit = 0;
     if (t.side && !t.awake) wakeGroup(S, t.grp, ev);
     var c0 = { x: t.x, y: t.y };
     if (spec.push && t.hp > 0) push(S, a, t, ev);
-    if (spec.el === "ice" && ter(S, c0) === "water" && t.hp > 0) { chill(t); ev.push({ t: "text", uid: t.uid, text: "발이 얼었어요! 걸음 −" + RULE.iceSlow, c: "#bfeaff" }); }
-    if (spec.el === "fire" || spec.el === "ice") react(S, [c0], spec.el, ev);
+    if (spec.re === "ice" && ter(S, c0) === "water" && t.hp > 0) { chill(t); ev.push({ t: "text", uid: t.uid, text: "발이 얼었어요! 걸음 −" + RULE.iceSlow, c: "#bfeaff" }); }
+    if (spec.re && !opt.area) react(S, [c0], spec.re, ev);
     return t;
   }
   function push(S, a, t, ev) {          // 한 칸 밀기. 낮은 데로 밀리면 떨어져서 다치고 등을 보여요
@@ -405,7 +413,7 @@ GB.rules2 = (function () {
   }
   // 쓰러뜨린 방법으로 재료 ★이 정해져요
   function lootStar(S, t, how) {
-    var star = how.el === "fire" ? 1 : how.el === "slash" && (how.dir === "back" || how.crit) ? 3 : 2;
+    var star = how.el === "fire" ? 1 : how.kind === "slash" && (how.dir === "back" || how.crit) ? 3 : 2;
     if (t.elite) star = 3;
     if (S.auto) star = Math.max(1, star - 1);
     return star;
@@ -420,7 +428,7 @@ GB.rules2 = (function () {
       got.push({ id: l.id, n: n });
     });
     S.xp += m.xp * (t.elite ? 2 : 1);
-    ev.push({ t: "ko", u: t.uid, loot: got, star: star, clean: how.el === "slash" && star === 3 && !t.elite, cooked: how.el === "fire" });
+    ev.push({ t: "ko", u: t.uid, loot: got, star: star, clean: how.kind === "slash" && star === 3 && !t.elite, cooked: how.el === "fire" });
   }
 
   // ── 우리 편 행동 (모두 '일어난 일' 목록을 돌려줌) ────────
@@ -429,7 +437,7 @@ GB.rules2 = (function () {
     var r = reach(S, u, stepsLeft(S, u)), k = key(x, y), c = r[k];
     if (!c || !c.d || c.noStop) return null;
     var p = pathTo(r, k), from = { x: u.x, y: u.y }, last = p.length > 1 ? p[p.length - 2] : from;
-    u.x = x; u.y = y; u.ap = apLeft(S, u, c.d); u.moved += c.d; u.fx = dir ? dir[0] : x - last.x; u.fy = dir ? dir[1] : y - last.y; u.face = !!dir;
+    u.x = x; u.y = y; u.ap = apLeft(S, u, c.d); var fr = quiet(S) ? 0 : Math.min(u.free || 0, c.d); u.free -= fr; u.moved += c.d - fr; u.fx = dir ? dir[0] : x - last.x; u.fy = dir ? dir[1] : y - last.y; u.face = !!dir;
     var ev = [{ t: "move", u: u.uid, path: p, fx: u.fx, fy: u.fy }]; notice(S, ev); return ev;
   }
   // 함께 걷기: 앞사람이 간 곳 둘레로 나머지도 (들키는 칸에는 안 들어가요)
@@ -450,29 +458,73 @@ GB.rules2 = (function () {
   function apCost(u, id) { return id === "cover" && u.cover1 ? 1 : 2; }
   function canSkill(u, id) { return !u.acted && !u.sleep && u.ap >= apCost(u, id) && u.ki >= kiCost(u, id); }
   function pay(u, id) { var c = kiCost(u, id); if (c < B.SKILL[id].ki) u.improv = false; u.ki -= c; act(u, apCost(u, id)); }
+  function cry(u, id, cells, x, y) { return B.SKILL[id].magic ? { t: "magic", u: u.uid, id: id, el: B.SKILL[id].el, cells: cells || [], x: x, y: y } : { t: "skill", u: u.uid, id: id }; }
   function act(u, n) { u.ap -= n || 2; u.acted = true; }
 
   function attack(S, u, t, skill, mult) {
     var spec = skill ? skillSpec(skill) : weaponSpec(u), ev = [];
     if (skill ? !canSkill(u, skill) : (u.acted || u.ap < 2 || u.sleep)) return null;
     if (!inRange(S, u, t, spec)) return null;
-    if (skill) { pay(u, skill); ev.push({ t: "skill", u: u.uid, id: skill }); } else act(u);
+    if (skill) { pay(u, skill); faceTo(u, t); ev.push(cry(u, skill, spec.sweep ? lineCells(S, u, u.fx, u.fy, spec.rng) : [{ x: t.x, y: t.y }], t.x, t.y)); } else act(u);
     if (spec.sweep) {
       faceTo(u, t);
       lineCells(S, u, u.fx, u.fy, spec.rng).forEach(function (c) { var v = at(S, c.x, c.y); if (v && v.side !== u.side) strike(S, u, v, spec, ev, { mult: mult }); });
-      react(S, lineCells(S, u, u.fx, u.fy, spec.rng), spec.el, ev);
+      react(S, lineCells(S, u, u.fx, u.fy, spec.rng), spec.re, ev);
     } else strike(S, u, t, spec, ev, { mult: mult });
     u.face = true; check(S, ev);          // 공격하면 공격한 쪽을 봐요
     return ev;
   }
   // 불·얼음 기술을 풀숲이나 물 칸에 바로 쓰기
-  function castOk(S, u, id, q, p) { var sp = skillSpec(id), k = key(q.x, q.y); return !S.cover[k] && !at(S, q.x, q.y) && reacts(S, k, sp.el) && inRange(S, p || u, q, sp); }
+  function castOk(S, u, id, q, p) { var sp = skillSpec(id), k = key(q.x, q.y); return !S.cover[k] && !at(S, q.x, q.y) && reacts(S, k, sp.re) && inRange(S, p || u, q, sp); }
   function cast(S, u, id, q) {
     if (!canSkill(u, id) || !castOk(S, u, id, q)) return null;
-    var sp = skillSpec(id), ev = [{ t: "skill", u: u.uid, id: id }]; pay(u, id); faceTo(u, q); u.face = true; ev.push({ t: "face", u: u.uid, fx: u.fx, fy: u.fy });
+    var sp = skillSpec(id), ev = []; pay(u, id); faceTo(u, q); ev.push(cry(u, id, sp.sweep ? lineCells(S, u, u.fx, u.fy, sp.rng) : [q], q.x, q.y)); u.face = true; ev.push({ t: "face", u: u.uid, fx: u.fx, fy: u.fy });
     var cs = sp.sweep ? lineCells(S, u, u.fx, u.fy, sp.rng) : [q];
     if (sp.sweep) cs.forEach(function (c) { var v = at(S, c.x, c.y); if (v && v.side) strike(S, u, v, sp, ev); });
-    react(S, cs, sp.el, ev); check(S, ev); return ev;
+    react(S, cs, sp.re, ev); check(S, ev); return ev;
+  }
+  /* 칸을 골라 쓰는 마법과 내 둘레 마법. 우리 편은 안 다쳐요 (불붙은 풀숲과 터진 통에는 다쳐요) */
+  function areaCells(S, id, q, p) {        // q = 고른 칸, p = 쓰는 자리
+    var K = B.SKILL[id], out = [], x, y;
+    if (K.area === "cross") out = [[0, 0]].concat(DIRS).map(function (d) { return { x: q.x + d[0], y: q.y + d[1] }; });
+    else if (K.area === "box") out = around(q.x, q.y);
+    else if (K.area === "wide") { for (x = p.x - K.rng; x <= p.x + K.rng; x++) for (y = p.y - K.rng; y <= p.y + K.rng; y++) if (dist(p, { x: x, y: y }) <= K.rng) out.push({ x: x, y: y }); }
+    else if (K.area === "row") { var f = { x: p.x, y: p.y, fx: 0, fy: 0 }; faceTo(f, q); out = [-1, 0, 1].map(function (i) { return { x: q.x + (f.fy ? i : 0), y: q.y + (f.fx ? i : 0) }; }); }
+    else out = [q];
+    return out.filter(function (c) { return inside(c.x, c.y); });
+  }
+  function wallOk(S, c) { var k = key(c.x, c.y); return !S.cover[k] && !at(S, c.x, c.y) && !S.gath[k] && ter(S, c) !== "deep" && S.pads.indexOf(k) < 0 && !S.vents.some(function (v) { return v.x === c.x && v.y === c.y; }) && !(S.wave && S.wave.cells.some(function (w) { return w.x === c.x && w.y === c.y; })); }
+  function spellTo(S, u, id, q, p) {       // 거기에 쓰면 닿는 이들
+    var K = B.SKILL[id]; return areaCells(S, id, q, p || u).map(function (c) { var v = at(S, c.x, c.y); return v === u && p ? null : v; }).concat(p && areaCells(S, id, q, p).some(function (c) { return c.x === p.x && c.y === p.y; }) ? [u] : []).filter(function (v) { return v && (K.heal || K.dim ? !v.side : v.side); });
+  }
+  function spellOk(S, u, id, q, p) {
+    var K = B.SKILL[id]; p = p || u; if (!K || !K.area) return false; if (K.at === "self") return K.dim ? true : spellTo(S, u, id, q || p, p).length > 0;
+    if (!q || K.at !== "cell" || !inside(q.x, q.y) || dist(p, q) > K.rng) return false;
+    if (K.wall) return dist(p, q) > 0 && wallOk(S, q);
+    var l = spellTo(S, u, id, q, p); if (K.heal && l.some(function (v) { return v.hp < v.max; }) || !K.heal && l.length) return true;
+    return !!K.re && areaCells(S, id, q, p).some(function (c) { return reacts(S, key(c.x, c.y), K.re); }) || !K.heal && areaCells(S, id, q, p).some(function (c) { return (S.cover[key(c.x, c.y)] || {}).gas; });
+  }
+  function healOf(u, K) { return Math.round(u.mag * K.heal * (u.wise || 1)); }
+  function spell(S, u, id, q) {
+    if (!canSkill(u, id)) return null; q = q || { x: u.x, y: u.y }; if (!spellOk(S, u, id, q)) return null;
+    var K = B.SKILL[id], cs = areaCells(S, id, q, u), to = spellTo(S, u, id, q), sp = skillSpec(id), ev = []; pay(u, id);
+    if (K.at !== "self" && (q.x !== u.x || q.y !== u.y)) { faceTo(u, q); u.face = true; }
+    if (K.wall) cs = cs.filter(function (c) { return wallOk(S, c); });
+    var m = cry(u, id, cs, q.x, q.y); m.fx = u.fx; m.fy = u.fy; ev.push(m);
+    if (K.wall) cs.forEach(function (c) { S.cover[key(c.x, c.y)] = { kind: "full", id: "cover_wall", turns: K.wall }; ev.push({ t: "wall", x: c.x, y: c.y, id: "cover_wall", full: true }); });
+    if (K.heal) to.forEach(function (v) { var n = Math.min(healOf(u, K), v.max - v.hp); if (n > 0) { v.hp += n; ev.push({ t: "heal", u: v.uid, n: n, hp: v.hp, mg: true }); } });
+    if (K.dim) { to.forEach(function (v) { v.dim = K.dim; ev.push({ t: "text", uid: v.uid, text: "가려졌어요", c: "#e6ccff" }); }); var h = Math.min(S.noise, K.hush); if (h) { S.noise -= h; ev.push({ t: "noise", n: -h, noise: S.noise, need: need(S), stage: S.stage }); } }
+    if (K.mult) { var f = { fx: u.fx, fy: u.fy }; to.forEach(function (v) { if (v.hp > 0) strike(S, u, v, sp, ev, { area: true }); }); u.fx = f.fx; u.fy = f.fy; }
+    if (K.re) react(S, cs, K.re, ev);
+    if (K.mult) cs.forEach(function (c) { var o = S.cover[key(c.x, c.y)]; if (o && o.gas) boom(S, c.x, c.y, ev); });       // 휩쓸린 통은 터져요
+    if (K.noise) noisy(S, K.noise, ev);
+    check(S, ev); return ev;
+  }
+  function spellTest(S0, uid, id, q, p) {  // 쓰면 누가 얼마나 다치고 낫나 (미리보기: 빗나감·치명타 없이). 규칙을 그대로 돌려서 통이 터지는 것까지
+    var S = clone(S0), u = get(S, uid), old = rnd, ev, sum = {}; if (p) { u.x = p.x; u.y = p.y; } rnd = function () { return 0.5; };
+    try { ev = spell(S, u, id, q) || []; } finally { rnd = old; }
+    ev.forEach(function (e) { var k = e.u; if (e.t !== "hit" && e.t !== "burn" && e.t !== "heal") return; var r = sum[k] = sum[k] || { dmg: 0, heal: 0 }; if (e.t === "heal") r.heal += e.n; else { r.dmg += e.dmg; r.ko = e.hp <= 0; if (e.t === "hit") { r.weak = e.weak; r.soft = e.soft; } } });
+    return { hits: Object.keys(sum).map(function (k) { return Object.assign({ u: get(S0, k) }, sum[k]); }), ev: ev };
   }
   function lineCells(S, p, fx, fy, n) {
     var out = [];
@@ -483,7 +535,7 @@ GB.rules2 = (function () {
   function canFinish(S, u, t, p) { return t.side === 1 && !B.MON[t.key].fireproof && t.hp > 0 && t.hp / t.max <= RULE.finishAt && !u.acted && inRange(S, p || u, t, weaponSpec(u)); }
   function finish(S, u, t) {
     if (!canFinish(S, u, t) || u.ap < 2 || u.sleep) return null;
-    var ev = [], sp = weaponSpec(u); act(u); sp.el = "fire";
+    var ev = [], sp = weaponSpec(u); act(u); sp.el = "fire"; sp.re = "fire";
     strike(S, u, t, sp, ev, { sure: true, el: "fire" }); u.face = true; check(S, ev); return ev;
   }
   function breakable(c) { return !!c && c.kind === "half" && !c.g && !c.turns; }
@@ -504,6 +556,7 @@ GB.rules2 = (function () {
     if (k.heal && !k.cure && v.hp >= v.max) return false;
     if (k.cure && v.hp >= v.max && !v.sleep && !v.dozing) return false;
     if (id === "veil" && v.veil) return false;
+    if (id === "tail" && (v.free || v.sleep || v.still || quiet(S))) return false;
     return true;
   }
   function wake(v) { v.sleep = 0; if (v.dozing) { v.dozing = false; v.acted = false; v.moved = 0; } v.ap = v.apMax; }
@@ -545,10 +598,11 @@ GB.rules2 = (function () {
   }
   function help(S, u, v, id) {        // 동료에게 쓰는 기술
     if (!canSkill(u, id) || !allyOk(S, u, id, v)) return null;
-    var k = B.SKILL[id], ev = [{ t: "skill", u: u.uid, id: id }];
+    var k = B.SKILL[id], ev = [cry(u, id, [{ x: v.x, y: v.y }], v.x, v.y)];
     pay(u, id);
+    if (id === "tail") { v.free = k.steps; ev.push({ t: "text", uid: v.uid, text: "걸음 +" + k.steps, c: "#c9ffd9" }); }
     if (k.cure && (v.sleep || v.dozing)) { wake(v); ev.push({ t: "text", uid: v.uid, text: "잠이 깼어요", c: "#c4f5d3" }); }
-    if (k.heal) { var n = Math.min(k.heal, v.max - v.hp); v.hp += n; ev.push({ t: "heal", u: v.uid, n: n, hp: v.hp }); }
+    if (k.heal) { var n = Math.min(k.heal + (id === "heal" ? u.mag : 0), v.max - v.hp); v.hp += n; ev.push({ t: "heal", u: v.uid, n: n, hp: v.hp }); }
     if (id === "cheer") { v.ap = v.apMax; v.moved = 0; v.acted = false; v.still = false; v.guard = 1; v.over = false; ev.push({ t: "text", uid: v.uid, text: "한 번 더!", c: "#ffe08a" }); }
     if (id === "veil") { v.veil = 1; ev.push({ t: "text", uid: v.uid, text: "빛 장막", c: "#fff2b0" }); }
     if (id === "cover") { u.protect = v.uid; ev.push({ t: "text", uid: v.uid, text: "바위돌이 지켜요", c: "#8fdcff" }); }
@@ -675,7 +729,7 @@ GB.rules2 = (function () {
   // 지금 차례를 끝내면 몬스터가 할 일 (차례로 움직여 보며)
   function planAll(S0) {
     var S = lite(S0);
-    return order(S).map(function (m) { var p = plan(S, m); m.x = p.to.x; m.y = p.to.y; if (p.act === "flee") m.hp = 0; if (p.act === "spore") get(S, p.target).sleep = 1; if (p.act === "atk" && B.MON[m.key].fog) steam(S, m, get(S, p.target)); return p; });
+    return order(S).map(function (m) { var p = plan(S, m); m.x = p.to.x; m.y = p.to.y; if (p.act === "flee") m.hp = 0; if (p.act === "spore") get(S, p.target).sleep = 1; if (p.act === "atk") get(S, p.target).veil = 0; if (p.act === "atk" && B.MON[m.key].fog) steam(S, m, get(S, p.target)); return p; });
   }
   /* 방향을 따로 안 정한 사람은 저절로 돌아서요: 가까운 적 쪽을 먼저 보고, 예고된 피해가 더 작아지는 쪽이 있으면 그쪽.
      자리만 보고 정해서 몇 번을 다시 계산해도 같아요 → 화면에 보이는 방향·예고가 실제와 같음 */
@@ -769,7 +823,7 @@ GB.rules2 = (function () {
   function startParty(S) {
     S.ran = false;
     alive(S, 0).forEach(function (u) {
-      u.ap = u.apMax; u.moved = 0; u.acted = false; u.ki = Math.min(RULE.kiMax, u.ki + 1); u.guard = 1; u.still = false; u.over = false; u.protect = null;
+      u.ap = u.apMax; u.moved = 0; u.acted = false; u.free = 0; u.ki = Math.min(u.kiMax, u.ki + 1); u.guard = 1; u.still = false; u.over = false; u.protect = null;
       if (u.slowT > 0) u.slowT--;
       if (u.sleep) { u.sleep--; u.ap = 0; u.acted = true; u.dozing = true; } else u.dozing = false;
     });
@@ -787,7 +841,7 @@ GB.rules2 = (function () {
       l.forEach(function (m) { m.awake = false; }); ev.push({ t: "lost", uids: l.map(function (m) { return m.uid; }) });
     });
     alive(S, 1).forEach(function (m) { m.taunt = null; if (m.slowT > 0) m.slowT--; });
-    alive(S, 0).forEach(function (u) { if (u.pot.defT > 0) u.pot.defT--; });
+    alive(S, 0).forEach(function (u) { u.dim = 0; if (u.pot.defT > 0) u.pot.defT--; });
     Object.keys(S.cover).forEach(function (k) { var c = S.cover[k]; if (c.turns && --c.turns <= 0) { delete S.cover[k]; ev.push({ t: "unwall", k: k }); } });
     Object.keys(S.fog).forEach(function (k) { if (--S.fog[k] <= 0) delete S.fog[k]; });
     if (!S.over) { burnStep(S, ev); erupt(S, ev); check(S, ev); iceStep(S, ev); arrive(S, ev); notice(S, ev); }
@@ -817,11 +871,21 @@ GB.rules2 = (function () {
       if (!free || left < 2) return;
       tanks.forEach(function (t) { if (inRange(S, p, t.q, crateSpec(S, u, t.k))) out.push({ s: t.v - (t.cs.indexOf(k) >= 0 ? t.d * 1.6 : 0) - risk, k: k, act: "tank", q: t.q }); });
       foes.forEach(function (m) {
-        [null].concat(u.skills.filter(function (id) { return B.SKILL[id].to === "foe" && u.ki >= kiCost(u, id); })).forEach(function (id) {
+        [null].concat(u.skills.concat(u.magics).filter(function (id) { return B.SKILL[id].to === "foe" && u.ki >= kiCost(u, id); })).forEach(function (id) {
           var sp = id ? skillSpec(id) : weaponSpec(u);
           if (!inRange(S, p, m, sp)) return;
           var ev = calc(S, u, m, p, sp).ev, tot = Math.min(m.hp, ev), kill = ev >= m.hp;
           out.push({ s: tot * (1 + 0.4 * m.atk / 8) + (kill ? 12 : 0) - (id ? kiCost(u, id) * 2.5 : 0) - risk * (kill ? 0.6 : 1), k: k, act: "foe", id: id, t: m.uid });
+        });
+      });
+      u.magics.forEach(function (id) {            // 넓은 마법: 적이나 동료 자리를 가운데로
+        var K = B.SKILL[id]; if (K.at !== "cell" && K.at !== "self" || K.wall || u.ki < kiCost(u, id)) return; var cost = kiCost(u, id) * 2.5 + (K.noise || 0) * 1.5, sp = skillSpec(id);
+        if (K.dim) { var nf = foes.filter(function (m) { return dist(m, p) <= 4; }).length; if (nf >= 3) out.push({ s: nf * 2.5 - cost - risk * 0.6, k: k, act: "spell", id: id, q: p }); return; }
+        (K.at === "self" ? [p] : K.heal ? alive(S, 0).map(function (v) { return v === u ? p : v; }) : foes).forEach(function (c) {
+          if (!spellOk(S, u, id, c, p)) return; var s = 0;
+          spellTo(S, u, id, c, p).forEach(function (m) { if (K.heal) { s += Math.min(m.max - m.hp, healOf(u, K)) * (m.hp < 0.5 * m.max ? 1.05 : 0.55); return; } var ev = calc(S, u, m, p, sp).ev; s += Math.min(m.hp, ev) * (1 + 0.4 * m.atk / 8) + (ev >= m.hp ? 12 : 0); });
+          if (K.re === "fire") areaCells(S, id, c, p).forEach(function (q) { var v = at(S, q.x, q.y); if (S.ter[key(q.x, q.y)] === "grass" && (v && !v.side || q.x === p.x && q.y === p.y)) s -= 14; });
+          out.push({ s: s - cost - risk * 0.8, k: k, act: "spell", id: id, q: { x: c.x, y: c.y } });
         });
       });
       u.skills.forEach(function (id) {
@@ -882,7 +946,7 @@ GB.rules2 = (function () {
   function aiRun(S, st) {              // 고른 행동을 실제로
     var ev = [], u = st.u; if (u) u.face = false; if (st.act === "leave") return leave(S) || []; if (st.act === "march") return march(S, u, st.to.x, st.to.y) || []; if (st.act === "home") { S.ran = true; return runHome(S); }
     if (st.to && (st.to.x !== u.x || st.to.y !== u.y)) ev = ev.concat(move(S, u, st.to.x, st.to.y) || []);
-    var e = st.act === "foe" ? attack(S, u, st.t, st.id) : st.act === "ally" ? help(S, u, st.t, st.id) : st.act === "self" ? area(S, u, st.id) : st.act === "gather" ? gather(S, u, st.g) : st.act === "tank" ? crate(S, u, st.q.x, st.q.y) : null;
+    var e = st.act === "foe" ? attack(S, u, st.t, st.id) : st.act === "ally" ? help(S, u, st.t, st.id) : st.act === "self" ? area(S, u, st.id) : st.act === "gather" ? gather(S, u, st.g) : st.act === "spell" ? spell(S, u, st.id, st.q) : st.act === "tank" ? crate(S, u, st.q.x, st.q.y) : null;
     if (e) ev = ev.concat(e);
     if (!u.acted && st.act !== "gather" && !st.post) { u.acted = true; if (u.ap > 0) { u.guard = RULE.guard; } u.ap = 0; }     // 할 일이 없으면 지키기
     return ev;
@@ -891,7 +955,7 @@ GB.rules2 = (function () {
   return { apLeft: apLeft, march: march, need: need, nextWave: nextWave, canLeave: canLeave, leave: leave, runHome: runHome, onPad: onPad, reacts: reacts, castOk: castOk, cast: cast, crateSpec: crateSpec, tankCells: tankCells, boomTest: boomTest, pool: pool, get W() { return W; }, get H() { return H; }, ht: ht, ter: ter, stepCost: stepCost, seenAt: seenAt, quiet: quiet, hot: hot, hotCells: hotCells, ventCells: ventCells, near: near, pickOk: pickOk, breakable: breakable, field: field, DIRS: DIRS, RULE: RULE, key: key, un: un, dist: dist, create: create, clone: clone, heroStats: heroStats, seeded: seeded, shuffle: shuffle,
            at: at, get: get, alive: alive, reach: reach, pathTo: pathTo, stepsLeft: stepsLeft, sideOf: sideOf, coverOf: coverOf, inRange: inRange, calc: calc,
            weaponSpec: weaponSpec, skillSpec: skillSpec, lineCells: lineCells, move: move, attack: attack, finish: finish, canFinish: canFinish, crate: crate, allyOk: allyOk, help: help, area: area,
-           guard: guard, watch: watch, turn: turn, gather: gather, canSkill: canSkill, kiCost: kiCost, apCost: apCost, itemOk: itemOk, useItem: useItem, mvOf: mvOf, worn: worn, intents: intents, danger: danger, order: order, sporeNext: sporeNext, lootStar: lootStar,
+           guard: guard, watch: watch, turn: turn, gather: gather, canSkill: canSkill, areaCells: areaCells, spellOk: spellOk, spellTo: spellTo, spell: spell, spellTest: spellTest, healOf: healOf, kiCost: kiCost, apCost: apCost, itemOk: itemOk, useItem: useItem, mvOf: mvOf, worn: worn, intents: intents, danger: danger, order: order, sporeNext: sporeNext, lootStar: lootStar,
            endTurn: endTurn, doneAll: doneAll, aiStep: aiStep, aiRun: aiRun, faceTo: faceTo, applyFaces: applyFaces,
            _rng: function (f) { rnd = f || Math.random; } };
 })();

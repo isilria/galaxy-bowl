@@ -31,7 +31,7 @@ GB.b2data = (function () {
     fire:  { name: "불샘", text: "세 차례마다 솟아 둘레 네 칸까지 피해 12. 빨갛게 빛나면 이번 차례 끝에 솟아요" },
     steam: { name: "증기 구멍", text: "세 차례마다 둘레가 증기로 덮여요. 증기 속은 명중 −20%" },
   };
-  var COVER = { cover_gas: "가스통", cover_frost: "얼음통", cover_volt: "전기통", lm_pipes: "구리 보일러", lm_field: "고리 돌", lm_sea: "큰 소라 껍데기", lm_desert: "짐승 뼈", lm_peak: "큰 결정 무리" };
+  var COVER = { cover_gas: "가스통", cover_frost: "얼음통", cover_volt: "전기통", cover_wall: "돌벽", lm_pipes: "구리 보일러", lm_field: "고리 돌", lm_sea: "큰 소라 껍데기", lm_desert: "짐승 뼈", lm_peak: "큰 결정 무리" };
 
   /* 테마: 바닥 색(top 밝은/어두운 칸, side 옆면), 엄폐물 그림, 채집물 셋(T, B, P), 주차별 몬스터 무리 둘 */
   var THEME = {
@@ -44,7 +44,7 @@ GB.b2data = (function () {
     desert: { name: "붉은 모래 사막", top: ["#de945f", "#d58a55"], side: ["#a65a3c", "#8f4b33"], line: "rgba(90,30,10,.26)", sky: ["#3a1a35", "#c0603f"], deco: "dune", full: ["cover_rock_big"], half: ["cover_rock_small"], T: "g_cactus", B: "g_pepper", P: "g_ember",
       mons: [[["pepper", "rabbit"], ["dillo", "pepper"]], [["pepper", "dillo"], ["pepper", "dillo", "rabbit"]], [["pepper", "pepper", "rabbit"], ["dillo", "dillo", "pepper"]], [["pepper", "pepper", "dillo"], ["pepper", "pepper", "dillo", "dillo"]]] },
     peak: { name: "결정 산", top: ["#c4bfe0", "#b9b3d8"], side: ["#8a83b3", "#766f9f"], line: "rgba(50,40,100,.24)", sky: ["#1a1c42", "#5b62a6"], deco: "snow", full: ["cover_rock_big"], half: ["cover_crystal"], T: "g_fruit", B: "g_ice", P: "g_drop",
-      mons: [[["rabbit", "crab"], ["crab", "pepper"]], [["crab", "rabbit", "rabbit"], ["crab", "pepper"]], [["crab", "pepper", "rabbit"], ["crab", "crab", "pepper"]], [["crab", "crab", "pepper"], ["crab", "crab", "pepper", "pepper"]]] },
+      mons: [[["rabbit", "crab"], ["crab", "pepper"]], [["crab", "rabbit"], ["crab", "pepper"]], [["crab", "pepper"], ["crab", "rabbit", "pepper"]], [["crab", "pepper", "rabbit"], ["crab", "crab", "pepper"]]] },
   };
 
   var MAP = [

@@ -112,7 +112,7 @@ GB.b2view = (function () {
     } else { key = "c" + (x + y) % 2 + Math.floor(rnd(x, y, 1) * 8) + h + T; stamp(ctx, sheet(key, 1.03, 1.1 + 0.27 * 2, 0.515, 0.27, function (c, w) { c.translate(0, h * MODE.iso.up * w); block(c, S, M.THEME[th], x, y, w); }), p.x, p.y); }
   }
   function coverArt(cv, th, x, y) {          // 엄폐물 → 그림 이름 (둘째 모양 _2 를 섞어서)
-    if (cv.gas) return "br_" + cv.gas; var n = { cover_pipe_big: "cv_pipe_big", cover_crate: "cv_crate", cover_rock_big: "cv_rock_big_" + th, cover_rock_small: "cv_rock_small_" + th, cover_crystal: "cv_crystal", item_cover_kit: "cv_cover_kit" }[cv.id]; return cv.kind === "half" && cv.hp < 30 && LIST[n + "_crack"] ? n + "_crack" : LIST[n + "_2"] && rnd(x, y, 5) < 0.42 ? n + "_2" : n;
+    if (cv.gas) return "br_" + cv.gas; var n = { cover_pipe_big: "cv_pipe_big", cover_crate: "cv_crate", cover_rock_big: "cv_rock_big_" + th, cover_rock_small: "cv_rock_small_" + th, cover_crystal: "cv_crystal", item_cover_kit: "cv_cover_kit", cover_wall: "cv_wall" }[cv.id]; return cv.kind === "half" && cv.hp < 30 && LIST[n + "_crack"] ? n + "_crack" : LIST[n + "_2"] && rnd(x, y, 5) < 0.42 ? n + "_2" : n;
   }
   function gathArt(G) { return "ga_" + G.id.slice(2) + "_" + G.n; }
   // 작은 지도: 높이와 물, 채집물, 사람
