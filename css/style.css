@@ -299,7 +299,7 @@ button { font-family: inherit; color: inherit; margin: 0; cursor: pointer; }
 .g-tabs button { position: relative; flex: 1 1 0; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 5px; min-height: 46px; padding: 4px 3px; border: 2.5px solid var(--ink); border-bottom: none; border-radius: 14px 14px 0 0; background: #dcc19a; color: var(--ink); }
 .g-tabs button.on { background: #fffdf6; min-height: 52px; z-index: 1; margin-bottom: -2.5px; padding-bottom: 6px; }
 .g-tabs .gi { background: none; } .g-none { font-size: 19px; opacity: .55; width: 26px; text-align: center; }
-.g-t { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.15; white-space: nowrap; } .g-t b { font-size: 16px; } .g-t span { font-size: 13.5px; font-weight: 700; }
+.g-t { display: flex; flex-direction: column; align-items: center; line-height: 1.15; white-space: nowrap; } .g-t b { font-size: 16px; } .g-t span { font-size: 13.5px; font-weight: 700; }
 .g-t .g-rec { color: #b3303f; }
 .g-box { border: 2.5px solid var(--ink); border-radius: 0 0 16px 16px; background: #fffdf6; padding: 12px 10px; display: flex; flex-direction: column; gap: 8px; flex: 0 0 auto; }
 .g-now { background: #ffe9b8; } .g-btns { display: flex; gap: 5px; margin-left: auto; }

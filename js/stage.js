@@ -16,14 +16,15 @@ GB.stage = (function () {
     canvas.addEventListener("pointerdown", function (e) {
       noHold();
       try { canvas.setPointerCapture(e.pointerId); } catch (er) {}
+      if (e.isPrimary && Object.keys(pts).length) { pts = {}; two = null; down = null; if (held != null) { held = null; if (scene && scene.drop) scene.drop(true); } }      // 첫 손가락인데 남은 기록이 있으면 떼는 신호를 놓친 것. 지우지 않으면 그다음 톡이 두 손가락으로 읽혀요
       var p = local(e);
       if (scene && scene.pointer) { e.preventDefault(); if (hand != null && hand !== e.pointerId) scene.pointer("up", p.x, p.y); hand = e.pointerId; scene.pointer("down", p.x, p.y); dirty = true; return; }
       pts[e.pointerId] = p;
       var ids = Object.keys(pts);
       if (held != null && ids.length > 1) { held = null; scene.drop && scene.drop(); }      // 두 번째 손가락이 닿으면 놓기
       if (ids.length === 1 && scene && scene.grab && scene.grab(p.x, p.y)) { held = e.pointerId; down = null; dirty = true; return; }
-      if (ids.length === 1) { down = { x: p.x, y: p.y, lx: p.x, ly: p.y, moved: false }; if (scene && scene.hold && !(e.button > 0)) { if (scene.holding) scene.holding(p.x, p.y); dirty = true; hold = setTimeout(function () { noHold(); if (down && !down.moved && scene.hold && scene.hold(p.x, p.y)) { down = null; pts = {}; } }, GB.HOLD); } }
-      else if (ids.length === 2) { var a = pts[ids[0]], b = pts[ids[1]]; pinch0 = Math.hypot(a.x - b.x, a.y - b.y); two = { d: pinch0, an: Math.atan2(b.y - a.y, b.x - a.x), sum: 0, how: scene && scene.turn ? "" : "zoom" }; if (down) down.moved = true; }
+      if (ids.length === 1) { down = { x: p.x, y: p.y, lx: p.x, ly: p.y, moved: false, t: e.timeStamp }; if (scene && scene.hold && !(e.button > 0)) { if (scene.holding) scene.holding(p.x, p.y); dirty = true; hold = setTimeout(function () { noHold(); if (down && !down.moved && scene.hold && scene.hold(p.x, p.y)) { down = null; pts = {}; } }, scene.holdMs ? scene.holdMs(p.x, p.y) : GB.HOLD); } }
+      else if (ids.length === 2) { var a = pts[ids[0]], b = pts[ids[1]]; pinch0 = Math.hypot(a.x - b.x, a.y - b.y); two = { d: pinch0, an: Math.atan2(b.y - a.y, b.x - a.x), sum: 0, how: scene && scene.turn ? "" : "zoom", tap: scene && scene.slop && down && !down.moved && e.timeStamp - down.t < 260 ? [{ x: down.x, y: down.y }, p] : null, t: e.timeStamp, at: [a, b] }; if (down) down.moved = true; }
     });
     canvas.addEventListener("pointermove", function (e) {
       var p = local(e);
@@ -35,6 +36,7 @@ GB.stage = (function () {
         if (ids.length === 2 && scene && scene.zoom) {
           var a = pts[ids[0]], b = pts[ids[1]], d = Math.hypot(a.x - b.x, a.y - b.y);
           var mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+          if (two && two.tap) { if (e.timeStamp - two.t < 220 && Math.hypot(a.x - two.at[0].x, a.y - two.at[0].y) < scene.slop && Math.hypot(b.x - two.at[1].x, b.y - two.at[1].y) < scene.slop) return; two.tap = null; pinch0 = d; two.d = d; two.an = Math.atan2(b.y - a.y, b.x - a.x); }      // 두 엄지가 살짝 겹친 톡인지 조금 기다려 봐요
           if (down && down.mx != null && scene.drag) scene.drag(mx - down.mx, my - down.my);   // 두 손가락으로 벌리면서 밀기
           if (down) { down.mx = mx; down.my = my; }
           // 두 손가락: 벌리면 확대, 비틀면 돌리기(장면이 turn 을 가질 때만). 먼저 확실해진 쪽 하나로만 가요
@@ -46,9 +48,9 @@ GB.stage = (function () {
           }
           if (pinch0 > 0 && d > 0 && (!two || two.how === "zoom")) { scene.zoom(d / pinch0, (a.x + b.x) / 2, (a.y + b.y) / 2); pinch0 = d; dirty = true; }
         } else if (down) {
-          if (Math.hypot(p.x - down.x, p.y - down.y) > 8) { down.moved = true; noHold(); }
+          var far = Math.hypot(p.x - down.x, p.y - down.y), slop = scene && scene.slop || 8; if (far > slop && !(scene && scene.slop && far < slop * 1.7 && e.timeStamp - down.t < 130)) { if (!down.moved) { down.lx = down.x + (p.x - down.x) * slop / far; down.ly = down.y + (p.y - down.y) * slop / far; } down.moved = true; noHold(); }      // 손끝은 누르면서 조금 밀려요. slop 을 가진 장면은 그만큼 봐주고, 아주 짧은 톡은 더 봐줘요
           if (down.moved && scene && scene.drag) { scene.drag(p.x - down.lx, p.y - down.ly); dirty = true; }
-          down.lx = p.x; down.ly = p.y;
+          if (down.moved || !(scene && scene.slop)) { down.lx = p.x; down.ly = p.y; }
         }
       }
       if (scene && scene.hover) scene.hover(p.x, p.y);
@@ -57,9 +59,11 @@ GB.stage = (function () {
       noHold();
       var p = local(e), was = pts[e.pointerId];
       if (scene && scene.pointer) { delete pts[e.pointerId]; down = null; if (e.pointerId === hand) { hand = null; scene.pointer("up", p.x, p.y); } return; }
+      var twin = two && two.tap && e.timeStamp - two.t < 260 ? two.tap : null;
       delete pts[e.pointerId]; if (two && Object.keys(pts).length < 2) { if (two.how === "turn" && scene && scene.turnEnd) scene.turnEnd(); two = null; dirty = true; }
       if (held === e.pointerId) { held = null; down = null; if (scene && scene.drop) scene.drop(); dirty = true; return; }
-      if (was && down && !down.moved && !Object.keys(pts).length && scene && scene.tap) scene.tap(p.x, p.y);
+      if (was && down && !down.moved && !Object.keys(pts).length && scene && scene.tap) { if (scene.slop) scene.tap(down.x, down.y); else scene.tap(p.x, p.y); }
+      if (twin && scene && scene.tap) { twin.forEach(function (q) { scene.tap(q.x, q.y); }); dirty = true; }      // 겹친 두 톡은 차례로 하나씩
       var rest = Object.keys(pts);
       if (!rest.length) down = null; else down = { x: pts[rest[0]].x, y: pts[rest[0]].y, lx: pts[rest[0]].x, ly: pts[rest[0]].y, moved: true };   // 두 손가락 중 하나를 떼면 남은 손가락부터 이어서 밀기
     }

@@ -179,13 +179,13 @@ GB.state = (function () {
   }
   function starsOf(id) { var q = s.starStock[id] || {}; return { 1: q[1] || 0, 3: q[3] || 0, 2: Math.max(0, (s.stock[id] || 0) - (q[1] || 0) - (q[3] || 0)) }; }
 
-  // ── 원정 파티 성장 (다음 레벨까지 지금 레벨 × 50, 1장은 레벨 10까지) ──
+  // ── 원정 파티 성장 (다음 레벨까지 100, 150, 200 … b2next.need, 1장은 레벨 10까지) ──
   var MAXLV = 10, TRAIT_LV = [3, 6, 10];
   function week() { return Math.min(4, Math.ceil(s.day / 7)); }
   function gainXp(k, n) {
     var p = s.party[k], up = 0;
     p.xp += n;
-    while (p.lv < MAXLV && p.xp >= p.lv * 50) { p.xp -= p.lv * 50; p.lv++; up++; }
+    while (p.lv < MAXLV && p.xp >= GB.b2next.need(p.lv)) { p.xp -= GB.b2next.need(p.lv); p.lv++; up++; }
     if (p.lv >= MAXLV) p.xp = 0;
     return up;
   }

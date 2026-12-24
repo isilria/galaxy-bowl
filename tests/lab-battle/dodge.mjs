@@ -1,0 +1,12 @@
+// 우리 편이 피하는 모습 이어 찍기 + 명중 확률 말풍선. node dodge.mjs 포트
+import {open} from './shot.mjs'; import fs from 'fs'; const O='/home/claude/shots/DG-'; const T=await open({w:951,h:669,port:+process.argv[2],wait:1500,dpr:1}),{p}=T,B=(f,x)=>p.evaluate(f,x);
+await B(()=>{const s=GB.layout.settings(); s.sound=false; s.btFx='on'; GB.layout.apply(); GB.state.get().tips.battle2=true; const o=GB.scenes.labBattle._o; o.lv=6;o.w=3; o.out={owner:'gear_out_qipao',nari:'gear_out_knight'}; GB.go('labBattle');}); await p.waitForTimeout(300); await p.locator('.lb-c button').nth(2).tap(); await p.waitForTimeout(3000);
+for(const [who,far] of [['owner',1],['nari',1],['owner',3],['rock',1]]){
+ const d=await B(async([who,far])=>{const D=GB.scenes.battle2._debug,b=D.b(),R=GB.rules2,V=GB.b2view,sc=GB.scenes.battle2,u=R.get(b.S,who); const m=R.alive(b.S,1)[0]; let c; for(let x=4;x<20&&!c;x++)for(let y=3;y<15&&!c;y++){const ok=(X,Y)=>!b.S.cover[X+','+Y]&&!R.at(b.S,X,Y)&&R.ter(b.S,{x:X,y:Y})!=='deep'&&!b.S.gath[X+','+Y]; if([0,1,2,3].every(i=>ok(x+i,y)&&ok(x+i,y+1)&&ok(x+i,y-1))) c={x,y};}
+  Object.assign(u,{x:c.x,y:c.y}); Object.assign(m,{x:c.x+far,y:c.y,awake:true}); const vu=b.V[u.uid],vm=b.V[m.uid]; vu.x=u.x;vu.y=u.y;vm.x=m.x;vm.y=m.y; V.setW(110); V.look(c.x+far/2,c.y); b.camT=null; b.pend=null; b.mode=null; b.floats=[];
+  const e={t:'hit',i:0,a:m.uid,u:u.uid,dir:'앞',el:'none',kind0:'blunt',kind:'miss',dodge:true,dmg:0,hp:u.hp,sx:u.x-2,sy:u.y,gun:far>1,fx:-1,fy:0}; D.play([e],()=>{});
+  const cv=document.createElement('canvas'),n=12; cv.width=n*200;cv.height=240;const o=cv.getContext('2d'); const t=document.createElement('canvas');t.width=951;t.height=669;const x=t.getContext('2d'); let i=0,last=-1; const info=[];
+  for(let k=0;k<400&&i<n;k++){ await new Promise(r=>setTimeout(r,20)); const a=b.act; const pr=a?a.t0:null; const now=performance.now(); if(last>0&&now-last<90) continue; last=now; x.clearRect(0,0,951,669); sc.draw(x,951,669,now/1000); const q=V.xy(u.x,u.y); o.drawImage(t,q.x-100,q.y-170,200,240,i*200,0,200,240); info.push([+(vu.lx||0).toFixed(2),+(vu.ly||0).toFixed(2),+(vu.hop||0).toFixed(2),b.floats.length]); i++; }
+  return [cv.toDataURL('image/png'),info,b.log.slice(-1)]; },[who,far]); fs.writeFileSync(O+who+far+'.png',Buffer.from(d[0].split(',')[1],'base64')); console.log(who,far,JSON.stringify(d[1]),JSON.stringify(d[2])); await p.waitForTimeout(1500);
+}
+console.log('오류',T.errs); await T.close();

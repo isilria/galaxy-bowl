@@ -24,6 +24,8 @@ GB.b2hit = (function () {
   }
 
   // ── 몸: 뒤로 젖혔다가 확 나가고, 맞은 쪽은 밀렸다가 돌아와요 (칸 단위) ──
+  // 우리 편이 피할 때: 맞는 순간 바로 전에 옆으로 폴짝, 잠깐 있다가 제자리로 (있는 그림을 옮기는 것이라 새 옷도 그대로예요)
+  function dodge(P, p) { var q = cl((p - (P.c - 0.16)) / (1.16 - P.c)), f = q < 0.2 ? 1 - Math.pow(1 - q / 0.2, 3) : q < 0.6 ? 1 : 1 - Math.pow((q - 0.6) / 0.4, 2); return { f: q <= 0 || q >= 1 ? 0 : f, hop: q < 0.24 ? Math.sin(q / 0.24 * Math.PI) * 0.16 : q > 0.66 ? Math.sin((q - 0.66) / 0.34 * Math.PI) * 0.1 : 0 }; }
   function body(P, e, p, reachTo) {
     var c = P.c, f = P.f, a, h = 0, side = 0;
     if (f == null) { var L = P.st === "whip" ? 0.16 : reachTo; a = p < c * 0.62 ? -0.13 * Math.sin(p / (c * 0.62) * Math.PI / 2) : p < c ? -0.13 + (L + 0.13) * Math.pow((p - c * 0.62) / (c * 0.38), 2) : p < c + 0.14 ? L : L * Math.pow(1 - cl((p - c - 0.14) / (0.86 - c)), 2); }
@@ -54,7 +56,7 @@ GB.b2hit = (function () {
 
   /* 한 장면. A 치는 이 가슴, T 맞는 이 가슴, H 손(총구), Z 빗나간 총알이 가는 곳, s 사람 크기 */
   function draw(c, P, e, p, t, A, T, H, Z, s) {
-    var st = P.st, C = COL[st], an = Math.atan2(T.y - A.y, T.x - A.x), hit = p - P.c, k = cl(hit / (1 - P.c)), miss = e.kind === "miss", soft = e.kind === "graze", crit = e.kind === "crit", big = crit ? 1.35 : soft ? 0.6 : 1, i; c.save(); c.lineCap = c.lineJoin = "round";
+    var st = P.st, C = COL[st], an = Math.atan2(T.y - A.y, T.x - A.x), hit = p - P.c, k = cl(hit / (1 - P.c)), miss = e.kind === "miss", soft = e.kind === "graze" || e.dodge, crit = e.kind === "crit", big = crit ? 1.35 : soft ? 0.6 : 1, i; c.save(); c.lineCap = c.lineJoin = "round";
     if (st === "blade" || st === "sword") {
       var up = e.i % 2 ? -1 : 1, z0 = P.c * 0.7, q = cl((p - z0) / (P.c + 0.06 - z0)), al = 1 - cl((p - P.c - 0.04) / 0.26), R = Math.min(Math.hypot(T.x - A.x, T.y - A.y), s * 1.5) + s * 0.42;
       if (p < z0) glow(c, H.x, H.y, s * 0.42 * cl(p / z0), C[0], 0.7);
@@ -135,5 +137,5 @@ GB.b2hit = (function () {
     else if (P.k === "magic") { H = { x: H.x + (H.x < o.x ? -1 : 1) * s * 0.1, y: H.y - s * 0.24 }; for (i = 0; i < 10; i++) { var q2 = cl(p * 1.9 - rn(i) * 0.7), z2 = i * T2 / 10 + p * 3, r = s * 1.15 * (1 - q2); if (q2 <= 0 || q2 >= 1) continue; glow(c, H.x + Math.cos(z2) * r, H.y + Math.sin(z2) * r * 0.8, s * 0.14, i % 2 ? C[0] : "#ffffff", 0.95 * Math.min(1, q2 * 4)); } glow(c, H.x, H.y, s * 0.4 * cl(p / 0.7), C[0], 0.95); glow(c, H.x, H.y, s * 0.2 * cl(p / 0.7), "#ffffff", 1); star4(c, H.x, H.y, s * 0.46 * up, -g * 0.8, C[0], up); }
     c.restore();
   }
-  return { poseOf: poseOf, poseUnder: poseUnder, poseOver: poseOver, plan: plan, aim: aim, body: body, draw: draw, scarOn: scarOn, styleOf: styleOf, COL: COL };
+  return { poseOf: poseOf, poseUnder: poseUnder, poseOver: poseOver, plan: plan, aim: aim, body: body, dodge: dodge, draw: draw, scarOn: scarOn, styleOf: styleOf, COL: COL };
 })();

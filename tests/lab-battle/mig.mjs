@@ -1,0 +1,13 @@
+// 하던 저장: 부스터 장화가 장신구 칸이던 사람, 예전 규칙으로 하던 원정, 결과 창. node mig.mjs 포트
+import {open} from './shot.mjs'; const O='/home/claude/shots/MG-'; const T=await open({w:951,h:669,port:+process.argv[2],q:'',wait:1500,dpr:1.5}),{p}=T,B=(f,x)=>p.evaluate(f,x),W=n=>p.waitForTimeout(n);
+console.log('옮기기',await B(()=>{GB.layout.settings().sound=false;GB.state.startAt(9);const s=GB.state.get();s.gear.push({u:91,id:'gear_boost_boots',lv:2,on:'owner'},{u:92,id:'gear_aim_goggles',lv:0,on:'owner'});const l0=s.party.owner.lv;s.party.owner.xp=120;const o=GB.crew.gearOf('owner');const up=GB.state.gainXp('owner',0);return JSON.stringify({slots:Object.keys(o),s:o.s&&o.s.id,x:o.x&&o.x.id,lv:[l0,s.party.owner.lv],up,ap:GB.rules2.heroStats('owner',GB.crew.rec('owner'),true).apMax,spd:GB.rules2.heroStats('owner',GB.crew.rec('owner'),true).spd})}));
+// 새 원정: nx, 준비 화면 알림
+await B(()=>{const s=GB.state.get();s.tips.battle2=true;s.trips={pipes:6};s.tips.coach=Object.fromEntries('move dir wheel wheel2 pick noise foe aff turn home'.split(' ').map(k=>[k,1]));GB.go('hunt')}); await W(1500); await p.screenshot({path:O+'prep.png'});
+await B(()=>GB.b2next.on=false); await p.getByText('원정 출발').tap(); await W(1500);      // 예전 규칙으로 하던 원정을 만들고
+console.log('예전',await B(()=>{const b=GB.scenes.battle2._debug.b();return [!!b.S.nx,b.S.units[0].apMax]})); await B(()=>{GB.b2next.on=true;GB.state.save()}); await p.reload(); await W(1800);
+console.log('다시 열면',await B(()=>{const s=GB.state.get();return [!!s.exp,!!(s.exp&&s.exp.snap),s.exp&&s.exp.snap&&!!s.exp.snap.nx]})); await B(()=>{GB.go('hunt')}); await W(900); await p.screenshot({path:O+'back.png'}); await p.getByText('이어서 하기').tap(); await W(1500); console.log('이어서',await B(()=>{const b=GB.scenes.battle2._debug.b();return [!!b.S.nx,b.S.units[0].apMax]}));
+// 끝내고 결과
+await B(()=>{const b=GB.scenes.battle2._debug.b();b.S.xp=420;b.S.over='win';GB.scenes.battle2._debug.play([],null)}); await W(2200); await p.screenshot({path:O+'res.png'}); console.log(await B(()=>(document.querySelector('.balloon')||{}).innerText)); 
+for(let i=0;i<8;i++){ const l=p.locator('.balloon .btn'); if(!await l.count()) break; await l.last().tap().catch(()=>{}); await W(500);} 
+await B(()=>{const s=GB.state.get();s.exp=null;s.phase='낮';s.today.dayAction=null;GB.go('hunt')}); await W(900); await p.getByText('원정 출발').tap(); await W(1800); console.log('새 원정',await B(()=>{const b=GB.scenes.battle2._debug.b();return b&&[!!b.S.nx,b.S.units[0].apMax,b.coach.map(c=>c.id)]})); await W(2500); await p.screenshot({path:O+'tip.png'}); await B(()=>GB.scenes.battle2.help()); await W(400); console.log((await B(()=>document.querySelector('.balloon').innerText)).slice(0,900));
+console.log('오류',T.errs); await T.close();

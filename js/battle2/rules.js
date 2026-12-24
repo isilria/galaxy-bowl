@@ -36,7 +36,7 @@ GB.rules2 = (function () {
     (nx ? ["w", "a", "x", "s"] : ["w", "a", "x"]).forEach(function (sl) {
       var it = g[sl], d = it && (nx ? NX.gear(it.id) : B.GEAR[it.id]); if (!d) return; o.sap += d.sap || 0; o.spd += d.spd || 0; if (d.slot === "s") { o.hike = d.hike; o.swim = d.swim; o.sneak = d.sneak; }
       o.atk += d.atk || 0; o.def += d.def || 0; o.mv += d.mv || 0; o.crit += d.crit || 0; o.pick += d.pick || 0; o.hp += d.hp || 0; o.mag += d.mag || 0; o.res += d.res || 0; o.luk += d.luk || 0;
-      if (sl === "w") { o.weapon = d; o.atk += it.lv || 0; o.chill = d.chill || 0; o.up = d.up || {}; } else if (sl === "a") { o.def += it.lv || 0; o.cover1 = !!d.cover1; } else if (sl === "x") o.hp += 6 * (it.lv || 0);
+      if (sl === "w") { o.weapon = d; o.atk += it.lv || 0; o.chill = d.chill || 0; o.up = d.up || {}; } else if (sl === "a") { o.def += it.lv || 0; o.cover1 = !!d.cover1; } else if (sl === "x") o.hp += 6 * (it.lv || 0); else o.spd += it.lv || 0;
     });
     return o;
   }
@@ -389,7 +389,7 @@ GB.rules2 = (function () {
     if (t.race === "krag" && dir === "front") v *= 0.7;
     v *= t.guard;
     var lo = Math.max(1, Math.round(v * 0.9)), hi = Math.max(1, Math.round(v * 1.1));
-    var ev = hit * v * (1 + crit * (RULE.critMul - 1)) + (1 - hit) * v * (spec.weapon && a.gun && !a.side ? 0 : RULE.graze);
+    var ev = hit * v * (1 + crit * (RULE.critMul - 1)) + (1 - hit) * v * (spec.weapon && a.gun && !a.side || S.nx && a.side && !t.sleep ? 0 : RULE.graze);
     if (t.side && B.MON[t.key].fireproof && spec.el === "fire") return { hit: hit, crit: 0, base: v, lo: lo, hi: hi, ev: 0.01, dir: dir, cover: cv ? cv.kind : null, soak: true, magic: spell, af: af, dh: dh, hits: spec.hits || 1 };   // 불을 먹고 나아요
     return { claw: !!claw, dh: dh, hit: hit, crit: crit, base: v, lo: lo, hi: hi, ev: t.veil ? 0.01 : ev * (spec.hits || 1), dir: dir, cover: cv ? cv.kind : null, coverId: cv ? cv.id : null, af: af, magic: spell, weak: af > 1, soft: af < 1, shell: !!shell && !spec.magic, veil: !!t.veil, hits: spec.hits || 1 };
   }
@@ -421,6 +421,9 @@ GB.rules2 = (function () {
         dmg = c.base * (isCrit ? RULE.critMul : 1) * (0.9 + rnd() * 0.2) * mult; kind = isCrit ? "crit" : "hit";
       } else { dmg = c.base * RULE.graze * mult; a.streak++; kind = "graze"; }
       if (kind === "graze" && spec.weapon && a.gun && !a.side) { miss(S, a, t, e, ev); continue; }                 // 총알이 빗나감: 피해 없이 뒤로 날아가요
+      if (kind === "graze" && S.nx && a.side && !t.sleep) {                 // 새 규칙: 몬스터의 공격은 완전히 피해요 (자는 사람은 못 피해요)
+        var bx = t.x - a.x, by = t.y - a.y, bn = Math.sqrt(bx * bx + by * by) || 1; e.kind = "miss"; e.dodge = true; e.dmg = 0; e.hp = t.hp; e.sx = t.x + bx / bn * 2; e.sy = t.y + by / bn * 2; ev.push(e); continue;
+      }
       dmg = Math.max(1, Math.round(dmg));
       if (opt.sure) dmg = Math.max(dmg, t.hp);
       var real = Math.min(dmg, t.hp);

@@ -94,7 +94,7 @@ GB.bdata = (function () {
     gear_aim_goggles:    { name: "조준 고글", slot: "x", cost: 120, crit: 0.05, text: "치명타 +5%" },
     gear_harvest_gloves: { name: "수확 장갑", slot: "x", cost: 140, pick: 1, text: "채집할 때 재료 1개 더" },
   };
-  var SLOT = { w: "무기", a: "방어구", x: "장신구" };
+  var SLOT = { w: "무기", a: "방어구", s: "신발", x: "장신구" };
   var UPCOST = [60, 120, 200];
 
   /* 물약과 도구. to: ally(나 또는 바로 옆 동료) · self(누르면 바로) · cell(칸 고르기). 쓰는 데 행동력 1

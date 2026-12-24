@@ -2,11 +2,11 @@
    exp = { v: 2, area, map, flip, seed, t: 세기, day, first, party, hp, bag, items, fell, snap: 맵 그대로 저장, res: 끝난 결과(가방에 넣기 전) }
    예전 원정(방 넷)을 하던 중에 저장한 게임은 fixOld 가 가방·체력을 그대로 들고 새 맵에서 이어 가게 바꿔요 */
 GB.trip = (function () {
-  var P = GB.b2plan, X = GB.b2dex, M = GB.b2data, R = GB.rules2, BD = GB.bdata, D = GB.data, H = GB.hunt, FX = GB.b2fx, V = GB.b2view, ui = GB.ui, E = ui.el;
+  var NX = GB.b2next, P = GB.b2plan, X = GB.b2dex, M = GB.b2data, R = GB.rules2, BD = GB.bdata, D = GB.data, H = GB.hunt, FX = GB.b2fx, V = GB.b2view, ui = GB.ui, E = ui.el;
   function S() { return GB.state.get(); }
 
   // ── 낮·장비·고용 화면이 쓰는 표를 새 능력치와 원정지로 바꾸기 ──
-  BD.HERO = X.HERO; BD.SKILL = X.SKILL; BD.GEAR = X.GEAR; BD.AREA = P.AREA;
+  BD.HERO = X.HERO; BD.SKILL = X.SKILL; BD.GEAR = NX.on ? NX.table() : X.GEAR; BD.AREA = P.AREA;
   BD.ITEM.item_smoke.text = "쫓기는 중이라도 그 자리에서 바로 돌아와요. 챙긴 재료는 그대로예요";
   BD.TRAIT_RACE = X.TRAIT_RACE;
   // 재료가 어디서 나나: 맵에 달린 열매 + 그곳 몬스터
@@ -37,7 +37,7 @@ GB.trip = (function () {
     if (A.fuel) { GB.state.addCash(-A.fuel); s.today.fuel += A.fuel; }
     (items || []).forEach(function (id) { var st = GB.state.takeItem(id); if (st) carry.push({ id: id, star: st }); });
     GB.crew.tripStart(party); if (a !== "pipes") s.did.belt = true;
-    party.forEach(function (k) { hp[k] = R.heroStats(k, H.rec(k)).max; });
+    party.forEach(function (k) { hp[k] = R.heroStats(k, H.rec(k), NX.on).max; });
     s.exp = { v: 2, area: a, map: q.map, flip: q.flip, seed: q.seed, t: P.power(GB.state.week(), levels(party)), day: s.day, first: first && a === "pipes", party: party, hp: hp, bag: [], items: carry, fell: {}, snap: null, res: null };
     s.trips = s.trips || {}; s.trips[a] = (s.trips[a] || 0) + 1; s.next = null;
     s.today.dayAction = "원정"; s.phase = "원정";
@@ -46,7 +46,7 @@ GB.trip = (function () {
   }
   function fixOld(e) {                        // 방 넷 원정을 하던 저장
     var over = e.i >= e.rooms.length, a = e.area === "belt" ? "sea" : "pipes", q = plan(a), hp = {};
-    e.party.forEach(function (k) { var m = R.heroStats(k, H.rec(k)).max; hp[k] = Math.max(Math.round(m * 0.5), Math.min(m, e.hp[k] || 0)); });       // 새 맵은 넓어서 적어도 절반은 채워 줘요
+    e.party.forEach(function (k) { var m = R.heroStats(k, H.rec(k), NX.on).max; hp[k] = Math.max(Math.round(m * 0.5), Math.min(m, e.hp[k] || 0)); });       // 새 맵은 넓어서 적어도 절반은 채워 줘요
     var n = { v: 2, area: a, map: q.map, flip: q.flip, seed: q.seed, t: P.power(GB.state.week(), levels(e.party)), day: e.day || S().day, old: true, party: e.party, hp: hp, bag: e.bag || [], items: e.items || [], fell: e.fell || {}, snap: null, res: null };
     if (over || e.wait) n.res = { old: true, win: true, loot: e.wait || [], over: over };
     S().exp = n; S().next = null; GB.state.save(); return n;
@@ -55,9 +55,9 @@ GB.trip = (function () {
   // ── 맵으로 들어가기 ──
   function go() {
     var s = S(), e = s.exp, k = "map/" + e.area, F = e.first ? P.FIRST : {};
-    GB.go("battle2", { trip: true, map: e.map, name: P.AREA[e.area].name, flip: e.flip, seed: e.seed, week: e.t, mons: F.mons, tune: F.tune || P.tune(e.area, e.t, e.party.length), snap: e.snap && e.snap.units ? e.snap : null, items: e.items, canAuto: s.roomStars[k] >= 3,
+    GB.go("battle2", { trip: true, nx: NX.on, map: e.map, name: P.AREA[e.area].name, flip: e.flip, seed: e.seed, week: e.t, mons: F.mons, tune: F.tune || P.tune(e.area, e.t, e.party.length), snap: e.snap && e.snap.units ? e.snap : null, items: e.items, canAuto: s.roomStars[k] >= 3,
       party: e.party.map(function (q) { return { key: q, rec: H.rec(q), hp: Math.max(1, e.hp[q]) }; }), room4: Math.max(0, H.room4() - e.bag.length),
-      coach: Object.keys(s.trips || {}).reduce(function (n, a) { return n + s.trips[a]; }, 0) <= 3, known: s.tips.coach || {}, onLearn: function (id) { s.tips.coach = s.tips.coach || {}; s.tips.coach[id] = true; },
+      coach: Object.keys(s.trips || {}).reduce(function (n, a) { return n + s.trips[a]; }, 0) <= 3 || NX.on && "nx", known: s.tips.coach || {}, onLearn: function (id) { s.tips.coach = s.tips.coach || {}; s.tips.coach[id] = true; },
       onKeep: function (Q) { e.snap = Q; e.items = Q.items; GB.state.save(); }, onEnd: function (res) { e.res = res; e.snap = null; e.items = res.items || []; settle(res); GB.state.save(); show(); } });
   }
   // 끝난 결과를 저장에 넣기 (경험치, 별, 쓰러진 사람). 재료는 가방에 고른 다음 창고로
@@ -65,7 +65,7 @@ GB.trip = (function () {
     var s = S(), e = s.exp, k = "map/" + e.area, ups = [], won = res.win || res.smoke || res.quit;
     e.party.forEach(function (q) {
       if (res.hp[q] <= 0) e.fell[q] = 1; var a = s.party[q].lv; if (!GB.state.gainXp(q, res.xp)) return; var b = s.party[q].lv, h = X.HERO[q];
-      ups.push({ k: q, lv: b, learn: h.magic.concat(h.skills).filter(function (m) { return m.lv > a && m.lv <= b; }).map(function (m) { return m.id; }) });
+      ups.push({ k: q, lv: b, ap: NX.on ? NX.apOf(q, b, 0) - NX.apOf(q, a, 0) : 0, learn: h.magic.concat(h.skills).filter(function (m) { return m.lv > a && m.lv <= b; }).map(function (m) { return m.id; }) });
     });
     if (!won) GB.crew.tire("owner", GB.state.RULES.fat.fell);
     if (res.win) { res.best = res.stars >= 3 && !(s.roomStars[k] >= 3) && !res.auto; if (!res.auto) s.roomStars[k] = Math.max(s.roomStars[k] || 0, res.stars); }
@@ -80,7 +80,8 @@ GB.trip = (function () {
     if (r.win) body.push(E("div", { class: "result-stars", text: H.starStr(r.stars) + "☆".repeat(3 - r.stars) }), ui.text("★ 돌아오기 · " + (r.ko ? "☆" : "★") + " 아무도 안 쓰러지기 · " + (r.stars - (r.ko ? 1 : 2) > 0 ? "★" : "☆") + " 무리 둘 잡기"));
     else body.push(ui.text(r.smoke ? "연기 속으로 빠져나왔어요. 챙긴 재료는 그대로예요." : r.quit ? "서둘러 빠져나오느라 재료 절반을 흘렸어요." : "죽지는 않아요. 챙긴 재료의 절반을 흘리고 우주선에 실려 왔어요."));
     body.push(ui.text(r.turns + "차례 · 경험치 +" + r.xp + " · 딴 재료 " + (r.picked || 0) + "개"));
-    (r.ups || []).forEach(function (u) { body.push(E("div", { class: "list-item total", text: "🎉 " + X.HERO[u.k].name + " 레벨 " + u.lv + "!" + (u.learn.length ? " 새로 배움: " + u.learn.map(function (id) { return X.SKILL[id].name; }).join(", ") : "") })); });
+    (r.ups || []).forEach(function (u) { body.push(E("div", { class: "list-item total", text: "🎉 " + X.HERO[u.k].name + " 레벨 " + u.lv + "!" + (u.ap ? " 행동력 +" + u.ap + "." : "") + (u.learn.length ? " 새로 배움: " + u.learn.map(function (id) { return X.SKILL[id].name; }).join(", ") : "") })); });
+    body.push(E("div", { class: "small-text", text: e.party.map(function (q) { var p = S().party[q]; return X.HERO[q].name + " Lv" + p.lv + (p.lv < NX.maxLv ? " (" + p.xp + "/" + NX.need(p.lv) + ")" : " (끝)"); }).join(" · ") }));
     if (r.best) body.push(ui.text("별 3개! 이제 이곳에서 '자동'을 쓸 수 있어요. 자동은 재료 ★이 하나 낮아요."));
     body = body.concat(r.loot.length ? H.rows(r.loot) : [ui.text("얻은 재료가 없어요.")]);
     ui.balloon({ title: r.win ? "무사히 돌아왔어요!" : r.smoke ? "연막탄으로 돌아왔어요" : r.quit ? "포기하고 돌아왔어요" : "모두 쓰러졌어요", closable: false, content: E("div", { class: "b-scroll" }, body), buttons: [{ label: "가방에 넣기", cls: "primary", onClick: fin }] });
@@ -90,7 +91,7 @@ GB.trip = (function () {
   function practice(back) {
     if (GB.currentName === "battle2") { ui.toast("지금은 원정 중이에요"); return; }
     var l = ["owner", "nari"].concat(["rock", "ciel"].filter(function (k) { return S().staff[k].hired; })).slice(0, 3);
-    GB.go("battle2", { practice: true, back: back, map: "pipes1", name: "연습", week: P.power(GB.state.week(), levels(l)), seed: 0, party: l.map(function (k) { return { key: k, rec: H.rec(k) }; }), items: [{ id: "item_honey_potion", star: 2 }] });
+    GB.go("battle2", { practice: true, nx: NX.on, back: back, map: "pipes1", name: "연습", week: P.power(GB.state.week(), levels(l)), seed: 0, party: l.map(function (k) { return { key: k, rec: H.rec(k) }; }), items: [{ id: "item_honey_potion", star: 2 }] });
   }
 
   // ── 준비 화면 ──
@@ -106,19 +107,19 @@ GB.trip = (function () {
     }))];
   }
   // 무기 바꾸기 (사는 곳은 장비 공방)
-  var BASE = { owner: "바로 옆 1칸 · 뒤에서 베면 재료 ★★★", nari: "바로 옆 1칸 · 뒤에서 베면 재료 ★★★", rock: "바로 옆 1칸 · 묵직한 한 방", ciel: "2칸 총 · 빗나가면 나무가 얼어요" };
-  function gname(q) { return X.GEAR[q.id].name + (q.lv ? " +" + q.lv : ""); }
+  var BASE = { owner: "바로 옆 1칸 · 뒤에서 베면 재료 ★★★", nari: "바로 옆 1칸 · 뒤에서 베면 재료 ★★★", rock: "바로 옆 1칸 · 묵직한 한 방", ciel: (NX.on ? NX.HERO.ciel.rng : 2) + "칸 총 · 빗나가면 나무가 얼어요" };
+  function gname(q) { return BD.GEAR[q.id].name + (q.lv ? " +" + q.lv : ""); }
   function armRows() {
     return [E("div", { class: "sec", text: "무기 (눌러서 바꾸기)" }), E("div", { class: "list" }, party().map(function (k) {
-      var w = GB.crew.gearOf(k).w, r = E("button", { type: "button", class: "list-item who-row" }, [w ? GB.bart.icon(w.id, 42) : GB.bart.icon("", 42, k), E("span", { class: "grow" }, [E("b", { text: X.HERO[k].name + " · " + (w ? gname(w) : X.HERO[k].weapon) }), E("div", { text: w ? X.GEAR[w.id].text : BASE[k] })])]);
+      var w = GB.crew.gearOf(k).w, r = E("button", { type: "button", class: "list-item who-row" }, [w ? GB.bart.icon(w.id, 42) : GB.bart.icon("", 42, k), E("span", { class: "grow" }, [E("b", { text: X.HERO[k].name + " · " + (w ? gname(w) : X.HERO[k].weapon) }), E("div", { text: w ? BD.GEAR[w.id].text : BASE[k] })])]);
       r.addEventListener("click", function () { armBox(k); }); return r;
-    }))].concat(S().gear.some(function (q) { return X.GEAR[q.id].slot === "w"; }) ? [] : [E("div", { class: "small-text", text: "다른 무기는 장비 공방에서 살 수 있어요." })]);
+    }))].concat(S().gear.some(function (q) { return BD.GEAR[q.id].slot === "w"; }) ? [] : [E("div", { class: "small-text", text: "다른 무기는 장비 공방에서 살 수 있어요." })]);
   }
   function armBox(k) {
-    var cur = GB.crew.gearOf(k).w, l = S().gear.filter(function (q) { return X.GEAR[q.id].slot === "w"; }).sort(function (a, c) { return X.ARMS.indexOf(a.id) - X.ARMS.indexOf(c.id); }), box;
+    var cur = GB.crew.gearOf(k).w, l = S().gear.filter(function (q) { return BD.GEAR[q.id].slot === "w"; }).sort(function (a, c) { return X.ARMS.indexOf(a.id) - X.ARMS.indexOf(c.id); }), box;
     function row(ic, a, t, on, fn) { var r = E("button", { type: "button", class: "list-item who-row" + (on ? " hl" : "") }, [ic, E("span", { class: "grow" }, [E("b", { text: a }), E("div", { text: t })])]); r.addEventListener("click", function () { box.close(); fn(); GB.sfx.play("equip"); repaint(); GB.stage.requestDraw(); }); return r; }
     box = ui.balloon({ title: X.HERO[k].name + "의 무기", content: E("div", { class: "b-scroll" }, [row(GB.bart.icon("", 42, k), X.HERO[k].weapon + " (기본)", BASE[k], !cur, function () { if (cur) { cur.on = null; GB.state.save(); } })].concat(l.map(function (q) {
-      return row(GB.bart.icon(q.id, 42), gname(q) + (q.on && q.on !== k ? " (" + X.HERO[q.on].name + "에게서)" : ""), X.GEAR[q.id].text, q === cur, function () { GB.crew.wear(q, k); });
+      return row(GB.bart.icon(q.id, 42), gname(q) + (q.on && q.on !== k ? " (" + X.HERO[q.on].name + "에게서)" : ""), BD.GEAR[q.id].text, q === cur, function () { GB.crew.wear(q, k); });
     }))), buttons: [{ label: "닫기" }] });
   }
   function repaint() { var p = document.getElementById("panel"), y = p.scrollTop; scene.panel(); p.scrollTop = y; }
@@ -130,9 +131,10 @@ GB.trip = (function () {
     })));
     nodes.push(ui.text(A.desc)); var bs = s.roomStars["map/" + at]; if (bs) nodes.push(ui.text("최고 기록 " + H.starStr(bs) + "☆".repeat(3 - bs) + (bs >= 3 ? " · 자동을 쓸 수 있어요" : " · 별 3개면 자동이 열려요")));
     if (first && at === "pipes") nodes.push(E("div", { class: "boss-note" }, [E("div", { class: "who", text: "지점장" }), E("div", { text: (Object.keys(s.roomStars).length ? "원정이 넓은 맵 하나로 바뀌었어요. 처음 한 번은 약한 몬스터만 있는 길로 갈게요." : "첫 원정이라 약한 몬스터만 있는 길로 갈게요.") + " 하나씩 알려 드릴게요." })]));
+    if (NX.on && !first && !(s.tips.coach || {}).zone) nodes.push(E("div", { class: "boss-note" }, [E("div", { class: "who", text: "지점장" }), E("div", { text: "싸우는 법이 바뀌었어요. 한 칸에 행동력 0.5만 들고, 몬스터가 보는 칸도 지나갈 수 있어요. 적을 누르면 명중 확률이 나오고, 한 번 더 누르면 공격해요. 행동력을 늘리는 신발은 장비 공방에 있어요." })]));
     nodes.push(E("div", { class: "sec", text: "같이 갈 사람 (지점장 + 2명까지)" }));
     nodes.push(E("div", { class: "party-grid tr-p" }, ["owner", "nari", "rock", "ciel"].map(function (k) {
-      var h = X.HERO[k], no = H.canJoin(k), st = R.heroStats(k, H.rec(k)); if (no && k !== "nari" && k !== "owner" && !s.staff[k].hired) return null;
+      var h = X.HERO[k], no = H.canJoin(k), st = R.heroStats(k, H.rec(k), NX.on); if (no && k !== "nari" && k !== "owner" && !s.staff[k].hired) return null;
       var c = E("button", { type: "button", class: "party-card" + (mate(k) ? " on" : "") + (no ? " off" : "") }, [E("b", { class: "tr-n" }, [FX.chip(h.elm, 20), document.createTextNode(h.name + " Lv" + s.party[k].lv)]), no ? E("span", { text: no }) : E("span", { class: "tr-s" }, [["체력", st.max], ["공격", st.atk], ["마력", st.mag]].concat(k === "owner" || s.staff[k].hired ? [["피로", GB.crew.cond(k).fat]] : []).map(function (q) { return E("i", {}, [E("u", { text: q[0] }), E("b", { text: String(q[1]) })]); })), no || k === "owner" || s.staff[k].hired ? null : E("span", { text: "저녁 한 그릇 대접" })].filter(Boolean));
       c.addEventListener("click", function () {
         if (k === "owner" || no) { ui.toast(no || "지점장은 꼭 가요"); return; }
@@ -165,7 +167,7 @@ GB.trip = (function () {
   function back() {                           // 하던 원정으로 돌아가는 화면
     var s = S(), e = s.exp, A = P.AREA[e.area], hp = {}; if (e.snap) e.snap.units.forEach(function (u) { if (!u.side) hp[u.uid] = Math.max(0, u.hp); });
     ui.setPanel([ui.title(A.name + " 원정 중"), ui.text(e.snap ? e.snap.turn + "차례까지 했어요. 챙긴 재료는 " + (e.bag.length + e.snap.loot.length) + "개예요. 그 자리에서 이어 가요." : e.old ? "원정이 넓은 맵 한 장으로 바뀌었어요. 가방에 든 재료 " + e.bag.length + "개와 물약은 그대로예요." : "이제 막 도착했어요."),
-      E("div", { class: "list" }, e.party.map(function (k) { var m = R.heroStats(k, H.rec(k)).max, v = k in hp ? hp[k] : e.hp[k], f = E("div", { class: "pbar-fill" + (v / m < 0.35 ? " low" : v / m < 0.6 ? " mid" : "") }); f.style.width = v / m * 100 + "%"; return E("div", { class: "list-item" }, [E("b", { text: X.HERO[k].name + " Lv" + s.party[k].lv }), E("div", { class: "pbar" }, [f]), E("span", { text: v + "/" + m })]); })),
+      E("div", { class: "list" }, e.party.map(function (k) { var m = R.heroStats(k, H.rec(k), NX.on).max, v = k in hp ? hp[k] : e.hp[k], f = E("div", { class: "pbar-fill" + (v / m < 0.35 ? " low" : v / m < 0.6 ? " mid" : "") }); f.style.width = v / m * 100 + "%"; return E("div", { class: "list-item" }, [E("b", { text: X.HERO[k].name + " Lv" + s.party[k].lv }), E("div", { class: "pbar" }, [f]), E("span", { text: v + "/" + m })]); })),
       E("div", { class: "spacer" }), E("div", { class: "sticky-bottom" }, [ui.button(e.snap ? "이어서 하기" : "들어가기", go, "primary"), e.old && !e.snap ? ui.button("가게로 돌아가기", function () { e.res = { old: true, win: true, loot: [], over: true }; GB.state.save(); show(); }, "small") : null].filter(Boolean))]);
   }
 
