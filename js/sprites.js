@@ -11,8 +11,9 @@ GB.spr = (function () {
     var r = cache[k] = { ok: false, bad: false, img: null }; if (!has(who, set)) { r.bad = true; return r; }
     var im = new Image();
     im.onload = function () { r.img = im; r.ok = true; if (GB.stage) GB.stage.requestDraw(); };
-    im.onerror = function () { r.bad = true; };
-    im.src = GB.config.assetDir + (who.indexOf("@") > 0 ? "spr/out/" + k.replace("@", "_") + ".webp?v=" + GB.wear.V : "spr/" + k + ".webp?v=" + D.v);
+    var hat = GB.xmas && GB.xmas.spr(who, set);      // 크리스마스: 산타 모자를 쓴 그림 (js/xmas.js)
+    im.onerror = function () { if (hat) { GB.xmas.fail(who); delete cache[k]; load(who, set); } else r.bad = true; };
+    im.src = hat || GB.config.assetDir + (who.indexOf("@") > 0 ? "spr/out/" + k.replace("@", "_") + ".webp?v=" + GB.wear.V : "spr/" + k + ".webp?v=" + D.v);
     return r;
   }
   /* 입은 옷 그림 (js/battle/wear.js): 이름은 '누구@옷'. 칸 표와 그림을 그때 받고, 다 올 때까지는 원래 옷으로 그려요 */
@@ -25,6 +26,7 @@ GB.spr = (function () {
   function dressed(who, out) { var k = out && table(who, out); return k && load(k, "d").ok ? k : null; }
   function need(u, set) { var out = GB.wear.unit(u), k = out && table(u.key, out); if (!out) load(u.key, set); else if (k) load(k, set); }      // 싸우는 사람에게 필요한 묶음 미리 받기
   function trim() { Object.keys(cache).forEach(function (k) { var m = /^(\w+)@([a-z]+)_/.exec(k); if (m && GB.wear.on(m[1]) !== m[2]) delete cache[k]; }); }      // 아무도 안 입은 옷 그림은 놓아주기
+  function forget(list, set) { list.forEach(function (k) { delete cache[k + "_" + set]; }); }      // 그림을 바꿔 끼울 때 (js/xmas.js)
   function ready(who, set) { return has(who, set) && load(who, set).ok; }
   function waiting(who, set) { if (!has(who, set)) return false; var r = load(who, set); return !r.ok && !r.bad; }   // 오는 중 (잠깐 비워 둠)
   function frame(who, set, f) { return D.who[who][set][f]; }
@@ -185,5 +187,5 @@ GB.spr = (function () {
     if (group === "hunt" && s && s.exp && s.exp.rooms) s.exp.rooms.forEach(function (r) { (r.mons || []).forEach(function (m) { load(m.k || m, "b"); }); });
     if (group === "station") load("owner", "b");
   }
-  return { need: need, trim: trim, dressed: dressed, hand: hand, has: has, load: load, ready: ready, waiting: waiting, draw: draw, frame: frame, dirOf: dirOf, side: side, SCALE: SCALE, battle: battle, held: held, monFace: monFace, preload: preload, faceSet: faceSet, hasFace: function (k) { return !!FACE[k]; } };
+  return { forget: forget, need: need, trim: trim, dressed: dressed, hand: hand, has: has, load: load, ready: ready, waiting: waiting, draw: draw, frame: frame, dirOf: dirOf, side: side, SCALE: SCALE, battle: battle, held: held, monFace: monFace, preload: preload, faceSet: faceSet, hasFace: function (k) { return !!FACE[k]; } };
 })();

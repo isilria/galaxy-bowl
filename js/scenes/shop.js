@@ -833,6 +833,7 @@ GB.makeShop = function (show) {      // show: 시작 화면 뒤에서 저절로 
     A.draw(ctx, id, c.x, c.y + cam.tw * 0.08 - (seated ? cam.tw * 0.14 : 0) + bob, w, h,
       { anchor: "bottom", shape: "char", fill: opt.fill, labelSize: 11, flip: ent.facing < 0,
         showId: GB.layout.settings().showIds !== false && cam.tw > 30, text: opt.label || id.replace(/^(chr|cus|walker)_/, "") });
+    if (ent.key && GB.xmas) GB.xmas.cap(ctx, c.x, c.y + cam.tw * 0.08 + bob - h, w);
     if (opt.carry) {
       if (opt.carry === "dirty") {
         ctx.save(); ctx.fillStyle = "#f3efe6"; ctx.strokeStyle = "#8a7d6a"; ctx.beginPath();
@@ -1369,6 +1370,8 @@ GB.makeShop = function (show) {      // show: 시작 화면 뒤에서 저절로 
         Q.look.pots.forEach(function (q) { outer.push({ d: SX + SY + q[0] + q[1], f: function () { var p = at3(q[0], q[1]); GB.room.piece(ctx, "prop_pots", p.x, p.y, K3()); } }); });
         Q.look.posts.forEach(function (q) { inner.push({ d: SX + SY + q[0] + q[1] - 0.45, f: function () { var p = at3(q[0], q[1]); GB.room.piece(ctx, q[2], p.x, p.y, K3()); } }); });
       }
+      var tree = r3 && GB.xmas && GB.xmas.spot(Q.n);      // 크리스마스 트리 (js/xmas.js)
+      if (tree) outer.push({ d: SX + SY + tree[0] + tree[1], f: function () { var p = at3(tree[0], tree[1]); GB.xmas.tree(ctx, p.x, p.y, K3(), t); } });
       // 상 위: 먹는 중인 요리와 손님이 먹고 간 그릇. 우리 쪽으로 앉은 자리(se, sw)는 탁자보다 앞이라 탁자 다음에
       var onTable = function (i, f) { var seat = SEATS[i]; inner.push({ d: seat.c.gx + seat.c.gy + (r3 && /^s/.test(SEATWAY[i]) ? 1.55 : 0.55), f: function () { var pl = plateAt(i); f(pl.x, pl.y); } }); };
       rt.guests.forEach(function (g) { if (g.state === "eating" && g.ticket && !g.path.length) onTable(g.seat.i, function (x, y) { GB.meal.dish(ctx, g.ticket.dish.id, x, y, cam.tw, GB.meal.part(g), t); }); });
@@ -1436,6 +1439,7 @@ GB.makeShop = function (show) {      // show: 시작 화면 뒤에서 저절로 
         ctx.save(); ctx.globalCompositeOperation = "multiply"; ctx.fillStyle = "#8c86cf"; ctx.fillRect(0, 0, w, h); ctx.globalCompositeOperation = "lighter";
         var mid = iso(SX + SHOP.cols / 2, SY + SHOP.rows / 2), glow = function (x, y, r, a) { var g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, "rgba(255,150,70," + a + ")"); g.addColorStop(1, "rgba(255,120,60,0)"); ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2); };
         glow(mid.x, mid.y, cam.tw * SHOP.cols * 0.62, 0.34 + 0.02 * Math.sin(t * 2.3)); if (r3) Q.look.lamps.forEach(function (q, i) { var p = at3(q[0], q[1], 1.5); glow(p.x, p.y, cam.tw * 2.1, 0.4 + 0.04 * Math.sin(t * 3 + i * 2)); }); ctx.restore();
+        if (tree) { var tp = at3(tree[0], tree[1]); GB.xmas.lights(ctx, tp.x, tp.y, K3(), t, 0.6); }
       }
       // 5) 머리 위 말풍선 (맨 위)
       var ords = [], says = [];
