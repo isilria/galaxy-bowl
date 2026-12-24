@@ -45,7 +45,7 @@ GB.eve = (function () {
 
   // ── 맡긴 요리: 만들기 시작할 때 연기가 날지 정해 둬요. wk.burn = { list 탈 접시, near 아슬아슬, on 연기 나는 중, saved 구함 }
   function smokeChance(k) { return Math.max(RULE.smokeBase, ramp(fat(k), RULE.smoke)); }
-  function cookStart(wk, list) { var w = smokeChance(wk.key), b = burnChance(wk.key) / w; wk.burn = Math.random() < w ? { list: list.filter(function () { return Math.random() < b; }), on: false, saved: false } : null; }
+  function cookStart(wk, list) { if (list[0].dish.st === "bar") { wk.burn = null; return; } var w = smokeChance(wk.key), b = burnChance(wk.key) / w; wk.burn = Math.random() < w ? { list: list.filter(function () { return Math.random() < b; }), on: false, saved: false } : null; }
   // 다 되기 조금 전부터 연기. 빠르기를 올려도 3.5초쯤은 볼 수 있게
   function cookTick(wk, p, dur, speed) { var b = wk.burn; if (!b || b.on || (1 - p) * dur > Math.min(dur * 0.7, Math.max(dur * RULE.window, RULE.windowMin * (speed || 1)))) return; b.on = true; GB.sfx.play("sizzle", 0.6); once("smoke", "요리에서 연기가 나요! 느낌표를 톡 누르면 안 타요"); }
   function once(k, txt) { var s = S(); if (s.tips[k] || GB.currentName !== "shop") return; s.tips[k] = true; GB.ui.toast(txt, 3200); }
