@@ -1,0 +1,2 @@
+import {open} from './shot.mjs';
+let port=8960; await Promise.all(['','?trip=1','?reg=1','?lab=1','?lab=battle','?lab=night'].map(async(q,i)=>{ const {p,errs,close}=await open({port:port+i,q:q||'?',w:844,h:390,dpr:1,wait:3500}); await p.screenshot({path:`/tmp/w/s/o${i}.png`}); const v=await p.evaluate(()=>[GB.config.version,GB.config.saveKey,!!GB.nightArt]); console.log(q||'(본편)',v.join(' '),'ERR',errs); await close(); }));

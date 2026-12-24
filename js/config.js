@@ -5,7 +5,7 @@ GB.scenes = GB.scenes || {};   // 화면들 (js/scenes/*.js 가 여기에 등록
 
 GB.config = {
   name: "은하 한 그릇",
-  version: "0.7.8",          // 새 전투(?trip=1, ?lab=battle)에 무기 여섯, 공격 동작, 빗나간 총알. 본편은 0.7.6 그대로, 단골 시험판(?reg=1)도 그대로
+  version: "0.7.9",          // 심야 이자카야 시험판(?lab=night). 본편은 0.7.6 그대로, ?trip=1 ?reg=1 ?lab=battle 도 그대로
   saveKey: "galaxyBowl.save.v0",
   settingsKey: "galaxyBowl.settings.v0",
   // 그림 파일을 찾을 폴더. 파일 이름 = 에셋 주문서의 ID (예: assets/chr_owner_stand.png)
