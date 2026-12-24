@@ -68,6 +68,7 @@ GB.state = (function () {
       gear: [],              // 가진 장비 [{ u: 번호, id, lv, on: 입은 사람 }]
       items: {},             // 물약·도구 { id: {1:n, 2:n, 3:n} }
       bag: 0,                // 가방 넓히기 (더해진 칸)
+      ship: null,            // 오는 중인 재료 배달 { it: {재료: 개수}, left: 남은 가게 초 } (js/cargo.js)
       cocktails: {},         // 내 맘대로 섞다가 찾은 칵테일 { id: 1 }
       did: {},               // 해 본 것 (지점장 안내가 새 기능을 한 번씩 알려 줘요)
       rep: { terran: 50, krag: 50, lumina: 50 },   // 종족별 평판 0~100
@@ -116,6 +117,7 @@ GB.state = (function () {
         s.prices = old.prices || {};
         if (Array.isArray(old.menu)) old.menu.forEach(function (m) { if (m.rate && m.rate !== 1) s.prices[m.dish] = m.rate; });   // 0.1.0 메뉴판 가격 이어받기
         delete s.menu;
+        if (s.ship && GB.cargo) GB.cargo.flush();           // 배달을 시켜 놓고 나갔다 오면 창고에 와 있어요
         if (s.today.late && s.today.late.on) delete s.today.late;      // 심야 중에 껐다 켜면 불 켜기 전으로 (그동안 번 돈과 쓴 재료도 저장 전이라 같이 돌아가요)
         if (!old.shopV) s.shopStage = (old.day || 1) > 1 || (old.today && old.today.served) || Object.keys(s.staff).some(function (k) { return s.staff[k].hired; }) ? 2 : 1;   // 0.4.1까지의 가게는 두 번째 가게와 같은 크기예요
         if (!old.prices && !Array.isArray(old.menu)) {          // 0.0.1 저장: 처음 창고를 채워 줌
@@ -149,6 +151,7 @@ GB.state = (function () {
 
   function addCash(n) { s.cash += n; GB.layout && GB.layout.refreshHud(); }
   function newDay() {
+    if (GB.cargo) GB.cargo.flush();      // 못 받은 배달은 밤사이 창고로
     s.day += 1; s.phase = "낮"; s.exp = null;
     s.today = freshToday();
     if (GB.crew) GB.crew.morning();

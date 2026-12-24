@@ -59,7 +59,7 @@ GB.ui = (function () {
   function stack(children) { return el("div", { class: "panel-stack" }, children); }
 
   /* 풍선창: 프로그램 창 안에서만 스르륵 나타남
-     opt = { title, text|html, buttons:[{label, cls, onClick}], dim:true, closable:true, onClose,
+     opt = { title, text|html, buttons:[{label, cls, onClick}], noBar: 아래에 자기 단추가 있어서 '닫기'를 안 붙임, dim:true, closable:true, onClose,
              cls: 모양 이름, spot: {x,y,w,h} 이 자리만 밝게 두고 풍선 꼬리를 붙임 (앱 화면 기준 px) } */
   var open = [];
   function balloon(opt) {
@@ -73,7 +73,7 @@ GB.ui = (function () {
     if (opt.content) box.appendChild(opt.content);
     var closed = false;      // 닫히는 0.26초 동안 또 눌려도 두 번 하지 않게 (급전이 두 번 들어오던 것)
     var btns = opt.buttons || [{ label: "알겠어요", cls: "primary" }];
-    if (!btns.length && opt.closable !== false) btns = [{ label: "닫기" }];      // 닫기는 엄지가 닿는 아래쪽에도
+    if (!btns.length && opt.closable !== false && !opt.noBar) btns = [{ label: "닫기" }];      // 닫기는 엄지가 닿는 아래쪽에도
     if (btns.length) {
       var bar = el("div", { class: "b-buttons" });
       btns.forEach(function (b) {

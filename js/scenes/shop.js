@@ -335,6 +335,7 @@ GB.makeShop = function (show) {      // show: 시작 화면 뒤에서 저절로 
 
   function placeOrder(g) {
     var s = GB.state.get(), gift = g.reg && GB.reg.gift(g.reg), pick = gift || chooseDish(g);      // gift: 단골이 부탁한 특별 요리
+    if (!pick.best && !pick.sawPrice && waitTruck(g)) return;
     if (!pick.best || (pick.best.taste === 0 && !g.reg && Math.random() < 0.45)) {
       var why = !pick.best && pick.sawPrice ? "😤 너무 비싸" : "😕 먹을 게 없네";
       s.today.noFood++;
@@ -343,6 +344,11 @@ GB.makeShop = function (show) {      // show: 시작 화면 뒤에서 저절로 
       return;
     }
     newTicket(g, pick, gift);
+  }
+  // 재료가 떨어졌어도 배달이 오는 중이고, 그 재료로 만들 요리가 있으면 메뉴판을 들고 조금 기다려 줘요 (기다린 만큼 인내심은 줄어요)
+  function waitTruck(g) {
+    if (show || !GB.cargo.busy() || g.patience < g.patienceMax * 0.4 || !GB.cargo.withComing(function () { return chooseDish(g).best; })) return false;
+    if (!g.truck) { g.truck = true; g.bubble = { text: "트럭 오면 시킬게요", t: 3 }; } g.timer = 0.5; return true;
   }
   function newTicket(g, pick, gift) {
     var s = GB.state.get(), d = pick.best.d;
@@ -363,7 +369,8 @@ GB.makeShop = function (show) {      // show: 시작 화면 뒤에서 저절로 
       if (rt.hadStock && rt.hadStock[m.dish] && GB.state.servings(d) <= 0 && !rt.soldOutSeen[m.dish]) {
         rt.soldOutSeen[m.dish] = true;
         if (s.today.soldOut.indexOf(d.name) < 0) s.today.soldOut.push(d.name);
-        GB.ui.toast(d.name + " 품절이에요", 1400);
+        var tip = !show && !s.tips.pantry && !GB.cargo.busy(); if (tip) s.tips.pantry = true;      // 처음 한 번은 배달을 알려 줘요
+        GB.ui.toast(d.name + " 품절이에요" + (tip ? ". 창고를 누르면 재료를 배달시킬 수 있어요" : ""), tip ? 3200 : 1400);
       }
     });
   }
@@ -569,7 +576,7 @@ GB.makeShop = function (show) {      // show: 시작 화면 뒤에서 저절로 
         var qk = GB.eve && GB.eve.quick(g); if (stepMove(g, dt, qk ? 1.6 * qk.walk : 1.6)) { g.state = "reading"; g.timer = qk ? qk.read : 1.6; snd("chair"); }
         break;
       case "reading":
-        g.timer -= dt; if (g.timer <= 0) placeOrder(g);
+        g.timer -= dt; if (g.truck) g.patience -= dt; if (g.timer <= 0) placeOrder(g);
         break;
       case "waiting":
         g.patience -= dt;
@@ -596,6 +603,16 @@ GB.makeShop = function (show) {      // show: 시작 화면 뒤에서 저절로 
         break;
     }
   }
+
+  // ── 배달 트럭 (js/cargo.js): 가게 칸, 길찾기, 걸음, 소리를 빌려줘요 ──
+  var truckH = { get n() { return Q.n; }, W: W, path: path, step: stepMove, get SPOT() { return SPOT; }, get front() { return SY + SHOP.rows; },
+    snd: function (k) { snd({ truck_in: "ship_land", truck_door: "crate", truck_drop: "boxes", truck_pop: "pop", truck_out: "ship_go" }[k], k === "truck_pop" ? 0.8 : 1, k === "truck_in" || k === "truck_drop"); },
+    done: function (list) {
+      var n = list.reduce(function (a, p) { return a + p.n; }, 0); GB.ui.toast("재료 " + n + "개가 창고에 들어왔어요!", 1800);
+      GB.state.menu().forEach(function (m) { if (GB.state.servings(D.DISH[m.dish]) > 0) { delete rt.soldOutSeen[m.dish]; if (rt.hadStock) rt.hadStock[m.dish] = true; } });      // 다시 만들 수 있는 요리
+      rt.dirty = true; if (rt.phase !== "open" && GB.current === scene) scene.panel();
+    } };
+  function lowStock() { return !GB.state.menu().some(function (m) { var d = D.DISH[m.dish]; return !d.kit && GB.state.servings(d) > 0; }) || rt.phase === "open" && Object.keys(rt.soldOutSeen).length > 1; }      // 창고 표시에 느낌표
 
   function updateWalker(w, dt) {
     if (w.bubble) { w.bubble.t -= dt; if (w.bubble.t <= 0) w.bubble = null; }
@@ -1041,6 +1058,12 @@ GB.makeShop = function (show) {      // show: 시작 화면 뒤에서 저절로 
       (s.today.angry ? " · 화나서 감 " + s.today.angry : "") + (s.today.missed ? " · 자리 없어 감 " + s.today.missed : "");
   }
 
+  // 누른 자리가 창고인가. 선반과 냉장고는 서 있으니, 바닥보다 조금 위를 눌러도 창고로 쳐요
+  function inStorage(x, y) {
+    var z = function (dy) { var a = (x - cam.ox) / (cam.tw / 2), b = (y + dy - cam.oy) / (cam.tw / 4); return zoneAt(Math.floor((a + b) / 2), Math.floor((b - a) / 2)); }, z0 = z(0);
+    return z0 === "storage" || !z0 && [0.3, 0.6, 0.9].some(function (k) { return z(k * cam.tw) === "storage"; });
+  }
+
   // 주문표 걸이 (영업 중 이것만 자주 다시 그려서 다른 버튼이 눌리는 걸 막지 않게). 급한 주문이 앞, 누르면 직접 만들어요
   // 직원이 이미 만들기 시작한 주문도 넘겨받아요. 첫 가게는 지점장이 혼자라 주문을 바로 집어 가서, 기다리는 주문만 받으면 거의 못 눌러요
   function seize(t) {      // 직원이 만들던 것이면 자리를 비켜 받아요
@@ -1090,6 +1113,7 @@ GB.makeShop = function (show) {      // show: 시작 화면 뒤에서 저절로 
     refs.big.appendChild(hot ? dishImg(hot.dish.id) : GB.icon("pan", 44)); refs.big.appendChild(ui.el("span", { text: hot && hot.st === "player" ? "이어서 조리" : "직접 조리" }));
     refs.big.classList.toggle("idle", !hot);      // 잠그지 않아요. 못 만들 때 누르면 까닭을 알려 줘요
   }
+  function pantryBtn(low) { return GB.ui.button("창고 보기 · 배달 시키기", function () { GB.pantry.open(low ? "order" : "stock"); }, "small" + (low && !GB.cargo.busy() ? " primary" : "")); }
   function refreshCall() {
     if (!refs.call) return;
     var on = rt.callCd > 0;
@@ -1123,7 +1147,7 @@ GB.makeShop = function (show) {      // show: 시작 화면 뒤에서 저절로 
     ui.setOverlay([refs.plate, refs.combo, refs.list, ui.utils(true),
       ui.el("div", { class: "corner-l" }, [refs.call, ui.rb("tag", "가격", function () {
         ui.balloon({ title: "가격 바꾸기", content: ui.el("div", { class: "b-scroll" }, [priceEditor()]), buttons: [{ label: "다 했어요", cls: "primary" }] });
-      })]),
+      }), ui.rb(GB.cargo.icon("box"), "창고", function () { GB.sfx.play("tap"); GB.pantry.open(); })]),
       ui.el("div", { class: "corner-r" }, [refs.pause, refs.spd, ui.rb("door", "마감", function () {
         var busy = rt.guests.filter(function (g) { return g.state !== "leaving" && !g.gone; }).length;
         ui.confirm("영업을 마칠까요?", busy ? "아직 가게에 손님이 " + busy + "명 있어요. 지금 닫으면 그 손님들은 돈을 안 내고 가요." : "지금 문을 닫고 오늘 보고를 들어요.", "닫기", endService);
@@ -1149,6 +1173,7 @@ GB.makeShop = function (show) {      // show: 시작 화면 뒤에서 저절로 
         if (rt.t > LEN() && !rt.guests.length && !rt.walkers.some(function (w) { return w.state === "toDoor"; })) endService();
       }
       if (sdt > 0) {
+        if (!show) { GB.cargo.tick(sdt, truckH); rt.walkers.concat(rt.guests).forEach(function (w) { GB.cargo.dodge(w, sdt, SY + SHOP.rows); }); }
         rt.walkers.forEach(function (w) { updateWalker(w, sdt); });
         rt.walkers = rt.walkers.filter(function (w) { return !w.gone; });
         if (rt.phase !== "prep") {
@@ -1181,6 +1206,7 @@ GB.makeShop = function (show) {      // show: 시작 화면 뒤에서 저절로 
         if (tc && tc.st === "player") { tc.st = tc.cancel ? "done" : "queue"; rt.dirty = true; }
       }
       if (p && p.cooked) deliver(p.cooked.uid, p.cooked.stars);
+      if (!show) GB.cargo.ready();
       GB.layout.refreshHud();
       this.panel();
     },
@@ -1206,6 +1232,7 @@ GB.makeShop = function (show) {      // show: 시작 화면 뒤에서 저절로 
           ui.el("div", { text: have < f.expect
             ? "주인님, 오늘 손님은 " + f.expect + "명쯤 올 것 같은데 지금 재료로는 " + have + "접시밖에 못 만들어요." + (shop.items.length ? " " + shop.items.map(function (i) { return i.name + " " + i.n + "개"; }).join(", ") + "가 더 있으면 돼요." : "")
             : "주인님, 오늘 손님은 " + f.expect + "명쯤 올 것 같아요. 재료는 " + have + "접시 만들 만큼 있어요. 준비됐어요!" }),
+          pantryBtn(have < f.expect),
         ]));
         if (GB.reg) nodes.push(GB.reg.prepNote()); if (GB.eve) nodes.push(GB.eve.prepNote());
         nodes.push(ui.el("div", { class: "sec", text: "오늘 낼 수 있는 요리 (손님이 고르면 그때 만들어요)" }));
@@ -1234,6 +1261,7 @@ GB.makeShop = function (show) {      // show: 시작 화면 뒤에서 저절로 
         if (L) nodes.push(ui.text("그중 심야: 손님 " + (L.served || 0) + "명 · 매출 " + ui.won(L.sales || 0) + (L.tips ? " · 팁 " + ui.won(L.tips) : "")));
         if (why != null && !wait) nodes.push(ui.el("div", { class: "boss-note" }, [ui.el("div", { class: "who", text: "지점장" }), ui.el("div", { text: why || "밤손님이 기웃거려요. 오늘은 심야영업도 열어 볼까요? 돈은 더 벌지만 피로가 많이 쌓여요." }), why ? null : ui.button("심야영업 정하기", function () { GB.late.choose(openLate); }, "small primary")]));
         nodes.push(ui.text(wait ? ui.josa(GB.reg.X[wait].name, "이/가") + " 문 닫을 때 다시 들렀어요. 할 말이 있대요." : paid ? "오늘 보고는 들었어요. 장부에서 다음 날로 넘어가요." : "지점장이 오늘 보고를 준비했어요."));
+        if (!wait && !paid) nodes.push(pantryBtn(GB.state.plates() < forecast().expect));
         nodes.push(ui.el("div", { class: "spacer" }));
         nodes.push(ui.button(wait ? ui.josa(GB.reg.X[wait].name, "과/와") + " 이야기하기" : paid ? "장부 다시 보기" : "지점장 보고 듣기", function () { if (wait) { s.today.told = true; if (GB.regUI.after("shop")) return; } rt = null; GB.go("settle"); }, "primary"));
       }
@@ -1262,7 +1290,8 @@ GB.makeShop = function (show) {      // show: 시작 화면 뒤에서 저절로 
     },
     update: function (dt) {
       if (!rt) return false;
-      var sp = rt.phase === "open" ? rt.speed : 1;
+      var sp = rt.phase === "open" ? rt.speed : 1, R = GB.state.RULES;
+      if (GB.pantry.isOpen()) { sp *= rt.phase === "open" ? GB.state.get().relaxedCook ? R.cookFlowRelaxed : R.cookFlow : 1; GB.pantry.tick(dt); }      // 창고 창을 보는 동안은 천천히
       simulate(dt * sp);
       if (GB.cookPark && rt.phase === "open" && sp > 0) { GB.cookPark.tick(dt); GB.nightPark.tick(); }   // 직접 만들다 둔 요리의 냄비도 계속 익어요
       // 조작 판: 바뀐 게 있으면 0.4초마다 다시. 시계·인내심 막대는 그때그때
@@ -1386,6 +1415,7 @@ GB.makeShop = function (show) {      // show: 시작 화면 뒤에서 저절로 
         if (sd && r3) { var sp = at3(SIGN.gx - SX + 0.5, SIGN.gy - SY + 0.62, 0.72), wd = sd.name.split(" "), z3 = 24; wd.slice(0, 3).forEach(function (q, i) { GB.room.sign(ctx, q, sp.x, sp.y + (i - (Math.min(3, wd.length) - 1) / 2) * 25 * K3(), K3(), q.length > 4 ? 18 : z3, 74); }); }
         else if (sd) dishPic(ctx, sd.id, c.x, c.y - cam.tw * 0.62, cam.tw * 0.6);          // 오늘의 메뉴 그림
       } });
+      var V3 = { K: K3(), at: cellCenter, t: t }; if (!show) GB.cargo.layers(ctx, V3).forEach(function (q) { push(q.gx, q.gy, q.d, q.f); });      // 배달 트럭, 짐 로봇, 짐 상자
       inner.sort(function (a, b) { return a.d - b.d; });
       inner.forEach(function (it) { it.f(); });
       building(ctx, BUILDINGS[1]);
@@ -1393,6 +1423,7 @@ GB.makeShop = function (show) {      // show: 시작 화면 뒤에서 저절로 
       outer.forEach(function (it) { it.f(); });
       building(ctx, BUILDINGS[2]); building(ctx, BUILDINGS[3]);
       if (R3() && Q.look.bld.prop_fountain) { var fo = Q.look.bld.prop_fountain, fq = iso(SX + fo[0], SY + fo[1]); GB.room.piece(ctx, "prop_fountain", fq.x, fq.y, K3()); }      // 광장 화분 분수
+      if (!show) GB.cargo.air(ctx, V3);
       if (rt.late) {      // 심야: 거리는 어둡고 가게는 등불색
         ctx.save(); ctx.globalCompositeOperation = "multiply"; ctx.fillStyle = "#8c86cf"; ctx.fillRect(0, 0, w, h); ctx.globalCompositeOperation = "lighter";
         var mid = iso(SX + SHOP.cols / 2, SY + SHOP.rows / 2), glow = function (x, y, r, a) { var g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, "rgba(255,150,70," + a + ")"); g.addColorStop(1, "rgba(255,120,60,0)"); ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2); };
@@ -1407,6 +1438,7 @@ GB.makeShop = function (show) {      // show: 시작 화면 뒤에서 저절로 
         else if (g.state === "reading" && !g.bubble) bubble(ctx, g, "📖", { seated: true });
       });
       if (GB.reg) rt.guests.concat(rt.walkers).forEach(function (g) { if (g.reg) { var c = cellCenter(g.gx, g.gy); GB.regUI.tag(ctx, g.reg, c.x, c.y, cam.tw, g.state === "waiting" && g.seat.kind === "bar"); } });
+      if (!show) GB.cargo.over(ctx, V3, truckH, lowStock());      // 창고 표시와 들어가는 재료
       dishBubbles(ctx, ords);
       var blocks = ords.map(function (q) { return { x: q.x, y: q.y, r: ORD_R() + 2 }; });      // 먹는 반응이 피할 것: 요리 동그라미, 말풍선, 물컵과 연기 느낌표
       says.concat(rt.walkers.filter(function (wk) { return wk.bubble; }).map(function (wk) { return [wk, false]; })).forEach(function (q) { var c = cellCenter(q[0].gx, q[0].gy), y = c.y - cam.tw * (q[1] ? 1.0 : 1.12), sz = sayFont(); ctx.font = GB.font(sz); var hw = ctx.measureText(q[0].bubble.text).width / 2 + 7; blocks.push({ x0: c.x - hw, x1: c.x + hw, y0: y - sz - 10, y1: y + 5 }); });
@@ -1421,6 +1453,7 @@ GB.makeShop = function (show) {      // show: 시작 화면 뒤에서 저절로 
     tap: function (x, y) {
       if (!rt) return;
       if (GB.eve && rt.phase === "open" && GB.eve.tap(x, y, rt)) return;      // 타기 전에 구하기, 물 채워 주기
+      if (GB.cargo.hit(x, y)) { GB.sfx.play("tap"); GB.pantry.open(); return; }
       var all = rt.guests.map(function (g) { return { e: g, kind: "guest" }; })
         .concat(rt.workers.map(function (wk) { return { e: wk, kind: "worker" }; }))
         .concat(rt.walkers.map(function (wk) { return { e: wk, kind: "walker" }; }));
@@ -1436,6 +1469,7 @@ GB.makeShop = function (show) {      // show: 시작 화면 뒤에서 저절로 
       if (!hit) {
         var sc = cellCenter(SIGN.gx, SIGN.gy);
         if (rt.phase === "prep" && Math.abs(x - sc.x) < cam.tw * 0.4 && Math.abs(y - (sc.y - cam.tw * 0.3)) < cam.tw * 0.5) signBalloon();
+        else if (inStorage(x, y)) { GB.sfx.play("tap"); GB.pantry.open(); }
         return;
       }
       if (hit.kind === "worker") {
@@ -1479,6 +1513,8 @@ GB.makeShop = function (show) {      // show: 시작 화면 뒤에서 저절로 
     tick: function (sdt) { if (rt && rt.phase === "open") simulate(sdt); },
     clock: function () { return rt ? clockText() : ""; },
     progress: function () { return rt ? rt.t / LEN() : 0; },
+    undecided: function () { return rt ? rt.guests.filter(function (g) { return !g.ticket && (g.state === "toSeat" || g.state === "reading"); }).length : 0; },      // 앉았는데 아직 안 시킨 손님
+    refresh: function () { if (rt && GB.current === scene) { if (rt.phase === "open") rt.dirty = true; else scene.panel(); } },
     late: function () { return !!rt && !!rt.late; },      // 영업이 얼마나 지났나 0~1
     combo: function () { return rt ? rt.combo : 0; },
     ticket: function (id) { return rt ? rt.tickets.filter(function (x) { return x.id === id; })[0] || null : null; },

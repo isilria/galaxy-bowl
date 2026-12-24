@@ -11,7 +11,8 @@ GB.scenes.settle = (function () {
     if (closed) rows.push({ name: "오늘은 쉰 날", v: 0 }); else rows.push({ name: (L ? "저녁" : "오늘") + " 매출 (손님 " + (s.today.served - (L && L.served || 0)) + "명)", v: s.today.sales - (L && L.sales || 0) });
     if (L) rows.push({ name: "심야 매출 (손님 " + (L.served || 0) + "명)", v: L.sales || 0 });
     if (s.today.tips) rows.push({ name: "팁", v: s.today.tips });
-    if (s.today.ingredient) rows.push({ name: "식재료 산 돈", v: -s.today.ingredient });
+    var dv = s.today.deliv || 0; if (s.today.ingredient - dv > 0) rows.push({ name: "식재료 산 돈", v: -(s.today.ingredient - dv) });
+    if (dv) rows.push({ name: "배달시킨 재료", v: -dv });
     if (s.today.fuel) rows.push({ name: "원정 연료비", v: -s.today.fuel });
     if (s.today.ads) rows.push({ name: "입간판·광고", v: -s.today.ads });
     if (s.today.facility) rows.push({ name: "시설", v: -s.today.facility });
@@ -86,6 +87,7 @@ GB.scenes.settle = (function () {
     if (sum.due) L.push(s.failed ? "그리고… 돈이 모자라서 빚 " + won(sum.due) + "을 못 갚았어요. 죄송해요, 주인님." : sum.late ? "돈이 모자라서 오늘 빚 " + won(sum.debt) + "을 못 갚았어요. 도크가 이번 한 번은 봐준대요. 다음 갚는 날에 연체료 " + won(R.lateFee) + "이 붙어요." : "그리고 빚 " + won(sum.debt) + "을 갚았어요." + (sum.fee ? " 연체료 " + won(sum.fee) + "도 냈어요." : "") + (s.repaid >= R.debtTotal ? " 빚을 모두 갚았어요!" : " 이제 " + won(R.debtTotal - s.repaid) + " 남았어요."));
     if (sum.week && sum.slips.length) L.push("직원 급여는 " + sum.slips.map(function (x) { return x.name + " " + won(x.sum); }).join(", ") + " 나갔어요. 명세서는 장부 '이번 주'에 있어요.");
     if (gone.length) L.push(GB.ui.josa(gone.join("·"), "이/가") + " 마음이 많이 지쳐서 가게를 떠났어요. 칭찬과 직원 식사를 챙겨 주시면 이런 일이 없을 거예요.");
+    if (T.shipLate) L.push("시키신 재료는 문을 닫고 나서 왔어요. 제가 받아서 창고에 넣어 뒀어요.");
     var ev = GB.eve && GB.eve.report(T); if (ev) L.push(ev);
     var care = GB.state.hiredList().concat(["owner"]).filter(function (k) { return C.tired(k); })[0], blue = C.blue()[0];
     if (ev && care === "owner" && (T.slips || T.burntTired)) ; else if (care && s.day % 7) L.push(care === "owner" ? "사실 저도 좀 지쳤어요. 피로가 " + C.cond("owner").fat + "이라 손이 굼떠요. 낮에 하루 쉬면 나아져요." : D.STAFF[care].name + " 피로가 " + C.cond(care).fat + "이에요. 하루 '쉬기' 자리로 빼 주세요.");
@@ -105,7 +107,7 @@ GB.scenes.settle = (function () {
     var practice = unfam[0] && D.DISH[unfam[0]];
     if (T.soldOut.length) C.push({ n: T.soldOut.length * 2 + T.noFood,
       problem: "오늘 막힌 곳은 재료예요. " + J(T.soldOut.join(", "), "이/가") + " 중간에 떨어졌어요.",
-      fix: "내일 낮에 시장에서 '지점장 말대로 사기'를 눌러 주시면 제가 알맞게 사 둘게요." });
+      fix: "낮에 시장에서 '지점장 말대로 사기'를 눌러 주시거나, 영업 중에 창고를 눌러 배달을 시켜 주세요. 배달비만 조금 더 내면 금방 와요." });
     if (T.angry) C.push({ n: T.angry * 1.5,
       problem: "오늘 막힌 곳은 기다림이에요. " + T.angry + "명이 음식을 기다리다 화가 나서 그냥 가셨어요.",
       fix: burnerTip(s) || "손님이 몰릴 때 주문 옆 '직접'을 눌러 같이 만들어 주시면 훨씬 빨라져요." });
@@ -234,6 +236,7 @@ GB.scenes.settle = (function () {
     title: "", free: true,
     assetGroup: "report",
     enter: function () {
+      var sv = GB.state.get(); if (GB.cargo.flush()) { sv.today.shipLate = true; GB.state.save(); }      // 문 닫고도 안 온 배달은 지점장이 받아서 창고에 넣어 둬요
       var self = this; sum = compute(); rep = null; view = { i: 0, shown: 0 }; tab = "day";
       function go() { var s0 = GB.state.get().settledDay !== GB.state.get().day; apply(); rep = report(); if (sum.week) tab = "week"; if (s0) GB.sfx.play(sum.late ? "lose" : sum.paidDue ? "stamp" : "page"); if (s0 && sum.paidDue) GB.sfx.play("coin", 0.7); talk(s0 ? sum.late || sum.paidDue ? 550 : 200 : 0); self.panel(); GB.stage.requestDraw(); }
       if (needAsk()) { GB.ui.setPanel([GB.ui.title(GB.state.get().day + "일차 정산"), GB.ui.text("돈을 세는 중이에요…")]); askLoan(go); } else go();
