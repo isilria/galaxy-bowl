@@ -54,7 +54,7 @@ GB.crew = (function () {
   function open(k) { var s = S(), n = D(k).need || {}; if (!GB.shops.get().hire) return false; return s.day >= (n.day || 0) || !!(n.rep && s.rep[n.rep[0]] >= n.rep[1]); }
   function people() { return Object.keys(GB.data.STAFF).filter(function (k) { return k !== "owner"; }); }
   function applicants() { return people().filter(function (k) { return !S().staff[k].hired && open(k) && !(S().staff[k].leftDay >= S().day); }); }
-  function opens(k) { var d = D(k); return d.role === "요리사" ? GB.data.DISHES.filter(function (x) { return x.unlock.cook === d.race && (!x.unlock.cold || S().cold) && !x.unlock.ing; }) : []; }
+  function opens(k) { var d = D(k); return d.role === "요리사" ? GB.data.DISHES.filter(function (x) { return x.unlock.cook === d.race && (!x.unlock.cold || S().cold) && !x.unlock.ing && !(GB.reg && GB.reg.locks(x.id)); }) : []; }
   function hire(k) {
     var s = S(), st = s.staff[k];
     st.hired = true; st.hiredDay = s.day; delete st.leftDay; s.cond[k] = { fat: k === "nari" ? cond(k).fat : 0, mor: R().mor.start, tips: 0 };

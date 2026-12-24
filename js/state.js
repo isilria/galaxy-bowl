@@ -192,6 +192,7 @@ GB.state = (function () {
 
   function unlocked(d) {
     var u = d.unlock;
+    if (GB.reg && GB.reg.locks(d.id)) return false;      // 특별 요리는 단골 부탁으로 (단골 시험판)
     if (u.day && s.day < u.day) return false;
     if (u.ing && !s.seen[u.ing] && !(s.stock[u.ing] > 0)) return false;
     if (u.cook && !hasCook(u.cook)) return false;
@@ -200,6 +201,7 @@ GB.state = (function () {
   }
   function lockReason(d) {
     var u = d.unlock, ING = GB.data.ING;
+    if (GB.reg && GB.reg.locks(d.id)) return GB.reg.lockText(d.id);
     if (u.day && s.day < u.day) return u.day + "일째부터";
     if (u.ing && !s.seen[u.ing] && !(s.stock[u.ing] > 0)) return ING[u.ing].name + " 처음 얻으면";
     if (u.cook && !hasCook(u.cook)) return GB.data.RACES[u.cook].name + " 요리사가 오면";

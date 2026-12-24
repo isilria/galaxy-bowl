@@ -53,8 +53,8 @@ window.addEventListener("DOMContentLoaded", function () {
     var L = ["battle2/style", "battle2/data", "battle2/dex", "battle2/art-list", "battle2/rules", "battle2/view", "battle2/fx", "battle2/wheel", "battle2/scene", "lab-battle"];
     (function next() { var f = L.shift(); if (!f) { GB.go("labBattle"); return; } var s = document.createElement("script"); s.src = "js/" + f + ".js?v=" + GB.config.version; s.onload = next; s.onerror = function () { GB.go("title"); }; document.head.appendChild(s); })(); return;
   }
-  if (GB.config.trip) {           // 새 원정 해 보기: 새 전투 파일을 불러온 다음 시작 화면으로
-    var T = ["battle2/style", "battle2/data", "battle2/dex", "battle2/art-list", "battle2/rules", "battle2/view", "battle2/fx", "battle2/wheel", "battle2/scene", "battle2/plan", "battle2/trip"];
+  if (GB.config.trip || GB.config.reg) {           // 새 원정 해 보기·단골 시험판: 그 파일들을 불러온 다음 시작 화면으로
+    var T = GB.config.reg ? ["regular/art", "regular/data", "regular/style", "regular/regular", "regular/story"] : ["battle2/style", "battle2/data", "battle2/dex", "battle2/art-list", "battle2/rules", "battle2/view", "battle2/fx", "battle2/wheel", "battle2/scene", "battle2/plan", "battle2/trip"];
     T.forEach(function (f, i) { var s = document.createElement("script"); s.async = false; s.src = "js/" + f + ".js?v=" + GB.config.version; if (i === T.length - 1) s.onload = function () { GB.go("title"); }; s.onerror = function () { GB.ui.balloon({ title: "불러오지 못했어요", text: "인터넷이 잠깐 끊긴 것 같아요.", closable: false, buttons: [{ label: "다시 열기", cls: "primary", onClick: function () { window.location.reload(); } }] }); }; document.head.appendChild(s); });      // 한꺼번에 받고 차례대로 실행
     return;
   }
