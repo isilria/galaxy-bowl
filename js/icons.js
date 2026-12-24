@@ -4,6 +4,7 @@ GB.icon = (function () {
     magic: '<path d="M5 19L15 9M13.5 7.5l3 3"/><path fill="currentColor" d="M18.5 2l.9 2.6L22 5.5l-2.6.9-.9 2.6-.9-2.6L15 5.5l2.6-.9zM7 3l.7 1.8 1.8.7-1.8.7L7 8l-.7-1.8-1.8-.7 1.8-.7zM19 13l.6 1.6 1.6.6-1.6.6-.6 1.6-.6-1.6-1.6-.6 1.6-.6z"/>',
     drum: '<circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="12" r="1.6"/><g fill="currentColor"><circle cx="12" cy="6.2" r="1.9"/><circle cx="17" cy="9.1" r="1.9"/><circle cx="17" cy="14.9" r="1.9"/><circle cx="12" cy="17.8" r="1.9"/><circle cx="7" cy="14.9" r="1.9"/><circle cx="7" cy="9.1" r="1.9"/></g>',
     left: '<path d="M14.5 5l-7 7 7 7" stroke-width="3.4"/>',
+    mapturn: '<path d="M12 6.4l6 3.8-6 3.8-6-3.8z"/><path d="M3.4 13.2c.6 3.4 4.200 5.600 8.600 5.600 3.400 0 6.300-1.300 7.700-3.400"/><path d="M20.600 19.200v-4.200h-4.200"/>',
     back: '<path d="M10 5l-6 6 6 6M4 11h10a6 6 0 0 1 6 6v2"/>',
     sword: '<path d="M20 3l-9.5 9.5M20 3l-1 5-7 7-3-3 7-7zM8 11l5 5M5.5 13.5l5 5M8 16l-4 4"/>',
     blunt: '<path fill="currentColor" fill-opacity=".25" d="M3 11h13a6.5 6.5 0 0 1-13 0z"/><path d="M16 12l6-3"/><path d="M7 7.5l1.5-3M12 7.5l1.5-3"/>',
