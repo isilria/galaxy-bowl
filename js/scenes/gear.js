@@ -43,7 +43,7 @@ GB.scenes.gear = (function () {
   // 입은 모습 미리 보기 (사기 창). 그림이 올 때까지는 원래 옷
   function look(id) {
     var cv = GB.ui.el("canvas", { class: "g-look" }), n = 0, iv; cv.width = 300; cv.height = 340;
-    function paint() { if (n > 3 && !cv.isConnected) { clearInterval(iv); return; } n++; var c = cv.getContext("2d"); if (!c) return; c.clearRect(0, 0, 300, 340); GB.bart.unit(c, { id: BD.HERO[who].id, key: who, side: 0, out: BD.GEAR[id].out }, 150, 318, 264, n / 10, { vx: 0, vy: 1, act: { bare: 1 } }); }
+    function paint() { if (n > 3 && !cv.isConnected) { clearInterval(iv); return; } n++; var c = cv.getContext("2d"); if (!c) return; c.clearRect(0, 0, 300, 340); GB.bart.unit(c, { id: BD.HERO[who].id, key: who, side: 0, out: BD.GEAR[id].out }, 150, 302, 232, n / 10, { vx: 0, vy: 1, act: { bare: 1 } }); }
     paint(); iv = setInterval(paint, 100); return cv;
   }
   function row(id, name, text, fn, right, tag) {
