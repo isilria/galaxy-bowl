@@ -1396,11 +1396,11 @@ GB.makeShop = function (show) {      // show: 시작 화면 뒤에서 저절로 
       rt.walkers.forEach(function (wk) { if (wk.bubble) bubble(ctx, wk, wk.bubble.text); });
       rt.floats.forEach(function (f) {
         var c = cellCenter(f.gx, f.gy);
-        ctx.save(); ctx.globalAlpha = Math.min(1, f.t); ctx.font = GB.font(Math.max(13, cam.tw * 0.26)); ctx.textAlign = "center";
+        ctx.save(); ctx.globalAlpha = Math.min(1, f.t); ctx.font = GB.font(Math.max(15, cam.tw * 0.26)); ctx.textAlign = "center";
         ctx.lineWidth = 3; ctx.strokeStyle = "rgba(20,20,40,.85)"; ctx.fillStyle = f.color;
         var y = c.y - cam.tw * 1.4 - (1.6 - f.t) * 24;
         ctx.strokeText(f.text, c.x, y); ctx.fillText(f.text, c.x, y);
-        if (f.top) { y -= Math.max(16, cam.tw * 0.31); ctx.fillStyle = "#fff"; ctx.strokeText(f.top, c.x, y); ctx.fillText(f.top, c.x, y); } ctx.restore();
+        if (f.top) { y -= Math.max(18, cam.tw * 0.31); ctx.fillStyle = "#fff"; ctx.strokeText(f.top, c.x, y); ctx.fillText(f.top, c.x, y); } ctx.restore();
       });
     },
     tap: function (x, y) {
