@@ -162,7 +162,14 @@ GB.bart = (function () {
   function gear(ctx, id, x, y, s, flip) {
     if (GB.assets.load(id).ok) { GB.assets.draw(ctx, id, x, y, s, s, { fit: true, showId: false, flip: flip }); return; }
     var lw = Math.max(1.5, s * 0.05); ctx.save(); ctx.translate(x, y); if (flip) ctx.scale(-1, 1); ctx.lineCap = "round"; ctx.lineJoin = "round";
-    if (/knife|sword/.test(id)) {
+    if (id === "gear_beam_whip") {           // 새 무기 셋 (새 전투에만 나와요)
+      ctx.beginPath(); ctx.moveTo(-s * 0.2, s * 0.16); ctx.bezierCurveTo(-s * 0.1, -s * 0.5, s * 0.5, -s * 0.46, s * 0.36, -s * 0.06); ctx.bezierCurveTo(s * 0.26, s * 0.24, -s * 0.12, s * 0.04, s * 0.08, -s * 0.14); ctx.bezierCurveTo(s * 0.2, -s * 0.22, s * 0.3, s * 0.3, s * 0.42, s * 0.34);
+      ctx.lineWidth = s * 0.17; ctx.strokeStyle = "rgba(255,122,208,.45)"; ctx.stroke(); ctx.lineWidth = s * 0.075; ctx.strokeStyle = "#ff7ad0"; ctx.stroke(); ctx.lineWidth = s * 0.03; ctx.strokeStyle = "#fff"; ctx.stroke(); ctx.translate(-s * 0.23, s * 0.26); ctx.rotate(0.35); rr(ctx, -s * 0.07, -s * 0.12, s * 0.14, s * 0.3, s * 0.04); fs(ctx, "#5b6478", lw); rr(ctx, -s * 0.11, -s * 0.14, s * 0.22, s * 0.08, s * 0.03); fs(ctx, "#ffcf5a", lw);
+    } else if (id === "gear_beam_knuckle") {
+      ell(ctx, s * 0.06, -s * 0.1, s * 0.4, s * 0.3, "rgba(255,210,60,.35)"); rr(ctx, -s * 0.32, -s * 0.02, s * 0.62, s * 0.24, s * 0.1); fs(ctx, "#5b6478", lw); [-0.24, -0.08, 0.08, 0.24].forEach(function (d) { ell(ctx, d * s, -s * 0.12, s * 0.1, s * 0.12, "#ffd23c", lw); ell(ctx, (d - 0.02) * s, -s * 0.16, s * 0.035, s * 0.04, "#fffbe0"); }); rr(ctx, -s * 0.24, s * 0.2, s * 0.46, s * 0.1, s * 0.04); fs(ctx, "#8a93a8", lw);
+    } else if (id === "gear_sniper_rifle") {
+      ctx.rotate(-0.42); rr(ctx, -s * 0.46, -s * 0.03, s * 0.2, s * 0.2, s * 0.05); fs(ctx, "#4a4458", lw); rr(ctx, -s * 0.3, -s * 0.09, s * 0.44, s * 0.17, s * 0.05); fs(ctx, "#7a6bd6", lw); rr(ctx, -s * 0.1, s * 0.05, s * 0.09, s * 0.18, s * 0.03); fs(ctx, "#5b6478", lw); rr(ctx, s * 0.12, -s * 0.06, s * 0.36, s * 0.08, s * 0.03); fs(ctx, "#e9eef4", lw); ell(ctx, s * 0.5, -s * 0.02, s * 0.05, s * 0.06, "#ff4a86", lw * 0.8); rr(ctx, -s * 0.18, -s * 0.23, s * 0.28, s * 0.1, s * 0.04); fs(ctx, "#3f63a8", lw); ell(ctx, s * 0.11, -s * 0.18, s * 0.045, s * 0.06, "#8fe6ff", lw * 0.7);
+    } else if (/knife|sword/.test(id)) {
       var big = /sword/.test(id), c = big ? "120,220,255" : "255,170,90"; ctx.rotate(0.7);
       ctx.beginPath(); ctx.moveTo(0, s * 0.06); ctx.lineTo(0, -s * (big ? 0.44 : 0.34)); ctx.lineWidth = s * 0.2; ctx.strokeStyle = "rgba(" + c + ",.45)"; ctx.stroke(); ctx.lineWidth = s * 0.08; ctx.strokeStyle = "#fffbe8"; ctx.stroke();
       rr(ctx, -s * 0.07, s * 0.08, s * 0.14, s * 0.3, s * 0.04); fs(ctx, "#5b6478", lw); rr(ctx, -s * 0.13, s * 0.05, s * 0.26, s * 0.08, s * 0.03); fs(ctx, "#ffcf5a", lw);
@@ -225,7 +232,7 @@ GB.bart = (function () {
     ctx.save();
     if (o.alpha != null) ctx.globalAlpha = o.alpha;
     ell(ctx, x, y - s * 0.01, s * 0.3, s * 0.1, "rgba(0,0,0,.32)");
-    var w = u.side ? null : GB.crew ? GB.crew.weaponOf(u.key) : null, rec;
+    var w = u.side ? null : u.wpn !== undefined ? u.wpn : GB.crew ? GB.crew.weaponOf(u.key) : null, rec;
     if (GB.spr && GB.spr.battle(ctx, u, x, y, s, t, Object.assign({ weapon: w }, o))) { ctx.restore(); return; }      // 3D로 빚은 움직임 그림
     rec = GB.assets.load(u.id);
     if (rec.ok) GB.assets.draw(ctx, u.id, x, y, s * 0.95, s * 1.05, { anchor: "bottom", fit: true, showId: false, flip: o.vx < 0 });

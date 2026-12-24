@@ -6,7 +6,7 @@
    - 위쪽 막대가 소란. 다 차면 발자국 자리로 몬스터가 더 와요. 돌아가기 단추로 끝내요
    GB.go("battle2", { map, party, week, items }) */
 GB.scenes.battle2 = (function () {
-  var R = GB.rules2, BD = GB.b2dex, M2 = GB.b2data, V = GB.b2view, FX = GB.b2fx, b = null, g = V.g, dom = {}, CN = Object.assign({}, BD.COVER, M2.COVER, { ledge: "언덕", grass: "풀숲" });
+  var R = GB.rules2, BD = GB.b2dex, M2 = GB.b2data, V = GB.b2view, FX = GB.b2fx, HT = GB.b2hit, b = null, g = V.g, dom = {}, CN = Object.assign({}, BD.COVER, M2.COVER, { ledge: "언덕", grass: "풀숲" });
   Object.keys(M2.GATH).forEach(function (k) { CN[k] = M2.GATH[k].name; });
   var TTEXT = { gas: "둘레 여덟 칸 피해 " + R.RULE.tank.gas.dmg + ", 풀숲에 불이 붙어요", frost: "둘레 여덟 칸 피해 " + R.RULE.tank.frost.dmg + "와 걸음 −2, 물이 얼어요", volt: "둘레 여덟 칸 피해 " + R.RULE.tank.volt.dmg + ", 이어진 물에 선 모두에게 퍼져요" };
   var DIRNAME = { front: "앞", side: "옆", back: "뒤" }, DIRCOL = { front: "#ffffff", side: "#ffd95a", back: "#ff6f80" };
@@ -53,9 +53,9 @@ GB.scenes.battle2 = (function () {
     switch (e.t) {
       case "move": return far(e) ? 0.02 : 0.11 * e.path.length + 0.04; case "moves": return 0.075 * Math.max.apply(null, e.list.map(function (m) { return m.path.length; })) + 0.05; case "lost": return 0.3;
       case "magic": return 0.72 + 0.14 * BD.SKILL[e.id].ki; case "clearfog": return 0.1;
-      case "hit": return e.mg ? 0.2 : e.over ? 0.5 : 0.52;
+      case "hit": if (e.mg) return 0.2; e.P = HT.plan(e, R.get(b.S, e.a)); return e.P.d; case "crate": e.P = HT.plan(e, R.get(b.S, e.u)); return e.P.d; case "scar": return e.dead ? 0.8 : 0.5;
       case "ko": return 0.45; case "phase": return e.calm ? 0.25 : 0.62; case "spore": return 0.5; case "fog": return 0.4; case "skill": return CAST[e.id] ? 0.46 : 0.32;
-      case "heal": return 0.42; case "text": return 0.18; case "aware": return 0.5; case "crate": return 0.42; case "gather": return 0.5; case "geyser": return 0.75; case "boom": return 0.55; case "burn": return 0.36; case "clear": return 0.5; case "item": return 0.42; case "flee": return 0.5; case "curl": return 0.4; case "crash": return 0.5; case "wall": case "bait": return 0.3; case "push": return 0.14; case "sleep": return 0.35; case "noise": return 0.1; case "steps": return 0.9; case "arrive": return 0.7; case "ignite": case "freeze": return 0.4; case "melt": case "douse": return 0.25; case "ash": return 0.12; case "over": return 0.7;
+      case "heal": return 0.42; case "text": return 0.18; case "aware": return 0.5; case "gather": return 0.5; case "geyser": return 0.75; case "boom": return 0.55; case "burn": return 0.36; case "clear": return 0.5; case "item": return 0.42; case "flee": return 0.5; case "curl": return 0.4; case "crash": return 0.5; case "wall": case "bait": return 0.3; case "push": return 0.14; case "sleep": return 0.35; case "noise": return 0.1; case "steps": return 0.9; case "arrive": return 0.7; case "ignite": case "freeze": return 0.4; case "melt": case "douse": return 0.25; case "ash": return 0.12; case "over": return 0.7;
       default: return 0.04;
     }
   }
@@ -110,11 +110,16 @@ GB.scenes.battle2 = (function () {
       case "flee": pop(e.u, "달아났어요!", "#e8ecff", true); GB.sfx.play("whiff"); logLine(J(nm(e.u), "이/가") + " 달아났어요"); break;
       case "ko": break;
       case "hit": case "crate":
-        var a = b.V[e.a || e.u]; a.fx = e.fx; a.fy = e.fy; e.done = false; if (e.gun) GB.sfx.play("shot"); break;
+        var a = b.V[e.a || e.u]; a.fx = e.fx; a.fy = e.fy; e.done = false; e.shot = false; if (e.mg || !e.P) break;
+        if (/pistol|cryo|frost|sniper/.test(e.P.st)) GB.sfx.play(e.P.st === "sniper" ? "charge" : "click"); else if (e.P.st === "whip") GB.sfx.play("swish"); b.act = e; e.p = 0; if (e.t === "hit" && e.P.st === "sniper" && !e.over) { var vt = b.V[e.u]; b.camT = V.target((a.x + vt.x) / 2, (a.y + vt.y) / 2); } break;
+      case "scar": b.shakeG = { k: e.k, v: 1 }; var gs = b.gath[e.k]; if (gs) { gs.scar = e.scar; gs.how = e.how; if (e.dead) { gs.n = 0; gs.was = e.was; gs.dead = e.how; } } b.puffs.push({ x: e.x, y: e.y, t: 0, c: e.how === "ice" ? "#d6f6ff" : "#ff9a4c", r: e.dead ? 1.3 : 0.8, spark: !e.dead });
+        b.floats.push({ x: e.x, y: e.y, text: e.dead ? e.how === "ice" ? "꽁꽁 얼었어요! 못 따요" : "타 버렸어요! 못 따요" : e.how === "ice" ? "서리가 앉았어요 " + e.scar + "/" + R.RULE.scar : "그을렸어요 " + e.scar + "/" + R.RULE.scar, c: e.how === "ice" ? "#bfeaff" : "#ffb86b", t: 0, big: e.dead }); GB.sfx.play(e.how === "ice" ? "ice" : "fire");
+        logLine("빗나간 총알이 " + J((CN[(b.S.gath[e.k] || {}).id] || "열매"), "을/를") + " 맞혔어요" + (e.dead ? e.how === "ice" ? ". 얼어서 이제 못 따요" : ". 타 버려서 이제 못 따요" : "")); break;
       case "over": GB.sfx.play(e.how === "win" ? "win" : e.how === "smoke" ? "steam" : "lose"); b.banner = { text: e.how === "win" ? "무사히 돌아가요!" : e.how === "smoke" ? "연기 속으로!" : "모두 쓰러졌어요…", c: e.how === "win" ? "#ffe08a" : "#c9d3ff", t: 0 }; break;
     }
   }
   var TCOL = { gas: ["#ffb04a", "#ffe9a8"], frost: ["#bfeaff", "#ffffff"], volt: ["#ffe45c", "#fffbe0"] };
+  function tgt(e) { var q = e.t === "hit" ? b.V[e.u] : e; return V.xy(q.x, q.y); }
   function J2(w, p) { return GB.ui.josa(w, p); }
   function impact(e) {
     e.done = true;
@@ -125,15 +130,17 @@ GB.scenes.battle2 = (function () {
     }
     var v = b.V[e.u], J = GB.ui.josa, a = nm(e.a), t = nm(e.u);
     if (e.kind === "veil") { pop(e.u, "빛 장막이 막음", "#fff2b0"); v.veil = 0; GB.sfx.play("ice"); logLine("빛 장막이 " + a + "의 공격을 막았어요"); return; }
+    if (e.kind === "miss") { pop(e.u, "빗나감", "#e8ecff", true); GB.sfx.play("whiff"); logLine(J(a, "이/가") + " 쏜 총알이 " + J(t, "을/를") + " 빗나갔어요"); return; }
     v.hp = e.hp; if (e.woke) v.sleep = false;
     if (e.kind !== "graze" && b.V[e.u] !== b.V[e.a]) v.act = { k: "h", p: 0, from: e };
     v.flash = 1; v.shake = e.kind === "graze" ? 0.4 : e.kind === "crit" ? 1.5 : 1;
     var way = e.dir === "front" ? "" : DIRNAME[e.dir] + "! ";
     pop(e.u, e.kind === "graze" ? "스침 " + e.dmg : (e.kind === "crit" ? "치명타 " : way) + e.dmg, e.kind === "graze" ? "#e8ecff" : e.kind === "crit" ? "#ff8f6b" : e.dir === "back" ? "#ff9aa6" : "#ffe08a", e.kind !== "graze");
     if (e.kind !== "graze" && (e.weak || e.soft)) pop(e.u, e.weak ? "▲ 상성!" : "▼ 잘 안 통해요", e.weak ? "#ffb86b" : "#d3dcf5", false, -0.45);
-    GB.sfx.play(e.kind === "graze" ? "whiff" : e.kind === "crit" ? "bighit" : HSND[e.el] || HSND[e.kind0] || "thud");
-    if (e.kind === "crit") { b.stop = 0.08; b.quake = 0.25; if (navigator.vibrate) navigator.vibrate(18); }
-    b.puffs.push({ x: v.x, y: v.y, t: 0, c: e.el && e.el !== "none" ? BD.EL[e.el].lite : { slash: "#fff6c9", blunt: "#ffd9a0" }[e.kind0] || "#ffc2ca", r: 0.7, spark: true });
+    GB.sfx.play(e.kind === "graze" ? "whiff" : e.kind === "crit" ? "bighit" : e.P && { whip: "crack", knuckle: "punch", fist: "punch", sniper: "bighit", pistol: "fire", cryo: "ice", frost: "ice", ember: "fire" }[e.P.st] || HSND[e.el] || HSND[e.kind0] || "thud");
+    if (!e.mg && e.kind === "hit") { b.stop = 0.045 / Math.max(1, rate()); b.quake = Math.max(b.quake, e.P && /sniper|fist|knuckle/.test(e.P.st) ? 0.13 : 0.07); }
+    if (e.kind === "crit") { b.stop = 0.1 / Math.max(1, rate() * 0.7); b.quake = 0.28; if (navigator.vibrate) navigator.vibrate(18); }
+    if (e.mg) b.puffs.push({ x: v.x, y: v.y, t: 0, c: e.el && e.el !== "none" ? BD.EL[e.el].lite : { slash: "#fff6c9", blunt: "#ffd9a0" }[e.kind0] || "#ffc2ca", r: 0.7, spark: true });
     logLine(J(a, "이/가") + " " + t + (e.dir === "front" ? "" : " " + DIRNAME[e.dir] + "에서") + (e.kind === "graze" ? " 스쳐서 " : e.kind === "crit" ? " 치명타 " : " ") + e.dmg);
   }
   function stepAnim(e, p) {
@@ -148,9 +155,11 @@ GB.scenes.battle2 = (function () {
     }
     if (e.t === "hit" && e.mg) { if (!e.done) impact(e); if (v.act && v.act.from === e) v.act.p = p; return; }
     if (e.t === "hit" || e.t === "crate") {
-      var who = b.V[e.a || e.u], U = R.get(b.S, e.a || e.u); who.act = { k: "a", p: p, gun: U && U.side || !!e.gun || e.skill !== "tray" && R.weaponSpec(U).rng > 1 && !e.skill };
-      if (v && v.act && v.act.from === e) v.act.p = Math.max(0, (p - 0.32) / 0.68);
+      var who = b.V[e.a || e.u], U = R.get(b.S, e.a || e.u); var T0 = tgt(e), oa = uxy(who), ta = Math.atan2(T0.y - oa.y, T0.x - oa.x); e.p = p; who.act = { k: "a", p: p, c: e.P.c, f: e.P.f, st: e.P.st, aim: HT.aim(e.P, e, p, ta), gun: U && U.side || /pistol|cryo|frost|sniper/.test(e.P.st) };
+      if (e.P.f != null && p >= e.P.f && !e.shot) { e.shot = true; GB.sfx.play({ sniper: "snipe", ember: "fire", steam: "steam", stone: "swish", tray: "swish" }[e.P.st] || "shot"); }
+      if (v && v.act && v.act.from === e) v.act.p = Math.max(0, (p - e.P.c) / (1 - e.P.c));
     }
+    if (e.t === "scar") b.shakeG.v = Math.max(0, 1 - p * 1.6);
     if (e.t === "gather") {
       b.shakeG.v = Math.max(0, 1 - p * 2); v.act = { k: "t", p: p };
       if (p >= 0.45 && !e.done) { e.done = true; if (b.gath[e.k]) b.gath[e.k].n = e.left; GB.sfx.play("pop"); pop(e.u, ingName(e.id) + " +" + e.n, "#c4f5d3", true); logLine(GB.ui.josa(ingName(e.id), "을/를") + " 땄어요"); }
@@ -170,10 +179,9 @@ GB.scenes.battle2 = (function () {
       if (i + 1 > e.n) { e.n = i + 1; GB.sfx.play("step"); }
     } else if (e.t === "push") { v.x = e.sx + (e.x - e.sx) * p; v.y = e.sy + (e.y - e.sy) * p; }
     else if (e.t === "hit" || e.t === "crate") {
-      var a = b.V[e.a || e.u], L = e.gun ? -0.07 : 0.34, k = p < 0.3 ? p / 0.3 : Math.max(0, 1 - (p - 0.3) / 0.35);
-      a.lx = e.fx * L * k; a.ly = e.fy * L * k;
-      if (p >= 0.32 && !e.done) impact(e);
-      if (e.t === "hit" && e.gun && p < 0.34) b.shotFx = { a: { x: a.x, y: a.y }, b: { x: v.x, y: v.y }, p: p / 0.34, el: e.el }; else b.shotFx = null;
+      var a = b.V[e.a || e.u], to = e.t === "hit" ? b.V[e.u] : e, ux = to.x - a.x, uy = to.y - a.y, ul = Math.hypot(ux, uy) || 1, B = HT.body(e.P, e, p, 0.42); ux /= ul; uy /= ul;
+      a.lx = ux * B.a; a.ly = uy * B.a; if (e.t === "hit") { v.lx = ux * B.h - uy * B.side; v.ly = uy * B.h + ux * B.side; }
+      if (p >= e.P.c && !e.done) impact(e);
     } else if (e.t === "flee") { v.dying = true; v.alpha = 1 - p; v.hop = Math.abs(Math.sin(p * 9)) * 0.25; }
     else if (e.t === "ko") { v.dying = true; v.alpha = 1 - p; v.sink = p * 0.15; }
   }
@@ -186,7 +194,7 @@ GB.scenes.battle2 = (function () {
     if (e.t === "boom") b.zap = null; if (e.t === "magic") b.mag = null;
     if (e.t === "flee") { v.alpha = 0; v.dying = false; }
     if (e.t === "push") { v.x = e.x; v.y = e.y; }
-    if (e.t === "hit" || e.t === "crate") { if (!e.done) impact(e); var a = b.V[e.a || e.u]; a.lx = a.ly = 0; b.shotFx = null; }
+    if (e.t === "hit" || e.t === "crate") { if (!e.done) impact(e); var a = b.V[e.a || e.u]; a.lx = a.ly = 0; if (e.t === "hit") v.lx = v.ly = 0; b.act = null; }
     if (e.t === "ko") {
       v.alpha = 0; v.dying = false;
       if (e.loot) {
@@ -445,7 +453,7 @@ GB.scenes.battle2 = (function () {
     }
     if (c && u) {
       if (aimCrate(x, y)) return;
-      GB.ui.toast(CN[c.id] + (c.g ? (c.kind === "full" ? ": 다 땄어요. 완전 엄폐로 써요 (맞을 확률 −50%)" : ": 다 땄어요. 반 엄폐로 써요 (맞을 확률 −25%)") : c.gas ? ": 3칸 안에서 돌을 던져 터뜨려요. " + TTEXT[c.gas] : c.kind === "full" ? ": 완전 엄폐 (맞을 확률 −50%)" : ": 반 엄폐 (맞을 확률 −25%), 쳐서 부술 수 있어요")); return;
+      GB.ui.toast(CN[c.id] + (c.g && G && G.dead ? (G.dead === "ice" ? ": 꽁꽁 얼어서 이제 못 따요. 숨는 데는 쓸 수 있어요" : ": 타 버려서 이제 못 따요. 숨는 데는 쓸 수 있어요") : c.g ? (c.kind === "full" ? ": 다 땄어요. 완전 엄폐로 써요 (맞을 확률 −50%)" : ": 다 땄어요. 반 엄폐로 써요 (맞을 확률 −25%)") : c.gas ? ": 3칸 안에서 돌을 던져 터뜨려요. " + TTEXT[c.gas] : c.kind === "full" ? ": 완전 엄폐 (맞을 확률 −50%)" : ": 반 엄폐 (맞을 확률 −25%), 쳐서 부술 수 있어요")); return;
     }
     if (u && b.reach[k] && b.reach[k].d && stand(k)) { pendMove(k); return; }
     if (p || b.mode) { b.mode = null; b.pend = null; b.hyp = null; refresh(); return; }
@@ -469,7 +477,7 @@ GB.scenes.battle2 = (function () {
     if (!p || b.busy) return;
     var rows = [], pos = null, dots = function (n) { return "행동력 " + n; };
     if (p.kind === "where") {
-      var far = p.spots ? nm(p.t) : p.name; rows = [["big", far + ": 먼저 옆으로 가야 해요"], ["loot", p.spots ? "앞·옆·뒤 글자가 뜬 칸을 누르면 그리로 가서 칠 수 있어요" : "노란 칸을 누르면 그리로 가요"]]; if (p.tank) rows[0][1] = far + ": 3칸 안에서 터뜨려요"; else if (p.skill && !p.spots) rows[0][1] = far + ": 더 가까이 가야 해요"; if (p.spots) rows[0][1] = far + ": 지금 자리에서는 안 닿아요";
+      var far = p.spots ? nm(p.t) : p.name; rows = [["big", far + ": 먼저 옆으로 가야 해요"], ["loot", p.spots ? "앞·옆·뒤 글자가 뜬 칸을 누르면 그리로 가서 칠 수 있어요" : "노란 칸을 누르면 그리로 가요"]]; if (p.tank) rows[0][1] = far + ": 3칸 안에서 터뜨려요"; else if (p.skill && !p.spots) rows[0][1] = far + ": 더 가까이 가야 해요"; if (p.spots) rows[0][1] = far + (u.min && !p.skill && R.dist(u, R.get(b.S, p.t)) < u.min ? ": 너무 가까워서 못 쏴요" : ": 지금 자리에서는 안 닿아요");
     } else if (p.kind === "foe") {
       var t = R.get(b.S, p.t), c = p.spots[p.k], PK = p.skill && BD.SKILL[p.skill], how = { el: p.finish ? "fire" : PK ? PK.el : u.el, kind: PK ? PK.kind : u.kind, dir: c.dir, crit: false }, re = p.finish ? "fire" : PK ? PK.re : u.re, star = R.lootStar(b.S, t, how), nm0 = ingName(BD.MON[t.key].loot[0].id);
       pos = t;
@@ -480,12 +488,13 @@ GB.scenes.battle2 = (function () {
         if (c.af !== 1) rows.push([c.af > 1 ? "loot" : "warn", affText(c.af)]);
         rows.push(["", "피해 " + (c.lo === c.hi ? c.lo : c.lo + "~" + c.hi) + (c.hits > 1 ? " ×" + c.hits : "") + " · 치명타 " + Math.round(c.crit * 100) + "%" + (c.shell ? " · 껍데기" : "") + (c.claw ? " · 집게가 막음" : "") + (c.cover ? " · " + (CN[c.coverId] || "엄폐") + " " + (c.cover === "full" ? "−50%" : "−25%") : "") + (c.dh ? (c.dh > 0 ? " · 위에서 +" : " · 아래에서 −") + Math.abs(c.dh) * 10 + "%" : "")]);
         var gT = R.ter(b.S, t); if (re === "fire" && gT === "grass") rows.push(["warn", "풀숲에 불이 붙어요"]); if (re === "ice" && gT === "water") rows.push(["loot", "물이 얼고 걸음 −2"]);
+        if (u.gun && !p.skill) { var sy1 = R.strayOf(b.S, u, t), gy = sy1.k && b.S.gath[sy1.k]; if (gy && c.hit < 0.995) rows.push(["warn", "빗나가면 " + J2(CN[gy.id], "이/가") + " 맞아요" + ((gy.scar || 0) + 1 >= R.RULE.scar ? ". 이번에 맞으면 못 따요" : "")]); }
         rows.push(["loot", "잡으면 " + nm0 + " " + starText(star) + (star < 3 && how.kind === "slash" ? " · 치명타면 ★★★" : "")]);
       }
     } else if (p.kind === "info") {
       var m = R.get(b.S, p.t), M = BD.MON[m.key]; pos = m;
       rows = [["big", m.name + " · " + BD.EL[m.elm].name + "속성 · 체력 " + m.hp + "/" + m.max, [m.elm]], ["loot", affLine(m.elm)], ["", M.loot.map(function (l) { return ingName(l.id); }).join(", ")], ["", M.tip]];
-      if (!m.awake) rows.push(["warn", "아직 못 알아챘어요 (4칸 안, 풀숲이면 2칸 안에 들어가면 들켜요)"]); else if (u && !u.acted) rows.push(["loot", "이번 차례에는 닿지 않아요"]);
+      if (!m.awake) rows.push(["warn", "아직 못 알아챘어요 (4칸 안, 풀숲이면 2칸 안에 들어가면 들켜요)"]); else if (u && !u.acted) rows.push(u.min && R.dist(u, m) < u.min ? ["warn", NEAR] : ["loot", "이번 차례에는 닿지 않아요"]);
     } else if (p.kind === "move") {
       pos = R.un(p.k);
       var d = b.reach[p.k].d, th = (b.hyp || []).filter(function (q) { return q.target === u.uid; });
@@ -584,7 +593,8 @@ GB.scenes.battle2 = (function () {
     kids.push(E("div", { class: "sx-h" }, [face ? E("span", { class: "sx-f" }, [face]) : null, E("div", { class: "grow" }, [E("div", { class: "sx-r" }, line.concat([E("b", { text: "체력 " + Math.max(0, u.hp) + "/" + u.max })])),
       E("div", { class: "sx-r" }, u.elm === "none" ? [E("span", { text: "상성 없음. 모든 속성에 ×1이에요" })] : [E("span", { text: hero ? "이 속성에 아파요" : "약점" })].concat(w.map(function (e) { return tag(e); })).concat(hero ? [] : [E("span", { text: "버팀" })].concat(BD.resists(u.elm).map(function (e) { return tag(e); }))))])].filter(Boolean)));
     var V7 = { hp: u.max, atk: Math.round(u.atk), def: u.def, mag: Math.round(u.mag), res: u.res, spd: u.spd, luk: u.luk }, TOP = { hp: 200, atk: 26, def: 16, mag: 26, res: 16, spd: 16, luk: 16 };
-    kids.push(E("div", { class: "sx-g" }, BD.STAT.map(function (q) { return E("div", { class: "sx-s", title: q[2] }, [E("span", { text: q[1] }), E("i", {}, [E("u", { style: "width:" + Math.round(Math.min(1, V7[q[0]] / TOP[q[0]]) * 100) + "%" })]), E("b", { text: String(V7[q[0]]) })]); }).concat([E("div", { class: "sx-s" }, [E("span", { text: "걸음 · 사거리" }), E("b", { text: R.mvOf(u) + "칸 · " + (u.shape === "box" ? "둘레" : u.rng + "칸" + (u.shape === "line" ? " 일자" : "")) })])])));
+    kids.push(E("div", { class: "sx-g" }, BD.STAT.map(function (q) { return E("div", { class: "sx-s", title: q[2] }, [E("span", { text: q[1] }), E("i", {}, [E("u", { style: "width:" + Math.round(Math.min(1, V7[q[0]] / TOP[q[0]]) * 100) + "%" })]), E("b", { text: String(V7[q[0]]) })]); }).concat([E("div", { class: "sx-s" }, [E("span", { text: "걸음 · 사거리" }), E("b", { text: R.mvOf(u) + "칸 · " + (u.shape === "box" ? "둘레" : (u.min ? u.min + "~" : "") + u.rng + "칸" + (u.shape === "line" ? " 일자" : "")) })])])));
+    if (hero) kids.push(E("div", { class: "list-item who-row" }, [u.wpn ? GB.bart.icon(u.wpn, 38) : null, E("span", { class: "grow" }, [E("b", { text: "무기 · " + (u.wpn ? BD.GEAR[u.wpn].name : H.weapon) }), u.wpn ? E("div", { class: "small-text", text: BD.GEAR[u.wpn].text }) : null].filter(Boolean))].filter(Boolean)));
     kids.push(E("div", { class: "small-text", text: "공격력은 무기, 마력은 마법과 치유의 세기예요. 방어력은 무기를, 정신력은 마법을 막아요. 민첩은 명중과 회피, 행운은 치명타예요." }));
     function row(id, lock) { var K = BD.SKILL[id]; return E("div", { class: "list-item col" + (lock ? " sx-l" : "") }, [E("div", { class: "row-between" }, [E("span", { class: "sx-r" }, [K.el && K.magic ? FX.chip(K.el, 22) : null, E("b", { text: (K.magic ? "" : K.icon + " ") + K.name })].filter(Boolean)), E("span", { class: "tag", text: lock ? "레벨 " + lock + "에 배워요" : K.passive ? "늘 켜짐" : "기력 " + K.ki })]), E("div", { class: "small-text", text: (K.passive ? "" : short(id, u) + ". ") + K.text })]); }
     if (hero) {
@@ -632,7 +642,7 @@ GB.scenes.battle2 = (function () {
   }
   function learned(id) { if (b.params.onLearn) b.params.onLearn(id); }
   function helpBalloon(first) {
-    var li = [["이동하고, 방향 고르고, 공격", "갈 칸을 누르면 방향 넷이 떠요. 방향을 누르면 그리로 가서 그쪽을 봐요. 빨간 숫자는 그쪽을 볼 때 맞을 피해예요. 공격은 이동한 다음 적을 따로 누르고, 공격하면 그쪽을 보게 돼요."], ["따고, 싸우고, 돌아가기", "옆에 있는 열매를 두 번 누르면 행동력 1로 하나 따요. 다 잡아도 끝나지 않아요. 돌아가기를 눌러야 챙긴 재료가 내 것이 돼요."], ["위쪽 막대는 소란", "차례가 끝날 때 1, 하나 딸 때 1, 통이 터지면 2씩 차요. 다 차면 빨간 발자국이 뜨고, 그다음 차례 끝에 그 자리로 몬스터가 더 와요. 옆의 얼굴이 다음에 올 몬스터예요."], ["나가는 방법은 둘", "쫓는 몬스터도 발자국도 없으면 그 자리에서 바로 돌아가요. 쫓기는 중이면 파란 우주선 칸에 모두 서야 해요. 우주선 칸은 왼쪽 끝과 오른쪽 끝 두 곳이에요."], ["지형은 셋만 기억하기", "불은 풀숲을 태우고, 얼음은 물을 얼려 길을 내고, 번개는 이어진 물에 선 모두에게 퍼져요. 회오리와 바람 칼은 불을 번지게 하고 물 마법은 불을 꺼요."], ["속성과 상성", "수는 화를, 화는 풍을, 풍은 지를, 지는 수를 이겨요. 이기면 피해 1.5배, 지면 0.7배예요. 흑은 넷을 이기고 넷에게도 져요. 무는 상성이 없어요. 몬스터 머리 위 동전이 속성이에요."], ["무기는 방향, 마법은 상성", "무기 공격은 옆과 뒤에서 세고 엄폐에 막혀요. 마법은 방향과 엄폐를 안 타고 기력을 써요. 기력은 차례마다 1칸씩 차요."], ["행동 고르기", "사람을 누르면 오른쪽 아래에 원판이 펼쳐져요. 스킬이나 마법을 누르면 목록으로 바뀌고, 가운데를 누르면 뒤로 가요. 적을 바로 눌러도 공격할 수 있어요."], ["능력치 보기", "왼쪽 아래 이름을 누르면 능력치와 배운 마법, 다음에 풀리는 마법이 나와요. 몬스터는 꾹 누르면 나와요."], ["통은 누구나 터뜨려요", "3칸 안에서 누르면 돌을 던져요. 빨강은 불, 파랑은 얼음, 노랑은 번개예요. 누가 다치는지 먼저 보여 줘요."], ["조용할 때는 성큼성큼", "쫓는 몬스터가 없으면 일행이 함께, 한 차례에 8칸까지 행동력 없이 걸어요. 들키면 그때부터 한 칸에 행동력 1이에요. 8칸 넘게 달아나면 따돌려요. 오른쪽 위 작은 지도를 누르면 맵 전체가 보여요."], ["들키기 전이 기회", "몬스터는 4칸 안에 들어오면 알아채요. 풀숲에서는 2칸이에요. 느낌표가 뜬 칸은 들키는 칸이에요."], ["높은 데가 유리해요", "한 단 위에서 치면 명중과 피해가 10% 오르고, 올려 치면 명중이 10% 떨어져요. 오르막 한 칸은 행동력 2예요."], ["빨간 화살표는 예고", "지금 차례를 끝내면 몬스터가 갈 길과 때릴 사람이에요. 빨갛게 빛나는 칸은 이번 차례 끝에 데는 자리예요."]];
+    var li = [["이동하고, 방향 고르고, 공격", "갈 칸을 누르면 방향 넷이 떠요. 방향을 누르면 그리로 가서 그쪽을 봐요. 빨간 숫자는 그쪽을 볼 때 맞을 피해예요. 공격은 이동한 다음 적을 따로 누르고, 공격하면 그쪽을 보게 돼요."], ["따고, 싸우고, 돌아가기", "옆에 있는 열매를 두 번 누르면 행동력 1로 하나 따요. 다 잡아도 끝나지 않아요. 돌아가기를 눌러야 챙긴 재료가 내 것이 돼요."], ["위쪽 막대는 소란", "차례가 끝날 때 1, 하나 딸 때 1, 통이 터지면 2씩 차요. 다 차면 빨간 발자국이 뜨고, 그다음 차례 끝에 그 자리로 몬스터가 더 와요. 옆의 얼굴이 다음에 올 몬스터예요."], ["나가는 방법은 둘", "쫓는 몬스터도 발자국도 없으면 그 자리에서 바로 돌아가요. 쫓기는 중이면 파란 우주선 칸에 모두 서야 해요. 우주선 칸은 왼쪽 끝과 오른쪽 끝 두 곳이에요."], ["지형은 셋만 기억하기", "불은 풀숲을 태우고, 얼음은 물을 얼려 길을 내고, 번개는 이어진 물에 선 모두에게 퍼져요. 회오리와 바람 칼은 불을 번지게 하고 물 마법은 불을 꺼요."], ["속성과 상성", "수는 화를, 화는 풍을, 풍은 지를, 지는 수를 이겨요. 이기면 피해 1.5배, 지면 0.7배예요. 흑은 넷을 이기고 넷에게도 져요. 무는 상성이 없어요. 몬스터 머리 위 동전이 속성이에요."], ["무기마다 닿는 거리가 달라요", "광선검과 너클은 바로 옆, 채찍은 2칸, 열선 권총은 3칸, 냉각 소총은 4칸이에요. 저격총은 5칸에서 8칸까지 닿고 4칸 안은 못 쏴요. 너클은 두 번 치고, 채찍은 반 엄폐를 넘겨서 쳐요."], ["빗나간 총알 조심", "총알이 빗나가면 뒤로 날아가요. 근처 열매나무가 두 번 맞으면 타거나 얼어서 못 따요. 쏘기 전에 맞을 수 있는 나무를 주황색으로 보여 줘요."], ["무기는 방향, 마법은 상성", "무기 공격은 옆과 뒤에서 세고 엄폐에 막혀요. 마법은 방향과 엄폐를 안 타고 기력을 써요. 기력은 차례마다 1칸씩 차요."], ["행동 고르기", "사람을 누르면 오른쪽 아래에 원판이 펼쳐져요. 스킬이나 마법을 누르면 목록으로 바뀌고, 가운데를 누르면 뒤로 가요. 적을 바로 눌러도 공격할 수 있어요."], ["능력치 보기", "왼쪽 아래 이름을 누르면 능력치와 배운 마법, 다음에 풀리는 마법이 나와요. 몬스터는 꾹 누르면 나와요."], ["통은 누구나 터뜨려요", "3칸 안에서 누르면 돌을 던져요. 빨강은 불, 파랑은 얼음, 노랑은 번개예요. 누가 다치는지 먼저 보여 줘요."], ["조용할 때는 성큼성큼", "쫓는 몬스터가 없으면 일행이 함께, 한 차례에 8칸까지 행동력 없이 걸어요. 들키면 그때부터 한 칸에 행동력 1이에요. 8칸 넘게 달아나면 따돌려요. 오른쪽 위 작은 지도를 누르면 맵 전체가 보여요."], ["들키기 전이 기회", "몬스터는 4칸 안에 들어오면 알아채요. 풀숲에서는 2칸이에요. 느낌표가 뜬 칸은 들키는 칸이에요."], ["높은 데가 유리해요", "한 단 위에서 치면 명중과 피해가 10% 오르고, 올려 치면 명중이 10% 떨어져요. 오르막 한 칸은 행동력 2예요."], ["빨간 화살표는 예고", "지금 차례를 끝내면 몬스터가 갈 길과 때릴 사람이에요. 빨갛게 빛나는 칸은 이번 차례 끝에 데는 자리예요."]];
     GB.ui.balloon({ title: "싸우는 법", content: GB.ui.el("div", { class: "b-scroll" }, li.map(function (l) { return GB.ui.el("div", { class: "list-item col" }, [GB.ui.el("b", { text: l[0] }), GB.ui.el("div", { class: "small-text", text: l[1] })]); })), buttons: [{ label: first ? "해 볼게요" : "닫기", cls: "primary" }] });
   }
 
@@ -694,6 +704,7 @@ GB.scenes.battle2 = (function () {
       var p = b.pend, big = p && p.kind !== "info" && p.kind !== "where" && !b.busy;
       var label = big ? { item: p.kind === "item" ? BD.ITEM[S.items[p.i].id].name + " 쓰기" : "", move: "이동", gather: "따기", foe: p.finish ? "불로 마무리" : p.skill ? BD.SKILL[p.skill].name + " 쓰기" : "공격하기", ally: p.skill ? BD.SKILL[p.skill].name + " 쓰기" : "", self: p.skill ? BD.SKILL[p.skill].name + " 쓰기" : "", cast: p.kind === "cast" ? BD.SKILL[p.skill].name + " 쓰기" : "", spell: p.kind === "spell" ? BD.SKILL[p.skill].name + " 쓰기" : "", crate: p.kind === "crate" && S.cover[R.key(p.x, p.y)] ? CN[S.cover[R.key(p.x, p.y)].id] + (S.cover[R.key(p.x, p.y)].gas ? " 터뜨리기" : " 부수기") : "" }[p.kind] : "차례 끝내기";
       var icon = !big ? "flag" : p.kind === "move" ? "foot" : p.kind === "gather" ? "leaf" : p.kind === "item" ? "potion" : p.kind === "crate" ? "blunt" : p.finish ? "fire" : p.skill ? BD.SKILL[p.skill].magic ? "magic" : SKICON[p.skill] || "star" : ELICON[u.kind] || "sword";
+      if (big && p.kind === "foe" && !p.skill && !p.finish && u.wpn) icon = GB.bart.icon(u.wpn, Math.round(46 * GB.layout.u()));
       var main = ui.rb(b.busy ? null : icon, b.busy ? (b.enemy ? "몬스터 차례…" : "…") : label, function () { if (big) confirm(); else endTurn(); }, "big " + (big ? "or" : "blue"), 40);
       if (b.busy || b.auto) main.setAttribute("disabled", "");
       var left = R.alive(S, 0).filter(function (x) { return !x.acted && x.ap > 0 && !x.sleep; });
@@ -764,8 +775,8 @@ GB.scenes.battle2 = (function () {
     var S = b.S, ui = GB.ui, C = 35 * Math.max(0.85, GB.layout.u()), H = BD.HERO[u.key], items = [], big = Math.round(C), back = { art: GB.icon("back", 26), label: "뒤로", fn: function () { GB.sfx.play("tap"); openMenu("root"); } };
     function put(q) { var f = q.fn; q.fn = function () { if (b.busy) return; if (q.lock) { GB.sfx.play("tap"); ui.toast(q.name + ": 레벨 " + q.lock + "에 배워요. " + (q.text || ""), 2600); return; } if (q.why) { GB.sfx.play("tap"); ui.toast(q.name + ": " + q.why, 2200); return; } f(); if (b && (b.pend || b.mode)) { b.back = m === "root" ? null : m; b.menu = null; scene.panel(); } }; if (typeof q.art === "string") q.art = GB.icon(q.art, big); items.push(q); }
     if (m === "root") {
-      var done = u.acted ? "이번 차례에는 이미 행동했어요" : u.ap < 2 ? "행동력이 2 있어야 해요" : null, sn = usable(u, u.skills).length, mn = usable(u, u.magics).length;
-      put({ id: "atk", name: "공격", art: ELICON[u.kind] || "sword", why: done, fn: function () { var t = bestFoe(u); if (t) aim(t); else ui.toast("이번 차례에 닿는 적이 없어요"); } });
+      var wi = u.wpn ? GB.bart.icon(u.wpn, big + 8) : ELICON[u.kind] || "sword", done = u.acted ? "이번 차례에는 이미 행동했어요" : u.ap < 2 ? "행동력이 2 있어야 해요" : null, sn = usable(u, u.skills).length, mn = usable(u, u.magics).length;
+      put({ id: "atk", name: "공격", art: wi, why: done, fn: function () { var t = bestFoe(u); if (t) aim(t); else ui.toast(tooNear(u) ? NEAR : "이번 차례에 닿는 적이 없어요", 2400); } });
       put({ id: "skill", name: "스킬", art: "star", badge: sn || null, fn: function () { openMenu("skill"); } });
       put({ id: "magic", name: "마법", art: FX.chip(u.elm, big), badge: mn || null, fn: function () { openMenu("magic"); } });
       var gk = u.ap >= 1 && Object.keys(S.gath).filter(function (k) { return S.gath[k].n > 0; }).map(function (k) { var q = gatherSpot(u, k); return q && { k: k, d: b.reach[q].d }; }).filter(Boolean).sort(function (a, c) { return a.d - c.d; })[0];
@@ -806,6 +817,8 @@ GB.scenes.battle2 = (function () {
     var al = R.alive(S, 0).filter(function (v) { return allySpots(u, id, v); }).sort(function (a, c) { return a.hp / a.max - c.hp / c.max; })[0]; if (al && aimAlly(al)) return;
     b.mode = null; ui.toast(id === "tail" && R.quiet(S) ? "조용할 때는 이미 성큼성큼 걸어요" : id === "cheer" ? "2칸 안에 먼저 움직인 동료가 없어요" : "지금은 쓸 동료가 없어요"); refresh();
   }
+  var NEAR = "저격총은 4칸 안을 못 쏴요. 물러나거나 스킬과 마법을 쓰세요";
+  function tooNear(u) { return u.min && R.alive(b.S, 1).some(function (m) { return m.awake && R.dist(u, m) < u.min; }); }
   function bestFoe(u) {
     var best = null;
     R.alive(b.S, 1).forEach(function (m) { var s = spots(u, m); if (!s.best) return; var me = s.list[here(u)], c = me || s.list[s.best], v = (me ? 100 : 0) + Math.min(m.hp, c.ev) + (c.ev >= m.hp ? 20 : 0); if (!best || v > best.v) best = { v: v, m: m }; });
@@ -864,6 +877,7 @@ GB.scenes.battle2 = (function () {
     if (live && p && p.area) { var AE = BD.EL[BD.SKILL[p.skill].el], hx = parseInt(AE.col.slice(1), 16), ac = "rgba(" + (hx >> 16) + "," + (hx >> 8 & 255) + "," + (hx & 255) + "," + (0.42 + 0.14 * pul).toFixed(2) + ")"; p.area.forEach(function (q) { mark(q, ac, 2, p.x === q.x && p.y === q.y ? "#fff" : AE.lite, p.x === q.x && p.y === q.y ? 4 : 2.5); }); }
     if (live && p && p.kind === "ally") mark(R.get(S, p.t), null, 2, "#9df5b5", 4);
     if (live && p && p.spots) mark(R.get(S, p.t), "rgba(255,90,110,.3)", 2, "#ff6f80", 3.5);
+    if (live && u && u.gun && p && p.kind === "foe" && !p.skill && !p.finish) { var sy0 = R.strayOf(S, u, R.get(S, p.t)); if (sy0.k) mark(sy0.k, "rgba(255,150,60,.3)", 3, "#ffb04a", 3); }
     if (live && p && p.kind === "crate" && S.cover[R.key(p.x, p.y)] && S.cover[R.key(p.x, p.y)].gas) R.tankCells(S, p.x, p.y, S.cover[R.key(p.x, p.y)].gas).forEach(function (k) { mark(k, { gas: "rgba(255,120,60,.45)", frost: "rgba(120,210,255,.5)", volt: "rgba(255,226,80,.45)" }[S.cover[R.key(p.x, p.y)].gas], 2, "#fff", 2); });
     if (live && b.cast && !areaMode() && !(p && p.kind === "foe")) Object.keys(b.cast).forEach(function (k) { mark(k, "rgba(255,190,110,.4)", 2, "#ffe08a", p && p.kind === "cast" && p.x + "," + p.y === k ? 4 : 1.5); });
     S.units.forEach(function (m) {           // 몸을 만 아르마딜로가 굴러올 줄
@@ -874,7 +888,7 @@ GB.scenes.battle2 = (function () {
     its.forEach(function (it) { if (it.act !== "spore") return; for (var dx = -1; dx <= 1; dx++) for (var dy = -1; dy <= 1; dy++) mark({ x: it.to.x + dx, y: it.to.y + dy }, "rgba(200,130,240,.26)", 3); });
 
     // 칸 위에 서 있는 것들
-    Object.keys(b.gath).forEach(function (k) { var q = R.un(k), G = b.gath[k], c = V.xy(q.x, q.y); if (!inView(c)) return; if (G.n > 0 || b.cover[k] || G.id !== "g_drop" && G.id !== "g_ember") obj(V.depth(q.x, q.y), 1, function () { var big = b.cover[k], sk = b.shakeG && b.shakeG.k === k ? Math.sin(t * 50) * s * 0.05 * b.shakeG.v : 0; ctx.globalAlpha = big ? thin(c, V.depth(q.x, q.y), big.kind === "full" ? 0.8 : 0.4) : 1; if (!V.put(ctx, V.gathArt(G), c.x + sk, c.y)) V.gath(ctx, G, c.x, c.y + s * 0.1, s, t, b.shakeG && b.shakeG.k === k ? b.shakeG.v : 0); ctx.globalAlpha = 1; }); });
+    Object.keys(b.gath).forEach(function (k) { var q = R.un(k), G = b.gath[k], c = V.xy(q.x, q.y); if (!inView(c)) return; if (G.n > 0 || G.dead || b.cover[k] || G.id !== "g_drop" && G.id !== "g_ember") obj(V.depth(q.x, q.y), 1, function () { var big = b.cover[k], sk = b.shakeG && b.shakeG.k === k ? Math.sin(t * 50) * s * 0.05 * b.shakeG.v : 0; ctx.globalAlpha = big ? thin(c, V.depth(q.x, q.y), big.kind === "full" ? 0.8 : 0.4) : 1; var an0 = G.dead ? "ga_" + G.id.slice(2) + "_" + (G.dead === "ice" ? G.was || 1 : 0) : V.gathArt(G); if (!(G.dead ? V.putScar(ctx, an0, c.x + sk, c.y, G.dead) || V.putScar(ctx, "ga_" + G.id.slice(2) + "_1", c.x + sk, c.y, G.dead) : V.put(ctx, an0, c.x + sk, c.y))) V.gath(ctx, G, c.x, c.y + s * 0.1, s, t, b.shakeG && b.shakeG.k === k ? b.shakeG.v : 0); if (G.scar) HT.scarOn(ctx, G, c.x + sk, c.y, cw, cw * (big ? big.kind === "full" ? 0.85 : 0.5 : 0.25), t); ctx.globalAlpha = 1; }); });
     Object.keys(b.cover).forEach(function (k) { var cv = b.cover[k]; if (cv.g || cv.lm) return; var q = R.un(k), c = V.xy(q.x, q.y); if (!inView(c)) return; obj(V.depth(q.x, q.y), 1, function () { ctx.globalAlpha = thin(c, V.depth(q.x, q.y), cv.kind === "full" ? 0.8 : 0.45); if (V.put(ctx, V.coverArt(cv, S.theme, q.x, q.y), c.x, c.y)) { ctx.globalAlpha = 1; return; } if (cv.id === "cover_wall") { FX.wallAt(ctx, c.x, c.y, cw, b.mag && b.mag.id === "wall" ? 0 : 1); ctx.globalAlpha = 1; return; } if (cv.gas) V.gas(ctx, c.x, c.y + s * 0.12, s, t, cv.gas); else GB.bart.cover(ctx, cv, c.x, c.y - s * 0.26, s); ctx.globalAlpha = 1; }); });
     Object.keys(b.cover).forEach(function (k) {       // 큰 볼거리: 네 칸의 맨 앞 칸 차례에 한 번만
       var cv = b.cover[k], q = R.un(k); if (!cv.lm || (b.cover[R.key(q.x - 1, q.y)] || {}).lm || (b.cover[R.key(q.x, q.y + 1)] || {}).lm) return;
@@ -950,7 +964,8 @@ GB.scenes.battle2 = (function () {
     });
     if (live && u) drawRing(ctx, ringAt());
     // 날아가는 것, 반짝임, 숫자
-    if (b.shotFx) { var f0 = V.xy(b.shotFx.a.x, b.shotFx.a.y), f1 = V.xy(b.shotFx.b.x, b.shotFx.b.y), fp = b.shotFx.p; ctx.beginPath(); ctx.arc(f0.x + (f1.x - f0.x) * fp, f0.y + (f1.y - f0.y) * fp - s * 0.4 - Math.sin(fp * Math.PI) * s * 0.2, s * 0.12, 0, 7); ctx.fillStyle = { ice: "#bfeaff", blunt: "#eef2ff", fire: "#ffb04a" }[b.shotFx.el] || "#e8f4ff"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = "#231a33"; ctx.stroke(); }
+    if (b.act && b.act.P && !b.act.mg) { var AE1 = b.act, wa = b.V[AE1.a || AE1.u], q1a = V.xy(wa.x + wa.lx * 0.6, wa.y + wa.ly * 0.6, V.hAt(wa.x, wa.y)), q1b = tgt(AE1), hd = GB.spr.hand && GB.spr.hand[AE1.a || AE1.u], up1 = s * 0.42, zz1 = AE1.sx != null ? V.xy(AE1.sx, AE1.sy, V.hAt(Math.max(0, Math.min(g.W - 1, Math.round(AE1.sx))), Math.max(0, Math.min(g.H - 1, Math.round(AE1.sy))))) : null, hm = hd && hd.t === t && !R.get(S, AE1.a || AE1.u).side ? hd : null, qa = Math.atan2(q1b.y - q1a.y, q1b.x - q1a.x);
+      HT.draw(ctx, AE1.P, AE1, AE1.p || 0, t, { x: q1a.x, y: q1a.y - up1 }, { x: q1b.x, y: q1b.y - (AE1.t === "crate" ? s * 0.25 : up1) }, hm ? { x: hm.x, y: hm.y } : { x: q1a.x + Math.cos(qa) * s * 0.3, y: q1a.y - up1 + Math.sin(qa) * s * 0.3 }, zz1 ? { x: zz1.x, y: zz1.y - s * 0.4 } : null, s); }
     if (b.erupt) { var er = b.erupt; er.cells.forEach(function (q, i) { var c = V.xy(q.x, q.y), k = Math.max(0, Math.min(1, er.p * 1.6 - i * 0.08)), hh = Math.sin(k * Math.PI) * s * (i ? 0.7 : 1.3); if (V.art("fx_erupt_4") && k > 0 && k < 1) { V.put(ctx, "fx_erupt_" + Math.min(6, 1 + Math.floor(k * 6)), c.x, c.y); return; } if (hh <= 1) return; ctx.save(); ctx.globalAlpha = 0.9; var gr = ctx.createLinearGradient(0, c.y - hh, 0, c.y); gr.addColorStop(0, "rgba(255,236,150,.95)"); gr.addColorStop(0.5, "rgba(255,140,60,.95)"); gr.addColorStop(1, "rgba(230,70,40,.9)"); ctx.fillStyle = gr; ctx.beginPath(); ctx.moveTo(c.x - s * 0.17, c.y); ctx.quadraticCurveTo(c.x - s * 0.1, c.y - hh * 0.7, c.x + Math.sin(t * 20) * s * 0.03, c.y - hh); ctx.quadraticCurveTo(c.x + s * 0.12, c.y - hh * 0.6, c.x + s * 0.17, c.y); ctx.closePath(); ctx.fill(); ctx.restore(); }); }
     b.puffs.forEach(function (f) { var c = V.xy(f.x, f.y); ctx.save(); ctx.globalAlpha = 1 - f.t; if (f.spark) { ctx.strokeStyle = f.c; ctx.lineWidth = s * 0.06; for (var i = 0; i < 8; i++) { var a = i * Math.PI / 4 + 0.3, r0 = s * (0.12 + f.t * 0.3), r1 = s * (0.22 + f.t * f.r * 0.7); ctx.beginPath(); ctx.moveTo(c.x + Math.cos(a) * r0, c.y - s * 0.38 + Math.sin(a) * r0); ctx.lineTo(c.x + Math.cos(a) * r1, c.y - s * 0.38 + Math.sin(a) * r1); ctx.stroke(); } } else { ctx.fillStyle = f.c; for (var j = 0; j < 10; j++) { var a2 = j * 0.63, r2 = s * f.r * f.t; ctx.beginPath(); ctx.arc(c.x + Math.cos(a2) * r2, c.y - s * 0.2 + Math.sin(a2) * r2 * 0.7, s * 0.13, 0, 7); ctx.fill(); } } ctx.restore(); });
     b.floats.forEach(function (f) { var c = V.xy(f.x, f.y), k = Math.min(1, f.t * 7), sz = Math.max(f.big ? 20 : 15, s * (f.big ? 0.36 : 0.26)) * (1.3 - 0.3 * k); ctx.save(); ctx.globalAlpha = Math.min(1, (1.25 - f.t) * 4); ctx.font = GB.font(sz); var half = ctx.measureText(f.text).width / 2 + 6; txt(ctx, f.text, Math.max(half, Math.min(w - half, c.x)), Math.max(14, c.y - s * (0.75 + f.t * 0.35 - f.dy)), sz, f.c); ctx.restore(); });

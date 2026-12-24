@@ -81,6 +81,18 @@ GB.b2dex = (function () {
   MON.pepper.tip = "3칸 밖에서 불씨를 던져요. 불로 치면 오히려 체력을 채워 줘요. 물 마법에 약해요.";
   var WEEK_HP = [1, 1.1, 1.25, 1.4];         // 주차마다 몬스터 체력 (마법이 생긴 만큼)
 
-  var GEAR = o(D.GEAR); GEAR.gear_laser_sword = o(GEAR.gear_laser_sword, { el: "none", kind: "slash" }); GEAR.gear_heat_pistol = o(GEAR.gear_heat_pistol, { re: "fire" }); GEAR.gear_cryo_rifle = o(GEAR.gear_cryo_rifle, { el: "water", re: "ice" });
-  return o(D, { TRAIT_RACE: o(D.TRAIT_RACE, { lumina: { name: "빛의 몸", text: "파티에 있으면 무리를 다 잡았을 때 잃은 체력을 15% 대신 30% 되찾아요." } }), EL: EL, STAT: STAT, aff: aff, weakTo: weakTo, resists: resists, STRONG: STRONG, SOFT: SOFT, HERO: HERO, SKILL: SKILL, MON: MON, WEEK_HP: WEEK_HP, GEAR: GEAR });
+  /* 무기 여섯 (새 전투에만). 종류와 사거리 관계는 사용자가 정한 것(12-24): 총 셋, 근접 셋, 저격총은 가까이 못 쏨, 채찍은 광선검보다 1칸 길게, 너클은 광선검과 같게
+     공격력·값·특징 숫자는 우리가 정한 것. w 모양과 동작 · gun 총(빗나가면 피해 없이 뒤로 날아가요) · min 이보다 가까우면 못 쏨 · scar 빗나간 총알에 맞은 열매나무가 타요/얼어요
+     over 반 엄폐를 넘겨서 쳐요 · crack 껍데기와 집게를 뚫어요 · hits × part 여러 번 나눠 치기 */
+  var ARMS = {
+    gear_laser_sword:  { w: "sword", el: "none", kind: "slash", text: "바로 옆 1칸 · 공격 +3 · 베기 기술 +10%" },
+    gear_beam_whip:    { name: "광선 채찍", slot: "w", cost: 200, atk: 2, rng: 2, w: "whip", el: "none", kind: "slash", over: true, text: "2칸까지 · 공격 +2 · 반 엄폐를 넘겨서 쳐요" },
+    gear_beam_knuckle: { name: "광선 너클", slot: "w", cost: 190, atk: 2, rng: 1, w: "knuckle", el: "none", kind: "blunt", hits: 2, part: 0.7, crack: true, text: "바로 옆 1칸 · 공격 +2 · 두 번 쳐요 · 껍데기와 집게를 뚫어요" },
+    gear_heat_pistol:  { w: "pistol", kind: "blunt", gun: true, re: "fire", scar: "burn", text: "3칸 총 · 공격 +2 · 불 기술 +20% · 불로 잡은 재료는 ★1" },
+    gear_cryo_rifle:   { w: "cryo", kind: "blunt", gun: true, el: "water", re: "ice", scar: "ice", text: "4칸 총 · 공격 +2 · 맞은 적은 걸음 −1칸" },
+    gear_sniper_rifle: { name: "광선 저격총", slot: "w", cost: 320, atk: 3, rng: 8, min: 5, crit: 0.1, w: "sniper", gun: true, el: "none", kind: "blunt", scar: "burn", text: "5~8칸 총 · 공격 +3 · 치명타 +10% · 4칸 안은 못 쏴요" },
+  }, GEAR = {};
+  ["gear_laser_sword", "gear_beam_whip", "gear_beam_knuckle", "gear_heat_pistol", "gear_cryo_rifle", "gear_sniper_rifle"].forEach(function (k) { GEAR[k] = o(D.GEAR[k], ARMS[k]); }); Object.keys(D.GEAR).forEach(function (k) { if (!GEAR[k]) GEAR[k] = D.GEAR[k]; });
+  HERO.owner.w = HERO.nari.w = "blade"; HERO.rock.w = "fist"; HERO.ciel.w = "frost"; HERO.ciel.gun = true; HERO.ciel.scar = "ice"; HERO.ciel.re = null;
+  return o(D, { TRAIT_RACE: o(D.TRAIT_RACE, { lumina: { name: "빛의 몸", text: "파티에 있으면 무리를 다 잡았을 때 잃은 체력을 15% 대신 30% 되찾아요." } }), EL: EL, STAT: STAT, aff: aff, weakTo: weakTo, resists: resists, STRONG: STRONG, SOFT: SOFT, HERO: HERO, SKILL: SKILL, MON: MON, ARMS: Object.keys(ARMS), WEEK_HP: WEEK_HP, GEAR: GEAR });
 })();
