@@ -11,4 +11,4 @@
 .snd-lab .bl-n { min-height: 62px; } .bl-n span { display: grid; gap: 1px; } .bl-n strong { font-size: 19px; } .bl-n em { font-style: normal; font-size: 16px; }
 @media (max-width: 520px) { .bl-set { flex: 1 1 100%; flex-direction: column; align-items: stretch; gap: 4px; } .bl-seg button { flex: 1; } .snd-lab .bl-seg button { padding: 2px 4px; } }
 .bgm-lab { scrollbar-width: thin; scrollbar-color: #ffb458 transparent; } .bgm-lab::-webkit-scrollbar { width: 8px; } .bgm-lab::-webkit-scrollbar-thumb { border-radius: 8px; background: #ffb458; }
-@media (max-height: 520px) { .bl-hold { position: static; } }
+@media (max-height: 520px), (max-width: 520px) { .bl-hold { position: static; } }
