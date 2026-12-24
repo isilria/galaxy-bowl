@@ -4,10 +4,18 @@
 GB.b2view = (function () {
   var R = GB.rules2, M = GB.b2data, INK = "#231a33";
   var MODE = { iso: { cw: 1, ch: 0.5, s: 0.76, up: 0.27 }, tilt: { cw: 1, ch: 0.74, s: 0.98, up: 0.30 } };
-  var g = { mode: "iso", w: 80, s: 60, W: 12, H: 9, cx: 0, cy: 0, vw: 100, vh: 100, pad: { l: 0, r: 0, t: 0, b: 0 }, min: 30, max: 140, S: null };
+  var g = { mode: "iso", w: 80, s: 60, W: 12, H: 9, cx: 0, cy: 0, vw: 100, vh: 100, pad: { l: 0, r: 0, t: 0, b: 0 }, min: 30, max: 140, S: null, rot: 0, phi: 0 };      // rot 90도씩 돌린 횟수(0~3), phi 손가락으로 돌리는 중인 나머지 각도(-45도~45도)
 
   // ── 좌표 (1 = 칸 너비) ──
-  function flat(x, y) { return g.mode === "iso" ? { x: (x + y) * 0.5, y: (y - x) * 0.25 } : { x: x, y: y * 0.74 }; }
+  // 맵 돌리기: 칸 좌표를 맵 한가운데를 두고 돌린 다음 마름모로 눕혀요. 규칙과 저장은 늘 안 돌린 좌표 그대로예요
+  var CO = [1, 0, -1, 0], SI = [0, 1, 0, -1];
+  function spin(x, y) { var c = CO[g.rot], s = SI[g.rot], u = c * x - s * y, v = s * x + c * y; if (!g.phi) return [u, v]; c = Math.cos(g.phi); s = Math.sin(g.phi); return [c * u - s * v, s * u + c * v]; }
+  function unspin(u, v) { var c, s, x = u, y = v; if (g.phi) { c = Math.cos(g.phi); s = Math.sin(g.phi); x = c * u + s * v; y = c * v - s * u; } c = CO[g.rot]; s = SI[g.rot]; return [c * x + s * y, c * y - s * x]; }
+  function face(vx, vy) { var c = CO[g.rot], s = SI[g.rot]; return [c * vx - s * vy + 0, s * vx + c * vy + 0]; }          // 판의 방향 → 그림의 방향 (넷 가운데 하나)
+  function side(u, v) { var c = CO[g.rot], s = SI[g.rot]; return [c * u + s * v + 0, c * v - s * u + 0]; }               // 화면에서 (오른쪽 위, 오른쪽 아래)로 한 칸이 판에서는 어디인지
+  function dir(dx, dy) { var q = spin(dx, dy); return { x: (q[0] + q[1]) * 0.5, y: (q[1] - q[0]) * 0.25 }; }                // 방향만 (자리가 아니라)
+  function flat(x, y) { if (g.mode !== "iso") return { x: x, y: y * 0.74 }; if (!g.rot && !g.phi) return { x: (x + y) * 0.5, y: (y - x) * 0.25 }; var mx = (g.W - 1) / 2, my = (g.H - 1) / 2, d = dir(x - mx, y - my); return { x: (mx + my) * 0.5 + d.x, y: (my - mx) * 0.25 + d.y }; }
+  function unflat(fx, fy) { var mx = (g.W - 1) / 2, my = (g.H - 1) / 2, X = fx - (mx + my) * 0.5, Y = (fy - (my - mx) * 0.25) * 2, q = unspin(X - Y, X + Y); return { x: mx + q[0], y: my + q[1] }; }
   function hAt(x, y) {                       // 칸 사이를 걸을 때는 두 칸 높이 사이
     var S = g.S, x0 = Math.floor(x + 1e-6), y0 = Math.floor(y + 1e-6), fx = Math.max(0, x - x0), fy = Math.max(0, y - y0), a = S.h[x0 + "," + y0] || 0;
     if (fx < 1e-4 && fy < 1e-4) return a;
@@ -15,10 +23,11 @@ GB.b2view = (function () {
   }
   function mid() { return { x: g.pad.l + (g.vw - g.pad.l - g.pad.r) / 2, y: g.pad.t + (g.vh - g.pad.t - g.pad.b) / 2 }; }
   function xy(x, y, h) { var f = flat(x, y), c = mid(); return { x: c.x + (f.x - g.cx) * g.w, y: c.y + (f.y - (h == null ? hAt(x, y) : h) * MODE[g.mode].up - g.cy) * g.w }; }
-  function depth(x, y) { return g.mode === "iso" ? y - x : y; }
+  function depth(x, y) { if (g.mode !== "iso") return y; var c = CO[g.rot], s = SI[g.rot]; return (s + c) * y + (s - c) * x; }
   function path(ctx, x, y, inset, h) {       // 칸 윗면 모양
     var c = xy(x, y, h), w = g.w, m = MODE[g.mode], i = inset || 0; ctx.beginPath();
-    if (g.mode === "iso") { var a = w / 2 - i * 1.6, b = w / 4 - i * 0.8; ctx.moveTo(c.x - a, c.y); ctx.lineTo(c.x, c.y - b); ctx.lineTo(c.x + a, c.y); ctx.lineTo(c.x, c.y + b); ctx.closePath(); }
+    if (g.phi) { var k = 1 - i * 3.2 / w; [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]].forEach(function (q, j) { var z = dir(q[0] * k, q[1] * k); if (j) ctx.lineTo(c.x + z.x * w, c.y + z.y * w); else ctx.moveTo(c.x + z.x * w, c.y + z.y * w); }); ctx.closePath(); }
+    else if (g.mode === "iso") { var a = w / 2 - i * 1.6, b = w / 4 - i * 0.8; ctx.moveTo(c.x - a, c.y); ctx.lineTo(c.x, c.y - b); ctx.lineTo(c.x + a, c.y); ctx.lineTo(c.x, c.y + b); ctx.closePath(); }
     else GB.assets.roundRect(ctx, c.x - w / 2 + i, c.y - w * m.ch / 2 + i, w - i * 2, w * m.ch - i * 2, w * 0.1);
   }
   function hit(px, py, like) {               // 누른 자리의 칸. 겹치면 갈 수 있는 칸(like)을 먼저, 그다음 앞의 것
@@ -50,6 +59,13 @@ GB.b2view = (function () {
   function target(x, y) { var k = { x: g.cx, y: g.cy }; look(x, y); var t = { x: g.cx, y: g.cy }; g.cx = k.x; g.cy = k.y; return t; }
   function drag(dx, dy) { g.cx -= dx / g.w; g.cy -= dy / g.w; clampCam(); }
   function zoom(f, px, py) { var c = mid(), ax = g.cx + (px - c.x) / g.w, ay = g.cy + (py - c.y) / g.w; setW(g.w * f); g.cx = ax - (px - c.x) / g.w; g.cy = ay - (py - c.y) / g.w; clampCam(); }
+  function turn(a, px, py) {                 // a 만큼 더 돌리기 (라디안, + = 시계 방향). 누른 자리(px, py)의 땅은 그대로 있어요. 45도를 넘으면 다음 쪽 그림으로
+    var c = mid(), q = unflat(g.cx + (px - c.x) / g.w, g.cy + (py - c.y) / g.w), p = g.phi + a, H = Math.PI / 2; while (p > H / 2) { p -= H; g.rot = (g.rot + 1) % 4; } while (p < -H / 2) { p += H; g.rot = (g.rot + 3) % 4; } g.phi = Math.abs(p) < 1e-4 ? 0 : p;
+    var f = flat(q.x, q.y); g.cx = f.x - (px - c.x) / g.w; g.cy = f.y - (py - c.y) / g.w; clampCam();
+  }
+  function warm() {                          // 처음 돌릴 때 옆모습 그림을 불러요 (그 전에는 안 받아요)
+    if (g.warm === g.S.map) return; g.warm = g.S.map; var S = g.S, n = { sh_land: 1 }; Object.keys(S.cover).forEach(function (k) { var q = k.split(","), cv = S.cover[k]; if (!cv.g) n[cv.lm ? cv.id : coverArt(cv, S.theme, +q[0], +q[1])] = 1; }); Object.keys(n).forEach(function (k) { for (var i = 1; i < 4; i++) art(k + "_t" + i); });
+  }
   function visible(p, m) { m = m || 0; return p.x > g.pad.l + m && p.x < g.vw - g.pad.r - m && p.y > g.pad.t + m && p.y < g.vh - g.pad.b - m; }
 
   // ── 땅 그리기 ──
@@ -94,7 +110,8 @@ GB.b2view = (function () {
   }
   function stamp(ctx, r, x, y) { var w = g.w; ctx.drawImage(r.cv, x - r.ox * w, y - r.oy * w, r.W * w, r.H * w); }
   function raw(c, n, w) { var r = art(n), a = LIST[n], k = w / 200; if (r) c.drawImage(r.img, -a[2] * k, -a[3] * k, a[0] * k, a[1] * k); }
-  function put(ctx, n, x, y) {               // 그림 한 장. 없거나 아직 안 왔으면 false
+  function put(ctx, n, x, y) {               // 그림 한 장. 없거나 아직 안 왔으면 false. 맵을 돌렸으면 그쪽에서 본 그림(_t1~3)이 있을 때 그것으로
+    if (g.rot && art(n + "_t" + g.rot)) n += "_t" + g.rot;
     if (!art(n)) return false; var a = LIST[n]; stamp(ctx, sheet(n, a[0] / 200, a[1] / 200, a[2] / 200, a[3] / 200, function (c, w) { raw(c, n, w); }), x, y); return true;
   }
   var SOOT = { burn: "rgba(30,18,18,.76)", ice: "rgba(112,204,255,.62)" };
@@ -103,17 +120,27 @@ GB.b2view = (function () {
   }
   function ground(ctx, x, y, t) {
     var S = g.S, k = x + "," + y, h = S.h[k] || 0, T = S.ter[k], th = S.theme, p = xy(x, y), key, r = g.art; if (T !== "water" && T !== "deep") T = "";
+    var ne = side(1, 0), nw = side(0, -1);
     function H(a, b) { return a < 0 || b < 0 || a >= S.W || b >= S.H ? -1 : S.h[a + "," + b] || 0; }
     function wet(a, b) { var q = S.ter[a + "," + b]; return a < 0 || b < 0 || a >= S.W || b >= S.H || q === "water" || q === "deep"; }
     if (r) {
-      var v = rnd(x, y, 3), n = h ? (v < 0.5 ? 1 : v < 0.78 || !LIST["gr_" + th + "_h1_3"] ? 2 : 3) : v < 0.5 ? 1 : v < 0.72 ? 2 : v < 0.84 ? 3 : v < 0.93 ? 4 : 5, e = [T && !wet(x, y - 1), T && !wet(x + 1, y), H(x, y - 1) > h, H(x + 1, y) > h, h && H(x - 1, y) < h, h && H(x, y + 1) < h].map(function (q) { return q ? 1 : 0; }).join(""), fr = T ? 1 + Math.floor((t || 0) * 2.5) % 4 : 0; if (T || !art("gr_" + th + "_h" + h + "_" + n)) n = 1; var dc = n === 1 && !S.ter[k] && !S.cover[k] && !S.gath[k] && S.pads.indexOf(k) < 0 && rnd(x, y, 9) < 0.16 ? 1 + Math.floor(rnd(x, y, 11) * 4) : 0; if (dc && !art("dc_" + th + "_" + dc)) dc = 0;       // 밟는 칸 장식
+      var v = rnd(x, y, 3), n = h ? (v < 0.5 ? 1 : v < 0.78 || !LIST["gr_" + th + "_h1_3"] ? 2 : 3) : v < 0.5 ? 1 : v < 0.72 ? 2 : v < 0.84 ? 3 : v < 0.93 ? 4 : 5, e = [T && !wet(x + nw[0], y + nw[1]), T && !wet(x + ne[0], y + ne[1]), H(x + nw[0], y + nw[1]) > h, H(x + ne[0], y + ne[1]) > h, h && H(x - ne[0], y - ne[1]) < h, h && H(x - nw[0], y - nw[1]) < h].map(function (q) { return q ? 1 : 0; }).join(""), fr = T ? 1 + Math.floor((t || 0) * 2.5) % 4 : 0; if (T || !art("gr_" + th + "_h" + h + "_" + n)) n = 1; var dc = n === 1 && !S.ter[k] && !S.cover[k] && !S.gath[k] && S.pads.indexOf(k) < 0 && rnd(x, y, 9) < 0.16 ? 1 + Math.floor(rnd(x, y, 11) * 4) : 0; if (dc && !art("dc_" + th + "_" + dc)) dc = 0;       // 밟는 칸 장식
       key = "a" + h + n + T + e + fr + dc;
-      stamp(ctx, sheet(key, 1.03, 1.34, 0.515, 0.27, function (c, w) {
+      var tw = g.phi, pic = sheet(key, 1.03, 1.34, 0.515, 0.27, tile); if (!tw) { stamp(ctx, pic, p.x, p.y); return; } twist(ctx, x, y, h, p, sheet(key + "|top", 1.03, 0.54, 0.515, 0.27, function (c, w) { c.beginPath(); c.moveTo(-w * 0.515, 0); c.lineTo(0, -w * 0.258); c.lineTo(w * 0.515, 0); c.lineTo(0, w * 0.258); c.closePath(); c.clip(); tile(c, w); }));
+      function tile(c, w) {
         raw(c, "gr_" + th + "_h" + h + "_" + n, w); if (T) raw(c, (T === "deep" ? "tr_deep_" : "tr_water_") + fr, w);
         ["gr_" + th + "_bank_nw", "gr_" + th + "_bank_ne", "gr_foot_nw", "gr_foot_ne", "gr_" + th + "_rim_sw", "gr_" + th + "_rim_se"].forEach(function (q, i) { if (e[i] === "1") raw(c, q, w); });
         c.beginPath(); c.moveTo(-w / 2, 0); c.lineTo(0, -w / 4); c.lineTo(w / 2, 0); c.lineTo(0, w / 4); c.closePath(); c.strokeStyle = "rgba(255,255,255,.16)"; c.lineWidth = 1; if (!T) c.stroke(); if (dc) raw(c, "dc_" + th + "_" + dc, w);
-      }), p.x, p.y);
+      }
     } else { key = "c" + (x + y) % 2 + Math.floor(rnd(x, y, 1) * 8) + h + T; stamp(ctx, sheet(key, 1.03, 1.1 + 0.27 * 2, 0.515, 0.27, function (c, w) { c.translate(0, h * MODE.iso.up * w); block(c, S, M.THEME[th], x, y, w); }), p.x, p.y); }
+  }
+  function twist(ctx, x, y, h, p, top) {     // 돌아가는 동안의 칸: 옆면은 네모로, 윗면은 그림을 눕힌 채로 돌려서
+    var w = g.w, S = g.S, TH = M.THEME[S.theme], edge = x === 0 || y === 0 || x === S.W - 1 || y === S.H - 1;
+    if (h || edge) {
+      var dn = (h * MODE.iso.up + 0.24) * w, z = [[-0.51, -0.51], [0.51, -0.51], [0.51, 0.51], [-0.51, 0.51]].map(function (q) { var d = dir(q[0], q[1]); return { x: p.x + d.x * w, y: p.y + d.y * w }; });
+      z.forEach(function (a, i) { var b = z[(i + 1) % 4], m = (a.y + b.y) / 2; if (m <= p.y) return; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.lineTo(b.x, b.y + dn); ctx.lineTo(a.x, a.y + dn); ctx.closePath(); ctx.fillStyle = TH.side[(a.x + b.x) / 2 < p.x ? 0 : 1]; ctx.fill(); });
+    }
+    var c = Math.cos(g.phi), s = Math.sin(g.phi); ctx.save(); ctx.transform(c, s / 2, -2 * s, c, p.x, p.y); ctx.drawImage(top.cv, -top.ox * w, -top.oy * w, top.W * w, top.H * w); ctx.restore();
   }
   function coverArt(cv, th, x, y) {          // 엄폐물 → 그림 이름 (둘째 모양 _2 를 섞어서)
     if (cv.gas) return "br_" + cv.gas; var n = { cover_pipe_big: "cv_pipe_big", cover_crate: "cv_crate", cover_rock_big: "cv_rock_big_" + th, cover_rock_small: "cv_rock_small_" + th, cover_crystal: "cv_crystal", item_cover_kit: "cv_cover_kit", cover_wall: "cv_wall" }[cv.id]; return cv.kind === "half" && cv.hp < 30 && LIST[n + "_crack"] ? n + "_crack" : LIST[n + "_2"] && rnd(x, y, 5) < 0.42 ? n + "_2" : n;
@@ -205,7 +232,7 @@ GB.b2view = (function () {
     else flame(c, 0, s * 0.1, s * 0.46, 0, 0);
     c.restore(); c.restore();
   }
-  function use(S, plain) { g.S = S; g.plain = !!plain; g.T = null; g.W = S.W; g.H = S.H; cache.map = ""; g.art = !plain && ready(S.theme); }          // plain = 고르는 화면의 작은 그림 (3D 그림은 고른 곳 것만 불러와요)
+  function use(S, plain) { g.S = S; g.plain = !!plain; g.T = null; g.rot = 0; g.phi = 0; g.warm = ""; g.W = S.W; g.H = S.H; cache.map = ""; g.art = !plain && ready(S.theme); }          // plain = 고르는 화면의 작은 그림 (3D 그림은 고른 곳 것만 불러와요)
   function artCheck() { if (!g.art && ready(g.S.theme)) { g.art = true; cache.map = ""; } }      // 그림이 다 오면 갈아 끼우기
-  return { putScar: putScar, LIST: LIST, put: put, coverArt: coverArt, gathArt: gathArt, mini: mini, artCheck: artCheck, art: art, g: g, MODE: MODE, xy: xy, flat: flat, depth: depth, path: path, hit: hit, look: look, target: target, drag: drag, zoom: zoom, resize: resize, setW: setW, clampCam: clampCam, visible: visible, bake: bake, stale: stale, ground: ground, sky: sky, terrain: terrain, grass: grass, burning: burning, pad: pad, gath: gath, gas: gas, use: use, hAt: hAt };
+  return { dir: dir, face: face, side: side, turn: turn, warm: warm, putScar: putScar, LIST: LIST, put: put, coverArt: coverArt, gathArt: gathArt, mini: mini, artCheck: artCheck, art: art, g: g, MODE: MODE, xy: xy, flat: flat, depth: depth, path: path, hit: hit, look: look, target: target, drag: drag, zoom: zoom, resize: resize, setW: setW, clampCam: clampCam, visible: visible, bake: bake, stale: stale, ground: ground, sky: sky, terrain: terrain, grass: grass, burning: burning, pad: pad, gath: gath, gas: gas, use: use, hAt: hAt };
 })();

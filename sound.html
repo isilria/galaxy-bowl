@@ -8,31 +8,31 @@
 <title>은하 한 그릇 소리 시험</title>
 <link rel="icon" href="icons/favicon-32.png?v=2" sizes="32x32" type="image/png">
 <link rel="stylesheet" href="fonts/jua/jua.css">
-<link rel="stylesheet" href="css/sound-lab.css?v=0.8.27">
+<link rel="stylesheet" href="css/sound-lab.css?v=0.8.31">
 <style>
 :root { --font-title: "Jua", sans-serif; --t: max(12px, env(safe-area-inset-top)); --b: max(12px, env(safe-area-inset-bottom)); --tlx: max(16px, env(safe-area-inset-left)); --brx: max(16px, env(safe-area-inset-right)); }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; } html, body { margin: 0; height: 100%; background: #1b2142; font-family: "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif; touch-action: manipulation; }
 </style>
 </head>
 <body>
-<script src="js/config.js?v=0.8.27"></script>
+<script src="js/config.js?v=0.8.31"></script>
 <script>
 // 게임과 같은 설정을 읽고 써요 (여기서 고른 방식이 게임에도 그대로)
 GB.standalone = navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
 GB.layout = (function () { var k = GB.config.settingsKey, s = { sound: true, volume: 0.6 }; try { Object.assign(s, JSON.parse(localStorage.getItem(k) || "{}")); } catch (e) {}
   return { settings: function () { return s; }, saveSettings: function () { try { localStorage.setItem(k, JSON.stringify(s)); } catch (e) {} } }; })();
 </script>
-<script src="js/sound.js?v=0.8.27"></script>
-<script src="js/fresh.js?v=0.8.27"></script>
-<script src="js/sound-lab.js?v=0.8.27"></script>
-<script src="js/cook/snd.js?v=0.8.27"></script>
-<script src="js/snd/kit.js?v=0.8.27"></script>
-<script src="js/snd/ui.js?v=0.8.27"></script>
-<script src="js/snd/shop.js?v=0.8.27"></script>
-<script src="js/snd/battle.js?v=0.8.27"></script>
-<script src="js/snd/real.js?v=0.8.27"></script>
-<script src="js/snd/voice.js?v=0.8.27"></script>
-<script src="js/cook/snd-lab.js?v=0.8.27"></script>
+<script src="js/sound.js?v=0.8.31"></script>
+<script src="js/fresh.js?v=0.8.31"></script>
+<script src="js/sound-lab.js?v=0.8.31"></script>
+<script src="js/cook/snd.js?v=0.8.31"></script>
+<script src="js/snd/kit.js?v=0.8.31"></script>
+<script src="js/snd/ui.js?v=0.8.31"></script>
+<script src="js/snd/shop.js?v=0.8.31"></script>
+<script src="js/snd/battle.js?v=0.8.31"></script>
+<script src="js/snd/real.js?v=0.8.31"></script>
+<script src="js/snd/voice.js?v=0.8.31"></script>
+<script src="js/cook/snd-lab.js?v=0.8.31"></script>
 <script>(/[?&]cook=1/.test(location.search) ? GB.cookLab : GB.sndLab).open(document.body);</script>
 </body>
 </html>

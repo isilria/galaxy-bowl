@@ -51,8 +51,10 @@ GB.spr = (function () {
     if (!ready(who, set)) return waiting(who, set);
     var v = o.vy > 0 || (!o.vx && !o.vy) ? "d" : o.vy < 0 ? "u" : "s", flip = v === "s" && o.vx < 0, a = o.act || {}, p = a.p || 0, f, sy = 1, S = D.who[who][set], fd = set === "d" ? "se" : "d", w = o.weapon, still = false;       // fd = 앞모습
     if (set === "d") { v = o.vx > 0 || o.vy < 0 ? "ne" : "se"; flip = o.vx < 0 || o.vy < 0; }
+    var tired = o.tired && set === "d" && !o.sleep && !o.dizzy && !o.curl && (!a.k || a.k === "m") && has(who, "w") && load(who, "w").ok;      // 체력이 많이 닳으면 축 처진 그림 (묶음 w)
     var seed = (u.uid ? String(u.uid).length * 7 + String(u.uid).charCodeAt(String(u.uid).length - 1) : 0);
-    if (hero) {
+    if (tired) { set = "w"; if (a.k === "m") f = "l_" + v + "_" + Math.floor(p * 6) % 6; else { var br = t * 1.5 + seed * 0.37; f = "w_" + v + "_" + Math.floor(br * 4) % 4; sy = 1 + 0.022 * Math.sin(br * 6.283); x += Math.sin(t * 41) * s * 0.006 * (Math.sin(t * 1.3 + seed) > 0.3 ? 1 : 0); } }
+    else if (hero) {
       if (o.sleep) { f = "z_" + v; sy = 1 + 0.02 * Math.sin(t * 1.7); still = true; }
       else if (a.k === "m") f = "m_" + v + "_" + Math.floor(p * 6) % 6;
       else if (a.k === "a" && gunOf(who, w) && a.gun !== false) f = "g_" + v + "_" + (p < (a.f || 0.24) ? 0 : p < (a.f ? a.f + 0.22 : 0.55) ? 1 : 2);
@@ -75,12 +77,23 @@ GB.spr = (function () {
       if (o.sleep) sy = 1 + 0.02 * Math.sin(t * 1.7);
     }
     var hold = hero && !o.bare && !still && !(who === "rock" && !w);
-    function wpn(c, m, k) { var up = a.k === "t" || a.k === "j", bx = m[8], by = m[9]; if (/^[rm]/.test(f) && set === "b" && v !== "s" && !gunOf(who, w)) { bx = v === "d" ? -0.5 : 0.5; by = -0.8; } if (a.aim != null && KIND[w] !== "whip" && KIND[w] !== "knuckle") { bx = Math.cos(a.aim) * (flip ? -1 : 1); by = Math.sin(a.aim); } held(c, who, w, m[6] * k, m[7] * k, up ? -0.3 : bx, up ? -0.95 : by, 100 * k, a.k === "a" ? a : null); if (base0) mark(c, base0, u.uid, t); }      // 두 팔을 들 때와 우리를 보고 설 때는 날이 보이게 위로
+    function wpn(c, m, k) { var up = a.k === "t" || a.k === "j", bx = m[8], by = m[9]; if (/^[rm]/.test(f) && set === "b" && v !== "s" && !gunOf(who, w)) { bx = v === "d" ? -0.5 : 0.5; by = -0.8; } if (a.aim != null && KIND[w] !== "whip" && KIND[w] !== "knuckle") { bx = Math.cos(a.aim) * (flip ? -1 : 1); by = Math.sin(a.aim); } droop = tired ? (v === "ne" ? 0.2 : 0.62) : 0; held(c, who, w, m[6] * k, m[7] * k, up ? -0.3 : bx, up ? -0.95 : by, 100 * k, a.k === "a" ? a : null); droop = 0; if (base0) mark(c, base0, u.uid, t); }      // 두 팔을 들 때와 우리를 보고 설 때는 날이 보이게 위로
     var base0 = GB.b2data && a.k === "a" && u.uid && ctx.getTransform ? ctx.getTransform() : null;
     var ok = draw(ctx, who, set, f, x, y, s * 0.58, { flip: flip, sy: sy, flash: o.flash,
       back: hold && function (c, m, k) { if (m.length > 9 && m[10]) wpn(c, m, k); }, front: hold && function (c, m, k) { if (m.length > 9 && !m[10]) wpn(c, m, k); } });
+    if (ok && tired) weary(ctx, frame(who, "w", f), x, y, s, t + seed * 0.37, flip, v === "se", !!a.k);
     if (ok && hero && a.k === "a" && !a.c && !gunOf(who, w) && p > 0.24 && p < 0.52) arc(ctx, x, y - s * 0.38, s, set === "d" ? (flip ? -1 : 1) : o.vx, set === "d" ? (v === "ne" ? -0.5 : 0.5) : o.vy, (p - 0.24) / 0.28, w, who);
     return ok;
+  }
+  /* 지친 티: 머리에서 떨어지는 땀방울과 헉헉 뱉는 숨. 그림에 넣지 않고 여기서 움직이게 그려요 */
+  function weary(c, m, x, y, s, t, flip, face, walk) {
+    var k = s * 0.0058, top = y + m[5] * k, h = m[3] * k, L = x + (flip ? -(m[4] + m[2]) : m[4]) * k, R = L + m[2] * k, mid = (L + R) / 2, w = (R - L) / 2, i, q; c.save(); c.lineJoin = "round";
+    for (i = 0; i < 2; i++) {
+      q = (t * 0.75 + i * 0.5) % 1; var sd = i ? 1 : -1, dx = mid + sd * (w * 0.62 + s * 0.10 + q * s * 0.10), dy = top + h * 0.16 - Math.sin(Math.min(1, q * 2.2) * 1.57) * s * 0.07 + q * q * s * 0.42, z = s * 0.062 * Math.min(1, q * 6), al = q > 0.8 ? (1 - q) * 5 : 1;
+      c.globalAlpha = al; c.beginPath(); c.moveTo(dx - sd * z * 0.5, dy - z * 1.9); c.quadraticCurveTo(dx + z * 1.05, dy - z * 0.5, dx + z, dy + z * 0.15); c.arc(dx, dy + z * 0.15, z, 0, Math.PI); c.quadraticCurveTo(dx - z * 1.05, dy - z * 0.5, dx - sd * z * 0.5, dy - z * 1.9); c.closePath(); c.lineWidth = Math.max(2.4, s * 0.036); c.strokeStyle = INK; c.stroke(); c.fillStyle = "#7fd0ff"; c.fill(); c.beginPath(); c.arc(dx - z * 0.3, dy + z * 0.1, z * 0.26, 0, 7); c.fillStyle = "#fff"; c.fill();
+    }
+    if (face) { q = (t * 1.5 + 0.75) % 1; if (q < 0.62) { q /= 0.62; var fs = flip ? -1 : 1; for (i = 0; i < 3; i++) { var g = Math.max(0, q - i * 0.13); if (g <= 0) continue; c.globalAlpha = 0.85 * (1 - g); c.beginPath(); c.arc(mid + fs * (w * 0.52 + g * s * 0.30 + i * s * 0.03), top + h * 0.52 + g * s * 0.07 - i * s * 0.05, s * (0.03 + 0.05 * g), 0, 7); c.fillStyle = "#fff"; c.fill(); } } }
+    c.restore();
   }
   function swing2(p, hit, c) { var q = p / c; return p < c ? q < 0.62 ? q / 0.62 * hit * 0.62 : hit * (0.62 + (q - 0.62) / 0.38 * 0.38) : p < c + 0.12 ? hit : hit + (p - c - 0.12) / (0.88 - c) * (1 - hit); }      // 새 전투: 뒤로 젖혔다가 확, 맞는 순간에 잠깐 멈칫
   var tip = { x: 0, y: 0 };
@@ -105,8 +118,9 @@ GB.spr = (function () {
     c.restore();
   }
   /* 새 전투의 손에 든 무기: 광선검 날을 1.6배쯤 길게, 무기 여섯이 멀리서도 달라 보이게. tip = 총구나 손잡이 끝 자리 */
+  var droop = 0;                            // 지쳤을 때 날을 아래로 늘어뜨리는 각도
   function held2(c, who, id, x, y, dx, dy, u, act) {
-    var n = Math.hypot(dx, dy) || 1, st = KIND[id] || (who === "ciel" ? "frost" : "blade"), gun = /pistol|cryo|sniper|frost/.test(st), a = Math.atan2(dy, dx), lw = u * 0.03, L; if (!act && !gun && st !== "knuckle" && dy > -0.94) a = -0.86;       // 서 있거나 걸을 때는 날을 비스듬히 위로 (두 팔을 들 때만 곧게)
+    var n = Math.hypot(dx, dy) || 1, st = KIND[id] || (who === "ciel" ? "frost" : "blade"), gun = /pistol|cryo|sniper|frost/.test(st), a = Math.atan2(dy, dx), lw = u * 0.03, L; if (!act && !gun && st !== "knuckle" && dy > -0.94) a = droop || -0.86;       // 서 있거나 걸을 때는 날을 비스듬히 위로 (두 팔을 들 때만 곧게)
     c.save(); c.translate(x, y); c.rotate(a); c.lineCap = c.lineJoin = "round"; tip.x = x; tip.y = y;
     function box(x0, y0, w, h, r, col) { GB.assets.roundRect(c, x0, y0, w, h, r); c.fillStyle = col; c.fill(); c.lineWidth = lw; c.strokeStyle = INK; c.stroke(); }
     function ray(col, w, pth) { [[2.3, col, 0.36], [1, INK, 1, lw * 1.6], [1, col, 1], [0.45, "#ffffff", 1]].forEach(function (q) { c.save(); c.globalAlpha *= q[2]; pth(); c.lineWidth = w * q[0] + (q[3] || 0); c.strokeStyle = q[1]; c.stroke(); c.restore(); }); }
