@@ -26,8 +26,10 @@ if (GB.config.trip) GB.config.saveKey = "galaxyBowl.trip.v0";
 // 단골 시험판: ?reg=1 (js/regular/). 단골이 오고, 이야기를 들려주고, 부탁을 들어주면 특별 요리를 배워요. 저장 자리가 따로라 본편은 그대로예요
 GB.config.reg = /[?&]reg=1/.test(window.location.search) && !GB.config.tryDay && !GB.config.trip;
 if (GB.config.reg) GB.config.saveKey = "galaxyBowl.reg.v0";
+// 심야 이자카야 시험판: ?lab=night (js/night/). 음료·칵테일·꼬치 만드는 손맛만 해 봐요. 저장 자리가 따로예요
+GB.config.labNight = /[?&]lab=night/.test(window.location.search);
 GB.config.weekKey = GB.config.reg ? "galaxyBowl.regweek.v0" : GB.config.trip ? "galaxyBowl.tripweek.v0" : GB.config.tryDay ? "galaxyBowl.tryweek.v0" : "galaxyBowl.week.v0";
-if (GB.config.lab || GB.config.labBattle) GB.config.saveKey = "galaxyBowl.lab.v0";
+if (GB.config.lab || GB.config.labBattle || GB.config.labNight) GB.config.saveKey = "galaxyBowl.lab.v0";
 
 // 캔버스 글꼴 (CSS의 --font-body / --font-title 과 같은 순서)
 GB.FONT_BODY = '"SebangGothic", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif';
