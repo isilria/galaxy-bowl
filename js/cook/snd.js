@@ -125,6 +125,8 @@
   // 가스레인지 레버: 딸깍 누르기, 점화 틱 (이어서 ignite 가 화륵)
   S.gasknob = { n: 2, gap: 0.1, gen: function (v) { var d = buf(0.16); tick(d, 0, 0.0014, 0.5); ring(d, 0, 430 + v * 25, 0.016, 0.7, 0.85); ring(d, 0.002, 1180, 0.008, 0.4); tick(d, 0.055, 0.001, 0.35); ring(d, 0.055, 760 + v * 40, 0.01, 0.45); return shot(d, -18); } };
   S.gastick = { n: 3, gap: 0.05, gen: function (v) { var d = buf(0.07); tick(d, 0, 0.0012, 0.6); ring(d, 0, 3300 + v * 120, 0.0035, 0.35); ring(d, 0.001, 1700, 0.004, 0.25); return shot(d, -17); } };
+  // 다 됐어요 벨 (js/cook/bell.js): 꼭지가 딸깍, 땡! 하고 길게. 새 소리는 맨 끝에 (앞에 끼우면 다른 소리의 씨앗이 밀려요)
+  S.deskbell = { n: 1, gap: 0.25, gen: function () { var d = buf(1.8); tick(d, 0, 0.0012, 0.6); ring(d, 0, 620, 0.01, 0.4, 0.85); [[2093, 0.5, 0.75], [2101, 0.55, 0.45], [4186, 0.26, 0.3], [5590, 0.2, 0.22], [7830, 0.1, 0.12], [1046, 0.14, 0.16]].forEach(function (m) { ring(d, 0.012, m[0], m[1], m[2]); }); return shot(d, -14); } };
 
   Object.keys(S).forEach(function (k, i) { var g = S[k].gen; S[k].gen = function (v) { seed = 7919 * (i + 1) + 104729 * (v + 1); for (var j = 0; j < 5; j++) rnd(); return g(v); }; });      // 늘 같은 소리가 나오게 (잰 값이 폰마다 같아요)
   GB.sfx.add(S); GB.sfx.seg(SEG, FADE); var MINE = Object.keys(S);

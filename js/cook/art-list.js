@@ -68,6 +68,8 @@ GB.cookArtHave = {
   ck_croquette_done: 1,
   ck_croquette_raw: 1,
   ck_crumb_tray: 1,
+  ck_desk_bell: 1,
+  ck_desk_bell_down: 1,
   ck_dirt: 1,
   ck_dough_ball: 1,
   ck_dumpling_done: 1,
