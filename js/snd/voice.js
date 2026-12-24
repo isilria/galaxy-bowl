@@ -3,7 +3,7 @@
    - 글자가 나오는 빠르기(cps)는 그대로 두고, 그 시간에 맞춰 몇 글자만 골라 말해요 (1초에 rate 글자). 띄어쓰기와 쉼표에서는 잠깐 쉬고, "?"는 끝이 올라가고, "!"는 높고 세게, "…"은 처지며
    - 또박또박 들리면 안 돼요: 입 모양이 천천히 옮겨 가고(slur), 센 소리(ㄱㄷㅂ)는 부드럽게, ㅅㅈㅊ은 '쉬', ㄹㄴㅁ은 콧소리로
    - 부르는 법: GB.voice.say("dok", "흠. 그럭저럭일세.", { cps: 34, mood: "happy" }), 끊기는 GB.voice.stop(). 새 말이 나오면 앞의 말은 저절로 끊겨요
-   - 지점장 쪽지(.boss-note)는 js/ui.js 의 setPanel 이 note() 를 불러요: 화면에 들어올 때 한 번만 짧게 (장을 볼 때마다 떠들지 않게)
+   - 본편에서는 지점장 하루 보고(js/scenes/settle.js)에서만 나요 (0.8.26, 사용자 "말소리는 거의 빼고 보고 때만"). 다른 인물 목소리는 듣기 목록(131~142)에만 남아 있어요
    새 인물은 WHO 에 한 줄. f0 높이(Hz) · rate 1초에 몇 글자 · span 높낮이 폭(반음) · tract 입 크기(1 보통, 크면 작은 몸) · breath 숨소리 · rough 거칠기 · slur 뭉개짐(초) · gap 글자 사이 틈 · glass 유리 울림 · sway 끝이 흔들림 */
 GB.voice = (function () {
   var K = GB.sndKit, R = 44100, PI2 = Math.PI * 2, BL = 32;
@@ -95,14 +95,5 @@ GB.voice = (function () {
     function go() { timer = 0; try { GB.sfx.talk(make(who, text, o)); } catch (e) { console.warn("말소리", e); } }
     if (w) timer = setTimeout(go, w); else go();
   }
-  // 손님: 단골은 자기 목소리, 나머지는 종족 목소리에 사람마다 조금씩 다른 높이
-  function guest(race, who, text, o) { var i, h = 0, me = { cus_dok: "dok", cus_opal: "opal" }[who]; for (i = 0; i < String(who || "").length; i++) h = (h * 31 + who.charCodeAt(i)) % 97; GB.voice.say(me || race, text, Object.assign({ shift: me || !who ? 0 : h % 7 - 3 }, o)); }
-
-  // 지점장 쪽지: 화면에 들어온 뒤 처음 보일 때 한 번. 쪽지가 없는 화면(영업 중)을 거쳐 다른 말이 나오면 다시 말해요
-  var told = "", away = false;
-  function note(panel) {
-    var q = panel.querySelector(".boss-note .who"), t; if (!q) { away = true; return; } if (q.textContent !== "지점장" || !q.nextSibling) return;
-    t = q.nextSibling.textContent; if (told && (!away || t === told)) return; told = t; away = false; GB.voice.say("owner", t, { cps: 34, max: 1.5, db: -26.5, wait: 260 });
-  }
-  return { WHO: WHO, make: make, say: say, stop: stop, guest: guest, note: note, fresh: function () { told = ""; away = false; stop(); } };
+  return { WHO: WHO, make: make, say: say, stop: stop };
 })();

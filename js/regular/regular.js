@@ -55,7 +55,7 @@ GB.reg = (function () {
     GB.regUI.card(g.reg, gift ? q.say.gift : r.st === 5 ? q.say.pal : r.st === 3 ? q.say.wait : q.say.v[Math.min(2, r.n)]);
   }
   function gift(k) { var r = of(k); return r.held && r.held.full ? { ingQ: r.held.q, best: { m: { dish: X[k].dish, rate: 1 }, d: dish(k), taste: 2, face: { icon: "🙏" } } } : null; }
-  function ordered(g) { var ask = "부탁한 그거, 될까" + (g.reg === "dok" ? "?" : "요?"); g.bubble = { text: ask, t: 4 }; GB.regUI.card(g.reg, "부탁한 " + ui.josa(dish(g.reg).name, "을/를") + " 기다려요. 보라색 주문표를 눌러 직접 만들어 주세요.", 8000, ask); }
+  function ordered(g) { g.bubble = { text: "부탁한 그거, 될까" + (g.reg === "dok" ? "?" : "요?"), t: 4 }; GB.regUI.card(g.reg, "부탁한 " + ui.josa(dish(g.reg).name, "을/를") + " 기다려요. 보라색 주문표를 눌러 직접 만들어 주세요.", 8000); }
   // 다 먹었을 때. 돌려주는 말이 나가면서 하는 말풍선이 돼요
   function ate(g, t, band) {
     if (band === "bad" && t.stars >= 2) band = "ok";      // 바쁜 날 오래 기다려도 ★2 이상이면 맛있게 먹은 걸로 (안 그러면 큰 가게에서는 거의 안 쌓여요)
