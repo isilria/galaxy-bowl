@@ -71,7 +71,7 @@ GB.scenes.battle2 = (function () {
   // 소리: 무기마다 휘두르는(쏘는) 소리와 맞는 소리, 몬스터 울음, 딴딴한 채집물
   var HSND = { slash: "hit_cut", blunt: "hit_fist", fire: "hit_fire", water: "hit_ice", wind: "hit_cut", earth: "hit_rock", dark: "hit_fist" };
   var HIT = { blade: "hit_cut", sword: "hit_saber", whip: "hit_whip", knuckle: "hit_knuckle", fist: "hit_fist", claw: "hit_claw", pistol: "hit_fire", ember: "hit_fire", cryo: "hit_ice", frost: "hit_ice", sniper: "hit_snipe", stone: "hit_rock", tray: "hit_tray", steam: "hit_fire" };
-  var SWING = { blade: ["swing", 0.13], sword: ["saber", 0.16], whip: ["whip", 0.24], knuckle: ["swing", 0.1], fist: ["swing", 0.14], claw: ["claw", 0.07], pistol: ["gun_heat"], cryo: ["gun_cryo"], frost: ["gun_cryo"], sniper: ["snipe"], ember: ["ember"], steam: ["steam"], stone: ["throw"], tray: ["throw"] };      // [소리, 맞기 몇 초 전]
+  var SWING = { blade: ["swing", 0.13], sword: ["saber", 0.33], whip: ["whip", 0.24], knuckle: ["swing", 0.1], fist: ["swing", 0.14], claw: ["claw", 0.07], pistol: ["gun_heat"], cryo: ["gun_cryo"], frost: ["gun_cryo"], sniper: ["snipe"], ember: ["ember"], steam: ["steam"], stone: ["throw"], tray: ["throw"] };      // [소리, 맞기 몇 초 전]
   function voiceOf(uid) { var u = R.get(b.S, uid); return u && u.side && "v_" + u.key; }
   function hard(e) { var q = b.gath[e.k] || {}, id = (q.id || "") + (e.id || ""); return /salt|coral|ice|potato/.test(id); }
 
