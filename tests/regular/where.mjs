@@ -1,0 +1,4 @@
+// 새 원정(?trip=1)과 단골이 같이 있을 때: 재료 나는 곳 이름, 저장 그대로
+import {open,setup,btn} from './lib.mjs'; const {p,errs,close}=await open({port:8122,q:'?trip=1',wait:4500});
+for(const d of [6,9,12]) { await setup(p,{day:d,reg:{dok:{st:3,n:3,last:d-1}}}); await p.waitForTimeout(700); console.log(d,await p.evaluate(()=>GB.reg.lack('dok').map(q=>q.name+' '+q.where).join(' / ')+' | '+GB.reg.lack('opal').map(q=>q.name+' '+q.where).join(' / ')+' | '+GB.b2plan.LIST.filter(a=>GB.hunt.from('ing_meteor_crab',a))+' '+GB.b2plan.LIST.filter(a=>GB.hunt.from('ing_mineral_salt',a)))); }
+await p.waitForTimeout(800); await p.evaluate(()=>GB.regUI.page('dok')); await p.waitForTimeout(700); await p.screenshot({path:'/tmp/w/s/t_page.png'}); await p.evaluate(()=>{GB.ui.closeAll();GB.go('hunt')}); await p.waitForTimeout(1500); await p.screenshot({path:'/tmp/w/s/t_hunt.png'}); console.log('ERR',errs); await close();

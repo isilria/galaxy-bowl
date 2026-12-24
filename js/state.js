@@ -83,6 +83,7 @@ GB.state = (function () {
       roomStars: {},         // 방 종류별 최고 별 (3개면 자동 전투 가능)
       rest: {},              // 쓰러진 동료가 쉬는 날 { 이름: 날짜 }
       tips: {},              // 한 번만 보여 주는 안내
+      reg: {},               // 단골 { dok: { st, n, last, held, tries, free }, opal: {…} } (js/regular/regular.js)
       today: freshToday(),
       shopStage: 1,          // 1 첫 가게 / 2 두 번째 가게 / 3 큰 가게 (shops.js)
       shopV: 1,              // 0.5.0부터. 이 값이 없는 저장은 예전 가게(지금의 두 번째 가게)에서 이어져요
@@ -113,6 +114,7 @@ GB.state = (function () {
           Object.keys(st0).forEach(function (id) { s.stock[id] = Math.max(s.stock[id] || 0, st0[id]); });
           if (old.stock) Object.keys(old.stock).forEach(function (id) { if (old.stock[id] > 0) s.seen[id] = true; });
         }
+        if (!old.reg && GB.reg) GB.reg.fromOld();           // 0.7.x 저장: 이미 팔던 특별 요리는 그대로 두고 단골 이야기만 처음부터
         if (!old.hist && !weekSnap()) snapWeek();           // 0.3.2 저장: 지금부터 '이번 주 다시' 자리를 만들어 둠
         return true;
       }
@@ -192,7 +194,7 @@ GB.state = (function () {
 
   function unlocked(d) {
     var u = d.unlock;
-    if (GB.reg && GB.reg.locks(d.id)) return false;      // 특별 요리는 단골 부탁으로 (단골 시험판)
+    if (GB.reg && GB.reg.locks(d.id)) return false;      // 특별 요리는 단골 부탁으로 (js/regular/)
     if (u.day && s.day < u.day) return false;
     if (u.ing && !s.seen[u.ing] && !(s.stock[u.ing] > 0)) return false;
     if (u.cook && !hasCook(u.cook)) return false;
