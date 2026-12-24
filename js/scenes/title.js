@@ -16,6 +16,7 @@ GB.scenes.title = {
     var ui = GB.ui, has = GB.state.hasSave(), R = GB.state.RULES, b = this.book();
     function row(k, v) { return ui.el("div", { class: "ledger-row" }, [ui.el("span", { text: k }), ui.el("b", { text: v })]); }
     function cont() {
+      GB.sfx.play("tap");
       GB.state.load();
       var s = GB.state.get(), set = s.settledDay === s.day;
       if (set && s.failed) { GB.go(GB.chap.over() ? "chapter" : "settle"); return; }      // 가게를 잃은 저장: 어디서부터 다시 할지 골라요
@@ -23,7 +24,7 @@ GB.scenes.title = {
       if (set) GB.state.newDay();     // 보고까지 끝난 날이면 다음 날 아침부터
       GB.go(s.exp ? "hunt" : s.today.eveDone ? "shop" : "day");                     // 원정 중이었으면 그 방 앞부터
     }
-    function begin() { GB.state.reset(); GB.go("day"); }
+    function begin() { GB.sfx.play("tap"); GB.state.reset(); GB.go("day"); }
     ui.setPanel([
       ui.el("div", { class: "ledger-head" }, [ui.el("span", { text: "우리 가게 장부" }), has ? ui.el("span", { class: "day", text: b.end ? "1장 끝" : b.day + "일차 " + b.where }) : null]),
     ].concat(has ? [

@@ -80,13 +80,18 @@ GB.layout = (function () {
 
   function openSettings() {
     var ui = GB.ui;
+    // 들어 보기: 폰에서 소리가 나는지 여기서 바로 확인해요
+    var said = ui.el("div", { class: "panel-text snd-say", "aria-live": "polite" });
+    var SAY = { on: "소리를 냈어요. 안 들리면 폰 옆 음량 단추로 소리를 올려 주세요.", off: "소리가 꺼져 있어요. '켜기'를 누르면 나요.", none: "소리를 못 켰어요. 한 번 더 누르거나 게임을 닫았다 다시 열어 주세요." };
+    function hear() { GB.sfx.test(function (r) { said.textContent = SAY[r]; said.classList.add("show"); }); }
     var content = ui.el("div", { class: "b-scroll", style: "gap:12px" }, [
       ui.el("div", { class: "panel-text", text: "소리" }),
       ui.segmented([{ label: "끄기", value: false }, { label: "켜기", value: true }], settings.sound !== false,
-        function (v) { settings.sound = v; saveSettings(); if (v) GB.sfx.play("coin"); }),
+        function (v) { settings.sound = v; saveSettings(); GB.sfx.set(v); said.classList.remove("show"); if (v) GB.sfx.play("coin"); }),
       ui.el("div", { class: "panel-text", text: "소리 크기" }),
       ui.segmented([{ label: "작게", value: 0.3 }, { label: "보통", value: 0.6 }, { label: "크게", value: 1 }], settings.volume == null ? 0.6 : settings.volume,
         function (v) { settings.volume = v; saveSettings(); GB.sfx.play("coin"); }),
+      ui.el("div", { class: "panel-row" }, [ui.button("소리 들어 보기", hear, "small primary")]), said,
       ui.el("div", { class: "panel-text", text: "전투 손 동작 (원에 맞춰 눌러 위력 0.85~1.2배)" }),
       ui.segmented([{ label: "끄기", value: false }, { label: "켜기", value: true }], settings.handMotion,
         function (v) { settings.handMotion = v; saveSettings(); }),
