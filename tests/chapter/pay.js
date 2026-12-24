@@ -9,6 +9,9 @@ const COND = {
   midTrip0: { base: { trips: 0, some: .5, care: 1, wipe: .4, gear: 250, s3: .6 }, hands: [0, 5] },
   idleSmart: { base: { trips: 0, smart: 1, s3: .6 }, hands: [0, 5] },
   idleSome: { base: { trips: 0, some: .5, s3: .6 }, hands: [0, 5] },
+  trip: { base: { trips: 3, smart: 0, s3: .6 }, hands: [0] },
+  mgr: { base: { trips: 3, smart: 0, care: 1, wipe: .4, s3: .6 }, hands: [5] },
+  race: { base: { trips: 3, smart: .5, care: 1, wipe: .4, s3: .6 }, hands: [5] },
   good: { base: { trips: 4, smart: 1, care: 1, tap: 1, wipe: .8, s3: .85 }, hands: [0, 5, 10] },
 };
 if (!isMainThread) {
