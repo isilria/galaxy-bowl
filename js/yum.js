@@ -13,6 +13,7 @@ GB.yum = (function () {
     if (sat < RULE.gloom) return sat < RULE.knot || burnt ? "knot" : "gloom";
     return reqOk === false ? "gloom" : null;
   }
+  function sour(g) { return !!g.yum && (g.yum.k === "gloom" || g.yum.k === "knot"); }      // 웃지 않는 얼굴로 그릴 손님
   var SAY = { wow: "눈이 번쩍! 아주 맛있게 먹는 중", yum: "맛있게 먹는 중", gloom: "입에 안 맞나 봐요", knot: "표정이 많이 안 좋아요" };
   function say(g) { return SAY[g.yum && g.yum.k] || "먹는 중"; }
 
@@ -109,5 +110,5 @@ GB.yum = (function () {
       all.push({ x: x, y: y, r: R * 0.9 }); shown.push({ x: x, y: y, r: R, k: m.k, bad: best.bad, i: best.i });
     });
   }
-  return { RULE: RULE, of: of, say: say, paint: paint, draw: draw, _shown: function () { return shown; } };
+  return { RULE: RULE, of: of, sour: sour, say: say, paint: paint, draw: draw, _shown: function () { return shown; } };
 })();

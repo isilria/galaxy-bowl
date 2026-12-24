@@ -766,7 +766,8 @@ GB.scenes.shop = (function () {
     var d = S.side(ent.way || "se"), f, sy = 1, step = function (n, v) { return Math.floor(t * v + seed) % n; }, o = {};
     if (opt.seated) {
       d = S.side(SEATWAY[ent.seat.i]);
-      if (ent.state === "eating" && !(ent.wow > 0)) f = "e_" + d.v + "_" + step(6, 5);
+      if (ent.state === "eating" && GB.yum.sour(ent)) { f = "s_" + d.v + "_" + (ent.bubble ? "normal" : "angry"); sy = 0.985 + 0.012 * Math.sin(t * 1.8 + seed); }      // 맛없으면 숟가락을 내려놓고 찡그려요 (먹는 그림은 모두 웃는 얼굴)
+      else if (ent.state === "eating" && !(ent.wow > 0)) f = "e_" + d.v + "_" + step(6, 5);
       else { f = "s_" + d.v + "_" + (ent.state === "eating" ? "surprised" : ent.patience < ent.patienceMax * 0.3 ? "angry" : ent.bubble && /★|♪|😊/.test(ent.bubble.text) ? "happy" : "normal"); sy = 1 + 0.012 * Math.sin(t * 2.4 + seed); }
     } else if (ent.path.length) f = (opt.carry ? "c_" : "w_") + d.v + "_" + step(8, 9);
     else if (opt.carry) f = "c_" + d.v + "_0";
