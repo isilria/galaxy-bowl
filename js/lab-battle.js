@@ -10,7 +10,7 @@
   function start(id) { GB.sfx.play("tap"); GB.go("battle2", { map: id, party: party(), week: o.w, items: [{ id: "item_honey_potion", star: 2 }, { id: "item_honey_potion", star: 2 }, { id: "item_cover_kit" }] }); }
   function thumb(m) {                        // 맵 작은 그림
     if (thumbs[m.id]) return thumbs[m.id]; var V = GB.b2view, g = V.g, cv = document.createElement("canvas"), W = 460, H = 270; cv.width = W; cv.height = H;
-    var S = GB.rules2.create({ map: m, party: party(), week: 1, seed: 4 }), c = cv.getContext("2d"), l = []; g.mode = "iso"; V.use(S); V.resize(W, H, { l: 6, r: 6, t: 4, b: 4 }); g.min = 10; V.setW(g.fit); V.bake(1);
+    var S = GB.rules2.create({ map: m, party: party(), week: 1, seed: 4 }), c = cv.getContext("2d"), l = []; g.mode = "iso"; V.use(S, true); V.resize(W, H, { l: 6, r: 6, t: 4, b: 4 }); g.min = 10; V.setW(g.fit); V.bake(1);
     for (var x = 0; x < S.W; x++) for (var y = 0; y < S.H; y++) l.push({ x: x, y: y, d: V.depth(x, y) }); l.sort(function (a, b) { return a.d - b.d; });
     l.forEach(function (q) { var k = q.x + "," + q.y, p = V.xy(q.x, q.y), cc = S.cover[k]; V.ground(c, q.x, q.y); V.terrain(c, q.x, q.y, 0, false); if (S.ter[k] === "grass") { V.grass(c, q.x, q.y, 0, false); V.grass(c, q.x, q.y, 0, true); } if (S.gath[k]) V.gath(c, S.gath[k], p.x, p.y + 2, g.s, 0, 0); else if (cc) { if (cc.gas) V.gas(c, p.x, p.y + 2, g.s, 0, cc.gas); else GB.bart.cover(c, cc, p.x, p.y - g.s * 0.26, g.s); } });
     return thumbs[m.id] = cv;

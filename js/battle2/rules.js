@@ -74,6 +74,7 @@ GB.rules2 = (function () {
       if (h) S.h[k] = h;
       if (c === "#") S.cover[k] = { kind: "full", id: TH.full[nF++ % TH.full.length] };
       else if (c === "o") S.cover[k] = { kind: "half", id: TH.half[nO++ % TH.half.length], hp: RULE.crateHp };
+      else if (c === "L") S.cover[k] = { kind: "full", id: "lm_" + MP.theme, lm: 1 };            // 2×2칸 큰 볼거리 (못 지나가는 완전 엄폐)
       else if (c === "g") S.cover[k] = { kind: "half", id: "cover_gas", hp: 1, gas: "gas" };
       else if (c === "c") S.cover[k] = { kind: "half", id: "cover_frost", hp: 1, gas: "frost" };
       else if (c === "e") S.cover[k] = { kind: "half", id: "cover_volt", hp: 1, gas: "volt" };

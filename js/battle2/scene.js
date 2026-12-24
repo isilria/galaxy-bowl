@@ -94,7 +94,7 @@ GB.scenes.battle2 = (function () {
       case "melt": e.ks.forEach(function (k) { b.T[k] = b.S.ter[k]; }); logLine("얼음이 녹았어요"); break;
       case "douse": case "ash": e.ks.forEach(function (k) { b.T[k] = "ash"; }); break;
       case "noise": b.nz = { noise: e.noise, need: e.need, stage: e.stage }; b.nzT = 1; hud(); break;
-      case "steps": b.nz = { noise: e.noise, need: e.need, stage: e.stage }; b.wave = b.S.wave || { cells: e.cells, list: e.list, at: 0 }; e.list.forEach(function (q) { GB.spr.load(q.k, "b"); }); b.banner = { text: "발소리가 들려요!", c: "#ff9aa6", t: 0 }; GB.sfx.play("foe"); logLine("소란을 듣고 몬스터 " + e.list.length + "마리가 오고 있어요"); hud(); break;
+      case "steps": b.nz = { noise: e.noise, need: e.need, stage: e.stage }; b.wave = b.S.wave || { cells: e.cells, list: e.list, at: 0 }; e.list.forEach(function (q) { GB.spr.load(q.k, GB.spr.faceSet(q.k)); }); b.banner = { text: "발소리가 들려요!", c: "#ff9aa6", t: 0 }; GB.sfx.play("foe"); logLine("소란을 듣고 몬스터 " + e.list.length + "마리가 오고 있어요"); hud(); break;
       case "arrive": b.wave = null; e.uids.forEach(function (k) { var u = R.get(b.S, k); b.V[k] = { alpha: 1, flash: 0, shake: 0, lx: 0, ly: 0, x: u.x, y: u.y, hp: u.max, fx: u.fx, fy: u.fy, awake: true, curl: 0 }; b.puffs.push({ x: u.x, y: u.y, t: 0, c: "#e8d9c0", r: 0.9 }); pop(k, "!", "#ff9aa6", true); }); GB.sfx.play("foe"); logLine("몬스터가 더 왔어요"); hud(); break;
       case "burn": v.hp = e.hp; v.flash = 1; v.shake = 1; pop(e.u, "−" + e.dmg, e.el === "fire" ? "#ffb04a" : e.el === "ice" ? "#bfeaff" : "#ffe08a", true); GB.sfx.play(e.el === "fire" ? "fire" : e.el === "ice" ? "ice" : "thud"); logLine(nm(e.u) + " 체력 −" + e.dmg); break;
       case "clear": b.banner = { text: e.all ? "다 잡았어요! 더 딸까요, 돌아갈까요?" : "무리 하나 끝! 숨 고르기", c: "#c4f5d3", t: 0 }; GB.sfx.play("good"); break;
@@ -491,7 +491,7 @@ GB.scenes.battle2 = (function () {
     dom.top.appendChild(ui.el("div", { class: "bt-turn plate", text: b.enemy ? "몬스터 차례" : b.S.turn + "차례" }));
     var nz = b.nz || { noise: 0, need: R.need(b.S) }, w1 = b.wave, bar = ui.el("i", { class: "nz-b" }, [ui.el("u", { style: "width:" + Math.round(Math.min(1, nz.noise / nz.need) * 100) + "%" })]);
     var nb = ui.el("button", { type: "button", class: "b2-nz" + (w1 ? " come" : nz.noise + 2 >= nz.need ? " hot" : ""), "aria-label": "소란" }, [ui.el("b", { text: w1 ? (w1.at > b.S.turn ? "다음 차례 끝 도착" : "이번 차례 끝 도착") : "소란 " + Math.min(nz.noise, nz.need) + "/" + nz.need }), w1 ? null : bar].filter(Boolean));
-    (w1 ? w1.list : R.nextWave(b.S)).forEach(function (q) { var p0 = GB.bart.badge({ side: 1, key: q.k }, 26); GB.spr.load(q.k, "b"); nb.appendChild(ui.el("span", { class: "nz-f" + (q.elite ? " elite" : "") }, p0 ? [p0] : [EMO[q.k] || "?"])); });
+    (w1 ? w1.list : R.nextWave(b.S)).forEach(function (q) { var p0 = GB.bart.badge({ side: 1, key: q.k }, 26); GB.spr.load(q.k, GB.spr.faceSet(q.k)); nb.appendChild(ui.el("span", { class: "nz-f" + (q.elite ? " elite" : "") }, p0 ? [p0] : [EMO[q.k] || "?"])); });
     nb.addEventListener("click", noiseBox); dom.top.appendChild(nb);
     var foes = R.order(b.S), calmN = [1, 2, 3, 4].filter(function (g0) { return R.alive(b.S, 1).some(function (m) { return m.grp === g0; }); }).length;
     if (!foes.length) dom.top.appendChild(ui.el("span", { class: "cap", text: calmN ? "조용해요 · 남은 무리 " + calmN : "조용해요 · 무리를 다 잡았어요" }));
@@ -513,7 +513,7 @@ GB.scenes.battle2 = (function () {
       if (b.auto && !b.busy) { b.pend = null; b.mode = null; card(); autoStep(); } else if (!b.auto) ui.toast("다음부터 직접 해요");
       scene.panel();
     }, b.auto);
-    if (foes.some(function (u) { return GB.spr.waiting(u.key, "b"); }) || R.nextWave(b.S).some(function (q) { return GB.spr.waiting(q.k, "b"); })) { var h = dom.top; clearTimeout(b.hudT); b.hudT = setTimeout(function () { if (b && dom.top === h) hud(); }, 400); }      // 몬스터 그림이 오면 얼굴로 바꾸기
+    if (foes.some(function (u) { return GB.spr.waiting(u.key, GB.spr.faceSet(u.key)); }) || R.nextWave(b.S).some(function (q) { return GB.spr.waiting(q.k, GB.spr.faceSet(q.k)); })) { var h = dom.top; clearTimeout(b.hudT); b.hudT = setTimeout(function () { if (b && dom.top === h) hud(); }, 400); }      // 몬스터 그림이 오면 얼굴로 바꾸기
   }
   function noiseBox() {
     var ui = GB.ui, S = b.S, w = S.wave, N = R.RULE.noise, l = w ? w.list : R.nextWave(S);
@@ -565,7 +565,7 @@ GB.scenes.battle2 = (function () {
       document.getElementById("app").classList.add("at-battle", "b2");
       b = { S: R.create({ map: map, party: party, week: p.week || 1, seed: seed, items: p.items || [] }), params: p, V: {}, queue: [], floats: [], puffs: [], log: [], busy: false, sel: null, mode: null, pend: null,
             room: { big: false }, onEnd: null, canAuto: true, auto: false, stop: 0, quake: 0, wait: 0, reach: {}, zoomT: 0 };
-      g.mode = "iso"; V.use(b.S); b.S.units.forEach(function (m) { GB.spr.load(m.key, "b"); GB.spr.load(m.key, "d"); });
+      g.mode = "iso"; V.use(b.S); b.S.units.forEach(function (m) { GB.spr.load(m.key, GB.spr.faceSet(m.key)); });
       this.resize(GB.stage.size().w, GB.stage.size().h); V.look(3, 9);
       b.down = function (e) { if (!b) return; b.held = true; if (e.isPrimary === false) { b.press = null; return; } if (b.ring) { ringTap(); return; } var q = GB.layout.toApp(e.clientX, e.clientY); b.press = { t: 0, x: q.x, y: q.y }; };
       b.up = function () { if (b) { b.held = false; b.press = null; } };
@@ -763,7 +763,13 @@ GB.scenes.battle2 = (function () {
 
     // 칸 위에 서 있는 것들
     Object.keys(b.gath).forEach(function (k) { var q = R.un(k), G = b.gath[k], c = V.xy(q.x, q.y); if (!inView(c)) return; if (G.n > 0 || b.cover[k] || G.id !== "g_drop" && G.id !== "g_ember") obj(V.depth(q.x, q.y), 1, function () { var big = b.cover[k], sk = b.shakeG && b.shakeG.k === k ? Math.sin(t * 50) * s * 0.05 * b.shakeG.v : 0; ctx.globalAlpha = big ? thin(c, V.depth(q.x, q.y), big.kind === "full" ? 0.8 : 0.4) : 1; if (!V.put(ctx, V.gathArt(G), c.x + sk, c.y)) V.gath(ctx, G, c.x, c.y + s * 0.1, s, t, b.shakeG && b.shakeG.k === k ? b.shakeG.v : 0); ctx.globalAlpha = 1; }); });
-    Object.keys(b.cover).forEach(function (k) { var cv = b.cover[k]; if (cv.g) return; var q = R.un(k), c = V.xy(q.x, q.y); if (!inView(c)) return; obj(V.depth(q.x, q.y), 1, function () { ctx.globalAlpha = thin(c, V.depth(q.x, q.y), cv.kind === "full" ? 0.8 : 0.45); if (V.put(ctx, V.coverArt(cv, S.theme), c.x, c.y)) { ctx.globalAlpha = 1; return; } if (cv.gas) V.gas(ctx, c.x, c.y + s * 0.12, s, t, cv.gas); else GB.bart.cover(ctx, cv, c.x, c.y - s * 0.26, s); ctx.globalAlpha = 1; }); });
+    Object.keys(b.cover).forEach(function (k) { var cv = b.cover[k]; if (cv.g || cv.lm) return; var q = R.un(k), c = V.xy(q.x, q.y); if (!inView(c)) return; obj(V.depth(q.x, q.y), 1, function () { ctx.globalAlpha = thin(c, V.depth(q.x, q.y), cv.kind === "full" ? 0.8 : 0.45); if (V.put(ctx, V.coverArt(cv, S.theme, q.x, q.y), c.x, c.y)) { ctx.globalAlpha = 1; return; } if (cv.gas) V.gas(ctx, c.x, c.y + s * 0.12, s, t, cv.gas); else GB.bart.cover(ctx, cv, c.x, c.y - s * 0.26, s); ctx.globalAlpha = 1; }); });
+    Object.keys(b.cover).forEach(function (k) {       // 큰 볼거리: 네 칸의 맨 앞 칸 차례에 한 번만
+      var cv = b.cover[k], q = R.un(k); if (!cv.lm || (b.cover[R.key(q.x - 1, q.y)] || {}).lm || (b.cover[R.key(q.x, q.y + 1)] || {}).lm) return;
+      var h0 = R.ht(S, q), c = V.xy(q.x + 0.5, q.y - 0.5, h0); if (c.x < -cw * 2 || c.x > w + cw * 2 || c.y < -cw || c.y > h + cw * 2.2) return; var d = V.depth(q.x, q.y), al = see.some(function (z) { return z.d < d - 0.4 && Math.abs(z.c.x - c.x) < cw * 0.75 && z.c.y > c.y - cw * 1.4 && z.c.y < c.y; }) ? 0.42 : 1;
+      obj(d, 1, function () { ctx.globalAlpha = al; if (!V.put(ctx, cv.id, c.x, c.y)) GB.bart.cover(ctx, { kind: "full", id: "cover_rock_big" }, c.x, c.y - s * 0.2, s * 1.7); ctx.globalAlpha = 1; });
+    });
+    var dock = S.pads.map(R.un).filter(function (q) { return q.x === 0; }), sy = dock.reduce(function (n0, q) { return n0 + q.y; }, 0) / Math.max(1, dock.length), sc = V.xy(-3.1, sy - 0.4, 0); if (sc.x > -cw * 2.2 && sc.y < h + cw * 1.6) V.put(ctx, "sh_land", sc.x, sc.y + Math.sin(t * 1.4) * cw * 0.012);      // 내려앉은 우주선
     Object.keys(b.T).forEach(function (k) { if (b.T[k] !== "grass" && b.T[k] !== "burn") return; var f = b.T[k] === "grass" ? V.grass : V.burning, q = R.un(k), d = V.depth(q.x, q.y); if (!inView(V.xy(q.x, q.y))) return; obj(d, 0, function () { f(ctx, q.x, q.y, t, false); }); obj(d, 3, function () { f(ctx, q.x, q.y, t, true); }); });
     if (live && u && p && p.kind === "move") { var gq = R.un(p.k), gc = xy(gq.x, gq.y); obj(V.depth(gq.x, gq.y), 2, function () { GB.bart.unit(ctx, u, gc.x, gc.y + s * 0.1, s, t, { vx: p.dir[0], vy: p.dir[1], alpha: 0.62, iso: true }); }); }      // 가서 설 모습
     S.units.forEach(function (x) {
@@ -826,7 +832,7 @@ GB.scenes.battle2 = (function () {
     if (live && u) drawRing(ctx, ringAt());
     // 날아가는 것, 반짝임, 숫자
     if (b.shotFx) { var f0 = V.xy(b.shotFx.a.x, b.shotFx.a.y), f1 = V.xy(b.shotFx.b.x, b.shotFx.b.y), fp = b.shotFx.p; ctx.beginPath(); ctx.arc(f0.x + (f1.x - f0.x) * fp, f0.y + (f1.y - f0.y) * fp - s * 0.4 - Math.sin(fp * Math.PI) * s * 0.2, s * 0.12, 0, 7); ctx.fillStyle = { ice: "#bfeaff", blunt: "#eef2ff", fire: "#ffb04a" }[b.shotFx.el] || "#e8f4ff"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = "#231a33"; ctx.stroke(); }
-    if (b.erupt) { var er = b.erupt; er.cells.forEach(function (q, i) { var c = V.xy(q.x, q.y), k = Math.max(0, Math.min(1, er.p * 1.6 - i * 0.08)), hh = Math.sin(k * Math.PI) * s * (i ? 0.7 : 1.3); if (hh <= 1) return; ctx.save(); ctx.globalAlpha = 0.9; var gr = ctx.createLinearGradient(0, c.y - hh, 0, c.y); gr.addColorStop(0, "rgba(255,236,150,.95)"); gr.addColorStop(0.5, "rgba(255,140,60,.95)"); gr.addColorStop(1, "rgba(230,70,40,.9)"); ctx.fillStyle = gr; ctx.beginPath(); ctx.moveTo(c.x - s * 0.17, c.y); ctx.quadraticCurveTo(c.x - s * 0.1, c.y - hh * 0.7, c.x + Math.sin(t * 20) * s * 0.03, c.y - hh); ctx.quadraticCurveTo(c.x + s * 0.12, c.y - hh * 0.6, c.x + s * 0.17, c.y); ctx.closePath(); ctx.fill(); ctx.restore(); }); }
+    if (b.erupt) { var er = b.erupt; er.cells.forEach(function (q, i) { var c = V.xy(q.x, q.y), k = Math.max(0, Math.min(1, er.p * 1.6 - i * 0.08)), hh = Math.sin(k * Math.PI) * s * (i ? 0.7 : 1.3); if (V.art("fx_erupt_4") && k > 0 && k < 1) { V.put(ctx, "fx_erupt_" + Math.min(6, 1 + Math.floor(k * 6)), c.x, c.y); return; } if (hh <= 1) return; ctx.save(); ctx.globalAlpha = 0.9; var gr = ctx.createLinearGradient(0, c.y - hh, 0, c.y); gr.addColorStop(0, "rgba(255,236,150,.95)"); gr.addColorStop(0.5, "rgba(255,140,60,.95)"); gr.addColorStop(1, "rgba(230,70,40,.9)"); ctx.fillStyle = gr; ctx.beginPath(); ctx.moveTo(c.x - s * 0.17, c.y); ctx.quadraticCurveTo(c.x - s * 0.1, c.y - hh * 0.7, c.x + Math.sin(t * 20) * s * 0.03, c.y - hh); ctx.quadraticCurveTo(c.x + s * 0.12, c.y - hh * 0.6, c.x + s * 0.17, c.y); ctx.closePath(); ctx.fill(); ctx.restore(); }); }
     b.puffs.forEach(function (f) { var c = V.xy(f.x, f.y); ctx.save(); ctx.globalAlpha = 1 - f.t; if (f.spark) { ctx.strokeStyle = f.c; ctx.lineWidth = s * 0.06; for (var i = 0; i < 8; i++) { var a = i * Math.PI / 4 + 0.3, r0 = s * (0.12 + f.t * 0.3), r1 = s * (0.22 + f.t * f.r * 0.7); ctx.beginPath(); ctx.moveTo(c.x + Math.cos(a) * r0, c.y - s * 0.38 + Math.sin(a) * r0); ctx.lineTo(c.x + Math.cos(a) * r1, c.y - s * 0.38 + Math.sin(a) * r1); ctx.stroke(); } } else { ctx.fillStyle = f.c; for (var j = 0; j < 10; j++) { var a2 = j * 0.63, r2 = s * f.r * f.t; ctx.beginPath(); ctx.arc(c.x + Math.cos(a2) * r2, c.y - s * 0.2 + Math.sin(a2) * r2 * 0.7, s * 0.13, 0, 7); ctx.fill(); } } ctx.restore(); });
     b.floats.forEach(function (f) { var c = V.xy(f.x, f.y), k = Math.min(1, f.t * 7), sz = Math.max(f.big ? 20 : 15, s * (f.big ? 0.36 : 0.26)) * (1.3 - 0.3 * k); ctx.save(); ctx.globalAlpha = Math.min(1, (1.25 - f.t) * 4); ctx.font = GB.font(sz); var half = ctx.measureText(f.text).width / 2 + 6; txt(ctx, f.text, Math.max(half, Math.min(w - half, c.x)), Math.max(14, c.y - s * (0.75 + f.t * 0.35 - f.dy)), sz, f.c); ctx.restore(); });
     ctx.restore();
@@ -851,7 +857,7 @@ GB.scenes.battle2 = (function () {
       ctx.restore(); });
   }
   function foot(ctx, q, m, t) {              // 곧 몬스터가 올 자리: 빨간 발자국과 얼굴
-    var c = V.xy(q.x, q.y), s = g.s, p = 0.6 + 0.4 * Math.sin(t * 6); ctx.save(); V.path(ctx, q.x, q.y, 2); ctx.fillStyle = "rgba(230,50,80," + (0.25 + 0.2 * p).toFixed(2) + ")"; ctx.fill(); ctx.lineWidth = 3; ctx.setLineDash([7, 5]); ctx.strokeStyle = "#ff8fa0"; ctx.stroke(); ctx.setLineDash([]);
+    var c = V.xy(q.x, q.y), s = g.s, p = 0.6 + 0.4 * Math.sin(t * 6); ctx.save(); V.path(ctx, q.x, q.y, 2); ctx.fillStyle = "rgba(230,50,80," + (0.25 + 0.2 * p).toFixed(2) + ")"; ctx.fill(); ctx.lineWidth = 3; ctx.setLineDash([7, 5]); ctx.strokeStyle = "#ff8fa0"; ctx.stroke(); ctx.setLineDash([]); V.put(ctx, "tr_foot", c.x, c.y);
     var y = c.y - s * 0.5 - p * s * 0.05, r = Math.max(14, s * 0.24); ctx.beginPath(); ctx.moveTo(c.x - r * 0.4, y + r * 0.8); ctx.lineTo(c.x, y + r * 1.7); ctx.lineTo(c.x + r * 0.4, y + r * 0.8); ctx.fillStyle = "#c93a4c"; ctx.fill(); ctx.beginPath(); ctx.arc(c.x, y, r + 2, 0, 7); ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = m && m.elite ? "#ffd36b" : "#fff"; ctx.stroke(); if (!m || !GB.spr.monFace(ctx, m.k, c.x, y, r)) txt(ctx, "!", c.x, y, r * 1.2, "#fff"); ctx.restore();
   }
   function zap(ctx, z, t) {                  // 번개가 퍼진 칸

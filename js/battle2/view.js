@@ -84,7 +84,7 @@ GB.b2view = (function () {
   // ── 3D로 빚은 그림 (assets/battle, 표는 art-list.js). 아직 없는 그림은 위의 코드 그림으로 ──
   var LIST = GB.b2art || {}, imgs = {}, cache = { w: 0, q: 1, map: "", t: {} };
   function art(n) {
-    if (!LIST[n]) return null; var r = imgs[n]; if (!r) { r = imgs[n] = { ok: false, img: new Image() }; r.img.onload = function () { r.ok = true; if (GB.stage) GB.stage.requestDraw(); }; r.img.src = GB.config.assetDir + "battle/" + n + ".webp?v=" + GB.config.version; } return r.ok ? r : null;
+    if (!LIST[n] || g.plain) return null; var r = imgs[n]; if (!r) { r = imgs[n] = { ok: false, img: new Image() }; r.img.onload = function () { r.ok = true; if (GB.stage) GB.stage.requestDraw(); }; r.img.src = GB.config.assetDir + "battle/" + n + ".webp?v=" + GB.config.version; } return r.ok ? r : null;
   }
   function ready(th) { return !!LIST["gr_" + th + "_h0_1"] && ["gr_" + th + "_h0_1", "gr_" + th + "_h0_2", "gr_" + th + "_h0_3", "gr_" + th + "_h1_1", "gr_" + th + "_h1_2", "gr_" + th + "_h2_1", "gr_" + th + "_h2_2", "gr_" + th + "_rim_sw", "gr_" + th + "_rim_se", "gr_" + th + "_bank_nw", "gr_" + th + "_bank_ne", "gr_foot_nw", "gr_foot_ne", "tr_water_1", "tr_water_2", "tr_water_3", "tr_water_4", "tr_deep_1", "tr_deep_2", "tr_deep_3", "tr_deep_4"].map(art).every(Boolean); }
   function bake(dpr) { cache = { w: g.w, q: Math.min(2, dpr || 1), map: g.S.map, t: {} }; }           // 칸 너비가 바뀌면 줄여 둔 그림을 새로
@@ -102,17 +102,17 @@ GB.b2view = (function () {
     function H(a, b) { return a < 0 || b < 0 || a >= S.W || b >= S.H ? -1 : S.h[a + "," + b] || 0; }
     function wet(a, b) { var q = S.ter[a + "," + b]; return a < 0 || b < 0 || a >= S.W || b >= S.H || q === "water" || q === "deep"; }
     if (r) {
-      var v = rnd(x, y, 3), n = h ? (v < 0.6 ? 1 : 2) : v < 0.62 ? 1 : v < 0.82 ? 2 : 3, e = [T && !wet(x, y - 1), T && !wet(x + 1, y), H(x, y - 1) > h, H(x + 1, y) > h, h && H(x - 1, y) < h, h && H(x, y + 1) < h].map(function (q) { return q ? 1 : 0; }).join(""), fr = T ? 1 + Math.floor((t || 0) * 2.5) % 4 : 0; if (T) n = 1;
-      key = "a" + h + n + T + e + fr;
+      var v = rnd(x, y, 3), n = h ? (v < 0.5 ? 1 : v < 0.78 || !LIST["gr_" + th + "_h1_3"] ? 2 : 3) : v < 0.5 ? 1 : v < 0.72 ? 2 : v < 0.84 ? 3 : v < 0.93 ? 4 : 5, e = [T && !wet(x, y - 1), T && !wet(x + 1, y), H(x, y - 1) > h, H(x + 1, y) > h, h && H(x - 1, y) < h, h && H(x, y + 1) < h].map(function (q) { return q ? 1 : 0; }).join(""), fr = T ? 1 + Math.floor((t || 0) * 2.5) % 4 : 0; if (T || !art("gr_" + th + "_h" + h + "_" + n)) n = 1; var dc = n === 1 && !S.ter[k] && !S.cover[k] && !S.gath[k] && S.pads.indexOf(k) < 0 && rnd(x, y, 9) < 0.16 ? 1 + Math.floor(rnd(x, y, 11) * 4) : 0; if (dc && !art("dc_" + th + "_" + dc)) dc = 0;       // 밟는 칸 장식
+      key = "a" + h + n + T + e + fr + dc;
       stamp(ctx, sheet(key, 1.03, 1.34, 0.515, 0.27, function (c, w) {
         raw(c, "gr_" + th + "_h" + h + "_" + n, w); if (T) raw(c, (T === "deep" ? "tr_deep_" : "tr_water_") + fr, w);
         ["gr_" + th + "_bank_nw", "gr_" + th + "_bank_ne", "gr_foot_nw", "gr_foot_ne", "gr_" + th + "_rim_sw", "gr_" + th + "_rim_se"].forEach(function (q, i) { if (e[i] === "1") raw(c, q, w); });
-        c.beginPath(); c.moveTo(-w / 2, 0); c.lineTo(0, -w / 4); c.lineTo(w / 2, 0); c.lineTo(0, w / 4); c.closePath(); c.strokeStyle = "rgba(255,255,255,.16)"; c.lineWidth = 1; if (!T) c.stroke();
+        c.beginPath(); c.moveTo(-w / 2, 0); c.lineTo(0, -w / 4); c.lineTo(w / 2, 0); c.lineTo(0, w / 4); c.closePath(); c.strokeStyle = "rgba(255,255,255,.16)"; c.lineWidth = 1; if (!T) c.stroke(); if (dc) raw(c, "dc_" + th + "_" + dc, w);
       }), p.x, p.y);
     } else { key = "c" + (x + y) % 2 + Math.floor(rnd(x, y, 1) * 8) + h + T; stamp(ctx, sheet(key, 1.03, 1.1 + 0.27 * 2, 0.515, 0.27, function (c, w) { c.translate(0, h * MODE.iso.up * w); block(c, S, M.THEME[th], x, y, w); }), p.x, p.y); }
   }
-  function coverArt(cv, th) {                // 엄폐물 → 그림 이름
-    if (cv.gas) return "br_" + cv.gas; var n = { cover_pipe_big: "cv_pipe_big", cover_crate: "cv_crate", cover_rock_big: "cv_rock_big_" + th, cover_rock_small: "cv_rock_small_" + th, cover_crystal: "cv_crystal", item_cover_kit: "cv_cover_kit" }[cv.id]; return cv.kind === "half" && cv.hp < 30 && LIST[n + "_crack"] ? n + "_crack" : n;
+  function coverArt(cv, th, x, y) {          // 엄폐물 → 그림 이름 (둘째 모양 _2 를 섞어서)
+    if (cv.gas) return "br_" + cv.gas; var n = { cover_pipe_big: "cv_pipe_big", cover_crate: "cv_crate", cover_rock_big: "cv_rock_big_" + th, cover_rock_small: "cv_rock_small_" + th, cover_crystal: "cv_crystal", item_cover_kit: "cv_cover_kit" }[cv.id]; return cv.kind === "half" && cv.hp < 30 && LIST[n + "_crack"] ? n + "_crack" : LIST[n + "_2"] && rnd(x, y, 5) < 0.42 ? n + "_2" : n;
   }
   function gathArt(G) { return "ga_" + G.id.slice(2) + "_" + G.n; }
   // 작은 지도: 높이와 물, 채집물, 사람
@@ -149,7 +149,7 @@ GB.b2view = (function () {
     }
   }
   function grass(ctx, x, y, t, front) {      // 풀은 뒤 두 포기, 앞 세 포기로 나눠서 선 사람의 다리가 가려져요
-    var c = xy(x, y), fr = Math.floor((t * 1.8 + x + y * 0.7) / 6.283 * 8) % 8;              // 흔들리는 여덟 장을 미리 그려 두고 써요
+    var c = xy(x, y); if (put(ctx, front ? "tr_grass_front" : "tr_grass_back", c.x, c.y)) return; var fr = Math.floor((t * 1.8 + x + y * 0.7) / 6.283 * 8) % 8;              // 흔들리는 여덟 장을 미리 그려 두고 써요
     stamp(ctx, sheet("grass" + (front ? "f" : "b") + fr, 0.9, 0.62, 0.45, 0.44, function (q, w) { tuft(q, w, fr / 8 * 6.283, front); }), c.x, c.y);
   }
   function tuft(ctx, w, ph, front) {
@@ -187,9 +187,9 @@ GB.b2view = (function () {
   function flame(c, x, y, s, t, i) {           // 불꽃 하나
     var h = s * (0.42 + 0.08 * Math.sin(t * 9 + i * 2)), sw = Math.sin(t * 7 + i) * s * 0.04; [["#e8482c", 1], ["#ff9a3c", 0.7], ["#ffe28a", 0.4]].forEach(function (q) { var k = q[1]; c.beginPath(); c.moveTo(x - s * 0.13 * k, y); c.quadraticCurveTo(x - s * 0.17 * k, y - h * 0.5 * k, x + sw, y - h * k); c.quadraticCurveTo(x + s * 0.17 * k, y - h * 0.45 * k, x + s * 0.13 * k, y); c.closePath(); c.fillStyle = q[0]; c.fill(); });
   }
-  function burning(ctx, x, y, t, front) { var c = xy(x, y), w = g.w; (front ? [[-0.2, 0.09], [0.03, 0.15], [0.23, 0.07]] : [[-0.1, -0.09], [0.14, -0.07]]).forEach(function (q, i) { flame(ctx, c.x + q[0] * w, c.y + q[1] * w, w * 0.62, t, i + x + y); }); }
+  function burning(ctx, x, y, t, front) { var c = xy(x, y), w = g.w; if (!front && put(ctx, "tr_grass_back", c.x, c.y) || front && put(ctx, "tr_burn_" + (1 + Math.floor(t * 8 + x + y) % 4), c.x, c.y)) return; (front ? [[-0.2, 0.09], [0.03, 0.15], [0.23, 0.07]] : [[-0.1, -0.09], [0.14, -0.07]]).forEach(function (q, i) { flame(ctx, c.x + q[0] * w, c.y + q[1] * w, w * 0.62, t, i + x + y); }); }
   function pad(ctx, x, y, t, on) {             // 우주선 타는 칸
-    var c = xy(x, y), w = g.w, p = 0.5 + 0.5 * Math.sin(t * 3 + y); path(ctx, x, y, w * 0.07); ctx.lineWidth = Math.max(2, w * 0.03); ctx.strokeStyle = "rgba(120,220,255," + (on ? 0.65 + 0.35 * p : 0.6).toFixed(2) + ")"; ctx.stroke(); path(ctx, x, y, w * 0.13); ctx.fillStyle = "rgba(90,200,255," + (on ? 0.2 + 0.18 * p : 0.13).toFixed(2) + ")"; ctx.fill();
+    var c = xy(x, y), w = g.w, p = 0.5 + 0.5 * Math.sin(t * 3 + y); path(ctx, x, y, w * 0.07); ctx.lineWidth = Math.max(2, w * 0.03); ctx.strokeStyle = "rgba(120,220,255," + (on ? 0.65 + 0.35 * p : 0.6).toFixed(2) + ")"; ctx.stroke(); path(ctx, x, y, w * 0.13); ctx.fillStyle = "rgba(90,200,255," + (on ? 0.2 + 0.18 * p : 0.13).toFixed(2) + ")"; ctx.fill(); put(ctx, "tr_pad", c.x, c.y);
   }
   var TANK = { gas: ["#e0563f", "#f28b70"], frost: ["#4fa3dc", "#9fd8f5"], volt: ["#e9b52c", "#ffe08a"] };
   function gas(c, x, y, s, t, kind) {
@@ -201,7 +201,7 @@ GB.b2view = (function () {
     else flame(c, 0, s * 0.1, s * 0.46, 0, 0);
     c.restore(); c.restore();
   }
-  function use(S) { g.S = S; g.T = null; g.W = S.W; g.H = S.H; cache.map = ""; g.art = ready(S.theme); }
+  function use(S, plain) { g.S = S; g.plain = !!plain; g.T = null; g.W = S.W; g.H = S.H; cache.map = ""; g.art = !plain && ready(S.theme); }          // plain = 고르는 화면의 작은 그림 (3D 그림은 고른 곳 것만 불러와요)
   function artCheck() { if (!g.art && ready(g.S.theme)) { g.art = true; cache.map = ""; } }      // 그림이 다 오면 갈아 끼우기
   return { put: put, coverArt: coverArt, gathArt: gathArt, mini: mini, artCheck: artCheck, art: art, g: g, MODE: MODE, xy: xy, flat: flat, depth: depth, path: path, hit: hit, look: look, target: target, drag: drag, zoom: zoom, resize: resize, setW: setW, clampCam: clampCam, visible: visible, bake: bake, stale: stale, ground: ground, sky: sky, terrain: terrain, grass: grass, burning: burning, pad: pad, gath: gath, gas: gas, use: use, hAt: hAt };
 })();

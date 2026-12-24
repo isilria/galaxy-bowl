@@ -47,7 +47,7 @@ GB.spr = (function () {
     var who = u.key, hero = !u.side && HERO[who]; if (u.side ? who in HERO : !hero) return false;
     var set = o.iso && has(who, "d") ? "d" : "b";         // d = 마름모 전투의 비스듬한 두 방향
     if (!ready(who, set)) return waiting(who, set);
-    var v = o.vy > 0 || (!o.vx && !o.vy) ? "d" : o.vy < 0 ? "u" : "s", flip = v === "s" && o.vx < 0, a = o.act || {}, p = a.p || 0, f, sy = 1, S = D.who[who][set], w = o.weapon, still = false;
+    var v = o.vy > 0 || (!o.vx && !o.vy) ? "d" : o.vy < 0 ? "u" : "s", flip = v === "s" && o.vx < 0, a = o.act || {}, p = a.p || 0, f, sy = 1, S = D.who[who][set], fd = set === "d" ? "se" : "d", w = o.weapon, still = false;       // fd = 앞모습
     if (set === "d") { v = o.vx > 0 || o.vy < 0 ? "ne" : "se"; flip = o.vx < 0 || o.vy < 0; }
     var seed = (u.uid ? String(u.uid).length * 7 + String(u.uid).charCodeAt(String(u.uid).length - 1) : 0);
     if (hero) {
@@ -62,13 +62,13 @@ GB.spr = (function () {
     } else {
       var i4 = Math.floor(t * 4 + seed) % 4;
       if (o.curl === 2 && S["roll_" + v + "_0"]) f = "roll_" + v + "_" + Math.floor(t * 16) % 6;
-      else if (a.k === "curl" && S["curl_d_0"]) f = "curl_" + v + "_" + Math.min(2, Math.floor(p * 3));
-      else if (o.curl && S["curl_d_0"]) f = "curl_" + v + "_2";
-      else if (o.dizzy && S["dizzy_d_0"]) { f = "dizzy_d_" + i4; flip = false; }
+      else if (a.k === "curl" && S["curl_" + fd + "_0"]) f = "curl_" + v + "_" + Math.min(2, Math.floor(p * 3));
+      else if (o.curl && S["curl_" + fd + "_0"]) f = "curl_" + v + "_2";
+      else if (o.dizzy && S["dizzy_" + fd + "_0"]) { f = "dizzy_" + fd + "_" + i4; flip = false; }
       else if (a.k === "m") f = "m_" + v + "_" + Math.floor(p * 6) % 6;
       else if (a.k === "a") f = "a_" + v + "_" + near(AT.mon, swing(p, HIT.mon));
       else if (a.k === "h") f = "h_" + v + "_" + (p < 0.4 ? 0 : p < 0.75 ? 1 : 2);
-      else if (a.k === "spore" && S["spore_d_0"]) f = "spore_" + v + "_" + Math.min(7, Math.floor(p * 8));
+      else if (a.k === "spore" && S["spore_" + fd + "_0"]) f = "spore_" + v + "_" + Math.min(7, Math.floor(p * 8));
       else f = o.sleep ? "r_" + v + "_0" : "r_" + v + "_" + i4;
       if (o.sleep) sy = 1 + 0.02 * Math.sin(t * 1.7);
     }
@@ -110,8 +110,8 @@ GB.spr = (function () {
   (D.faces || []).forEach(function (k) { FACE[k] = 1; });
   /* 몬스터 작은 얼굴: 앞모습 그림에서 얼굴 둘레만 잘라 동그라미에 담아요 */
   function monFace(c, who, x, y, r) {
-    if (!ready(who, "b")) return false;
-    var m = frame(who, "b", "r_d_0"), im = load(who, "b").img, z = (D.who[who].f || [0, -60, 60]), k = r / z[2];
+    var st = has(who, "d") ? "d" : "b"; if (!ready(who, st)) return false;
+    var m = frame(who, st, st === "d" ? "r_se_0" : "r_d_0"), im = load(who, st).img, z = (D.who[who].f || [0, -60, 60]), k = r / z[2];
     c.save(); c.beginPath(); c.arc(x, y, r, 0, 7); c.clip(); c.imageSmoothingQuality = "high"; c.drawImage(im, m[0], m[1], m[2], m[3], x + (m[4] - z[0]) * k, y + (m[5] - z[1]) * k, m[2] * k, m[3] * k); c.restore(); return true;
   }
   var SETS = { shop: ["owner", "nari", "rock", "ciel"], battle: ["owner", "nari", "rock", "ciel"] };
@@ -123,5 +123,5 @@ GB.spr = (function () {
     if (group === "hunt" && s && s.exp && s.exp.rooms) s.exp.rooms.forEach(function (r) { (r.mons || []).forEach(function (m) { load(m.k || m, "b"); }); });
     if (group === "station") load("owner", "b");
   }
-  return { has: has, load: load, ready: ready, waiting: waiting, draw: draw, frame: frame, dirOf: dirOf, side: side, SCALE: SCALE, battle: battle, held: held, monFace: monFace, preload: preload, hasFace: function (k) { return !!FACE[k]; } };
+  return { has: has, load: load, ready: ready, waiting: waiting, draw: draw, frame: frame, dirOf: dirOf, side: side, SCALE: SCALE, battle: battle, held: held, monFace: monFace, preload: preload, faceSet: function (k) { return has(k, "d") ? "d" : "b"; }, hasFace: function (k) { return !!FACE[k]; } };
 })();

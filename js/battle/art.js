@@ -299,7 +299,7 @@ GB.bart = (function () {
       c.save(); c.beginPath(); c.arc(n / 2, n / 2, n / 2, 0, 7); c.clip(); GB.sart.cover(c, im.img, 0, 0, n, n); c.restore(); return true;
     }
     if (!paint() && !u.side) GB.assets.when("face_" + u.key + "_normal", function () { if (cv.isConnected) paint(); });
-    return u.side ? (GB.spr.ready(u.key, "b") ? cv : null) : GB.assets.load("face_" + u.key + "_normal").bad ? null : cv;
+    return u.side ? (GB.spr.ready(u.key, GB.spr.faceSet(u.key)) ? cv : null) : GB.assets.load("face_" + u.key + "_normal").bad ? null : cv;
   }
   return { badge: badge, gear: gear, item: item, icon: icon, portrait: portrait, unit: unit, cover: cover, shield: shield, ing: ing, INGCOL: ING };
 })();
