@@ -4,7 +4,7 @@
   setTimeout(function () { GB.state.reset(); var s = GB.state.get(); if (/big/.test(location.search)) { s.shopStage = 3; s.cold = 1; } Object.keys(GB.data.ING).forEach(function (k) { if (k !== "ing_king_crab") GB.state.addStock(k, 40); }); GB.go("shop"); }, 1500);
   setTimeout(function () { GB.scenes.shop._debug.open(); var S = GB.scenes.shop._debug, api = GB.shopApi, rt = S.rt();
     var iv = setInterval(function () {
-      if (GB.currentName === "shop" && rt.floats.some(function (f) { return f.top && f.t < 1.9; }) && m === "shop") { rt.speed = 0; clearInterval(iv); return; }
+      if (GB.currentName === "shop" && rt.floats.some(function (f) { return /손맛/.test(f.text) && f.t < 1.9; }) && m === "shop") { rt.speed = 0; clearInterval(iv); return; }
       var q = api.tickets().filter(function (t) { return t.st === "queue"; })[0]; if (!q) return;
       if (m === "cook" && !did) { did = 1; clearInterval(iv); GB.go("cook", { uid: q.id }); setTimeout(function () { var st = GB.scenes.cook._st(); st.steps = st.steps.slice(0, 1); st.X.m.res = "완벽"; st.X.m.done = true; st.slipAt = -1; }, 1500); return; }
       if (api.take(q.id)) api.deliver(q.id, 3, q.req ? (function () { var a = {}; a[q.req.k] = q.req.lv; return a; })() : {});
