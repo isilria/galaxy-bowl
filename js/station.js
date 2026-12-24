@@ -127,7 +127,7 @@ wide:{w:1500,h:512,halls: [R(0,26,226,1474,276),R(0,790,60,832,480)],
     if (eng) S.glow(c, eng.x + eng.w / 2, eng.y + eng.h * 0.56, eng.w * 0.5, "150,235,255", 0.22 + 0.16 * Math.sin(t * 3));
     var ppl = w.folk.map(function (f, i) { var v = !w.halls.some(function (q) { return q.w > q.h && f[1] > q.y && f[1] <= q.y + q.h; }), d = Math.sin(t * 0.45 + i * 1.9) * (f[3] == null ? 14 : f[3]); return { y: f[1] + (v ? d : 0), x: f[0] + (v ? 0 : d), f: FOLK[f[2]] }; });
     ppl.push({ x: w.boss[0], y: w.boss[1] + 4, boss: true });
-    ppl.sort(function (a, b) { return a.y - b.y; }).forEach(function (p) { if (p.boss) GB.bart.unit(c, { id: "chr_owner_stand", key: "owner" }, p.x, p.y, 60, t, { vx: 0, vy: 1, bare: true }); else S.folk(c, p.x, p.y, 38, p.f[0], p.f[1], t, p.f[2]); });
+    ppl.sort(function (a, b) { return a.y - b.y; }).forEach(function (p) { if (p.boss && GB.xmas && GB.xmas.on() && GB.spr.ready("owner", "s")) GB.spr.draw(c, "owner", "s", "i_se_happy", p.x, p.y, 60 * 0.58, { sy: 1 + 0.014 * Math.sin(t * 2.8) }); else if (p.boss) GB.bart.unit(c, { id: "chr_owner_stand", key: "owner" }, p.x, p.y, 60, t, { vx: 0, vy: 1, bare: true }); else S.folk(c, p.x, p.y, 38, p.f[0], p.f[1], t, p.f[2]); });
     var dk = w.go.dock, p = S.shipSpot(dk), f = o.fly || 0, e = f * f;
     if (GB.room && GB.room.shipWait()) return;
     if (GB.room && GB.room.ship(c, p.x, p.y, p.s, t, { f: f, open: dk.open })) return;      // 3D로 빚은 배. 아래는 그림이 없을 때

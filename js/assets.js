@@ -67,16 +67,18 @@ GB.assets = (function () {
     cache[id] = rec;
     var exts = GB.config.assetExt;
     if (/^(scr|room|bg|face|chr|ck|dr|sk|free)_|_wine$|^gear_out_/.test(id)) exts = [".webp"].concat(exts.filter(function (e) { return e !== ".webp"; }));      // 배경·얼굴은 webp로 넣었으니 그것부터
+    var alt = GB.xmas && GB.xmas.art(id);      // 크리스마스: 산타 모자를 쓴 얼굴 (없으면 원래 그림)
     (function next(i) {
-      if (i >= exts.length) { rec.bad = true; return; }      // 끝내 없음
+      if (i >= exts.length) { if (alt) { alt = null; next(0); } else rec.bad = true; return; }      // 끝내 없음
       var img = new Image();
       img.onload = function () { rec.img = img; rec.ok = true; GB.stage && GB.stage.requestDraw(); };
       img.onerror = function () { next(i + 1); };
-      img.src = GB.config.assetDir + id + exts[i];
+      img.src = GB.config.assetDir + (alt || id) + exts[i];
     })(0);
     return rec;
   }
 
+  function forget(re) { Object.keys(cache).forEach(function (id) { if (re.test(id)) delete cache[id]; }); }      // 다음에 그릴 때 다시 받기 (js/xmas.js)
   function preload(group) { (USED[group] || []).forEach(load); if (GB.spr) GB.spr.preload(group); if (GB.room && /^(shop|station)$/.test(group)) { GB.room.load(); GB.room.shipReady(); } }
 
   function roundRect(ctx, x, y, w, h, r) {
@@ -169,5 +171,5 @@ GB.assets = (function () {
     (function look() { if (rec.ok) fn(); else if (!rec.bad && n++ < 60) setTimeout(look, 250); })();
   }
 
-  return { when: when, box: box, KIND: KIND, USED: USED, load: load, preload: preload, draw: draw, label: label, roundRect: roundRect, kindOf: kindOf };
+  return { forget: forget, when: when, box: box, KIND: KIND, USED: USED, load: load, preload: preload, draw: draw, label: label, roundRect: roundRect, kindOf: kindOf };
 })();
