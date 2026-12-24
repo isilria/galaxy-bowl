@@ -954,16 +954,17 @@ GB.scenes.shop = (function () {
 
   // 주문표 걸이 (영업 중 이것만 자주 다시 그려서 다른 버튼이 눌리는 걸 막지 않게). 급한 주문이 앞, 누르면 직접 만들어요
   // 직원이 이미 만들기 시작한 주문도 넘겨받아요. 첫 가게는 지점장이 혼자라 주문을 바로 집어 가서, 기다리는 주문만 받으면 거의 못 눌러요
+  function seize(t) {      // 직원이 만들던 것이면 자리를 비켜 받아요
+    if (t.st !== "cook") return;
+    var wk = t.by, list = wk && wk.cooking, i = list ? list.indexOf(t) : -1;
+    if (i >= 0) list.splice(i, 1);
+    if (wk && list && !list.length) { wk.plan = []; wk.path = []; wk.cooking = null; }
+    GB.ui.toast((wk ? GB.ui.josa(wk.info.name, "이/가") : "직원이") + " 자리를 비켜 줬어요. 직접 만들어요!", 1300);
+    t.by = null; t.t = 0;
+  }
   function cook(t) {
     if (Date.now() - (rt.goT || 0) < 700) return; rt.goT = Date.now();      // 두 번 톡톡 눌러도 한 번만
-    if (t.st === "cook") {
-      var wk = t.by, list = wk && wk.cooking, i = list ? list.indexOf(t) : -1;
-      if (i >= 0) list.splice(i, 1);
-      if (wk && list && !list.length) { wk.plan = []; wk.path = []; wk.cooking = null; }
-      GB.ui.toast((wk ? GB.ui.josa(wk.info.name, "이/가") : "직원이") + " 자리를 비켜 줬어요. 직접 만들어요!", 1300);
-      t.by = null; t.t = 0;
-    }
-    t.st = "player"; rt.dirty = true; GB.sfx.play("tap"); GB.go("cook", { uid: t.id, dish: t.dish.id, name: t.dish.name });
+    seize(t); t.st = "player"; rt.dirty = true; GB.sfx.play("tap"); GB.go("cook", { uid: t.id, dish: t.dish.id, name: t.dish.name });
   }
   function mineable(t) { return !t.cancel && (t.st === "queue" || t.st === "player" || t.st === "cook"); }
   // 순서: 만들던 것 → 기다리는 주문(급한 순) → 직원이 만드는 중(덜 된 순) → 다 된 것
@@ -1013,13 +1014,13 @@ GB.scenes.shop = (function () {
   }
   function refreshTop() {
     var s = GB.state.get(), m = rt.combo >= 2 ? "연속 " + rt.combo + "|팁 ×" + comboMult(rt.combo).toFixed(2).replace(/0$/, "") : "";
-    if (refs.clock) refs.clock.textContent = clockText().replace("오후 ", "");
+    if (refs.clock) { refs.clock.textContent = clockText().replace("오후 ", ""); GB.dayClock.paint(refs.dial, rt.t / EVENING); }
     if (refs.cash && refs.cash.textContent !== GB.ui.won(s.cash)) refs.cash.textContent = GB.ui.won(s.cash);
     if (refs.combo && refs.combo.dataset.m !== m) { refs.combo.dataset.m = m; refs.combo.innerHTML = ""; if (m) { refs.combo.appendChild(document.createTextNode(m.split("|")[0])); refs.combo.appendChild(GB.ui.el("em", { text: m.split("|")[1] })); } }
   }
   function overlay() {
     var ui = GB.ui, s = GB.state.get();
-    refs.plate = ui.el("button", { type: "button", class: "plate", onclick: function () { ui.toast(statsText(), 2600); } }, [ui.el("span", { text: s.day + "일차" }), refs.clock = ui.el("span", { class: "ck", text: "6:00" }), refs.cash = ui.el("b", { text: ui.won(s.cash) })]);
+    refs.plate = ui.el("button", { type: "button", class: "plate", onclick: function () { ui.toast(GB.dayClock.left(rt.t / EVENING) + " · " + statsText(), 3000); } }, [refs.dial = GB.dayClock.el(), ui.el("span", { text: s.day + "일차" }), refs.clock = ui.el("span", { class: "ck", text: "6:00" }), refs.cash = ui.el("b", { text: ui.won(s.cash) })]);
     refs.combo = ui.el("div", { class: "combo" });
     refs.list = ui.el("div", { class: "rail" });
     refs.call = ui.rb("hand", "손 흔들기", function () {
@@ -1371,15 +1372,16 @@ GB.scenes.shop = (function () {
     running: function () { return !!rt && rt.phase === "open" && rt.speed > 0; },
     tick: function (sdt) { if (rt && rt.phase === "open") simulate(sdt); },
     clock: function () { return rt ? clockText() : ""; },
+    progress: function () { return rt ? rt.t / EVENING : 0; },      // 영업이 얼마나 지났나 0~1
     combo: function () { return rt ? rt.combo : 0; },
     ticket: function (id) { return rt ? rt.tickets.filter(function (x) { return x.id === id; })[0] || null : null; },
-    tickets: function () {
+    tickets: function (all) {      // all: 직원이 만드는 중인 주문까지
       if (!rt) return [];
-      return rt.tickets.filter(function (t) { return (t.st === "queue" || t.st === "player") && !t.cancel; }).map(function (t) {
-        return { id: t.id, dish: t.dish.id, name: t.dish.name, st: t.st, race: t.guest.race, req: t.req, ratio: Math.max(0, t.guest.patience / t.guest.patienceMax) };
+      return rt.tickets.filter(function (t) { return (t.st === "queue" || t.st === "player" || all && t.st === "cook") && !t.cancel; }).map(function (t) {
+        return { id: t.id, by: t.st === "cook" && t.by ? t.by.info.name : "", dish: t.dish.id, name: t.dish.name, st: t.st, race: t.guest.race, req: t.req, ratio: Math.max(0, t.guest.patience / t.guest.patienceMax) };
       });
     },
-    take: function (id) { var t = GB.shopApi.ticket(id); if (!t || t.cancel || (t.st !== "queue" && t.st !== "player")) return null; t.st = "player"; rt.dirty = true; return t; },
+    take: function (id) { var t = GB.shopApi.ticket(id); if (!t || !mineable(t)) return null; seize(t); t.st = "player"; rt.dirty = true; return t; },
     giveBack: function (id) { var t = GB.shopApi.ticket(id); if (t && t.st === "player") { t.st = t.cancel ? "done" : "queue"; rt.dirty = true; } },
     drop: function (id) { var t = GB.shopApi.ticket(id); if (t && t.st === "player") { t.st = "done"; rt.dirty = true; } },
     deliver: deliver,

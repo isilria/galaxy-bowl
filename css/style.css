@@ -57,6 +57,7 @@ button { font-family: inherit; color: inherit; margin: 0; cursor: pointer; }
   background: var(--cream); border: 3px solid var(--ink); border-radius: calc(17px * var(--u)); box-shadow: 0 4px 0 rgba(60,35,20,.65);
   font-size: max(15px, calc(18px * var(--u))); font-weight: 700; white-space: nowrap; color: var(--text);
 }
+.plate .dayclock { display: block; flex: 0 0 auto; width: calc(40px * var(--u)); height: calc(40px * var(--u)); margin: 0 calc(-5px * var(--u)) 0 calc(-10px * var(--u)); }
 .plate b { font-size: max(16px, calc(20px * var(--u))); color: var(--rust); } .plate .ck { font-family: var(--font-title); font-weight: 400; font-size: max(18px, calc(23px * var(--u))); color: var(--text); }
 #hud { position: absolute; left: var(--tlx); top: var(--t); display: flex; align-items: center; gap: calc(12px * var(--u)); z-index: 5; }
 .at-title #hud, .at-day #hud, .at-battle #hud, .at-cook #hud, .shop-open #hud { display: none; }
