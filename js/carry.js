@@ -14,7 +14,7 @@ GB.carry = (function () {
     var m = /GB([01])\.([A-Za-z0-9_-]+)/.exec(String(code).replace(/\s+/g, "")); if (!m) return Promise.reject(new Error("모양이 달라요"));
     var u; try { u = un64(m[2]); } catch (e) { return Promise.reject(e); }
     return (m[1] === "1" ? pipe(u, new DecompressionStream("deflate-raw")) : Promise.resolve(u)).then(function (r) {
-      var o = JSON.parse(new TextDecoder().decode(r)), ok = function (s) { return s && typeof s === "object" && s.day >= 1 && s.day <= 28 && isFinite(s.cash) && s.stock && typeof s.stock === "object"; };
+      var o = JSON.parse(new TextDecoder().decode(r)), ok = function (s) { return s && typeof s === "object" && s.day >= 1 && s.day < 10000 && isFinite(s.cash) && s.stock && typeof s.stock === "object"; };
       if (!ok(o.s)) throw new Error("저장이 아니에요"); if (o.w && !ok(o.w)) delete o.w; return o;
     });
   }
