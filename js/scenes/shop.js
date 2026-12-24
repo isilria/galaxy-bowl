@@ -1389,7 +1389,7 @@ GB.scenes.shop = (function () {
     tickets: function (all) {      // all: 직원이 만드는 중인 주문까지
       if (!rt) return [];
       return rt.tickets.filter(function (t) { return (t.st === "queue" || t.st === "player" || all && t.st === "cook") && !t.cancel; }).map(function (t) {
-        return { id: t.id, by: t.st === "cook" && t.by ? t.by.info.name : "", dish: t.dish.id, name: t.dish.name, st: t.st, race: t.guest.race, req: t.req, ratio: Math.max(0, t.guest.patience / t.guest.patienceMax) };
+        return { id: t.id, by: t.st === "cook" && t.by ? t.by.info.name : "", dish: t.dish.id, name: t.dish.name, st: t.st, race: t.guest.race, req: t.req, gift: t.gift ? GB.reg.X[t.guest.reg].name : "", ratio: Math.max(0, t.guest.patience / t.guest.patienceMax) };
       });
     },
     take: function (id) { var t = GB.shopApi.ticket(id); if (!t || !mineable(t)) return null; seize(t); t.st = "player"; rt.dirty = true; return t; },
