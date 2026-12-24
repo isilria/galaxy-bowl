@@ -95,7 +95,11 @@ GB.state = (function () {
 
   var s = fresh();
 
-  function save() { try { localStorage.setItem(GB.config.saveKey, JSON.stringify(s)); } catch (e) {} }
+  // 시작 화면의 구경용 가게가 잠깐 빌려 쓰는 가짜 상태. fn이 도는 동안만 바뀌고, 그동안은 아무것도 저장하지 않아요
+  var lent = false;
+  function borrow(fake, fn) { var keep = s, was = lent; s = fake; lent = true; try { return fn(); } finally { s = keep; lent = was; } }
+
+  function save() { if (lent) return; try { localStorage.setItem(GB.config.saveKey, JSON.stringify(s)); } catch (e) {} }
   function load() {
     try {
       var raw = localStorage.getItem(GB.config.saveKey);
@@ -137,7 +141,7 @@ GB.state = (function () {
   function reset() { var b = s.best; s = fresh(); if (b) s.best = b; if (GB.config.tryDay) { trySetup(GB.config.tryDay); save(); return; } try { localStorage.removeItem(WEEK_KEY); } catch (e) {} save(); }
   // 한 주의 첫 아침을 따로 저장해 두고, 가게를 잃으면 거기서 다시 해요
   var WEEK_KEY = GB.config.weekKey;
-  function snapWeek() { try { localStorage.setItem(WEEK_KEY, JSON.stringify(s)); } catch (e) {} }
+  function snapWeek() { if (lent) return; try { localStorage.setItem(WEEK_KEY, JSON.stringify(s)); } catch (e) {} }
   function weekSnap() { try { var r = localStorage.getItem(WEEK_KEY); return r ? JSON.parse(r) : null; } catch (e) { return null; } }
   function backToWeek() { var r = weekSnap(); if (!r) return false; if (s.best) r.best = s.best; try { localStorage.setItem(GB.config.saveKey, JSON.stringify(r)); } catch (e) {} return load(); }
   function hasSave() { try { return !!localStorage.getItem(GB.config.saveKey); } catch (e) { return false; } }
@@ -312,7 +316,7 @@ GB.state = (function () {
 
   return {
     RULES: RULES,
-    get: function () { return s; },
+    get: function () { return s; }, fresh: fresh, borrow: borrow,
     startAt: function (d) { s = fresh(); if (d > 1) trySetup(d); else snapWeek(); save(); },      // 새 원정 해 보기에서 고른 날부터
     save: save, load: load, reset: reset, hasSave: hasSave, addCash: addCash, newDay: newDay,
     addStock: addStock, takeFor: takeFor, starsOf: starsOf, week: week, gainXp: gainXp, pendingTraits: pendingTraits, shopTrait: shopTrait, unlocked: unlocked, lockReason: lockReason, servings: servings, price: price,

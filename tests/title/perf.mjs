@@ -1,0 +1,9 @@
+// 첫 그림까지의 시간(느린 통신), 받은 파일, 한 장 그리는 시간
+import c from '@sparticuz/chromium'; import {chromium} from 'playwright-core'; import {spawn} from 'child_process';
+const root=process.argv[2],port=process.argv[3]; const srv=spawn('/opt/node22/bin/http-server',[root,'-p',port,'-s','-c-1'],{stdio:'ignore',detached:true}); await new Promise(r=>setTimeout(r,900));
+const b=await chromium.launch({executablePath:await c.executablePath(),args:['--no-sandbox','--disable-gpu'],headless:true}),x=await b.newContext({viewport:{width:844,height:390},deviceScaleFactor:2,isMobile:true,hasTouch:true}),p=await x.newPage(); const cd=await x.newCDPSession(p); await cd.send('Network.enable'); await cd.send('Network.emulateNetworkConditions',{offline:false,latency:60,downloadThroughput:10e6/8,uploadThroughput:3e6/8});
+const t0=Date.now(), net=[]; p.on('response',async r=>{ if(/assets/.test(r.url())&&r.status()===200) net.push([((Date.now()-t0)/1000).toFixed(1),r.url().replace(/.*assets\//,'').replace(/\?.*/,'')].join(' ')); });
+await p.goto(`http://localhost:${port}/`,{waitUntil:'commit'}); let still=0,live=0; while(Date.now()-t0<25000&&(!live)){ const q=await p.evaluate(()=>{try{const a=GB.assets.load('scr_title');return [GB.currentName==='title'&&a.ok,GB.live?GB.live.on():null]}catch(e){return [0,0]}}).catch(()=>[0,0]); if(q[0]&&!still) still=Date.now()-t0; if(q[1]) live=Date.now()-t0; if(q[1]===null&&still) break; await p.waitForTimeout(40); }
+console.log(root.split('/').pop(),'첫 그림',still,'ms · 살아남',live,'ms'); console.log(net.join('\n'));
+if(live){ await p.waitForTimeout(2500); console.log('그리기',await p.evaluate(()=>{const c=GB.stage.ctx(); const t=performance.now(); for(let i=0;i<30;i++) GB.scenes.title.draw(c,844,390,i/30); return ((performance.now()-t)/30).toFixed(2)+'ms(CPU 그리기)'})); }
+await b.close(); process.kill(-srv.pid);

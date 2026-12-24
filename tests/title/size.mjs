@@ -1,0 +1,5 @@
+import {open,setup} from './lib.mjs'; const [w,h,stage,tag='']=process.argv.slice(2); const {p,errs,W,E,close}=await open({w:+w,h:+h,port:8500+(+w%97)+(+stage)*100,init:'Date.prototype.getHours=()=>14'});
+await setup(E,{stage:+stage,team:+stage===1?[]:+stage===2?['nari','rock']:['nari','rock','ciel']}); if(tag==='hole') await E(()=>{const s=GB.layout.settings(); s.hole='on'; GB.layout.saveSettings();}); await p.reload(); await W(5500); await p.screenshot({path:`/home/claude/shots/s_${w}x${h}_${stage}${tag}.png`});
+if(tag==='flip'){ await p.setViewportSize({width:+h,height:+w}); await W(1200); await p.screenshot({path:`/home/claude/shots/s_${w}x${h}_${stage}${tag}2.png`}); }
+if(tag==='loop'){ for(let i=0;i<8;i++){ await E(()=>GB.go('day')); await W(350); await E(()=>GB.go('title')); await W(350+i*60); } await W(1500); await E(()=>GB.layout.openSettings()); await W(500); await p.screenshot({path:`/home/claude/shots/s_set.png`}); console.log('여러 번 드나들기',await E(()=>GB.live.on()+' '+GB.currentName+' '+document.querySelectorAll('.toast').length)); }
+console.log(w,h,stage,tag,errs.slice(0,3)); await close();

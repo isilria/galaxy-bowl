@@ -5,7 +5,7 @@
    - 손님: 입장 → 자리 → 메뉴 보기(가격 반응) → 주문 → 기다리기(인내심) → 식사 → 계산(팁) → 한 줄 리뷰
    - 주방: 화구·화덕에 선 사람이 주문표를 집어 요리, 서빙이 날라요. 지점장 혼자면 다 해요
    그림은 모두 에셋 주문서 ID 자리 (assets/ 에 같은 이름 파일을 넣으면 바뀜) */
-GB.scenes.shop = (function () {
+GB.makeShop = function (show) {      // show: 시작 화면 뒤에서 저절로 돌아가는 구경용 가게 (js/title-live.js). 진짜 영업은 맨 아래 GB.scenes.shop 하나
   var D = GB.data;
   // ── 세계 칸 ─────────────────────────────
   // 가게 셋의 크기·가구·자리·벽은 js/shops.js. 이사하면 setup()이 다시 짜요
@@ -99,6 +99,7 @@ GB.scenes.shop = (function () {
   function fit(w, h, moved) {      // moved: 손으로 밀거나 키운 때. 그때만 화면 끝에 걸린 자리를 새 위치로 기억해요
     cam.w = w; cam.h = h; if (!Q) { setup(); return; }
     // 그림은 화면 끝까지. 가게가 단추·주문표·옆 판에 안 가리는 자리의 가운데로 와요
+    if (show && room3()) { fitShow(w, h); return; }
     var f = GB.layout.safe(), p = document.getElementById("panel"), open = !!rt && rt.phase === "open", pw = !open && p && p.childNodes.length ? p.offsetWidth + f.r : 0, rw = w - pw;
     if (room3()) {      // 3D 방: 방과 거리가 화면 끝까지 차고, 가게는 가린 두께(pad)를 뺀 자리 가운데에
       var P = GB.room.pad; P.l = f.l; P.t = f.t + 44 * f.u; P.r = open ? f.r + 58 * f.u : pw; P.b = f.b + (open ? 30 : 0) * f.u;
@@ -116,6 +117,13 @@ GB.scenes.shop = (function () {
     var at = [11, 5.3];
     cam.ox = x - (at[0] - at[1]) * cam.tw / 2 + cam.panX;
     cam.oy = y - (at[0] + at[1]) * cam.tw / 4 + cam.panY;
+  }
+
+  // 구경용: 장부가 안 가리는 자리 가운데에 가게의 볼거리(show.at)를 크게. panX·panY로 천천히 흘러가요
+  function fitShow(w, h) {
+    var q = show.frame(Q.n, w, h), X3 = GB.room.ext(Q.n), min = Math.max(w / (X3.l + X3.r - 0.2), h / (X3.t + X3.b - 0.1)); cam.tw = cam.fitTw = Math.max(q.tw, min); cam.ox = cam.oy = 0;
+    var a = iso(SX + q.at[0], SY + q.at[1]), o = iso(SX, SY), x = q.x - a.x + o.x + cam.panX, y = q.y - a.y + o.y + cam.panY;      // 가게 왼쪽 뒤 모서리의 자리
+    cam.ox = Math.max(w - (X3.r - 0.02) * cam.tw, Math.min((X3.l - 0.02) * cam.tw, x)) - o.x; cam.oy = Math.max(h - (X3.b - 0.02) * cam.tw, Math.min((X3.t - 0.01) * cam.tw, y)) - o.y;
   }
 
   // ── 영업 상태 ─────────────────────────────
@@ -1318,6 +1326,7 @@ GB.scenes.shop = (function () {
             ctx.save(); ctx.globalAlpha = 0.6; ctx.fillStyle = "#fff";
             for (var i = 0; i < 3; i++) { ctx.beginPath(); ctx.arc(c.x + cam.tw * (GB.spr.ready(wk.key, "s") ? 0.42 : -0.5) + i * 6, c.y - cam.tw * 0.5 - ((t * 20 + i * 9) % 18), 3, 0, Math.PI * 2); ctx.fill(); }
             ctx.restore();
+            if (show) return;      // 구경용에는 남은 시간 막대를 안 그려요
             ctx.save(); ctx.fillStyle = "rgba(20,20,40,.75)"; A.roundRect(ctx, c.x - cam.tw * 0.3, c.y - cam.tw * 1.0, cam.tw * 0.6, 7, 3.5); ctx.fill();
             ctx.fillStyle = "#ffd08a"; A.roundRect(ctx, c.x - cam.tw * 0.3, c.y - cam.tw * 1.0, Math.max(5, cam.tw * 0.6 * p), 7, 3.5); ctx.fill(); ctx.restore();
           }
@@ -1371,16 +1380,16 @@ GB.scenes.shop = (function () {
       rt.guests.forEach(function (g) {
         var seated = !g.path.length;
         if (g.bubble) says.push([g, seated]);
-        if (g.state === "waiting" && g.ticket) { var c = cellCenter(g.gx, g.gy); var bar = g.seat.kind === "bar"; ords.push({ bar: bar, x: c.x - (bar ? cam.tw * 0.42 : 0), y: c.y + (bar ? cam.tw * 0.2 : -cam.tw * 1.3 - 6), hx: c.x - (bar ? cam.tw * 0.08 : 0), hy: c.y - cam.tw * (bar ? 0.12 : 0.86), dish: g.ticket.dish.id, r: Math.max(0, g.patience / g.patienceMax), done: g.ticket.st === "ready" || g.ticket.st === "carry" }); }
+        if (g.state === "waiting" && g.ticket && (!show || show.order(g))) { var c = cellCenter(g.gx, g.gy); var bar = g.seat.kind === "bar"; ords.push({ bar: bar, x: c.x - (bar ? cam.tw * 0.42 : 0), y: c.y + (bar ? cam.tw * 0.2 : -cam.tw * 1.3 - 6), hx: c.x - (bar ? cam.tw * 0.08 : 0), hy: c.y - cam.tw * (bar ? 0.12 : 0.86), dish: g.ticket.dish.id, r: Math.max(0, g.patience / g.patienceMax), done: g.ticket.st === "ready" || g.ticket.st === "carry" }); }
         else if (g.state === "reading" && !g.bubble) bubble(ctx, g, "📖", { seated: true });
       });
       if (GB.reg) rt.guests.concat(rt.walkers).forEach(function (g) { if (g.reg) { var c = cellCenter(g.gx, g.gy); GB.regUI.tag(ctx, g.reg, c.x, c.y, cam.tw, g.state === "waiting" && g.seat.kind === "bar"); } });
       dishBubbles(ctx, ords);
       var blocks = ords.map(function (q) { return { x: q.x, y: q.y, r: ORD_R() + 2 }; });      // 먹는 반응이 피할 것: 요리 동그라미, 말풍선, 물컵과 연기 느낌표
       says.concat(rt.walkers.filter(function (wk) { return wk.bubble; }).map(function (wk) { return [wk, false]; })).forEach(function (q) { var c = cellCenter(q[0].gx, q[0].gy), y = c.y - cam.tw * (q[1] ? 1.0 : 1.12), sz = sayFont(); ctx.font = GB.font(sz); var hw = ctx.measureText(q[0].bubble.text).width / 2 + 7; blocks.push({ x0: c.x - hw, x1: c.x + hw, y0: y - sz - 10, y1: y + 5 }); });
-      if (GB.eve && rt.phase === "open") { blocks = blocks.concat(GB.eve._icons()); GB.eve.layRags(rt, cam.tw, plateAt, blocks); blocks = blocks.concat(GB.eve._rags()); GB.eve.drawRags(ctx, rt, cam.tw, t, plateAt); }      // 닦을 자리의 걸레
+      if (GB.eve && rt.phase === "open" && !show) { blocks = blocks.concat(GB.eve._icons()); GB.eve.layRags(rt, cam.tw, plateAt, blocks); blocks = blocks.concat(GB.eve._rags()); GB.eve.drawRags(ctx, rt, cam.tw, t, plateAt); }      // 닦을 자리의 걸레
       GB.yum.draw(ctx, rt.guests, cellCenter, cam.tw, t, blocks, GB.eve && rt.phase === "open" ? GB.eve.under : null);
-      if (GB.eve && rt.phase === "open") GB.eve.draw(ctx, rt, cellCenter, cam.tw, t, out);      // 연기와 느낌표, 물컵, 졸음
+      if (GB.eve && rt.phase === "open" && !show) GB.eve.draw(ctx, rt, cellCenter, cam.tw, t, out);      // 연기와 느낌표, 물컵, 졸음
       says.forEach(function (q) { bubble(ctx, q[0], q[0].bubble.text, { seated: q[1] }); });
       rt.walkers.forEach(function (wk) { if (wk.bubble) bubble(ctx, wk, wk.bubble.text); });
       rt.floats.forEach(function (f) {
@@ -1445,7 +1454,7 @@ GB.scenes.shop = (function () {
     }
   }
   // 조리 화면이 가게를 들여다보고 움직이는 창구
-  GB.shopApi = {
+  if (!show) GB.shopApi = {
     len: LEN, seat: function (i) { return SEATS[i]; },      // 자리 닦기에서 써요
     open: function () { return !!rt && rt.phase === "open"; },
     running: function () { return !!rt && rt.phase === "open" && rt.speed > 0; },
@@ -1468,7 +1477,13 @@ GB.scenes.shop = (function () {
   };
 
   // 자동 점검용 (화면에는 안 쓰임)
-  GB.forecast = forecast;
+  if (!show) GB.forecast = forecast;
   scene._debug = { rt: function () { return rt; }, open: function () { openShop(); }, openLate: openLate, forecast: forecast, path: path, EVENING: EVENING, setup: setup, get SEATS() { return SEATS; }, get SPOT() { return SPOT; } };
+  if (show) scene.show = {      // 문은 늘 열려 있고, 손님은 js/title-live.js 가 하나씩 보내요
+    begin: function (late) { setup(); rt = freshRuntime(); rt.late = late; rt.phase = "open"; rt.hadStock = {}; rt.stats = { passers: 0, entered: 0 }; rt.k = 1; return rt; },
+    step: simulate, spawn: spawnWalker, seats: function () { return SEATS.length; }, ready: function () { return R3(); },
+    pan: function (x, y, w, h) { cam.panX = x; cam.panY = y; fit(w, h); },
+  };
   return scene;
-})();
+};
+GB.scenes.shop = GB.makeShop();
