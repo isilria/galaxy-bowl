@@ -39,11 +39,11 @@ GB.cookEngine = (function () {
       v.rub -= stepU; v.P.sort(function (p, q) { return q.x - p.x; }); var q = v.P.shift(), P = b.plate, a = rnd(0, 6.3), d = rnd(0, 45), tx = lx + Math.cos(a) * d, ty = ly + Math.sin(a) * d, dd = hyp(tx - D.x, ty - D.y), lim = R * (q.k === "noodle" ? 0.4 : 0.72);
       if (q.k === "soup") { P.soup = Math.min(1, P.soup + 1 / (o.n || 16)); if (o.col) P.col = o.col; } else if (big && q.k !== "noodle") { var sp = spots(o.n || 1)[P.got.length % 5] || [0, 0]; tx = D.x + sp[0]; ty = D.y + sp[1]; q.a = rnd(-0.15, 0.15); land(); }
       else if (dd > R * 1.32 && q.k !== "noodle") { X.fall = (X.fall || 0) + 1; b.drops.push({ k: q.k, c: q.c, a: q.a, x: tx, y: ty }); } else { if (dd > lim * 0.8) { var ll = lim * rnd(0.2, 0.95), aa = Math.atan2(ty - D.y, tx - D.x) + rnd(-0.8, 0.8); tx = D.x + Math.cos(aa) * ll; ty = D.y + Math.sin(aa) * ll; } land(); }
-      if (big || (P.got.length + v.P.length) % 4 === 0) { sfx(v.kind === "pot" ? "pour" : "scrub"); K.buzz(5); }
+      if (big || (P.got.length + v.P.length) % 4 === 0) { sfx(v.kind === "pot" ? "pour" : v.kind === "basket" ? "basket" : "scrape"); K.buzz(5); }
     }
     function land() { q.px = tx - D.x; q.py = ty - D.y; q.h = 1; q.sx = v.x + q.x - D.x; q.sy = v.y + q.y - D.y; b.plate.got.push(q); }
     if (o.broth) { b.plate.col = o.broth; b.plate.soup = clamp(1 - v.P.length / (o.n || 1), 0.04, 1); }
-    if (!v.P.length) { gather(b.plate); sfx("place"); K.hit(0.35, 0.04); K.word(o.word || "소복!", D.x, D.y - R * 0.5, "#ffd95a", 0.9); K.ring(D.x, D.y, R); X.over = false; v.held = false; X.canPan = false; return true; }
+    if (!v.P.length) { gather(b.plate); sfx("plate"); K.hit(0.35, 0.04); K.word(o.word || "소복!", D.x, D.y - R * 0.5, "#ffd95a", 0.9); K.ring(D.x, D.y, R); X.over = false; v.held = false; X.canPan = false; return true; }
     return false;
   }
   // 한쪽에 몰려 담겨도 접시 가운데로 스르륵 모여요

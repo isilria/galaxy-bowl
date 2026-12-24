@@ -92,6 +92,7 @@ GB.layout = (function () {
       ui.segmented([{ label: "작게", value: 0.3 }, { label: "보통", value: 0.6 }, { label: "크게", value: 1 }], settings.volume == null ? 0.6 : settings.volume,
         function (v) { settings.volume = v; saveSettings(); GB.sfx.play("coin"); }),
       ui.el("div", { class: "panel-row" }, [ui.button("소리 들어 보기", hear, "small"), ui.button("소리 시험", function () { box.close(); GB.sndLab.open(document.getElementById("app"), function () {}); }, "small primary")]), said,
+      ui.el("div", { class: "panel-row" }, [ui.button("조리 소리 듣기 (번호로 하나씩)", function () { box.close(); GB.cookLab.open(document.getElementById("app"), function () {}); }, "small")]),
       ui.el("div", { class: "panel-text", text: "전투 손 동작 (원에 맞춰 눌러 위력 0.85~1.2배)" }),
       ui.segmented([{ label: "끄기", value: false }, { label: "켜기", value: true }], settings.handMotion,
         function (v) { settings.handMotion = v; saveSettings(); }),

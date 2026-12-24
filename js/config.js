@@ -5,7 +5,7 @@ GB.scenes = GB.scenes || {};   // 화면들 (js/scenes/*.js 가 여기에 등록
 
 GB.config = {
   name: "은하 한 그릇",
-  version: "0.8.15",         // 아이폰 소리를 다른 길로, 소리 시험 화면
+  version: "0.8.16",         // 조리 소리를 실감 나게, 조리 소리 듣기 목록
   saveKey: "galaxyBowl.save.v0",
   settingsKey: "galaxyBowl.settings.v0",
   // 그림 파일을 찾을 폴더. 파일 이름 = 에셋 주문서의 ID (예: assets/chr_owner_stand.png)

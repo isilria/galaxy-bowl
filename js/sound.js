@@ -13,6 +13,7 @@
      그냥 한 번 더 "playback"이라고 하면 안 먹는 일이 있어서(웹킷 버그 323104) "ambient"로 바꿨다가 돌려놔요 (flip)
    - 손을 뗄 때(touchend·click) 켜져요. <audio> 는 하나하나 그때 한 번씩 틀어 둬야 나중에도 나요
    - <audio> 의 volume 은 아이폰에서 안 먹어서 크기를 WAV 에 구워 넣어요
+   - 이어지는 소리(bed: 팬의 치지직, 끓는 소리)는 2.6초 조각을 겹쳐 이어요. 네 길이 다 같은 방식이고, 조리 화면이 매 순간 다시 불러 줘야 이어져요 (안 부르면 0.4초 안에 저절로 멈춤)
    - 전화·다른 앱·잠금 뒤에는 상태가 "interrupted"이거나, "running"인데 시계가 멈춰 있기도 해요. 누를 때마다 살펴서 다시 켜고, 그래도 안 되면 새로 만들어요 */
 GB.sfx = (function () {
   var ac = null, master = null, out = null, noiseBuf = null, last = {}, wait = [], mark = null, want = false, stuck = 0, kicked = 0;
@@ -70,7 +71,7 @@ GB.sfx = (function () {
   }
   function resume() { want = true; if (ac) try { var a = ac, p = quiet(a.resume()); if (p && p.then) p.then(function () { if (a === ac && a.state === "running") flush(); }, function () {}); } catch (e) {} }
   function drop() {
-    var a = ac; ac = master = out = hm = mark = null; last = {}; stuck = 0; kicked = 0;
+    var a = ac; ac = master = out = hm = mark = null; bufs = {}; if (bd) { bd.on = []; bd.old = null; bd.key = ""; } last = {}; stuck = 0; kicked = 0;
     if (side && side.srcObject) { side.pause(); side.srcObject = null; side = null; }
     if (a) { a.onstatechange = null; try { quiet(a.close()); } catch (e) {} }
   }
@@ -132,13 +133,15 @@ GB.sfx = (function () {
   function openTags(e) {
     bakeAll(); if (ready || !lift(e)) return;
     ready = true; while (pool.length < POOL) pool.push({ el: tag(), at: 0, url: "" });
-    pool.forEach(function (p) {
+    while (bedEls.length < 3) bedEls.push({ el: tag(), at: 0, url: "", n: 0 });
+    pool.concat(bedEls).forEach(function (p) {
       p.el.src = p.url = blank(0.05); var r = p.el.play();
       if (r && r.catch) r.catch(function (x) { if (x && x.name === "NotAllowedError") { ready = false; note = x.name; } });
     });
   }
   function playTag(name, gain, late) {
     var k = Math.round(vol() * (gain == null ? 1 : gain) * 1.25 * 20) / 20, key = name + "@" + k; if (!k) return;
+    if (isReg(name)) make(name);
     if (!pcm[name]) { bake(name, function () { if (performance.now() - late < LATE && vol() && !document.hidden) playTag(name, gain, late); }); return; }
     var u = urls[key] || (urls[key] = wav(pcm[name], k)), b = null, i, p, r;
     for (i = 0; i < pool.length; i++) { p = pool[i]; r = (p.el.paused || p.el.ended ? 1e9 : 0) + (p.url === u ? 1e8 : 0) - p.at / 1e3; if (!b || r > b.r) b = { r: r, p: p }; }      // 쉬는 것 중 같은 소리를 물고 있던 것부터
@@ -146,6 +149,51 @@ GB.sfx = (function () {
     try { if (p.url !== u) { p.el.src = p.url = u; } else p.el.currentTime = 0; } catch (e) {}
     r = p.el.play();
     if (r && r.catch) r.catch(function (x) { note = x && x.name; if (x && x.name === "NotAllowedError") { ready = false; if (wait.length < 5) wait.push({ name: name, gain: gain, at: late }); } });
+  }
+
+  // ── 숫자로 빚은 소리(js/cook/snd.js)와 이어지는 소리
+  var REG = {}, SEG = 2600, FADE = 450, lastV = {}, bufs = {}, bedEls = [], bedUrl = {}, bd = null, warmQ = [], warming = false;
+  function isReg(key) { return !!REG[key.split("#")[0]]; }
+  function make(key) { var p = key.split("#"); return pcm[key] || (pcm[key] = REG[p[0]].gen(+p[1] || 0)); }
+  function pick(name) { var n = REG[name].n || 1, v = Math.floor(Math.random() * n); if (n > 1 && v === lastV[name]) v = (v + 1) % n; lastV[name] = v; return name + "#" + v; }
+  function bufOf(key) { if (!bufs[key]) { var d = make(key), b = ac.createBuffer(1, d.length, RATE); b.getChannelData(0).set(d); bufs[key] = b; delete pcm[key]; } return bufs[key]; }
+  function playBuf(key, gain) { var s = ac.createBufferSource(), g = ac.createGain(); s.buffer = bufOf(key); g.gain.value = vol() * (gain == null ? 1 : gain) * 1.25 / LOUD; s.connect(g); g.connect(master); s.start(); return { s: s, g: g }; }
+  function bedWav(key) {      // 이어지는 소리는 커서 크기 하나만 들고 있어요
+    var k = Math.round(vol() * 1.25 * 20) / 20, q = bedUrl[key]; if (q && q.k === k) return q.u;
+    if (q) setTimeout(function () { URL.revokeObjectURL(q.u); }, 6000);
+    bedUrl[key] = { k: k, u: wav(make(key), k) }; delete pcm[key]; return bedUrl[key].u;
+  }
+  function live() { return !!vol() && !document.hidden && (way() === "tag" ? ready : !!ac && ac.state === "running"); }
+  // 조각 하나 틀기 → off(ms): 그만큼 뒤에 끝
+  function piece(name) {
+    var key = pick(name), p, u, i, id, b, r;
+    if (way() !== "tag") { b = playBuf(key); return { end: performance.now() + SEG, off: function (ms) { try { var t = ac.currentTime, v = b.g.gain.value; b.g.gain.cancelScheduledValues(t); b.g.gain.setValueAtTime(v, t); b.g.gain.linearRampToValueAtTime(0, t + ms / 1000); b.s.stop(t + ms / 1000 + 0.01); } catch (e) {} } }; }
+    u = bedWav(key); for (i = 0; i < bedEls.length; i++) { var q = bedEls[i], f = q.el.paused || q.el.ended; if (!p || (f && !p.f) || (f === p.f && q.at < p.q.at)) p = { q: q, f: f }; }
+    if (!p) return null; p = p.q; p.at = performance.now(); id = ++p.n;
+    try { if (p.url !== u) p.el.src = p.url = u; else p.el.currentTime = 0; } catch (e) {}
+    r = p.el.play(); if (r && r.catch) r.catch(function (x) { note = x && x.name; if (x && x.name === "NotAllowedError") ready = false; });
+    return { end: p.at + SEG, off: function (ms) { setTimeout(function () { if (p.n === id) p.el.pause(); }, ms); } };      // <audio> 는 크기를 못 줄여서 새 조각 밑에서 끊어요
+  }
+  function pump() {
+    var now = performance.now(), v = vol(), diff = bd.key !== bd.want || bd.vol !== v, h; bd.on = bd.on.filter(function (q) { return q.end > now; });
+    if (diff ? bd.key && now - bd.at < 280 : now < bd.next) return;
+    if (diff) { bd.on.forEach(function (q) { q.off(350); }); bd.old = bd.on; bd.on = []; }
+    h = piece(bd.want); if (h) bd.on.push(h); bd.key = bd.want; bd.vol = v; if (diff) bd.at = now; bd.next = now + SEG - FADE;
+  }
+  function bedOff(soft) {
+    if (!bd) return; var b = bd; bd = null; clearInterval(b.timer); b.on.concat(b.old || []).forEach(function (q) { q.off(soft ? 90 : 0); });
+    if (soft && live() && performance.now() - b.t0 > 500) { var e = "end_" + b.want.replace(/^bed_|\d+$/g, ""); if (REG[e]) sound(e); }
+  }
+  function bed(name, hard) {
+    if (!name || !REG[name]) { bedOff(!hard); return; }
+    if (!live()) { bedOff(false); return; }
+    if (!bd) { bd = { on: [], key: "", at: 0, next: 0, t0: performance.now(), miss: 0 }; bd.timer = setInterval(function () { if (!bd) return; if (++bd.miss > 5 || !live()) bedOff(false); else if (bd.want) pump(); }, 60); }
+    bd.miss = 0; bd.want = name; pump();
+  }
+  // 조리 화면에 들어올 때 틈틈이 미리 빚어 둬요
+  function warm(names) {
+    names.forEach(function (n) { for (var v = 0; v < (REG[n].n || 1); v++) warmQ.push(n + "#" + v); }); if (warming) return; warming = true;
+    (function next() { var k = warmQ.shift(); if (!k) { warming = false; return; } if (vol()) { try { if (way() === "tag") { if (REG[k.split("#")[0]].bed) bedWav(k); else make(k); } else if (ac) bufOf(k); else make(k); } catch (e) {} } setTimeout(next, 25); })();
   }
 
   // ── 켜고 재우기
@@ -157,7 +205,7 @@ GB.sfx = (function () {
   function sleep() {
     want = false; wait = []; mark = null; stuck = 0; turn = true;
     if (ac && ac.state === "running") try { quiet(ac.suspend()); } catch (e) {}
-    if (side) side.pause(); pool.forEach(function (p) { p.el.pause(); });
+    if (side) side.pause(); bedOff(false); pool.concat(bedEls).forEach(function (p) { p.el.pause(); });
   }
   function away() { if (document.hidden) sleep(); else back(); }
   function back() {
@@ -167,7 +215,7 @@ GB.sfx = (function () {
   // 길을 바꾸거나 처음부터 다시
   function clear() {
     sleep(); drop(); if (side) { side.pause(); side = null; }
-    pool.forEach(function (p) { p.el.pause(); p.el.removeAttribute("src"); }); pool = []; ready = false; wait = []; note = "";
+    pool.concat(bedEls).forEach(function (p) { p.el.pause(); p.el.removeAttribute("src"); }); pool = []; bedEls = []; ready = false; wait = []; note = "";
   }
   if (typeof document !== "undefined") {
     ["pointerdown", "pointerup", "touchend", "click"].forEach(function (k) { document.addEventListener(k, unlock, true); });      // 아이폰은 손을 뗄 때 켜 줘요
@@ -266,8 +314,9 @@ GB.sfx = (function () {
   // 한 소리마다 크기 조절을 따로 둬요 (하나로 쓰면 여린 소리가 앞에 울리던 소리까지 줄여요)
   function sound(name, gain, late) {
     var tg = way() === "tag", now = tg ? performance.now() / 1000 : ac.currentTime, v = vol(); if (!v) return;
-    if (last[name] != null && now - last[name] < (GAP[name] || 0.05)) return;
+    if (last[name] != null && now - last[name] < (GAP[name] || REG[name] && REG[name].gap || 0.05)) return;
     last[name] = now;
+    if (REG[name]) { name = pick(name); if (!tg) { try { playBuf(name, gain); } catch (e) {} return; } }
     if (tg) { playTag(name, gain, late || performance.now()); return; }
     out = ac.createGain(); out.gain.value = v * (gain == null ? 1 : gain) * (LIFT[name] || 1); out.connect(master);
     try { SOUNDS[name](); } catch (e) {}
@@ -275,9 +324,10 @@ GB.sfx = (function () {
   function flush() { var q = wait, now = performance.now(); wait = []; q.forEach(function (w) { if (now - w.at < LATE) sound(w.name, w.gain, w.at); }); }
 
   return {
-    hum: hum,
+    hum: hum, bed: bed, warm: warm,
+    add: function (m) { for (var k in m) REG[k] = m[k]; }, seg: function (len, fade) { SEG = len * 1000; FADE = fade * 1000; },
     play: function (name, gain) {
-      if (!vol() || !SOUNDS[name] || document.hidden) return;
+      if (!vol() || !(SOUNDS[name] || REG[name]) || document.hidden) return;
       if (way() === "tag" ? ready : ctx() && ac.state === "running") { sound(name, gain); return; }
       if (wait.length > 5) wait.shift(); wait.push({ name: name, gain: gain, at: performance.now() });
     },
@@ -301,6 +351,6 @@ GB.sfx = (function () {
                time: ac ? +ac.currentTime.toFixed(2) : null, side: side ? (side.paused ? "멈춤" : "도는 중") : null, played: n, type: S ? S.type : "없음", sess: S && S.state || "", note: note };
     },
     names: function () { return Object.keys(SOUNDS).filter(function (n) { return !/^test/.test(n); }); },
-    _debug: function () { return { ac: ac, wait: wait.length, mark: mark, pool: pool, ready: ready, pcm: pcm }; },
+    _debug: function () { return { ac: ac, wait: wait.length, mark: mark, pool: pool, beds: bedEls, bed: bd, ready: ready, pcm: pcm, reg: REG }; },
   };
 })();

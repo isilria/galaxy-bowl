@@ -16,7 +16,7 @@
 
   function begin(d, tk) { var X = { d: d, kind: d.kind, free: d.free, race: d.free ? ["terran", "krag", "lumina"][Math.floor(Math.random() * 3)] : d.like, glass: d.glass, sauce: d.sauce, fill: 0, smoke: [], bits: [], g: [] }; if (tk) { X.race = tk.guest.race; X.who = tk.guest.who || tk.guest.id; } st = { d: d, X: X, plan: PLAN[d.kind], res: [], i: 0, gap: 0, fin: 0, time: 0, uid: tk ? tk.id : null }; st.slipAt = tk && GB.eve ? GB.eve.plan(st.plan.map(function (k) { return { kind: k === "load" ? "dish" : k }; })) : -1; K.reset(); K.shop = 2; size(); step(0, true); }
   function step(i, now) {
-    st.i = i; st.gap = 0; st.p = null; st.snap = JSON.stringify(st.X); var k = st.plan[i], m = st.m = { t: 0, done: false }; if (k === "pour" && st.X.free) st.X.d.soda = 0; m.finish = function (q) { if (m.done) return; m.done = true; m.q = q; m.res = q >= 0.8 ? "완벽" : q >= 0.5 ? "좋음" : "아쉬움"; GB.sfx.hum(0); st.gap = 0.8; }; N.steps[k](m, {}, st.X); (m.look || function () { K.look(K.W / 2, 500, 1); })(); if (now) K.look(K.cam.tx, K.cam.ty, K.cam.tz, true);
+    st.i = i; st.gap = 0; st.p = null; st.snap = JSON.stringify(st.X); var k = st.plan[i], m = st.m = { t: 0, done: false }; if (k === "pour" && st.X.free) st.X.d.soda = 0; m.finish = function (q) { if (m.done) return; m.done = true; m.q = q; m.res = q >= 0.8 ? "완벽" : q >= 0.5 ? "좋음" : "아쉬움"; GB.sfx.hum(0); GB.sfx.bed(null); st.gap = 0.8; }; N.steps[k](m, {}, st.X); (m.look || function () { K.look(K.W / 2, 500, 1); })(); if (now) K.look(K.cam.tx, K.cam.ty, K.cam.tz, true);
   }
   function redo() { if (!st || st.fin) return; st.X = JSON.parse(st.snap); step(st.i, true); }
   function next() {
@@ -27,7 +27,7 @@
   var parked = {};
   function api() { return GB.shopApi || null; }
   function relaxed() { return !!GB.state.get().relaxedCook; }
-  function park() { if (st && st.uid && !st.fin && !st.dead) parked[st.uid] = { d: st.d, res: st.res.slice(), i: st.gap > 0 && st.m.done ? st.i + 1 : st.i, snap: st.gap > 0 && st.m.done ? JSON.stringify(st.X) : st.snap, add: st.gap > 0 && st.m.done ? st.m.res : null, time: st.time, slipAt: st.slipAt, dozed: st.dozed }; }
+  function park() { GB.sfx.bed(null, true); if (st && st.uid && !st.fin && !st.dead) parked[st.uid] = { d: st.d, res: st.res.slice(), i: st.gap > 0 && st.m.done ? st.i + 1 : st.i, snap: st.gap > 0 && st.m.done ? JSON.stringify(st.X) : st.snap, add: st.gap > 0 && st.m.done ? st.m.res : null, time: st.time, slipAt: st.slipAt, dozed: st.dozed }; }
   function resume(id) { var q = parked[id]; delete parked[id]; if (q.add) q.res.push(q.add); st = { d: q.d, X: JSON.parse(q.snap), plan: PLAN[q.d.kind], res: q.res, i: 0, gap: 0, fin: 0, time: q.time, uid: id, slipAt: q.slipAt, dozed: q.dozed }; K.reset(); K.shop = 2; size(); if (st.res.length >= st.plan.length) { st.m = { done: true, hint: function () { return ""; } }; end(); } else step(q.i, true); }
   GB.nightPark = {
     has: function (id) { return !!parked[id]; }, ids: function () { return Object.keys(parked); },
@@ -51,7 +51,7 @@
   function gear() {
     var ui = GB.ui, s = GB.state.get(), box, list = ui.el("div", { class: "list" }, st.plan.map(function (k, i) { var r = st.res[i], now = i === st.res.length; return ui.el("div", { class: "list-item" + (now ? " total" : "") }, [ui.el("span", { text: (i + 1) + ". " + NAME[k] }), ui.el("span", { class: r === "완벽" ? "pos" : r === "아쉬움" ? "neg" : "", text: r || (now ? "지금" : "") })]); }));
     var kids = [list, ui.el("div", { class: "sec", text: "만드는 동안 가게 시간" }), ui.segmented([{ label: "보통", value: false }, { label: "느긋하게", value: true }], !!s.relaxedCook, function (v) { s.relaxedCook = v; })], btn = [{ label: "계속 만들기", cls: "primary" }]; if (!st.fin) btn.unshift({ label: "지점장에게 맡기기", onClick: function () { st.dead = true; if (api()) api().giveBack(st.uid); nextOrShop(); } });
-    st.pause = true; box = ui.balloon({ title: st.d.name, content: ui.el("div", { class: "b-scroll" }, kids), buttons: btn, onClose: function () { if (st) st.pause = false; } });
+    st.pause = true; GB.sfx.bed(null); box = ui.balloon({ title: st.d.name, content: ui.el("div", { class: "b-scroll" }, kids), buttons: btn, onClose: function () { if (st) st.pause = false; } });
   }
 
   function end() {
@@ -59,7 +59,7 @@
     if (d.free && d.kind === "cocktail") { var hit = D.match(X.mix, X.soda); nm = hit ? hit.name : D.invent(X.mix, X.soda); isNew = !!hit && find(hit.id); joy = hit ? hit.like === X.race ? 1 : 0.75 : D.judge(X.race, X.mix, X.soda); s = Math.max(1, Math.min(s, joy > 0.72 ? 3 : joy > 0.45 ? 2 : 1)); var tp = D.top(D.flavor(X.mix, X.soda)); say = joy > 0.72 ? "“" + D.FLV[tp[0]] + ", 딱 제 취향이에요!”" : joy > 0.45 ? "“음, " + D.FLV[tp[0]] + ". 나쁘지 않네요.”" : { terran: "“으… 저한테는 좀 세요.”", krag: "“싱겁구먼. 더 독한 걸로!”", lumina: "“켁, 입이 얼얼해요…”" }[X.race]; }
     else if (d.free) { var P = X.st[0].p, one = P.filter(function (k, i) { return P.indexOf(k) === i; }).length; nm = D.PIECE[P[0]].n + " 모둠 꼬치"; say = one === 3 ? "“골고루 꽂았네. 이런 게 재미지!”" : one === 1 ? "“한 가지만 가득! 사나이답군.”" : "“오, 이 조합 괜찮은데요?”"; }
     else { if (d.kind === "cocktail") find(d.id); say = s >= 3 ? { terran: "“캬, 하루 피로가 싹 가시네요!”", krag: "“크하하! 이 맛이지!”", lumina: "“반짝반짝, 마음까지 녹아요.”" }[X.race] : s === 2 ? "“맛있어요. 한 잔 더 할까…”" : "“음… 조금 아쉬워요.”"; if (d.kind === "skewer" && s === 2) say = "“맛있어요. 술이 술술 들어가네!”"; if (X.rich && s > 1) say = X.rich === "less" ? "“연하고 깔끔하네요.”" : "“" + GB.ui.josa(D.ING[X.rich].n, "이/가") + " 듬뿍이라 진해요!”"; }
-    if (st.uid && api()) { api().deliver(st.uid, s, null); st.sent = true; } st.fin = 0.001; st.s = s; st.nm = nm; st.mood = joy > 0.72 ? "happy" : joy > 0.45 ? "normal" : "surprised"; GB.sfx.play("ding"); setTimeout(function () { GB.sfx.play(s > 1 ? "happy" : "miss"); }, 500); GB.ui.setOverlay([]); st._ov = 0; var me = st;
+    if (st.uid && api()) { api().deliver(st.uid, s, null); st.sent = true; } st.fin = 0.001; st.s = s; st.nm = nm; st.mood = joy > 0.72 ? "happy" : joy > 0.45 ? "normal" : "surprised"; GB.sfx.play(d.kind === "skewer" ? "bell" : "ding"); setTimeout(function () { GB.sfx.play(s > 1 ? "happy" : "miss"); }, 500); GB.ui.setOverlay([]); st._ov = 0; var me = st;
     setTimeout(function () { if (st !== me || GB.current !== scene) return; st.say = say; st.isNew = isNew; if (st.uid) { var n = nextId(), go = GB.ui.button("다음 주문", function () { switchTo(nextId()); if (st === me) GB.go("shop", {}); }, "primary"), see = GB.ui.button("가게 보기", function () { GB.go("shop", {}); }, n == null ? "primary" : ""); GB.ui.setOverlay([GB.ui.el("div", { class: "nl-e" }, n == null ? [see] : [see, go])]); return; } GB.ui.setOverlay([GB.ui.el("div", { class: "nl-e" }, [GB.ui.button("한 번 더", function () { begin(d); overlay(); }), GB.ui.button("다른 메뉴", function () { GB.go("labNight"); }, "primary")])]); }, 900);
   }
   function overlay() { var a = GB.ui.rb("exit", "", function () { GB.go(st.uid ? "shop" : "labNight", {}); }, "sq cook-x", 27); a.setAttribute("aria-label", st.uid ? "가게 보기" : "메뉴로"); if (!st.uid) { GB.ui.setOverlay([a]); return; } var b = GB.ui.rb("gear", "", gear, "sq cook-m", 27); b.setAttribute("aria-label", "만드는 차례와 설정"); GB.ui.setOverlay([a, b]); }
@@ -72,8 +72,8 @@
     for (i = 0; i < L.length; i++) { var yy = -h / 2 + fs * (2.65 + i * 1.42); c.textAlign = "left"; c.fillStyle = "#fff"; c.fillText(L[i][0], -w / 2 + fs * 0.75, yy); c.textAlign = "right"; c.fillStyle = "#fff"; c.fillText(L[i][1], w / 2 - fs * 0.75, yy); } c.restore(); return x;
   }
   var scene = GB.scenes.night = {
-    title: "", assetGroup: "cook", enter: function (p) { document.getElementById("app").classList.add("at-night"); GB.ui.setPanel([]); GB.cookArt.preload(); st = null; if (p.uid) { GB.orderRail.reset(); var tk = api() && api().ticket(p.uid); if (parked[p.uid]) resume(p.uid); else if (tk) begin(order(tk), tk); else { GB.go("shop", {}); return; } } else begin(p.free ? JSON.parse(JSON.stringify(FREE[p.free])) : D.ALL[p.id]); overlay(); },
-    leave: function () { GB.sfx.hum(0); park(); document.getElementById("app").classList.remove("at-night"); }, resize: function () { if (st && size()) redo(); }, panel: function () { if (st && !st.fin) overlay(); },
+    title: "", assetGroup: "cook", enter: function (p) { GB.cookSnd.ready(); document.getElementById("app").classList.add("at-night"); GB.ui.setPanel([]); GB.cookArt.preload(); st = null; if (p.uid) { GB.orderRail.reset(); var tk = api() && api().ticket(p.uid); if (parked[p.uid]) resume(p.uid); else if (tk) begin(order(tk), tk); else { GB.go("shop", {}); return; } } else begin(p.free ? JSON.parse(JSON.stringify(FREE[p.free])) : D.ALL[p.id]); overlay(); },
+    leave: function () { GB.sfx.hum(0); GB.sfx.bed(null, true); park(); document.getElementById("app").classList.remove("at-night"); }, resize: function () { if (st && size()) redo(); }, panel: function () { if (st && !st.fin) overlay(); },
     update: function (dt) {
       if (!st) return false; dt = Math.min(dt, 0.05); if (dt <= 0.0005) return true; if (st.pause && !document.querySelector(".balloon")) st.pause = false; var A2 = api();
       if (st.uid && A2 && A2.running() && !st.pause && GB.current === scene) {      // 만드는 동안에도 가게는 느리게 움직여요

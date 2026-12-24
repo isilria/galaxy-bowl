@@ -14,3 +14,7 @@
 .sl-ask { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 19px; } .sl-ask span { flex: 1 1 240px; }
 .snd-lab .sl-y, .snd-lab .go { background: linear-gradient(180deg, #ffc981, #ee8a3c); }
 .sl-foot { margin-top: auto; display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; } .sl-tx { flex: 1 1 260px; font-size: 16px; line-height: 1.45; color: #fff; }
+/* 조리 소리 듣기 (js/cook/snd-lab.js). 줄마다 번호와 이름 */
+.cl-row { display: grid; gap: 9px; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); } .cook-lab .sl-how { min-height: 1.4em; color: #ffe08a; } .cl-ver { font-size: 16px; }
+.snd-lab .cl-n { display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 52px; padding: 4px 12px; text-align: left; white-space: normal; font-size: 17px; line-height: 1.2; } .cl-n b { flex: 0 0 30px; font-size: 24px; line-height: 1; text-align: center; }
+.snd-lab .cl-n.on { background: linear-gradient(180deg, #ffc981, #ee8a3c); }

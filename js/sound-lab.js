@@ -57,10 +57,10 @@ GB.sndLab = (function () {
     els.ask = el("div", "sl-ask"); els.q = el("span", "", ""); els.ask.appendChild(els.q); els.ask.appendChild(btn("sl-y", "들렸어요", function () { answer(true); })); els.ask.appendChild(btn("sl-z", "안 들려요", function () { answer(false); })); els.ask.hidden = true; box.appendChild(els.ask);
     els.msg = el("p", "sl-msg", ""); els.msg.setAttribute("aria-live", "polite"); box.appendChild(els.msg);
     var foot = el("div", "sl-foot"), tx = el("div", "sl-tx"); els.ver = el("div", "", ""); els.st = el("div", "", ""); tx.appendChild(els.ver); tx.appendChild(els.st); foot.appendChild(tx);
-    els.up = btn("sl-z", "새 버전 열기", GB.refresh); els.up.hidden = true; foot.appendChild(els.up); foot.appendChild(btn("sl-z", "결과 복사", copy)); box.appendChild(foot);
+    els.up = btn("sl-z", "새 버전 열기", GB.refresh); els.up.hidden = true; foot.appendChild(els.up); foot.appendChild(btn("sl-z", "결과 복사", copy)); foot.appendChild(btn("sl-z", "조리 소리 듣기", function () { cur = 0; if (plain) plain.pause(); els.ask.hidden = true; show(); GB.cookLab.open(host, function () {}); })); box.appendChild(foot);
     host.appendChild(box); ["test1", "test2", "test3"].forEach(function (n) { GB.sfx.ready(n); });
     timer = setInterval(function () { if (cur) heard["s" + cur] = state(); show(); }, 250); show(); look();
   }
   function close(fn) { clearInterval(timer); if (plain) { plain.pause(); plain = null; } GB.sfx.hush(false); GB.sfx.probeEnd(""); if (box) box.remove(); box = null; if (fn) fn(); else location.href = "./"; }
-  return { open: open, on: function () { return !!box; } };
+  return { open: open, on: function () { return !!box || !!GB.cookLab && GB.cookLab.on(); } };
 })();

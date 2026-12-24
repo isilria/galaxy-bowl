@@ -21,7 +21,7 @@ GB.scenes.cook = (function () {
   }
   // 이 동작을 처음부터 (화면을 접거나 펴서 자리가 바뀌었을 때)
   function redo() { if (!st || st.finished) return; if (st.gap > 0) { st.gap = 0; startStep(st.i + 1); return; } var b = JSON.parse(st.snap), lit = st.X.lit; if (st.X.b.bg && b.bg) b.bg.t = st.X.b.bg.t; st.X = mkX(b, st.req, st.brew); st.X.lit = lit; startStep(st.i); }
-  function park() { if (st && st.uid && !st.finished && !st.dead) { st.w0 = K.W; st.X.pos = null; st.X.held = null; GB.sfx.hum(0); parked[st.uid] = st; } }
+  function park() { if (st && st.uid && !st.finished && !st.dead) { st.w0 = K.W; st.X.pos = null; st.X.held = null; GB.sfx.hum(0); GB.sfx.bed(null, true); parked[st.uid] = st; } }
   // 다음으로 만들 주문: 만들다 둔 것 먼저, 그다음 오래 기다린 손님
   function nextId() {
     var ids = Object.keys(parked).concat(GB.nightPark ? GB.nightPark.ids() : []).map(Number);
@@ -70,7 +70,7 @@ GB.scenes.cook = (function () {
     var r = st.X.m.res; if (GB.eve && GB.eve.slip(st, r)) r = "삐끗"; st.results.push(r); if (r === "삐끗") { st.gap = GB.eve.DOZE; return; } if (r) { st.flash = { text: r, t: 0.9 }; if (r === "아쉬움") GB.sfx.play("miss"); }
     if (st.results.length >= st.steps.length) {
       st.finished = true; st.serve = 0; st.sc = stars(st.results); if (st.uid && api()) { api().deliver(st.uid, st.sc, st.X.b.amt); st.delivered = true; }   // 다 되면 바로 배식구로
-      GB.sfx.play("ding"); scene.panel(); finishDish(); return;
+      GB.sfx.bed(null); GB.sfx.play("bell"); scene.panel(); finishDish(); return;
     }
     st.gap = r ? 0.7 : 0.4;
   }
@@ -147,18 +147,18 @@ GB.scenes.cook = (function () {
     var kids = [list]; if (others.length) kids.push(ui.el("div", { class: "sec", text: "다른 주문 (누르면 바꿔 만들어요)" }), ui.el("div", { class: "list" }, others.map(function (t) { return ui.el("div", { class: "list-item" }, [ui.el("span", { class: "grow", text: t.name + (t.req ? " · " + GB.cookAmt.label(t.req) : "") + (parked[t.id] ? " · 만들다 둠" : t.by ? " · " + t.by + " 조리 중" : "") }), ui.button(parked[t.id] ? "이어서" : "만들기", function () { box.close(); switchTo(t.id); }, "small")]); })));
     kids.push(ui.el("div", { class: "sec", text: "조리하는 동안 가게 시간" }), ui.segmented([{ label: "보통", value: false }, { label: "느긋하게", value: true }], !!s.relaxedCook, function (v) { s.relaxedCook = v; GB.state.save(); }));
     var btn = [{ label: "계속 만들기", cls: "primary" }]; if (st.uid && !st.finished) btn.unshift({ label: "지점장에게 맡기기", onClick: function () { st.dead = true; api() && api().giveBack(st.uid); goNextOrShop(); } });
-    st.pause = true; box = ui.balloon({ title: st.name, content: ui.el("div", { class: "b-scroll" }, kids), buttons: btn, onClose: function () { if (st) st.pause = false; } });
+    st.pause = true; GB.sfx.bed(null); box = ui.balloon({ title: st.name, content: ui.el("div", { class: "b-scroll" }, kids), buttons: btn, onClose: function () { if (st) st.pause = false; } });
   }
   function leaveCook() { if (scene._back) { GB.go(scene._back); return; } if (st && st.brew) { if (st.finished) GB.go("potion", { done: st.dish, star: st.sc }); else GB.ui.confirm("그만둘까요?", "넣은 재료는 돌려받지 못해요.", "그만두기", function () { GB.go("potion"); }, "계속 만들기"); return; } GB.go("shop", {}); }
 
   var scene = {
     title: "", assetGroup: "cook",
     enter: function (p) {
-      p = p || {}; st = null; GB.orderRail.reset(); scene._ov = false; scene._back = p.back || null; scene._lv = p.lv || null; GB.ui.setPanel([]); Art.preload();
+      p = p || {}; st = null; GB.cookSnd.ready(); GB.orderRail.reset(); scene._ov = false; scene._back = p.back || null; scene._lv = p.lv || null; GB.ui.setPanel([]); Art.preload();
       if (p.uid && parked[p.uid]) { var x = parked[p.uid]; delete parked[p.uid]; useSt(x); return; }
       var tk = p.uid && api() ? api().ticket(p.uid) : null; useSt(newSt(p.uid, p.brew || p.dish || "dish_float_friedrice", p.name, tk ? tk.req : p.req), true);
     },
-    leave: function () { GB.sfx.hum(0); park(); },
+    leave: function () { GB.sfx.hum(0); GB.sfx.bed(null, true); park(); },
     resize: function () { if (!st) return; if (size() && st.X.m) redo(); },
     panel: function () {
       if (!st) return; GB.ui.setPanel([]); if (st.ui === V.strip && scene._ov) { scene._sig = orderSig(); return; }
