@@ -8,7 +8,7 @@
    GB.bgm.play("eve-waltz") · stop() · fade(ms, 끝나면) · fetch(이름) 미리 받기 · level(0~1) · seek(초) */
 GB.bgm = (function () {
   // 이름, 한 바퀴(초). tools/music/render.py 가 알려 주는 값
-  var LOOP = { "eve-waltz": 88.6957, "eve-chamber": 111.5789, "eve-serenade": 111.6279, "title": 90.0, "day": 94.2857, "market": 58.2353, "tools": 50.8475, "gear": 56.6038, "potion": 74.4828, "hire": 57.6923, "night": 116.8421, "battle": 85.0633 };
+  var LOOP = { "title": 146.765, "day": 67.197, "market": 83.570, "tools": 62.220, "gear": 73.040, "potion": 89.800, "hire": 73.870, "battle": 87.270, "report": 83.175, "evening": 71.955, "late": 66.660 };
   var DIR = "assets/bgm/", els = [], open = false, raw = {}, url = "", cur = null, on = 0, timer = null, kick = null, want = null, lv = 0.5, lag = 0.06, note = "", job = 0, moved = 0, got = {}, fading = 0, soft = null, tu = "", hu = "", pos = {}, used = [];
   function tag() { var a = document.createElement("audio"); a.preload = "auto"; a.setAttribute("playsinline", ""); a.setAttribute("x-webkit-airplay", "deny"); try { a.disableRemotePlayback = true; } catch (e) {} return a; }
   function quiet() { var b = new Uint8Array(844), v = new DataView(b.buffer); [[0, 0x52494646], [8, 0x57415645], [12, 0x666d7420], [36, 0x64617461]].forEach(function (q) { v.setUint32(q[0], q[1]); }); v.setUint32(4, 836, true); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 8000, true); v.setUint32(28, 16000, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); v.setUint32(40, 800, true); return URL.createObjectURL(new Blob([b], { type: "audio/wav" })); }
