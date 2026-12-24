@@ -61,7 +61,7 @@ GB.scenes.battle2 = (function () {
   }
   /* 공격과 마법 전에 포즈를 잡는 장면을 끼워요. 치는 장면은 그대로라 소리와 맞는 순간도 그대로예요.
      연타의 둘째부터, 경계 사격, 불샘 같은 것, 화면 밖 몬스터, 전투 연출을 줄여 둔 차례에는 안 끼워요 */
-  GB.b2pose = /[?&]lab=battle/.test(location.search);      // 아직 시험판에서만 (시험판 첫 화면에서 켜고 끌 수 있어요)
+  GB.b2pose = true;      // 본편도 켬 (0.8.36). 시험판 첫 화면에서는 끄고 견줄 수 있어요
   function poseFor(e) {
     if (!GB.b2pose || e.posed || !/^(hit|crate|magic|skill)$/.test(e.t)) return null; e.posed = true;
     var uid = e.t === "hit" ? e.a : e.u, U = R.get(b.S, uid), v = b.V[uid], fx = pref("btFx", "all"); if (!U || !v || v.alpha <= 0 || fx === "off" || fx === "mine" && b.enemy) return null;
