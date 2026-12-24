@@ -34,7 +34,7 @@ GB.orderRail = (function () {
     var fit = n > 1 ? 1 + Math.max(0, Math.floor((room - full) / (w + GAP) + 0.01)) : 1, more = 0; if (n > fit) { fit = 1 + Math.max(0, Math.floor((room - full - GAP - 42) / (w + GAP))); more = n - fit; }
     var x = x0; list.slice(0, fit).forEach(function (o, i) { var ww = i ? w : Math.min(full, room); out.push({ x: x, w: ww }); x += ww + GAP; }); return { at: out, more: more, end: x, slim: w };
   }
-  function status(o) { return o.req ? GB.cookAmt.label(o.req) : o.cur ? "만드는 중" : o.parked ? "만들다 둠" : o.st === "cook" ? (o.by ? o.by + " 조리 중" : "조리 중") : "기다려요"; }
+  function status(o) { return o.gift ? o.gift + "의 부탁" : o.req ? GB.cookAmt.label(o.req) : o.cur ? "만드는 중" : o.parked ? "만들다 둠" : o.st === "cook" ? (o.by ? o.by + " 조리 중" : "조리 중") : "기다려요"; }
   function fitText(c, s, x, y, w) { c.fillText(s, x, y, w); }
   function ticket(c, o, x, y, w, h, t, z) {
     var a = GB.assets, slim = w < 104, warn = o.ratio <= 0.25 && !o.cur, ink = "#43281a", big = h > 58, ic = Math.min(slim ? w - 12 : w < 136 ? 34 : h * 0.72, h * 0.66), by = y + h - (big ? 14 : 12), bh = big ? 8 : 7; c.save(); c.translate(x + w / 2, y); c.rotate(z || 0); c.translate(-x - w / 2, -y);
@@ -43,8 +43,8 @@ GB.orderRail = (function () {
     a.draw(c, o.dish, slim ? x + w / 2 : x + 5 + ic / 2, y + 5 + (by - y - 5) / 2, ic, ic * 0.9, { shape: "round", fit: true, showId: false });
     if (!slim) {
       var tx = x + ic + 10, tw = x + w - 7 - tx, y1 = y + 6 + (by - y - 6) * 0.3, y2 = y + 6 + (by - y - 6) * 0.76; c.textAlign = "left"; c.textBaseline = "middle"; c.fillStyle = "#3a2010"; c.font = GB.font(big ? 16 : 14.5, 700); fitText(c, o.name, tx, y1, tw);
-      var s = status(o); c.font = GB.font(big ? 15 : 14, 700); if (o.req) { var rw = Math.min(tw, c.measureText(s).width + 10), rh = big ? 19 : 17; c.fillStyle = "#c9452f"; a.roundRect(c, tx - 2, y2 - rh / 2, rw + 2, rh, 7); c.fill(); c.fillStyle = "#fff"; fitText(c, s, tx + 4, y2 + 0.5, rw - 8); } else { c.fillStyle = "#5b3620"; fitText(c, s, tx, y2, tw); }
-    } else if (o.req) { c.beginPath(); c.arc(x + w - 9, y + 11, 8.5, 0, 7); c.fillStyle = "#c9452f"; c.fill(); c.lineWidth = 1.6; c.strokeStyle = "#fff"; c.stroke(); c.fillStyle = "#fff"; c.font = GB.font(14, 700); c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("!", x + w - 9, y + 11.5); }
+      var s = status(o); c.font = GB.font(big ? 15 : 14, 700); if (o.req || o.gift) { var rw = Math.min(tw, c.measureText(s).width + 10), rh = big ? 19 : 17; c.fillStyle = o.gift ? "#5a3796" : "#c9452f"; a.roundRect(c, tx - 2, y2 - rh / 2, rw + 2, rh, 7); c.fill(); c.fillStyle = "#fff"; fitText(c, s, tx + 4, y2 + 0.5, rw - 8); } else { c.fillStyle = "#5b3620"; fitText(c, s, tx, y2, tw); }
+    } else if (o.req || o.gift) { c.beginPath(); c.arc(x + w - 9, y + 11, 8.5, 0, 7); c.fillStyle = o.gift ? "#5a3796" : "#c9452f"; c.fill(); c.lineWidth = 1.6; c.strokeStyle = "#fff"; c.stroke(); c.fillStyle = "#fff"; c.font = GB.font(14, 700); c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("!", x + w - 9, y + 11.5); }
     c.fillStyle = "#dcc49b"; a.roundRect(c, x + 7, by, w - 14, bh, bh / 2); c.fill(); c.fillStyle = o.ratio > 0.5 ? "#4fa85c" : o.ratio > 0.25 ? "#ee8f2c" : "#dd4438"; a.roundRect(c, x + 7, by, Math.max(bh, (w - 14) * Math.min(1, o.ratio)), bh, bh / 2); c.fill(); c.restore();
   }
   // 주문이 나오는 기계. 밀린 주문 수가 적혀 있어요

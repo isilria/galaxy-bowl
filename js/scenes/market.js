@@ -22,10 +22,11 @@ GB.scenes.market = {
     // 오늘 메뉴판 요리에 드는 재료
     var needs = {};
     GB.state.menu().forEach(function (m) { var d = GB.data.DISH[m.dish]; Object.keys(d.need).forEach(function (id) { needs[id] = true; }); });
+    if (GB.reg) Object.keys(GB.reg.wants()).forEach(function (id) { needs[id] = "reg"; });
     var list = ui.el("div", { class: "list" });
     this.goods().forEach(function (g) {
       list.appendChild(ui.el("div", { class: "list-item" + (needs[g.id] ? " hl" : "") }, [
-        ui.el("span", { class: "grow", text: g.name + " " + ui.won(g.price) + " · " + (s.stock[g.id] || 0) + "개" }),
+        ui.el("span", { class: "grow", text: g.name + " " + ui.won(g.price) + " · " + (s.stock[g.id] || 0) + "개" + (needs[g.id] === "reg" ? " · 단골 부탁" : "") }),
         ui.el("span", { class: "btns" }, [
           ui.button("+1", function () { self.buy(g, 1); }, "small"),
           ui.button("+5", function () { self.buy(g, 5); }, "small"),
@@ -47,7 +48,7 @@ GB.scenes.market = {
     ]);
     ui.setPanel([
       ui.title("장보기"),
-      note,
+      note, GB.reg ? GB.reg.prepNote() : null,
       ui.text("오늘 쓴 돈 " + ui.won(s.today.ingredient) + ". 노란 줄은 배운 요리에 들어가는 재료예요."),
       list,
       ui.el("div", { class: "spacer" }),

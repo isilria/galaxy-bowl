@@ -124,7 +124,7 @@ GB.scenes.day = (function () {
     plates = []; tags = [];
     var hot = box || waiting ? null : f.hot, big = view.w > 760 && view.h > 520, u = GB.layout.u(), S0 = GB.layout.safe();
     // 떠 있는 단추(정보표·설정·쪽지·큰 단추)를 피해서 이름표를 놓아요
-    var keep = [{ x: 0, y: 0, w: S0.tlx + 250 * u, h: S0.t + 54 * u }, { x: view.w - S0.r - 58 * u, y: 0, w: S0.r + 58 * u, h: S0.try + 58 * u }, { x: 0, y: view.h - low(), w: view.w, h: low() }, { x: view.w - S0.brx - 200 * u, y: view.h - S0.b - 78 * u, w: S0.brx + 200 * u, h: S0.b + 78 * u }];
+    var keep = [{ x: 0, y: 0, w: S0.tlx + 250 * u, h: S0.t + 54 * u }, { x: view.w - S0.r - 58 * u, y: 0, w: S0.r + 58 * u, h: S0.try + (GB.reg ? 128 : 58) * u }, { x: 0, y: view.h - low(), w: view.w, h: low() }, { x: view.w - S0.brx - 200 * u, y: view.h - S0.b - 78 * u, w: S0.brx + 200 * u, h: S0.b + 78 * u }];
     var hitKeep = function (q) { return keep.filter(function (z) { return q.x < z.x + z.w && z.x < q.x + q.w && q.y < z.y + z.h && z.y < q.y + q.h; })[0]; };
     keys().forEach(function (k) {
       var r = rectOf(k), vx = Math.max(0, Math.min(view.w, r.x + r.w) - Math.max(0, r.x)), vy = Math.max(0, Math.min(view.h, r.y + r.h) - Math.max(0, r.y));
@@ -167,6 +167,7 @@ GB.scenes.day = (function () {
       txt(c, nameOf(q.k), q.x + q.w / 2 + (left ? 11 : -11), q.y + q.h / 2 + 1, 17, true);
     });
   }
+  function regBook(u) { if (GB.reg) u.appendChild(GB.ui.rb("heart", "단골", function () { if (!box && !waiting && !flying && !moving) GB.regUI.book(); }, "sq reg-bk", 25)); return u; }      // 단골 수첩 (단골 시험판)
   function hit(q, x, y, e) { return x >= q.x - e && x <= q.x + q.w + e && y >= q.y - e && y <= q.y + q.h + e; }
 
   // 아침 소식: 소행성대가 열린 날, 고민하는 직원, 쉬어야 하는 사람 (하루 한 번)
@@ -174,6 +175,7 @@ GB.scenes.day = (function () {
     if (s.today.news) return; s.today.news = true;
     var ui = GB.ui, C = GB.crew, L = [], b = C.blue()[0], off = C.team().filter(C.off), J = ui.josa, nm = function (k) { return GB.data.STAFF[k].name; };
     if (GB.trip) GB.trip.news(s, L); else if (s.day >= GB.bdata.AREA.belt.day && !s.tips.belt) { s.tips.belt = true; L.push("도크가 우주선을 고쳐 줬어요! 이제 소행성대에도 갈 수 있어요. 연료비는 한 번에 ₵40이고, 크라그 손님이 좋아하는 재료가 나와요."); }
+    if (GB.reg) GB.reg.news(s, L);
     if (off.length) L.push(J(off.map(nm).join("·"), "은/는") + " 오늘 하루 쉬어요." + (off.indexOf("owner") >= 0 ? " 원정은 못 가고, 저녁 가게는 볼 수 있어요." : ""));
     if (b) L.push(J(nm(b), "이/가") + " “그만둘까…” 하고 중얼거려요. 고용 게시판에서 칭찬이나 직원 식사를 챙겨 주세요.");
     GB.state.save();
@@ -200,7 +202,7 @@ GB.scenes.day = (function () {
       var note = ui.el("button", { type: "button", class: "note", "aria-label": "지점장 안내", onclick: function () { if (!box && !waiting && !flying) G.open(); } }, [ui.el("div", { class: "nf" }, [G.face(), ui.el("b", { text: td.filter(function (q) { return q.done; }).length + "/3" })]), list]);
       ui.setPanel([]);
       ui.setOverlay([
-        ui.el("div", { class: "plate" }, [ui.el("span", { text: s.day + "일차 낮" }), ui.el("b", { text: ui.won(s.cash) })]), ui.utils(false),
+        ui.el("div", { class: "plate" }, [ui.el("span", { text: s.day + "일차 낮" }), ui.el("b", { text: ui.won(s.cash) })]), regBook(ui.utils(false)),
         ui.el("div", { class: "corner-l" }, [note]),
         ui.el("div", { class: "corner-r" }, [ui.rb(f.hot === "market" ? "market" : "ship", f.hot === "market" ? "시장으로 가기" : "원정 나가기", function () { if (box || waiting) return; go(f.hot); }, "wide or", 34)]),
       ]);

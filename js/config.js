@@ -5,7 +5,7 @@ GB.scenes = GB.scenes || {};   // 화면들 (js/scenes/*.js 가 여기에 등록
 
 GB.config = {
   name: "은하 한 그릇",
-  version: "0.7.6",          // 영업 시계와 조리 중 주문표. 새 원정 해 보기(?trip=1), 전투 시험판(?lab=battle)은 그대로
+  version: "0.7.8",          // 새 전투(?trip=1, ?lab=battle)에 무기 여섯, 공격 동작, 빗나간 총알. 본편은 0.7.6 그대로, 단골 시험판(?reg=1)도 그대로
   saveKey: "galaxyBowl.save.v0",
   settingsKey: "galaxyBowl.settings.v0",
   // 그림 파일을 찾을 폴더. 파일 이름 = 에셋 주문서의 ID (예: assets/chr_owner_stand.png)
@@ -23,7 +23,10 @@ GB.config.labBattle = /[?&]lab=battle/.test(window.location.search);
 // 새 원정 해 보기: ?trip=1 (js/battle2/trip.js). 원정이 새 전투 맵으로 바뀐 게임을 저장 자리를 따로 두고 해 봐요. 본편은 그대로예요
 GB.config.trip = /[?&]trip=1/.test(window.location.search) && !GB.config.tryDay;
 if (GB.config.trip) GB.config.saveKey = "galaxyBowl.trip.v0";
-GB.config.weekKey = GB.config.trip ? "galaxyBowl.tripweek.v0" : GB.config.tryDay ? "galaxyBowl.tryweek.v0" : "galaxyBowl.week.v0";
+// 단골 시험판: ?reg=1 (js/regular/). 단골이 오고, 이야기를 들려주고, 부탁을 들어주면 특별 요리를 배워요. 저장 자리가 따로라 본편은 그대로예요
+GB.config.reg = /[?&]reg=1/.test(window.location.search) && !GB.config.tryDay && !GB.config.trip;
+if (GB.config.reg) GB.config.saveKey = "galaxyBowl.reg.v0";
+GB.config.weekKey = GB.config.reg ? "galaxyBowl.regweek.v0" : GB.config.trip ? "galaxyBowl.tripweek.v0" : GB.config.tryDay ? "galaxyBowl.tryweek.v0" : "galaxyBowl.week.v0";
 if (GB.config.lab || GB.config.labBattle) GB.config.saveKey = "galaxyBowl.lab.v0";
 
 // 캔버스 글꼴 (CSS의 --font-body / --font-title 과 같은 순서)

@@ -241,7 +241,7 @@ GB.scenes.settle = (function () {
           ui.el("span", { class: dlt > 0 ? "pos" : dlt < 0 ? "neg" : "", text: (dlt > 0 ? "+" : "") + Math.round(dlt * 10) / 10 })]);
       }));
       var revs = s.today.reviews.slice(-3).reverse().map(function (r) {
-        return ui.el("div", { class: "list-item col" }, [ui.el("div", { class: "small-text", text: D.RACES[r.race].name + " 손님 · " + (r.dish || "") + (r.angry ? " · 화나서 감" : "") }), ui.el("div", { text: "\"" + r.text + "\"" })]);
+        return ui.el("div", { class: "list-item col" }, [ui.el("div", { class: "small-text", text: (r.who ? "단골 " + r.who : D.RACES[r.race].name + " 손님") + " · " + (r.dish || "") + (r.angry ? " · 화나서 감" : "") }), ui.el("div", { text: "\"" + r.text + "\"" })]);
       });
       var done = view.i >= rep.length - 1;
       ui.setPanel([
