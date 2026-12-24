@@ -302,6 +302,7 @@ button { font-family: inherit; color: inherit; margin: 0; cursor: pointer; }
 .g-t .g-rec { color: #b3303f; }
 .g-box { border: 2.5px solid var(--ink); border-radius: 0 0 16px 16px; background: #fffdf6; padding: 12px 10px; display: flex; flex-direction: column; gap: 8px; flex: 0 0 auto; }
 .g-now { background: #ffe9b8; } .g-btns { display: flex; gap: 5px; margin-left: auto; }
+.g-look { width: 132px; height: 150px; flex: 0 0 auto; background: #ffe9b8; border: 3px solid #7a4a2a; border-radius: 18px; }
 .g-tag { font-style: normal; font-size: 13px; font-weight: 700; color: #fff; background: #b5622a; border-radius: 8px; padding: 1px 7px; margin-right: 6px; vertical-align: 1px; } .g-tag.gun { background: #3d6c9e; }
 .g-sub { display: flex; align-items: center; font-size: 14.5px; font-weight: 700; margin-top: 2px; }
 .short .g-tabs { top: -10px; } .short .g-who { gap: 3px; } .short .g-who .gi { width: 38px !important; height: 38px !important; } .short .g-who button.on { padding-right: 11px; } .short .g-stat { font-size: 14.5px; padding: 0; } .short .g-tabs .gi, .short .g-none { display: none; } .short .g-box { padding: 9px 8px; } .at-gear .g-box .who-row > b { margin-left: auto; } .short .g-tabs button { min-height: 42px; } .short .g-tabs button.on { min-height: 47px; }

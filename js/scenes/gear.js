@@ -8,7 +8,7 @@ GB.scenes.gear = (function () {
   function gname(g) { return BD.GEAR[g.id].name + (g.lv ? " +" + g.lv : ""); }
   function upText(slot) { return { w: "공격 +1", a: "방어 +1", x: "체력 +6" }[slot]; }
   function baseName(k, slot) { return slot === "w" ? BD.HERO[k].weapon + " (기본)" : "비어 있음"; }
-  function redraw() { scene.panel(); GB.layout.refreshHud(); GB.stage.requestDraw(); }
+  function redraw() { GB.spr.trim(); scene.panel(); GB.layout.refreshHud(); GB.stage.requestDraw(); }
 
   // 지점장 추천: 갚을 돈을 빼고도 살 수 있는 것 가운데
   function advice() {
@@ -20,10 +20,13 @@ GB.scenes.gear = (function () {
   }
   function buy(id) {
     var ui = GB.ui, G = BD.GEAR[id], s = S(), d = GB.guide.due();
-    if (s.cash < G.cost) { ui.toast("돈이 " + ui.won(G.cost - s.cash) + " 모자라요"); return; }
+    if (s.cash < G.cost) {
+      if (G.out) { ui.balloon({ title: G.name + " " + ui.won(G.cost), content: ui.el("div", { class: "who-top" }, [look(id), ui.el("div", {}, [ui.text(G.text), ui.text("돈이 " + ui.won(G.cost - s.cash) + " 모자라요.")])]), onClose: GB.spr.trim }); return; }      // 옷은 돈이 모자라도 입은 모습을 볼 수 있어요
+      ui.toast("돈이 " + ui.won(G.cost - s.cash) + " 모자라요"); return;
+    }
     var after = s.cash - G.cost, box = ui.balloon({ title: G.name + " " + ui.won(G.cost), content: ui.el("div", { class: "b-col" }, [
-      ui.el("div", { class: "who-top" }, [GB.bart.icon(id, 60), ui.text(G.text)]), after < d.need ? ui.text("사고 나면 " + d.day + "일차까지 " + ui.won(d.need - after) + "을 더 모아야 해요.") : null, ui.text("누가 쓸까요?"),
-      ui.row(people().map(function (k) { return ui.button(BD.HERO[k].name, function () { box.close(); C.wear(C.buyGear(id), k); who = k; GB.sfx.play("buy"); ui.toast(ui.josa(BD.HERO[k].name, "이/가") + " " + ui.josa(G.name, "을/를") + " 갖췄어요!"); redraw(); }, "small primary"); }))]), buttons: [{ label: "안 사기" }] });
+      ui.el("div", { class: "who-top" }, [G.out ? look(id) : GB.bart.icon(id, 60), ui.text(G.text)]), after < d.need ? ui.text("사고 나면 " + d.day + "일차까지 " + ui.won(d.need - after) + "을 더 모아야 해요.") : null, ui.text(G.out ? "누가 입을까요?" : "누가 쓸까요?"),
+      ui.row(people().map(function (k) { return ui.button(BD.HERO[k].name, function () { box.close(); C.wear(C.buyGear(id), k); who = k; GB.sfx.play("buy"); ui.toast(ui.josa(BD.HERO[k].name, "이/가") + " " + ui.josa(G.name, "을/를") + " 갖췄어요!"); redraw(); }, "small primary"); }))]), buttons: [{ label: "안 사기" }], onClose: G.out ? GB.spr.trim : null });
   }
   function setTab(v) { if (tab === v) return; tab = v; GB.sfx.play("tap"); redraw(); }
   function put(g) {                // 가진 것을 고른 사람에게
@@ -36,7 +39,13 @@ GB.scenes.gear = (function () {
     if (s.cash < cost) { ui.toast("돈이 " + ui.won(cost - s.cash) + " 모자라요"); return; }
     ui.confirm(gname(g) + " 강화", ui.won(cost) + "과 " + GB.data.ING[m].name + " 2개로 +" + (g.lv + 1) + "이 돼요. " + upText(slot) + ". 실패는 없어요.", "강화하기", function () { if (C.upgrade(g)) { GB.sfx.play("forge"); ui.toast(gname(g) + "이 됐어요!"); redraw(); } });
   }
-  function kind(id) { var G = BD.GEAR[id]; return G.slot === "w" ? (G.gun ? "총" : "근접") : ""; }
+  function kind(id) { var G = BD.GEAR[id]; return G.slot === "w" ? (G.gun ? "총" : "근접") : G.out ? "옷" : ""; }
+  // 입은 모습 미리 보기 (사기 창). 그림이 올 때까지는 원래 옷
+  function look(id) {
+    var cv = GB.ui.el("canvas", { class: "g-look" }), n = 0, iv; cv.width = 300; cv.height = 340;
+    function paint() { if (n > 3 && !cv.isConnected) { clearInterval(iv); return; } n++; var c = cv.getContext("2d"); if (!c) return; c.clearRect(0, 0, 300, 340); GB.bart.unit(c, { id: BD.HERO[who].id, key: who, side: 0, out: BD.GEAR[id].out }, 150, 318, 236, n / 10, { vx: 0, vy: 1 }); }
+    paint(); iv = setInterval(paint, 100); return cv;
+  }
   function row(id, name, text, fn, right, tag) {
     var ui = GB.ui, x = ui.el("button", { type: "button", class: "list-item who-row" }, [GB.bart.icon(id, 42), ui.el("span", { class: "grow" }, [ui.el("b", {}, [tag ? ui.el("i", { class: "g-tag" + (tag === "총" ? " gun" : ""), text: tag }) : null, document.createTextNode(name)].filter(Boolean)), ui.el("div", { text: text })]), right ? ui.el("b", { text: right }) : null]);
     x.addEventListener("click", fn); return x;
@@ -73,8 +82,8 @@ GB.scenes.gear = (function () {
       }
       sec("살 수 있는 " + word);
       var ids = Object.keys(BD.GEAR).filter(function (id) { return BD.GEAR[id].slot === tab; });
-      (tab === "w" ? ["근접", "총"] : [""]).forEach(function (kd) {
-        if (kd) box.push(ui.el("div", { class: "g-sub" }, [ui.el("i", { class: "g-tag" + (kd === "총" ? " gun" : ""), text: kd }), ui.el("span", { text: kd === "총" ? "멀리서 쏴요. 빗나가면 나무가 상해요" : "바로 옆이나 2칸 앞까지 닿아요" })]));
+      (tab === "w" ? ["근접", "총"] : tab === "a" ? ["", "옷"] : [""]).forEach(function (kd) {
+        if (kd) box.push(ui.el("div", { class: "g-sub" }, [ui.el("i", { class: "g-tag" + (kd === "총" ? " gun" : ""), text: kd }), ui.el("span", { text: kd === "옷" ? "입으면 원정에서 모습이 달라져요" : kd === "총" ? "멀리서 쏴요. 빗나가면 나무가 상해요" : "바로 옆이나 2칸 앞까지 닿아요" })]));
         box.push(ui.el("div", { class: "list" }, ids.filter(function (id) { return kind(id) === kd; }).map(function (id) {
           var G = BD.GEAR[id], n = s.gear.filter(function (q) { return q.id === id; }).length, r = row(id, G.name + (n ? " (" + n + "개 있음)" : ""), G.text, function () { buy(id); }, ui.won(G.cost), id === ad.id ? "추천" : ""); if (id === ad.id) r.classList.add("hl"); if (s.cash < G.cost) r.classList.add("poor"); return r;
         })));

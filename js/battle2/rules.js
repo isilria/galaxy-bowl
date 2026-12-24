@@ -32,10 +32,10 @@ GB.rules2 = (function () {
   // ── 사람·몬스터 만들기 ─────────────────
   // 입은 장비 더하기: rec.gear = { w:{id,lv}, a:{id,lv}, x:{id,lv} }
   function worn(rec) {
-    var o = { atk: 0, def: 0, hp: 0, mv: 0, crit: 0, pick: 0, up: {}, weapon: null, chill: 0, cover1: false }, g = rec.gear || {};
+    var o = { atk: 0, def: 0, hp: 0, mag: 0, res: 0, luk: 0, mv: 0, crit: 0, pick: 0, up: {}, weapon: null, chill: 0, cover1: false }, g = rec.gear || {};
     ["w", "a", "x"].forEach(function (sl) {
       var it = g[sl], d = it && B.GEAR[it.id]; if (!d) return;
-      o.atk += d.atk || 0; o.def += d.def || 0; o.mv += d.mv || 0; o.crit += d.crit || 0; o.pick += d.pick || 0;
+      o.atk += d.atk || 0; o.def += d.def || 0; o.mv += d.mv || 0; o.crit += d.crit || 0; o.pick += d.pick || 0; o.hp += d.hp || 0; o.mag += d.mag || 0; o.res += d.res || 0; o.luk += d.luk || 0;
       if (sl === "w") { o.weapon = d; o.atk += it.lv || 0; o.chill = d.chill || 0; o.up = d.up || {}; } else if (sl === "a") { o.def += it.lv || 0; o.cover1 = !!d.cover1; } else o.hp += 6 * (it.lv || 0);
     });
     return o;
@@ -44,7 +44,7 @@ GB.rules2 = (function () {
     var h = B.HERO[k], lv = rec.lv || 1, tr = rec.traits || {}, g = worn(rec);
     var war = [6, 10].filter(function (l) { return tr[l] === "war"; }).length;
     function up(s) { return Math.round(h[s] + (h.grow[s] || 0) * (lv - 1)); }
-    return { max: up("hp") + war * 15 + g.hp, atk: up("atk") + war * 2 + g.atk, def: up("def") + g.def, mag: up("mag") + war * 2, res: up("res"), spd: up("spd"), luk: up("luk"), mv: h.mv + g.mv, gear: g, apMax: RULE.ap + (lv >= 4 ? 1 : 0) + (lv >= 8 ? 1 : 0),
+    return { max: up("hp") + war * 15 + g.hp, atk: up("atk") + war * 2 + g.atk, def: up("def") + g.def, mag: up("mag") + war * 2 + g.mag, res: up("res") + g.res, spd: up("spd"), luk: up("luk") + g.luk, mv: h.mv + g.mv, gear: g, apMax: RULE.ap + (lv >= 4 ? 1 : 0) + (lv >= 8 ? 1 : 0),
              kiMax: RULE.kiMax + (lv >= 4 ? 1 : 0) + (lv >= 8 ? 1 : 0), magics: h.magic.filter(function (s) { return s.lv <= lv; }).map(function (s) { return s.id; }),
              skills: h.skills.filter(function (s) { return s.lv <= lv; }).map(function (s) { return s.id; }).concat(tr[3] === "war" ? [h.extra] : []) };
   }
@@ -55,7 +55,7 @@ GB.rules2 = (function () {
   function hero(k, rec, hp) {
     var h = B.HERO[k], st = heroStats(k, rec), G = st.gear, wp = G.weapon || h;
     return base({ uid: k, key: k, side: 0, id: h.id, name: h.name, race: h.race, lv: rec.lv || 1, hp: Math.min(st.max, hp == null ? st.max : hp), max: st.max, atk: st.atk, def: st.def, mag: st.mag, res: st.res, luk: st.luk, spd: st.spd, mv: st.mv, elm: h.elm, kind: wp.kind || h.kind, re: wp.re || null, kiMax: st.kiMax, ki: 1, wise: st.magics.indexOf("m2") >= 0 ? RULE.wise : 1, magics: st.magics.filter(function (m) { return m !== "m2"; }),
-                  wpn: rec.gear && rec.gear.w && G.weapon ? rec.gear.w.id : null, w: wp.w, min: wp.min || 0, over1: !!wp.over, crack: !!wp.crack, hits: wp.hits || 1, part: wp.part || 1, scar: wp.scar || null,
+                  wpn: rec.gear && rec.gear.w && G.weapon ? rec.gear.w.id : null, out: rec.gear && rec.gear.a ? GB.wear.outOf(rec.gear.a.id) : null, w: wp.w, min: wp.min || 0, over1: !!wp.over, crack: !!wp.crack, hits: wp.hits || 1, part: wp.part || 1, scar: wp.scar || null,
                   rng: wp.rng, shape: "man", el: wp.el, gun: !!wp.gun, critUp: G.crit, elUp: G.up, chill: G.chill, pick: G.pick, cover1: G.cover1, apMax: st.apMax, skills: st.skills, improv: h.race === "terran" });
   }
   // T(S.tune): 본편 원정에서만 쓰는 조절값 { hp, atk 배수, def, res 더하기, one 한 마리에 재료 하나, node { T, B, P } 한 그루에 달린 수(최대), calm 소란 여유 }. 시험판은 비어 있어요
