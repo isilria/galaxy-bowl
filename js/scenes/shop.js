@@ -852,14 +852,14 @@ GB.makeShop = function (show) {      // show: 시작 화면 뒤에서 저절로 
     rt.floats.forEach(function (f) {
       var c = cellCenter(f.gx, f.gy), hw = ctx.measureText(f.text).width / 2 + 12, y0 = c.y - cam.tw * 1.12 - sayFont() - 18 - bh / 2;
       if (f.t0 == null) f.t0 = f.t;
-      var at = function (d) { var x = Math.max(S.l + hw, Math.min(w - S.r - hw, c.x + d[0])), y = y0 + d[1]; return { x: x, y: y, x0: x - hw, x1: x + hw, y0: y - bh / 2, y1: y + bh / 2 }; };
+      var at = function (d) { var x = Math.max(S.l + hw, Math.min(w - S.r - hw, c.x + d[0])), y = y0 + d[1]; return { x: x, y: y, x0: x - hw, x1: x + hw, y0: y - bh / 2 - 7, y1: y + bh / 2 }; };      // 7: 떠오를 자리까지
       var hit = function (b, list) { return list.some(function (q) { return b.x0 < q.x1 && b.x1 > q.x0 && b.y0 < q.y1 && b.y1 > q.y0; }); };
       if (!f.at) {      // 처음 뜰 때 한 번 자리를 골라요
         var side = hw + 66, low = bh / 2 + sayFont() / 2 + 13, L = [[0, 0], [side, low], [-side, low], [side, 0], [-side, 0], [0, -bh - 3], [side, low + bh + 3], [-side, low + bh + 3]];
         f.at = L.filter(function (d) { return !hit(at(d), bars.concat(put, says)); })[0] || L.filter(function (d) { return !hit(at(d), bars.concat(put)); })[0] || L[1];
       }
       var b = at(f.at), up = Math.min(6, (f.t0 - f.t) * 14); put.push(b);
-      ctx.globalAlpha = Math.min(1, f.t * 2.5); ctx.fillStyle = "rgba(43,26,46,.94)"; ctx.strokeStyle = f.color; GB.assets.roundRect(ctx, b.x0, b.y0 - up, hw * 2, bh, bh / 2); ctx.fill(); ctx.stroke();
+      ctx.globalAlpha = Math.min(1, f.t * 2.5); ctx.fillStyle = "rgba(43,26,46,.94)"; ctx.strokeStyle = f.color; GB.assets.roundRect(ctx, b.x0, b.y - bh / 2 - up, hw * 2, bh, bh / 2); ctx.fill(); ctx.stroke();
       ctx.fillStyle = "#fff"; ctx.fillText(f.text, b.x, b.y - up + 1);
     });
     ctx.restore();
