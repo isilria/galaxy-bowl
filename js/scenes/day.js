@@ -65,10 +65,10 @@ GB.scenes.day = (function () {
   function open(k) {
     if (GB.current !== scene) return;
     var ui = GB.ui, s = GB.state.get(), f = info(), r = rectOf(k);
-    var no = GB.hunt.canJoin("owner"), belt = !GB.trip && s.day >= GB.bdata.AREA.belt.day, fat = GB.crew.cond("owner").fat, hs = GB.crew.applicants();
+    var no = GB.hunt.canJoin("owner"), fat = GB.crew.cond("owner").fat, hs = GB.crew.applicants();
     var T = {
       market: ["시장 가기", (f.lack ? "오늘 손님은 " + f.expect + "명쯤인데 재료는 " + f.have + "접시예요. 모자란 재료를 사고 저녁 영업으로 가요." : "재료는 넉넉해요. 더 사 두고 싶으면 들렀다가 저녁 영업으로 가요."), [["가진 돈", ui.won(s.cash)]], "시장으로 가기"],
-      dock: ["원정 나가기", no ? "지점장이 오늘은 푹 쉬어야 해요. 원정은 내일 가요." : "꼬마 우주선을 타고 재료를 사냥해요. " + (GB.trip ? GB.trip.where(s) : belt ? "배관구역과 소행성대 중에서 골라요." : "소행성대는 8일차에 열려요.") + " 다녀오면 저녁 영업이에요.", [["갈 곳", GB.trip ? GB.trip.count(s) : belt ? "두 곳" : "배관구역"], ["지점장 피로", String(fat)]], no ? "" : "출발하기"],
+      dock: ["원정 나가기", no ? "지점장이 오늘은 푹 쉬어야 해요. 원정은 내일 가요." : "꼬마 우주선을 타고 재료를 사냥해요. " + GB.trip.where(s) + " 다녀오면 저녁 영업이에요.", [["갈 곳", GB.trip.count(s)], ["지점장 피로", String(fat)]], no ? "" : "출발하기"],
       tools: ["조리도구 가게", "화구와 오븐을 큰 걸로 바꾸면 한 번에 더 많이 만들어요. 산 도구는 이사할 때 가져가요. 들렀다가 다른 데도 갈 수 있어요.", [["화구", GB.shops.now("burner").name], ["가진 돈", ui.won(s.cash)]], "들어가기"],
       potion: ["물약 공방", "원정에 가져갈 물약을 만들고 도구를 챙겨요. 들렀다가 다른 데도 갈 수 있어요.", [["가진 것", items() + "개"], ["가진 돈", ui.won(s.cash)]], "들어가기"],
       gear: ["장비 공방", "무기와 옷을 사서 입히고, 사냥 재료로 강화해요. 들렀다가 다른 데도 갈 수 있어요.", [["가진 장비", s.gear.length + "개"], ["가진 돈", ui.won(s.cash)]], "들어가기"],
@@ -171,11 +171,11 @@ GB.scenes.day = (function () {
   function regBook(u) { if (GB.reg) u.appendChild(GB.ui.rb("heart", "단골", function () { if (!box && !waiting && !flying && !moving) GB.regUI.book(); }, "sq reg-bk", 25)); return u; }      // 단골 수첩
   function hit(q, x, y, e) { return x >= q.x - e && x <= q.x + q.w + e && y >= q.y - e && y <= q.y + q.h + e; }
 
-  // 아침 소식: 소행성대가 열린 날, 고민하는 직원, 쉬어야 하는 사람 (하루 한 번)
+  // 아침 소식: 새 원정지가 열린 날, 고민하는 직원, 쉬어야 하는 사람 (하루 한 번)
   function news(s) {
     if (s.today.news) return; s.today.news = true;
     var ui = GB.ui, C = GB.crew, L = [], b = C.blue()[0], off = C.team().filter(C.off), J = ui.josa, nm = function (k) { return GB.data.STAFF[k].name; };
-    if (GB.trip) GB.trip.news(s, L); else if (s.day >= GB.bdata.AREA.belt.day && !s.tips.belt) { s.tips.belt = true; L.push("도크가 우주선을 고쳐 줬어요! 이제 소행성대에도 갈 수 있어요. 연료비는 한 번에 ₵40이고, 크라그 손님이 좋아하는 재료가 나와요."); }
+    GB.trip.news(s, L);
     if (GB.reg) GB.reg.news(s, L);
     if (off.length) L.push(J(off.map(nm).join("·"), "은/는") + " 오늘 하루 쉬어요." + (off.indexOf("owner") >= 0 ? " 지점장 피로가 100까지 쌓여서 오늘은 가게도 원정도 쉬어요. '우리 가게'로 가서 하루를 마쳐요." : ""));
     if (b) L.push(J(nm(b), "이/가") + " “그만둘까…” 하고 중얼거려요. 고용 게시판에서 칭찬이나 직원 식사를 챙겨 주세요.");

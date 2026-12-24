@@ -43,7 +43,7 @@ GB.scenes.gear = (function () {
     title: "", free: true, assetGroup: "gear",
     enter: function () { if (people().indexOf(who) < 0) who = "owner"; this.panel(); },
     panel: function () {
-      var ui = GB.ui, s = S(), g = C.gearOf(who), st = GB.rules.heroStats(who, C.rec(who)), ad = advice(), nodes = [ui.title("장비 공방")];
+      var ui = GB.ui, s = S(), g = C.gearOf(who), st = GB.rules2.heroStats(who, C.rec(who)), ad = advice(), nodes = [ui.title("장비 공방")];
       nodes.push(ui.segmented(people().map(function (k) { return { label: BD.HERO[k].name, value: k }; }), who, function (v) { who = v; redraw(); }));
       nodes.push(ui.text("체력 " + st.max + " · 공격 " + st.atk + " · 방어 " + st.def + " · 걸음 " + st.mv + "칸"));
       nodes.push(ui.el("div", { class: "list" }, ["w", "a", "x"].map(function (sl) {

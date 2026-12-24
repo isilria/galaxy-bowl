@@ -27,7 +27,7 @@ GB.guide = (function () {
     return { day: s.day, ing: expect, second: second, earn: earn, done: {} };
   }
   // 새로 열린 것을 한 번씩 권해요 (해 보면 다시 안 나와요)
-  var DO = { move: "다음 가게로 이사하기", tools: "조리도구 가게 구경하기", potion: "물약 하나 만들어 보기", hire: "고용 게시판에서 직원 구하기", gear: "장비 하나 사 입기", late: "저녁 마치고 심야영업 열어 보기", belt: "소행성대에 다녀오기" };
+  var DO = { move: "다음 가게로 이사하기", tools: "조리도구 가게 구경하기", potion: "물약 하나 만들어 보기", hire: "고용 게시판에서 직원 구하기", gear: "장비 하나 사 입기", late: "저녁 마치고 심야영업 열어 보기", belt: "새 원정지에 다녀오기" };
   function tryNew(s, d) {
     var spare = s.cash - d.need, D = s.did;
     var to = GB.shops.target(); if (to && spare >= to.move + 100) return "move";
@@ -53,7 +53,7 @@ GB.guide = (function () {
     var rq = GB.reg && GB.reg.todo();
     return [
       { text: g.done.ing ? "재료 넉넉히 챙기기" : "재료 " + (g.ing - have) + "접시 더 구하기", done: !!g.done.ing },
-      rq || { text: q.k === "do" ? (GB.trip && q.id === "belt" ? "새 원정지에 다녀오기" : DO[q.id]) : q.k === "sell" ? "새 요리 " + D.DISH[q.id].name + " 팔기" : q.k === "star" ? D.DISH[q.id].name + " 직접 ★3 만들기" : "손님 " + q.n + "명 대접하기", done: !!g.done.second },
+      rq || { text: q.k === "do" ? DO[q.id] : q.k === "sell" ? "새 요리 " + D.DISH[q.id].name + " 팔기" : q.k === "star" ? D.DISH[q.id].name + " 직접 ★3 만들기" : "손님 " + q.n + "명 대접하기", done: !!g.done.second },
       { text: "오늘 " + GB.ui.won(g.earn) + " 남기기", done: !!g.done.earn },
     ];
   }
