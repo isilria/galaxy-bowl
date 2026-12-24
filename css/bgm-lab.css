@@ -1,0 +1,12 @@
+/* 브금 듣기 (js/bgm-lab.js, music.html). 바탕은 css/sound-lab.css */
+.bgm-lab { gap: 8px; }
+.bl-hold { position: sticky; top: calc(-1 * (var(--t, 12px) + 4px)); z-index: 2; display: grid; gap: 8px; padding: 8px 0 10px; background: #1b2142; }
+.bgm-lab .sl-how { min-height: 1.4em; color: #ffe08a; }
+.bl-bar { height: 8px; border-radius: 8px; background: #3a4478; overflow: hidden; } .bl-bar i { display: block; height: 100%; width: 0; border-radius: 8px; background: #ffb458; transition: width .2s linear; }
+.bl-tool { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; } .bl-set { display: flex; align-items: center; gap: 8px; font-size: 17px; } .bl-set > span { white-space: nowrap; }
+.bl-seg { display: flex; border: 3px solid #5b3620; border-radius: 14px; overflow: hidden; background: #f6e6c8; }
+.snd-lab .bl-seg button { min-height: 44px; padding: 2px 11px; border: 0; border-radius: 0; box-shadow: none; background: none; font-size: 16px; } .snd-lab .bl-seg button:active { transform: none; } .snd-lab .bl-seg button + button { border-left: 2px solid #cfae86; } .snd-lab .bl-seg button.on { background: linear-gradient(180deg, #ffc981, #ee8a3c); }
+.snd-lab .bl-seam { min-height: 44px; font-size: 16px; } .snd-lab .bl-seam:disabled { opacity: .55; cursor: default; }
+.bl-h { margin: 6px 0 0; font-family: var(--font-title); font-size: 22px; font-weight: 400; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; } .bl-h small { font-family: "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif; font-size: 16px; font-weight: 700; color: #ffe08a; }
+.snd-lab .bl-n { min-height: 62px; } .bl-n span { display: grid; gap: 1px; } .bl-n strong { font-size: 19px; } .bl-n em { font-style: normal; font-size: 16px; }
+@media (max-width: 520px) { .bl-set { flex: 1 1 100%; flex-direction: column; align-items: stretch; gap: 4px; } .bl-seg button { flex: 1; } .snd-lab .bl-seg button { padding: 2px 4px; } }

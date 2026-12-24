@@ -1,0 +1,31 @@
+// 브금 시험: node tests/bgm/run.js  (ffmpeg 필요)
+// 1) 크기를 고친 mp3 가 그만큼 작아지나  2) 되풀이가 제때 이어지나, 멈춤·숨기기·크기·늦은 받기  3) 효과음과 크기 견주기
+const fs = require("fs"), vm = require("vm"), path = require("path"), { execFileSync } = require("child_process"), R = path.join(__dirname, "../..");
+let bad = 0; const ok = (n, c, x) => { if (!c) bad++; console.log(c ? "통과" : "실패", n, x === undefined ? "" : JSON.stringify(x)); };
+let now = 0, timers = [], tid = 0; const LAT = +process.env.LAT || 80;      // <audio> 가 이만큼(ms) 늦게 나는 폰
+const setT = (f, ms, every) => { timers.push({ id: ++tid, at: now + Math.max(0, ms || 0), f, every }); return tid; }, clr = id => { timers = timers.filter(t => t.id !== id); };
+const tickAll = async ms => { const end = now + ms; for (;;) { await null; await null; await null; await null; const t = timers.filter(t => t.at <= end).sort((a, b) => a.at - b.at)[0]; if (!t) break; now = Math.max(now, t.at); if (t.every) t.at = now + t.every; else clr(t.id); t.f(); } now = end; await null; };
+const log = [], LEN = {}, blobs = {}; let bid = 0, LOOPS;
+class A { constructor() { this.paused = true; this._t = 0; this.src = ""; this.n = ++A.c; } get dur() { return blobs[this.src] ? blobs[this.src].len : 0.05; } get currentTime() { return this.paused ? this._t : Math.min(this.dur, this._t + Math.max(0, now - this.s) / 1000); } set currentTime(v) { this._t = v; this.s = now; } load() { this._t = 0; this.paused = true; } setAttribute() {}
+  play() { if (this.paused) { this.paused = false; this.s = now + LAT; } log.push(["play", this.n, now, +this._t.toFixed(2), this.src]); setT(() => this.onplaying && this.onplaying(), LAT); return Promise.resolve(); } pause() { if (!this.paused) { this._t = this.currentTime; this.paused = true; log.push(["pause", this.n, now]); } } } A.c = 0;
+const L = {}, doc = { hidden: false, createElement: () => new A(), addEventListener: (k, f) => (L[k] = L[k] || []).push(f) }, fire = k => (L[k] || []).forEach(f => f({}));
+let slow = 0; const win = { GB: { config: { version: "t" } }, document: doc, window: null, performance: { now: () => now }, setTimeout: (f, m) => setT(f, m), clearTimeout: clr, setInterval: (f, m) => setT(f, m, m), clearInterval: clr, Blob: class { constructor(p, o) { this.p = p[0]; this.o = o; } }, URL: { createObjectURL: b => { const u = "blob:" + ++bid; blobs[u] = { b, len: b.o.type === "audio/mpeg" ? b.p.length * 8 / 112000 : .05 }; return u; }, revokeObjectURL: u => { blobs[u] && (blobs[u].gone = true); } },
+  fetch: u => new Promise(r => setT(() => { const b = fs.readFileSync(path.join(R, u.split("?")[0])); r({ ok: true, arrayBuffer: () => Promise.resolve(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)) }); }, slow)), Math, Object, Uint8Array, Float32Array, DataView, ArrayBuffer, Promise, Error, console, addEventListener: () => {} }; win.window = win;
+vm.createContext(win); vm.runInContext(fs.readFileSync(path.join(R, "js/bgm.js"), "utf8"), win); const B = win.GB.bgm;
+const rms = f => { const o = execFileSync("ffmpeg", ["-v", "error", "-i", f, "-ac", "1", "-f", "f32le", "-"], { maxBuffer: 1 << 28 }), d = new Float32Array(o.buffer, o.byteOffset, o.length >> 2); let s = 0; for (const x of d) s += x * x; return [10 * Math.log10(s / d.length), d.length / 44100]; };
+(async () => {
+  for (const n of B.names()) ok("파일 " + n, fs.existsSync(path.join(R, "assets/bgm", n + ".mp3")));
+  for (const n of ["eve-waltz", "battle"]) { const f = fs.readFileSync(path.join(R, "assets/bgm", n + ".mp3")), ab = f.buffer.slice(f.byteOffset, f.byteOffset + f.length), z = B._gain(ab, -4), p = "/tmp/bgm-gain.mp3"; fs.writeFileSync(p, z.b); const a = rms(path.join(R, "assets/bgm", n + ".mp3")), b = rms(p); ok(n + " 크기 -6.02dB 로", Math.abs(b[0] - a[0] + 6.02) < 0.1, [+(b[0] - a[0]).toFixed(3), z.n + "조각"]); ok(n + " 길이 그대로", a[1] === b[1], +a[1].toFixed(2)); const same = B._gain(ab, 0).b; ok(n + " 0단계는 똑같음", Buffer.compare(Buffer.from(same), f) === 0); }
+  for (const n of B.names()) {      // 바퀴마다 이어지는 때
+    log.length = 0; B.play(n); await tickAll(50); const loop = B.loop(n) * 1000; await tickAll(loop * 3 + 3000); const s = log.filter(q => q[0] === "play" && q[4] && blobs[q[4]].b.o.type === "audio/mpeg"), d = s.slice(1).map((q, i) => q[2] - s[i][2] - loop); const both = s.slice(1).every((q, i) => q[1] !== s[i][1]);
+    ok(n + " 세 바퀴 이어짐", s.length === 4 && both && d.every(x => Math.abs(x) < 100), d.map(x => Math.round(x))); B.stop(); await tickAll(6000);
+  }
+  B.play("market"); await tickAll(20000); doc.hidden = true; fire("visibilitychange"); const t = B.now().t; ok("숨으면 멈춤", B._els().every(a => a.paused), +t.toFixed(1)); await tickAll(60000); doc.hidden = false; fire("visibilitychange"); await tickAll(500); ok("돌아오면 그 자리부터", Math.abs(B.now().t - t) < 1 && B.now().going, +B.now().t.toFixed(1));
+  B.level(1); await tickAll(200); ok("크기를 바꿔도 그 자리", Math.abs(B.now().t - t) < 2 && B.now().going, +B.now().t.toFixed(1)); B.stop(); ok("멈춤", B._els().every(a => a.paused) && !B.now());
+  slow = 3000; win.GB.bgm.play("hire"); await tickAll(500); B.play("tools"); await tickAll(8000); ok("늦게 온 앞 곡이 끼어들지 않음", B.now().name === "tools"); B.play("gear"); await tickAll(300); B.stop(); await tickAll(5000); ok("받는 중에 멈추면 안 나옴", !B.now() && B._els().every(a => a.paused));
+  // 효과음과 견주기: 같은 크기 설정(0.6)에서 나가는 크기
+  const reg = {}; const w2 = { GB: { sfx: { add: m => Object.assign(reg, m), seg() {} } }, Math, Float32Array, Object, Int32Array }; w2.window = w2; vm.createContext(w2); vm.runInContext(fs.readFileSync(path.join(R, "js/cook/snd.js"), "utf8"), w2);
+  const db = (d, k) => { let s = 0; for (const x of d) s += x * x * k * k; return +(10 * Math.log10(s / d.length)).toFixed(1); }, pk = (d, k) => { let m = 0; for (const x of d) m = Math.max(m, Math.abs(x) * k); return +(20 * Math.log10(m)).toFixed(1); };
+  console.log("효과음 크기(보통)", Object.keys(reg).filter(k => /^(bed_pan[135]|bed_boil3|bell|cut_leaf|turn|sear|plate)$/.test(k)).map(k => { const d = reg[k].gen(0); return k + " " + db(d, .75) + "/" + pk(d, .75); }).join("  "), "\n브금 크기(보통 -7.5dB)", B.names().map(n => n + " " + (rms(path.join(R, "assets/bgm", n + ".mp3"))[0] - 7.5).toFixed(1)).join("  "));
+  console.log("실패", bad); process.exit(bad ? 1 : 0);
+})();
