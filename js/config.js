@@ -5,7 +5,7 @@ GB.scenes = GB.scenes || {};   // 화면들 (js/scenes/*.js 가 여기에 등록
 
 GB.config = {
   name: "은하 한 그릇",
-  version: "0.7.1",          // 탑뷰 직접 조리 21가지, 3D 조리 그림, 재료 양과 손님 부탁
+  version: "0.7.2",          // 전투 시험판(?lab=battle). 본편은 0.7.1 그대로
   saveKey: "galaxyBowl.save.v0",
   settingsKey: "galaxyBowl.settings.v0",
   // 그림 파일을 찾을 폴더. 파일 이름 = 에셋 주문서의 ID (예: assets/chr_owner_stand.png)
@@ -18,7 +18,9 @@ GB.config.tryDay = Math.min(27, +((/[?&]try=(\d+)/.exec(window.location.search) 
 if (GB.config.tryDay) GB.config.saveKey = "galaxyBowl.try.v0";
 // 조작 시험판: ?lab=1 (js/lab.js). 여기도 저장 자리가 따로예요
 GB.config.lab = /[?&]lab=1/.test(window.location.search);
-if (GB.config.lab) GB.config.saveKey = "galaxyBowl.lab.v0";
+// 전투 시험판: ?lab=battle (js/lab-battle.js, js/battle2/). 본편 전투는 그대로예요
+GB.config.labBattle = /[?&]lab=battle/.test(window.location.search);
+if (GB.config.lab || GB.config.labBattle) GB.config.saveKey = "galaxyBowl.lab.v0";
 
 // 캔버스 글꼴 (CSS의 --font-body / --font-title 과 같은 순서)
 GB.FONT_BODY = '"SebangGothic", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif';
