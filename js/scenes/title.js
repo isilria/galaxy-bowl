@@ -6,27 +6,30 @@ GB.scenes.title = {
   enter: function () { this.panel(); },
   // 이어 하기를 누르면 가게 될 날 (보고까지 끝난 날이면 다음 날)
   book: function () {
-    var s = GB.state.get(), R = GB.state.RULES, day = s.settledDay === s.day ? s.day + 1 : s.day;
+    var s = GB.state.get(), R = GB.state.RULES, end = GB.chap.over() && (!s.chap || s.chap.day === s.day), day = s.settledDay === s.day && !end && !s.failed ? s.day + 1 : s.day;
     var due = R.dueDays.filter(function (d) { return d >= day; })[0];
-    return { day: day, where: s.exp ? "원정" : s.today.eveDone && s.settledDay !== s.day ? "밤" : "낮", cash: s.cash, repaid: s.repaid, total: R.debtTotal,
-             due: due ? due + "일차 · " + GB.ui.won(R.duePay[due]) : R.lastDay + "일차 · " + GB.ui.won(R.debtTotal - s.repaid) };
+    return { end: end, day: day, where: s.exp ? "원정" : s.today.eveDone && s.settledDay !== s.day ? "밤" : "낮", cash: s.cash, repaid: s.repaid, total: R.debtTotal,
+             due: due ? due + "일차 · " + GB.ui.won(R.duePay[due]) : s.repaid >= R.debtTotal ? "다 갚았어요" : R.lastDay + "일차 · " + GB.ui.won(R.debtTotal - s.repaid) };
   },
   panel: function () {
     var ui = GB.ui, has = GB.state.hasSave(), R = GB.state.RULES, b = this.book();
     function row(k, v) { return ui.el("div", { class: "ledger-row" }, [ui.el("span", { text: k }), ui.el("b", { text: v })]); }
     function cont() {
       GB.state.load();
-      var s = GB.state.get();
-      if (s.settledDay === s.day) GB.state.newDay();     // 보고까지 끝난 날이면 다음 날 아침부터
+      var s = GB.state.get(), set = s.settledDay === s.day;
+      if (set && s.failed) { GB.go(GB.chap.over() ? "chapter" : "settle"); return; }      // 가게를 잃은 저장: 어디서부터 다시 할지 골라요
+      if (GB.chap.over() && (!s.chap || !s.chap.seen || s.chap.day === s.day)) { GB.go("chapter"); return; }      // 1장이 끝난 저장: 도크의 장부로
+      if (set) GB.state.newDay();     // 보고까지 끝난 날이면 다음 날 아침부터
       GB.go(s.exp ? "hunt" : s.today.eveDone ? "shop" : "day");                     // 원정 중이었으면 그 방 앞부터
     }
     function begin() { GB.state.reset(); GB.go("day"); }
     ui.setPanel([
-      ui.el("div", { class: "ledger-head" }, [ui.el("span", { text: "우리 가게 장부" }), has ? ui.el("span", { class: "day", text: b.day + "일차 " + b.where }) : null]),
+      ui.el("div", { class: "ledger-head" }, [ui.el("span", { text: "우리 가게 장부" }), has ? ui.el("span", { class: "day", text: b.end ? "1장 끝" : b.day + "일차 " + b.where }) : null]),
     ].concat(has ? [
       row("가진 돈", ui.won(b.cash)),
       row("갚은 빚", ui.won(b.repaid) + " / " + ui.won(b.total)),
-      row("다음 갚는 날", b.due),
+      b.repaid < b.total ? row("다음 갚는 날", b.due) : null,
+      GB.state.get().best ? row("별 최고 기록", GB.chap.stars(GB.state.get().best.n)) : null,
       ui.el("div", { class: "ledger-bar" }, [ui.el("i", { style: "width:" + Math.min(100, b.repaid / b.total * 100) + "%" })]),
     ] : [
       ui.el("div", { class: "ledger-text", text: "지점장과 함께 4주 안에 가게 빚을 모두 갚아요." }),

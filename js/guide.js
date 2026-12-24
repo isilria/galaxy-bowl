@@ -8,7 +8,7 @@ GB.guide = (function () {
   // 다음 갚는 날과 그날 필요한 돈 (빚 + 임대료 + 주급)
   function due() {
     var s = S(), R = GB.state.RULES, C = GB.crew, d = R.dueDays.filter(function (x) { return x >= s.day; })[0];
-    var day = d || Math.max(R.lastDay, s.day), q = C.dueOn(day), bills = C.bills(day), other = bills.reduce(function (a, b) { return a + b.v; }, 0), need = q.debt + q.fee + other;
+    var day = d || (s.repaid >= R.debtTotal ? Math.ceil(s.day / 7) * 7 : Math.max(R.lastDay, s.day)), q = C.dueOn(day), bills = C.bills(day), other = bills.reduce(function (a, b) { return a + b.v; }, 0), need = q.debt + q.fee + other;
     if (s.settledDay === s.day && day === s.day) return { day: day, need: 0, more: 0, left: 0, debt: q.debt, fee: q.fee, bills: bills };
     return { day: day, left: day - s.day, need: need, more: Math.max(0, need - s.cash), debt: q.debt, fee: q.fee, bills: bills };
   }

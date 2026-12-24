@@ -12,7 +12,7 @@ GB.go = function (name, params) {
     if (GB.current && GB.current.leave) GB.current.leave();
     GB.current = next;
     GB.currentName = name;
-    app.classList.toggle("at-title", name === "title"); app.classList.toggle("at-hunt", name === "hunt"); app.classList.toggle("at-day", name === "day"); ["hire", "gear", "tools", "potion", "settle", "market", "shop", "cook"].forEach(function (k) { app.classList.toggle("at-" + k, name === k); });
+    app.classList.toggle("at-title", name === "title"); app.classList.toggle("at-hunt", name === "hunt"); app.classList.toggle("at-day", name === "day"); ["hire", "gear", "tools", "potion", "settle", "market", "shop", "cook", "chapter"].forEach(function (k) { app.classList.toggle("at-" + k, name === k); });
     GB.ui.setOverlay([]); GB.ui.setPanel([]);
     if (GB.guide) GB.guide.hud(name);
     GB.assets.preload(next.assetGroup);
