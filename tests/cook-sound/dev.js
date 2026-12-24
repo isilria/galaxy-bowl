@@ -32,6 +32,8 @@ module.exports = async function (root, o) {
   }
   T = await make(root, Object.assign({ w: 844, h: 390 }, o)); Object.defineProperty(JS.prototype, "window", D0);
   T.rec = rec; T.R = R;
+  // 맥 견본 소리(js/snd/real.js)까지 끼운 채로 시험해요. OLD=1 이면 못 받았을 때처럼 빚은 소리로
+  if (!process.env.OLD) { const b = require("child_process").execFileSync("ffmpeg", ["-v", "error", "-i", root + "/assets/snd/real.mp3", "-ar", "44100", "-ac", "1", "-f", "f32le", "-"], { maxBuffer: 1e8 }); T.real = new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); if (!o.noReal && !T.GB.sndReal.use(T.real)) throw new Error("견본 자리를 못 찾음"); }
   // a~b(ms) 사이에 나간 소리를 섞어요. only: "bed" 면 이어지는 소리만
   T.mix = (a, b, only) => { const n = Math.round((b - a) / 1000 * R), out = new Float32Array(n); rec.forEach(r => { if (only === "bed" && !r.bed) return; const s = Math.round((r.t0 - a) / 1000 * R), e = r.t1 == null ? 1e12 : Math.round((r.t1 - a) / 1000 * R); let k = r.g; for (let i = Math.max(0, -s); i < r.d.length; i++) { const j = s + i; if (j >= n || j >= e) break; if (r.env && (i & 63) === 0 || i === Math.max(0, -s)) k = r.env ? r.g * r.env.at(a + j / R * 1000) : r.g; out[j] += r.d[i] * k; } }); return out; };
   T.db = (a, b, only) => { const d = T.mix(a, b, only); let s = 0; for (const x of d) s += x * x; return 10 * Math.log10(s / d.length + 1e-12); };

@@ -1,4 +1,4 @@
-/* 효과음 듣기 — 게임 효과음을 번호로 하나씩 눌러 들어 보는 목록 (1~24 조리는 0.8.16, 25부터는 0.8.17, 131부터 말소리는 0.8.22, 인계서 0-39, 0-43)
+/* 효과음 듣기 — 게임 효과음을 번호로 하나씩 눌러 들어 보는 목록 (1~24 조리는 0.8.16, 25부터는 0.8.17, 131부터 말소리는 0.8.22, 고기 굽기·대파·우주선·계란·따르기·튜브는 0.8.23에 맥 견본으로 바꿈, 인계서 0-39, 0-43, 0-44)
    여는 법: 설정의 '효과음 듣기', 소리 시험 화면의 같은 단추, 또는 주소 sound.html?cook=1
    열려 있는 동안 영업은 멈춰요 (js/stage.js 가 GB.sndLab.on() 을 봐요). 번호는 사용자가 "몇 번이 아쉽다"고 말할 이름이라, 순서를 바꾸지 말고 새것은 뒤에 붙여요 */
 GB.cookLab = (function () {
@@ -13,17 +13,17 @@ GB.cookLab = (function () {
     ["팬 굽기 처음부터 끝까지", function () { hit(0, "ignite"); hit(750, "sear"); bed(700, "bed_pan1"); bed(1100, "bed_pan2"); bed(2600, "bed_pan3"); hit(3600, "rattle"); hit(3900, "rattle"); hit(5000, "turn"); bed(5600, "bed_pan4"); hit(7000, "turn"); bed(8600, "bed_pan5"); bed(11200, "bed_pan2"); bed(11600, "bed_pan1"); bed(12000, null); return 12900; }],
     ["약한 불 지글지글", hold("bed_pan1", 4500)], ["센 불 치지지직", hold("bed_pan3", 4500)], ["노릇노릇, 더 거칠게", hold("bed_pan4", 4500)], ["타기 직전 타닥타닥", hold("bed_pan5", 4500)],
     ["재료 넣는 순간 촤아", four("sear", 1500, 2)], ["뒤집기 휙, 치이익", four("turn", 1100, 3)], ["꾹 누르기 치이이익", four("press", 1400, 2)], ["팬 흔들기 촤르륵", four("rattle", 420)],
-    ["파, 고추 썰기", four("cut_leaf", 260, 6)], ["감자 썰기", four("cut_hard", 300, 5)], ["고기 썰기", four("cut_meat", 380)], ["빵 썰기", four("cut_bread", 450)], ["으깨기", four("mash", 300, 5)],
+    ["파, 고추 썰기", four("cut_leaf", 260, 9)], ["감자 썰기", four("cut_hard", 300, 6)], ["고기 썰기", four("cut_meat", 380)], ["빵 썰기", four("cut_bread", 450)], ["으깨기", four("mash", 300, 5)],
     ["튀기기: 넣고, 바삭, 건지기", function () { hit(0, "dropin"); bed(150, "bed_fry1"); bed(3600, "bed_fry2"); bed(6600, null); hit(7500, "basket"); hit(7750, "basket"); return 8300; }],
     ["약하게 끓기", hold("bed_boil1", 4500)], ["펄펄 끓기", hold("bed_boil3", 4500)], ["돌솥 자글자글, 꾹", function () { bed(0, "bed_stone1"); bed(2600, "bed_stone2"); hit(3900, "press"); bed(3900, "bed_stone1"); bed(6400, null); return 7300; }],
     ["꼬치 석쇠", function () { hit(0, "sear", 0.8); bed(150, "bed_grill1"); hit(2600, "turn"); hit(4300, "flare"); bed(4300, "bed_grill2"); bed(6400, "bed_grill1"); bed(8000, null); return 8900; }],
     ["긁어 담기", four("scrape", 330)], ["붓기", four("pour", 420, 3)], ["재료 놓기, 접시 놓기", function () { hit(0, "put"); hit(350, "put"); hit(700, "put"); hit(1300, "plate"); hit(1900, "plate"); return 2500; }],
-    ["완성 종", four("bell", 1600, 1)], ["불 켜기, 달걀, 젓기, 소스", function () { hit(0, "ignite"); hit(1100, "egg"); hit(1700, "egg"); hit(2400, "stir"); hit(2850, "stir"); hit(3600, "squirt"); hit(3900, "squirt"); return 4500; }]];
+    ["완성 종", four("bell", 1600, 1)], ["불 켜기, 달걀, 젓기, 소스", function () { hit(0, "ignite"); [1100, 1800, 2500].forEach(function (z) { hit(z, "egg"); }); hit(3300, "stir"); hit(3750, "stir"); [4400, 4750, 5100, 5450, 5800, 6150].forEach(function (z) { hit(z, "squirt"); }); return 6900; }]];
   /* 25번부터: [묶음 이름] 다음에 [이름, "소리 소리*번 소리@크기"]. *번이 없으면 가짓수만큼(적어도 두 번) 들려줘요. bed_ 는 이어지는 소리 */
   var MORE = [
     ["단추와 알림"], ["톡 고르기", "tap*4"], ["단추 누르기", "btn*3"], ["풍선창 열기, 닫기", "open close open close"], ["안 돼요 툭툭", "no*2"], ["알림 글 뜰 때", "notice*2"], ["화면 넘기기", "whoosh*3"], ["장부 넘기기, 연필", "page*2 pencil*3"], ["이야기 넘기기", "say*4"],
     ["잘함, 완벽, 아쉬움", "good perfect miss"], ["'지금' 신호", "cue*3"], ["별 하나, 둘, 셋", "star1 star2 star3"], ["접시 내기", "dish*2"], ["돈 들어오는 소리", "coin*3"], ["물건 사기", "buy*2"],
-    ["낮과 가게 밖"], ["새 하루", "morning"], ["우주선 떠나기 (시동, 떠오르기, 멀리)", "ship_go*1"], ["원정 출발, 날아가서 내려앉기", "ship_fly*1"], ["돌아와 내려앉기", "ship_land*1"], ["이삿짐 옮기기", "boxes*1"], ["장비 끼우기", "equip*2"], ["장비 강화", "forge*1"], ["조리도구 들이기", "install*1"], ["물약 만들기", "potion*1"], ["새 직원, 새 요리", "join learn"], ["단골이 왔어요", "heart*1"],
+    ["낮과 가게 밖"], ["새 하루", "morning"], ["우주선 떠나기 (시동, 떠오르기, 멀리)", "ship_go*3"], ["원정 출발, 날아가서 내려앉기", "ship_fly*3"], ["돌아와 내려앉기", "ship_land*1"], ["이삿짐 옮기기", "boxes*1"], ["장비 끼우기", "equip*2"], ["장비 강화", "forge*1"], ["조리도구 들이기", "install*1"], ["물약 만들기", "potion*1"], ["새 직원, 새 요리", "join learn"], ["단골이 왔어요", "heart*1"],
     ["저녁 영업"], ["영업 시작, 끝", "shop_open shop_close"], ["심야 등불 켜기", "lantern*1"], ["마지막 손님 종", "last*1"], ["손 흔들어 부르기", "call*2"], ["손님 들어옴, 나감", "door_in*2 door_out*2"], ["의자에 앉기", "chair*3"], ["새 주문", "order*2"], ["요리 다 됐어요", "ready*2"], ["손님 앞에 놓기", "serve*2"], ["그릇 치우기", "dishes*2"], ["먹기: 테란, 크라그, 루미나", "eat_terran eat_krag eat_lumina"], ["후루룩", "slurp*2"],
     ["기쁨: 테란, 크라그, 루미나", "happy_terran happy_krag happy_lumina"], ["화남: 테란, 크라그, 루미나", "angry_terran angry_krag angry_lumina"], ["한숨", "sigh*2"], ["아직이야? 재촉", "hurry*2"], ["연속 5, 연속 10", "combo5 combo10"], ["자리 닦기, 반짝", "wipe*4 shine"], ["물 따라 주기", "water*2"], ["연기, 탔어요", "smoke burnt"], ["하품, 삐끗", "yawn slip"],
     ["조리 더하기"], ["거품기, 문지르기", "whisk*3 rub*3"], ["뚝 끊기, 톡 터뜨리기", "snap*3 pop*3"], ["주무르기, 씻기", "squish*3 scrub*3"], ["뿌리기, 바르기", "sprinkle*3 brush*3"], ["얼음 갈기, 얼리기", "shave*3 frost"], ["오븐 굽는 동안", "bed_oven1"], ["오븐 타이머", "timer*1"], ["헛손질", "whiff*2"],
