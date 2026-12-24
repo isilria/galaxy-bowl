@@ -36,7 +36,11 @@ GB.cookLab = (function () {
     ["도장과 하루 보고"], ["도장 쾅", "stamp*2"], ["장부 덮기", "book*2"], ["별 셋 팡파르", "fanfare*1"],
     ["가스레인지"], ["레버 돌려 불 켜기", function () { [0, 1700].forEach(function (z) { hit(z, "gasknob"); hit(z + 70, "gastick"); hit(z + 190, "gastick"); hit(z + 310, "gastick"); hit(z + 380, "ignite"); }); return 3200; }],
     ["말소리"], talk("owner", "지점장", "주인님, 12일차 보고드려요. 손님 23명이 드시고 가셨고, 640 벌었어요. 오늘 최고 연속은 네 번이에요!", 38), talk("dok", "도크", "나는 소금 바다에서 자랐네. 일이 끝나면 다 같이 운석 갑각을 소금에 묻어 구워 먹었지.", 32), talk("opal", "오팔", "어릴 적 빛의 밤에는 얼음을 곱게 갈아 꿀을 뿌려 먹었어요. 입안에서 색이 바뀌었죠.", 34),
-    talk("nari", "나리"), talk("dodam", "도담"), talk("rock", "바위돌"), talk("pebble", "조약돌"), talk("ciel", "시엘"), talk("bandi", "반디"), talk("terran", "테란 손님", "캬, 하루 피로가 싹 가시네요! 한 잔 더 할까…"), talk("krag", "크라그 손님", "크하하! 이 맛이지! 술이 술술 들어가네!"), talk("lumina", "루미나 손님", "반짝반짝, 마음까지 녹아요. 딱 제 취향이에요!")];
+    talk("nari", "나리"), talk("dodam", "도담"), talk("rock", "바위돌"), talk("pebble", "조약돌"), talk("ciel", "시엘"), talk("bandi", "반디"), talk("terran", "테란 손님", "캬, 하루 피로가 싹 가시네요! 한 잔 더 할까…"), talk("krag", "크라그 손님", "크하하! 이 맛이지! 술이 술술 들어가네!"), talk("lumina", "루미나 손님", "반짝반짝, 마음까지 녹아요. 딱 제 취향이에요!"),
+    ["전투: 기합과 신음"]].concat([["owner", "지점장"], ["nari", "나리"], ["rock", "바위돌"], ["ciel", "시엘"]].reduce(function (o, h) { return o.concat([["a", "공격"], ["m", "마법"], ["h", "맞을 때"], ["k", "쓰러질 때"]].map(function (a) { return [h[1] + " " + a[1], cries([h[0] + "_" + a[0]], 3)]; })); }, []))
+    .concat([["rat", "배관쥐"], ["shroom", "포자 버섯몬"], ["snail", "녹슨 달팽이"], ["toad", "증기 두꺼비"], ["crab", "바위게"], ["dillo", "자갈 아르마딜로"], ["pepper", "용암 고추 요정"], ["rabbit", "먼지 토끼"]].map(function (m) { return [m[1] + " 공격, 맞을 때", cries([m[0] + "_a", m[0] + "_h"], 1)]; }));
+  // 기합과 신음 (js/snd/cry.js). 이 화면을 열 때 받아요
+  function cries(names, n) { return function () { if (GB.sndCry.state() !== "준비됨") { GB.sndCry.load(); msg.textContent = "소리를 받는 중이에요. 조금 뒤에 다시 눌러 주세요."; return 400; } var t = 0; names.forEach(function (k) { for (var i = 0; i < n; i++) { hit(t, "cry_" + k); t += GB.sfx._debug().reg["cry_" + k].len * 1000 + 260; } }); return t + 200; }; }
   // 인물의 말소리 (js/snd/voice.js). 글이 없으면 지원자 인사
   function talk(k, name, text, cps) { var H = { nari: "손이 빨라요! 원정도 계속 같이 갈래요.", dodam: "볶음은 자신 있어요. 원정은 무서워서 가게만 볼게요.", rock: "…화덕, 맡겨 주시오.", pebble: "느려도 접시는 안 깨뜨려!", ciel: "디저트라면 저예요! 앗, 접시…", bandi: "제 머리칼 빛나죠? 손님도 금방 모여요." }; text = text || H[k]; cps = cps || 17; return [name, function () { GB.voice.say(k, text, { cps: cps }); return text.length / cps * 1000 + 500; }]; }
   function seq(str) {      // "a*3 b@0.5" 를 차례로
@@ -55,7 +59,7 @@ GB.cookLab = (function () {
     loop = setInterval(function () { if (key) GB.sfx.bed(key); }, 50); at(len, stop);
   }
   function open(host, onClose) {
-    if (box) return; GB.sfx.hush(false); GB.sfx.probeEnd(""); GB.sfx.hum(0); GB.cookSnd.ready(); bts = [];
+    if (box) return; GB.sfx.hush(false); GB.sfx.probeEnd(""); GB.sfx.hum(0); GB.cookSnd.ready(); bts = []; if (GB.sndCry) GB.sndCry.load();
     box = el("div", "snd-lab cook-lab"); var top = el("div", "sl-top"); top.appendChild(el("b", "", "효과음 듣기")); top.appendChild(btn("sl-x", onClose ? "닫기" : "게임으로", function () { close(onClose); })); box.appendChild(top);
     msg = el("p", "sl-how", "번호를 누르면 나고, 한 번 더 누르면 멈춰요. 아쉬운 소리는 번호로 말해 주세요."); msg.setAttribute("aria-live", "polite"); box.appendChild(msg);
     var jump = el("div", "cl-jump"), row, heads = []; box.appendChild(jump);

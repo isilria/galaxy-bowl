@@ -56,25 +56,29 @@ GB.sndReal = (function () {
   // 광선검 ─ 하나뿐이라 높낮이를 조금씩 달리해요. 부르고 0.3초에 가장 세요. 칼이 맞는 때가 0.33초예요 (js/battle2/strike.js, scene.js 의 SWING)
   set("saber", { n: 3, len: 1.2 }, function (v) { var q = [1, 0.94, 1.06][v], d = clip("saber", 0, 0.37 - 0.29 * q, 1.2, q); shape(d, function (t) { return Math.min(1, t / 0.03) * out(t, 1.2, 0.4); }); return K.fin(d, -19.5); });
 
+  function mark(d) { var i, m = Math.min(d.length, 13000); for (i = 0; i < m; i++) if (Math.abs(d[i]) > 0.5) return i - 4; return -1; }      // 맨 앞의 삐 가 시작하는 자리
   function use(d) {
-    var i, m = Math.min(d.length, 13000), z = -1; for (i = 0; i < m; i++) if (Math.abs(d[i]) > 0.5) { z = i; break; }
-    if (z < 0) { state = "자리를 못 찾음"; return false; }
-    zero = z - 4; pcm = d; var add = {}, reg = GB.sfx._debug().reg, id = 900;      // 삐는 0에서 시작해 네 칸 뒤에 0.5 를 넘어요
+    var z = mark(d); if (z < 0) { state = "자리를 못 찾음"; return false; }
+    zero = z; pcm = d; var add = {}, reg = GB.sfx._debug().reg, id = 900;      // 삐는 0에서 시작해 네 칸 뒤에 0.5 를 넘어요
     Object.keys(N).forEach(function (k) { var q = reg[k], w = N[k], n = {}, me = id += 7; if (!q) return; old[k] = q; for (var p in q) n[p] = q[p]; for (p in w.o) n[p] = w.o[p]; n.gen = function (v) { K.seed(me, v); return w.fn(v); }; add[k] = n; });
     GB.sfx.swap(add); state = "바꿈"; return true;
   }
-  function load() {
-    var O = window.OfflineAudioContext || window.webkitOfflineAudioContext; if (!O || state !== "아직" || !GB.sfx.level("fx")) return; state = "받는 중";
-    function fail(e) { state = "못 받음 " + (e && (e.name || e.message) || ""); }
+  // 견본 파일 하나를 받아서 숫자 줄로 풀기 (js/snd/cry.js 도 써요). 풀 길이 없는 폰이면 false
+  function get(url, ok, fail) {
+    var O = window.OfflineAudioContext || window.webkitOfflineAudioContext; if (!O) return false;
     try {
-      fetch("assets/snd/real.mp3?v=" + GB.config.version).then(function (r) { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(function (b) {
+      fetch(url + "?v=" + GB.config.version).then(function (r) { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(function (b) {
         return new Promise(function (ok, no) { var p = new O(1, 1, R).decodeAudioData(b, ok, no); if (p && p.then) p.then(ok, no); });
-      }).then(function (b) { use(new Float32Array(b.getChannelData(0))); }).catch(fail);
-    } catch (e) { fail(e); }
+      }).then(function (b) { ok(new Float32Array(b.getChannelData(0))); }).catch(fail);
+    } catch (e) { fail(e); } return true;
+  }
+  function load() {
+    if (state !== "아직" || !GB.sfx.level("fx")) return; state = "받는 중";
+    if (!get("assets/snd/real.mp3", use, function (e) { state = "못 받음 " + (e && (e.name || e.message) || ""); })) state = "아직";
   }
   // 소리가 꺼져 있으면 안 받아요. 켜면 그때 받아요
   function soon() { setTimeout(load, GB.scenes ? 1200 : 0); }
   if (document.readyState === "complete") soon(); else window.addEventListener("load", soon);
   document.addEventListener("click", function () { if (state === "아직") setTimeout(load, 300); }, true);
-  return { load: load, use: use, state: function () { return state; }, names: Object.keys(N) };
+  return { load: load, use: use, get: get, mark: mark, state: function () { return state; }, names: Object.keys(N) };
 })();

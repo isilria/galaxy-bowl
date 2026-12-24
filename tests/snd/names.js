@@ -2,7 +2,7 @@
 var fs = require("fs"), path = require("path"), root = path.join(__dirname, "../.."), M = require("./measure.js"), REG = M.REG, used = {}, bad = [];
 function walk(d) { fs.readdirSync(d).forEach(function (f) { var p = path.join(d, f); if (fs.statSync(p).isDirectory()) walk(p); else if (/\.js$/.test(f)) look(p); }); }
 function look(p) {
-  var s = fs.readFileSync(p, "utf8"), rel = path.relative(root, p); if (/^js\/(snd\/(kit|ui|shop|battle)|cook\/snd)\.js$/.test(rel)) return;
+  var s = fs.readFileSync(p, "utf8"), rel = path.relative(root, p); if (/^js\/(snd\/(kit|ui|shop|battle|cry)|cook\/snd)\.js$/.test(rel)) return;
   if (rel === "js/sound.js") return;
   var lab = /snd-lab/.test(rel), re = lab ? /\b(?:hit|hold|four|bed)\(/g : /(?:\bsfx(?:\.(?:play|bed|soft))?|\bsnd|\bsnd)\(/g, m;
   while ((m = re.exec(s))) { var i = m.index + m[0].length, d = 1, a = i; while (d && a < s.length) { if (s[a] === "(") d++; else if (s[a] === ")") d--; a++; }
