@@ -8,7 +8,7 @@
    - 지형 반응 셋: 불은 풀숲을 태우고 얼음을 녹여요 · 얼음은 물을 얼려 길을 내요 · 번개는 이어진 물에 선 모두에게 퍼져요 */
 GB.rules2 = (function () {
   var W = 24, H = 18, DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]];
-  var B = GB.b2dex, M2 = GB.b2data;
+  var B = GB.b2dex, M2 = GB.b2data, NX = GB.b2next;      // S.nx = 새 규칙(js/battle2/next.js)을 쓰는 판
   var RULE = {
     side: { hit: 0.10, dmg: 1.10, crit: 0.15 }, back: { hit: 0.20, dmg: 1.25, crit: 0.30 }, front: { hit: 0, dmg: 1, crit: 0 },
     hitMelee: 0.90, hitGun: 0.84, scar: 2, hitMon: 0.75, hitMax: 0.95, half: 0.25, full: 0.50, graze: 0.3, crit: 0.04, luk: 0.01, critMul: 1.5, hitMagic: 0.95, foeAff: 0.5, wise: 1.2, shell: 0.5,
@@ -31,20 +31,20 @@ GB.rules2 = (function () {
 
   // ── 사람·몬스터 만들기 ─────────────────
   // 입은 장비 더하기: rec.gear = { w:{id,lv}, a:{id,lv}, x:{id,lv} }
-  function worn(rec) {
-    var o = { atk: 0, def: 0, hp: 0, mag: 0, res: 0, luk: 0, mv: 0, crit: 0, pick: 0, up: {}, weapon: null, chill: 0, cover1: false }, g = rec.gear || {};
-    ["w", "a", "x"].forEach(function (sl) {
-      var it = g[sl], d = it && B.GEAR[it.id]; if (!d) return;
+  function worn(rec, nx) {
+    var o = { atk: 0, def: 0, hp: 0, mag: 0, res: 0, luk: 0, mv: 0, crit: 0, pick: 0, up: {}, weapon: null, chill: 0, cover1: false, sap: 0, spd: 0 }, g = rec.gear || {};
+    (nx ? ["w", "a", "x", "s"] : ["w", "a", "x"]).forEach(function (sl) {
+      var it = g[sl], d = it && (nx ? NX.gear(it.id) : B.GEAR[it.id]); if (!d) return; o.sap += d.sap || 0; o.spd += d.spd || 0; if (d.slot === "s") { o.hike = d.hike; o.swim = d.swim; o.sneak = d.sneak; }
       o.atk += d.atk || 0; o.def += d.def || 0; o.mv += d.mv || 0; o.crit += d.crit || 0; o.pick += d.pick || 0; o.hp += d.hp || 0; o.mag += d.mag || 0; o.res += d.res || 0; o.luk += d.luk || 0;
-      if (sl === "w") { o.weapon = d; o.atk += it.lv || 0; o.chill = d.chill || 0; o.up = d.up || {}; } else if (sl === "a") { o.def += it.lv || 0; o.cover1 = !!d.cover1; } else o.hp += 6 * (it.lv || 0);
+      if (sl === "w") { o.weapon = d; o.atk += it.lv || 0; o.chill = d.chill || 0; o.up = d.up || {}; } else if (sl === "a") { o.def += it.lv || 0; o.cover1 = !!d.cover1; } else if (sl === "x") o.hp += 6 * (it.lv || 0);
     });
     return o;
   }
-  function heroStats(k, rec) {
-    var h = B.HERO[k], lv = rec.lv || 1, tr = rec.traits || {}, g = worn(rec);
+  function heroStats(k, rec, nx) {
+    var h = B.HERO[k], lv = rec.lv || 1, tr = rec.traits || {}, g = worn(rec, nx);
     var war = [6, 10].filter(function (l) { return tr[l] === "war"; }).length;
     function up(s) { return Math.round(h[s] + (h.grow[s] || 0) * (lv - 1)); }
-    return { max: up("hp") + war * 15 + g.hp, atk: up("atk") + war * 2 + g.atk, def: up("def") + g.def, mag: up("mag") + war * 2 + g.mag, res: up("res") + g.res, spd: up("spd"), luk: up("luk") + g.luk, mv: h.mv + g.mv, gear: g, apMax: RULE.ap + (lv >= 4 ? 1 : 0) + (lv >= 8 ? 1 : 0),
+    return { max: up("hp") + war * 15 + g.hp, atk: up("atk") + war * 2 + g.atk, def: up("def") + g.def, mag: up("mag") + war * 2 + g.mag, res: up("res") + g.res, spd: up("spd") + g.spd, luk: up("luk") + g.luk, mv: h.mv + g.mv, gear: g, apMax: nx ? NX.apOf(k, lv, g.sap) : RULE.ap + (lv >= 4 ? 1 : 0) + (lv >= 8 ? 1 : 0),
              kiMax: RULE.kiMax + (lv >= 4 ? 1 : 0) + (lv >= 8 ? 1 : 0), magics: h.magic.filter(function (s) { return s.lv <= lv; }).map(function (s) { return s.id; }),
              skills: h.skills.filter(function (s) { return s.lv <= lv; }).map(function (s) { return s.id; }).concat(tr[3] === "war" ? [h.extra] : []) };
   }
@@ -52,16 +52,16 @@ GB.rules2 = (function () {
     return Object.assign({ x: 0, y: 0, fx: 0, fy: -1, ap: 0, ki: 0, moved: 0, acted: false, sleep: 0, veil: 0, guard: 1, still: false, over: false, streak: 0, face: false,
                            protect: null, taunt: null, dim: 0, free: 0, buff: 0, pot: {}, slow: 0, slowT: 0, bait: null, roll: null, dizzy: 0, improv: false, clock: 0, elite: false }, o);
   }
-  function hero(k, rec, hp) {
-    var h = B.HERO[k], st = heroStats(k, rec), G = st.gear, wp = G.weapon || h;
-    return base({ uid: k, key: k, side: 0, id: h.id, name: h.name, race: h.race, lv: rec.lv || 1, hp: Math.min(st.max, hp == null ? st.max : hp), max: st.max, atk: st.atk, def: st.def, mag: st.mag, res: st.res, luk: st.luk, spd: st.spd, mv: st.mv, elm: h.elm, kind: wp.kind || h.kind, re: wp.re || null, kiMax: st.kiMax, ki: 1, wise: st.magics.indexOf("m2") >= 0 ? RULE.wise : 1, magics: st.magics.filter(function (m) { return m !== "m2"; }),
+  function hero(k, rec, hp, nx) {
+    var h = B.HERO[k], st = heroStats(k, rec, nx), G = st.gear, wp = G.weapon || (nx && NX.HERO[k] ? Object.assign({}, h, NX.HERO[k]) : h);
+    return Object.assign(base({ uid: k, key: k, side: 0, id: h.id, name: h.name, race: h.race, lv: rec.lv || 1, hp: Math.min(st.max, hp == null ? st.max : hp), max: st.max, atk: st.atk, def: st.def, mag: st.mag, res: st.res, luk: st.luk, spd: st.spd, mv: st.mv, elm: h.elm, kind: wp.kind || h.kind, re: wp.re || null, kiMax: st.kiMax, ki: 1, wise: st.magics.indexOf("m2") >= 0 ? RULE.wise : 1, magics: st.magics.filter(function (m) { return m !== "m2"; }),
                   wpn: rec.gear && rec.gear.w && G.weapon ? rec.gear.w.id : null, out: rec.gear && rec.gear.a ? GB.wear.outOf(rec.gear.a.id) : null, w: wp.w, min: wp.min || 0, over1: !!wp.over, crack: !!wp.crack, hits: wp.hits || 1, part: wp.part || 1, scar: wp.scar || null,
-                  rng: wp.rng, shape: "man", el: wp.el, gun: !!wp.gun, critUp: G.crit, elUp: G.up, chill: G.chill, pick: G.pick, cover1: G.cover1, apMax: st.apMax, skills: st.skills, improv: h.race === "terran" });
+                  rng: wp.rng, shape: "man", el: wp.el, gun: !!wp.gun, critUp: G.crit, elUp: G.up, chill: G.chill, pick: G.pick, cover1: G.cover1, apMax: st.apMax, skills: st.skills, improv: h.race === "terran" }), nx ? { wap: G.weapon && G.weapon.ap || 2, hike: G.hike || 0, swim: G.swim || 0, sneak: G.sneak || 0, shoe: rec.gear && rec.gear.s ? rec.gear.s.id : null } : {});
   }
   // T(S.tune): 본편 원정에서만 쓰는 조절값 { hp, atk 배수, def, res 더하기, one 한 마리에 재료 하나, node { T, B, P } 한 그루에 달린 수(최대), calm 소란 여유 }. 시험판은 비어 있어요
-  function monster(kind, i, week, elite, T) {
+  function monster(kind, i, week, elite, T, nx) {
     T = T || {}; var m = B.MON[kind], a = (T.atk || 1) * m.atk * B.WEEK_ATK[Math.max(0, Math.min(3, week - 1))] * (elite ? 1.5 : 1), hp = Math.round((T.hp || 1) * m.hp * B.WEEK_HP[Math.max(0, Math.min(3, week - 1))] * (elite ? 1.5 : 1));
-    return base({ uid: "m" + i, key: kind, side: 1, id: m.id, name: (elite ? "강한 " : "") + m.name, hp: hp, max: hp, atk: a, def: m.def + (T.def || 0), mag: m.mg ? a : m.mag, res: m.res + (T.res || 0), luk: m.luk, spd: m.spd, mv: m.mv, elm: m.elm, mg: !!m.mg, kind: "blunt",
+    return base({ uid: "m" + i, key: kind, side: 1, id: m.id, name: (elite ? "강한 " : "") + m.name, hp: hp, max: hp, atk: a, def: m.def + (T.def || 0), mag: m.mg ? a : m.mag, res: m.res + (T.res || 0), luk: m.luk, spd: m.spd, mv: m.mv + (nx && NX.MV[kind] || 0), elm: m.elm, mg: !!m.mg, kind: "blunt",
                   rng: m.rng, shape: m.shape, el: m.elm, gun: m.rng > 1, elite: !!elite, fy: 1 });
   }
 
@@ -71,7 +71,7 @@ GB.rules2 = (function () {
   function create(o) {
     var r = seeded(o.seed || 1), MP = o.map, TH = M2.THEME[MP.theme], flip = !!o.flip, wk = Math.max(1, Math.min(4, o.week || 1));
     W = MP.h[0].length; H = MP.h.length;
-    var S = { map: MP.id, theme: MP.theme, W: W, H: H, h: {}, ter: {}, gath: {}, vents: [], ice: {}, burn: {}, ash: {}, pads: [], noise: 0, stage: 0, wave: null, seed: o.seed || 1, picked: 0, turn: 1, week: wk, cover: {}, fog: {}, units: [], loot: [], xp: 0, over: null, ko: 0, lost: 0, auto: false, usedAuto: false, items: (o.items || []).slice() }; if (o.tune) S.tune = o.tune;
+    var S = { map: MP.id, theme: MP.theme, W: W, H: H, h: {}, ter: {}, gath: {}, vents: [], ice: {}, burn: {}, ash: {}, pads: [], noise: 0, stage: 0, wave: null, seed: o.seed || 1, picked: 0, turn: 1, week: wk, cover: {}, fog: {}, units: [], loot: [], xp: 0, over: null, ko: 0, lost: 0, auto: false, usedAuto: false, items: (o.items || []).slice() }; if (o.tune) S.tune = o.tune; if (o.nx) S.nx = true;
     var st = [], gr = { 1: [], 2: [], 3: [], 4: [] }, nF = 0, nO = 0, x, y;
     for (y = 0; y < H; y++) for (x = 0; x < W; x++) {
       var yy = flip ? H - 1 - y : y, k = key(x, y), c = MP.f[yy][x], h = +MP.h[yy][x], g = null;
@@ -89,11 +89,11 @@ GB.rules2 = (function () {
       if (g) { var G = M2.GATH[g]; var gn = Math.min(G.n, o.tune && o.tune.node ? o.tune.node[c] : 9); S.gath[k] = { id: g, ing: G.ing, n: gn, max: gn }; if (c !== "P") S.cover[k] = { kind: c === "T" ? "full" : "half", id: g, g: true }; }
     }
     shuffle(st, r); [1, 2, 3, 4].forEach(function (g) { shuffle(gr[g], r); });
-    o.party.forEach(function (p, i) { var u = hero(p.key, p.rec, p.hp), c = st[i % st.length]; u.x = c[0]; u.y = c[1]; u.fx = 1; u.fy = 0; S.units.push(u); });
+    o.party.forEach(function (p, i) { var u = hero(p.key, p.rec, p.hp, S.nx), c = st[i % st.length]; u.x = c[0]; u.y = c[1]; u.fx = 1; u.fy = 0; S.units.push(u); });
     var n = 0;
     (o.mons || squads(TH, wk)).forEach(function (list, gi) {
       var d = [[0, -1], [1, 0], [0, 1]][Math.floor(r() * 3)];          // 무리는 한쪽을 같이 보고 있어요 (우리 쪽은 안 봄)
-      list.forEach(function (kk, i) { var m = monster(kk, n++, wk, gi >= 2 && o.party.length > 2 && i < Math.floor((wk + gi - 2) / 2), S.tune), c = gr[gi + 1][i % gr[gi + 1].length]; m.x = c[0]; m.y = c[1]; m.fx = d[0]; m.fy = d[1]; m.grp = gi + 1; m.awake = false; S.units.push(m); });
+      list.forEach(function (kk, i) { var m = monster(kk, n++, wk, gi >= 2 && o.party.length > 2 && i < Math.floor((wk + gi - 2) / 2), S.tune, S.nx), c = gr[gi + 1][i % gr[gi + 1].length]; m.x = c[0]; m.y = c[1]; m.fx = d[0]; m.fy = d[1]; m.grp = gi + 1; m.awake = false; S.units.push(m); });
     });
     startParty(S);
     return S;
@@ -106,17 +106,17 @@ GB.rules2 = (function () {
   function stepCost(S, a, b, u) {           // 옆 칸으로 한 걸음 값 (못 가면 Infinity)
     var dh = ht(S, b) - ht(S, a), t = ter(S, b);
     if (Math.abs(dh) >= 2 || t === "deep") return Infinity;
-    return 1 + (dh > 0 ? 1 : 0) + (t === "water" && !(u && u.side && SWIM[u.key]) ? 1 : 0);
+    return 1 + (dh > 0 && !(u && u.hike) ? 1 : 0) + (t === "water" && !(u && (u.side && SWIM[u.key] || u.swim)) ? 1 : 0);
   }
   // ── 무리: 4칸 안(풀숲이면 2칸)에 들어가거나 치면 그 무리가 모두 알아채요 ──
   function sightOf(S, p) { return ter(S, p) === "grass" ? RULE.sightGrass : RULE.sight; }
-  function seenAt(S, p) { return alive(S, 1).filter(function (m) { return !m.awake && dist(m, p) <= sightOf(S, p); }); }
+  function seenAt(S, p, u) { var n = sightOf(S, p) - ((u || p).sneak || 0); return alive(S, 1).filter(function (m) { return !m.awake && dist(m, p) <= n; }); }
   function wakeGroup(S, g, ev) {
     var l = alive(S, 1).filter(function (m) { return m.grp === g && !m.awake; }); if (!l.length) return;
     if (quiet(S)) alive(S, 0).forEach(function (u) { u.moved = 0; });          // 들키는 순간 싸움 시작: 걸음이 새로 차요
     l.forEach(function (m) { m.awake = true; m.clock = 0; }); ev.push({ t: "aware", uids: l.map(function (m) { return m.uid; }) });
   }
-  function notice(S, ev) { if (S.over) return; alive(S, 0).forEach(function (u) { seenAt(S, u).forEach(function (m) { if (!m.awake) wakeGroup(S, m.grp, ev); }); }); }
+  function notice(S, ev, who) { if (S.over) return; (who ? [who] : alive(S, 0)).forEach(function (u) { seenAt(S, u).forEach(function (m) { if (!m.awake) wakeGroup(S, m.grp, ev); }); }); }
   function quiet(S) { return !alive(S, 1).some(function (m) { return m.awake; }); }
 
   // ── 불샘·증기 구멍 ──
@@ -220,7 +220,7 @@ GB.rules2 = (function () {
     var w = S.wave; if (!w || S.turn < w.at || S.over) return; S.wave = null; var us = [];
     w.list.forEach(function (q, i) {
       var c = w.cells[i], F = field(S, [c], null), k = Object.keys(F).filter(function (k) { var p = un(k); return !S.cover[k] && !at(S, p.x, p.y); }).sort(function (a, b) { return F[a] - F[b] || (a < b ? -1 : 1); })[0]; if (!k) return; c = un(k);
-      var m = monster(q.k, S.units.filter(function (u) { return u.side; }).length, S.week, q.elite, S.tune); m.x = c.x; m.y = c.y; m.grp = 2 + S.stage; m.awake = true; m.extra = true; S.units.push(m);
+      var m = monster(q.k, S.units.filter(function (u) { return u.side; }).length, S.week, q.elite, S.tune, S.nx); m.x = c.x; m.y = c.y; m.grp = 2 + S.stage; m.awake = true; m.extra = true; S.units.push(m);
       faceTo(m, alive(S, 0).sort(function (a, b) { return dist(a, m) - dist(b, m); })[0]); us.push(m.uid);
     });
     ev.push({ t: "arrive", uids: us });
@@ -252,7 +252,7 @@ GB.rules2 = (function () {
   /* 갈 수 있는 칸. 오르막과 얕은 물은 한 걸음에 2. 우리 편 칸은 지나갈 수만 있고, 적 칸과 막힌 칸은 못 지나가요.
      몬스터는 깨어 있는 크라그 바로 옆 칸에 들어가면 거기서 멈춰요(바위벽). 걸음이 1인 몬스터도 첫걸음은 오르막을 갈 수 있어요 */
   function reach(S, u, steps) {
-    var res = {}, stop = {}, q = [], i, n = 0, calm = !u.side && quiet(S);
+    var res = {}, stop = {}, q = [], i, n = 0, calm = !u.side && quiet(S); if (calm && S.nx) return sneak(S, u);
     for (i = 0; i <= steps; i++) q.push([]);
     if (u.side) alive(S, 0).forEach(function (v) { if (v.race === "krag" && !v.sleep) DIRS.forEach(function (d) { stop[key(v.x + d[0], v.y + d[1])] = 1; }); });
     res[key(u.x, u.y)] = { d: 0, prev: null }; q[0].push({ x: u.x, y: u.y });
@@ -273,9 +273,33 @@ GB.rules2 = (function () {
     Object.keys(res).forEach(function (k) { if (res[k].pass) res[k].noStop = true; });
     return res;
   }
-  function pathTo(rch, k) { var p = []; while (k && rch[k] && rch[k].prev) { p.unshift(un(k)); k = rch[k].prev; } return p; }
-  function stepsLeft(S, u) { if (u.still || u.sleep) return 0; if (!u.side && quiet(S)) return Math.max(0, RULE.march - u.moved); return (u.free || 0) + Math.max(0, Math.min(u.ap, u.mv - (u.slowT > 0 ? u.slow : 0) - u.moved)); }
-  function apLeft(S, u, d) { return quiet(S) ? u.ap : u.ap - Math.max(0, d - (u.free || 0)); }          // 그만큼 걷고 남는 행동력 (조용할 때는 걷기가 공짜)
+  /* 새 규칙, 조용할 때: 안 보이는 칸은 8칸까지 공짜, 몬스터가 보는 칸은 한 칸에 0.5 행동력. 어디서도 안 멈춰요
+     r[k] = { d: 걸음, a: 그중 행동력을 쓴 걸음, path }. 행동력을 덜 쓰는 길 먼저 */
+  function sneak(S, u) {
+    var F = stepsLeft(S, u), A = u.still || u.sleep ? 0 : Math.floor(u.ap / NX.step + 1e-6), res = {}, me = key(u.x, u.y), a, i, best = {}, lay = [], seen = {};
+    function sees(c, k) { return k in seen ? seen[k] : (seen[k] = seenAt(S, c, u).length > 0); }
+    for (a = 0; a <= A + 2; a++) lay.push([]);
+    lay[0].push({ x: u.x, y: u.y, f: 0, prev: null }); best[me] = 0; res[me] = { d: 0, a: 0, path: [] };
+    for (a = 0; a <= A; a++) {
+      var q = lay[a].sort(function (p, z) { return p.f - z.f; });
+      for (i = 0; i < q.length; i++) {
+        var c = q[i], ck = key(c.x, c.y); if (c.prev && best[ck] <= c.f) continue; best[ck] = c.f;
+        if (!res[ck]) { var o = at(S, c.x, c.y), pa = [], z; for (z = c; z.prev; z = z.prev) pa.unshift({ x: z.x, y: z.y }); res[ck] = { d: c.f + a, a: a, path: pa }; if (o && o !== u) res[ck].pass = res[ck].noStop = true; }
+        DIRS.forEach(function (v) {
+          var x = c.x + v[0], y = c.y + v[1], k = key(x, y), t = { x: x, y: y }; if (!inside(x, y) || S.cover[k]) return;
+          var w = stepCost(S, c, t, u); if (w === Infinity) return; var oo = at(S, x, y); if (oo && oo.side) return;
+          var pay = sees(t, k), nf = c.f + (pay ? 0 : w), na = a + (pay ? w : 0); if (nf > F || na > A || k in best && best[k] <= nf) return;
+          var e = { x: x, y: y, f: nf, prev: c }; if (pay) lay[na].push(e); else { var j = q.length; while (j > i + 1 && q[j - 1].f > nf) j--; q.splice(j, 0, e); }
+        });
+      }
+    }
+    return res;
+  }
+  function pathTo(rch, k) { if (rch[k] && rch[k].path) return rch[k].path; var p = []; while (k && rch[k] && rch[k].prev) { p.unshift(un(k)); k = rch[k].prev; } return p; }
+  function stepsLeft(S, u) { if (u.still || u.sleep) return 0; if (!u.side && quiet(S)) return Math.max(0, RULE.march - u.moved); if (S.nx && !u.side) return (u.free || 0) + Math.max(0, Math.floor(u.ap / unit(u) + 1e-6) - (u.slowT > 0 ? u.slow : 0)); return (u.free || 0) + Math.max(0, Math.min(u.ap, u.mv - (u.slowT > 0 ? u.slow : 0) - u.moved)); }
+  function unit(u) { return u.acted ? NX.after : NX.step; }           // 새 규칙의 한 걸음 값
+  function atkCost(u) { return u.wap || 2; }                             // 무기 공격 한 번의 행동력
+  function apLeft(S, u, d) { var c = typeof d === "object" ? d : { d: d }; d = c.d; if (S.nx) return Math.round((u.ap - (quiet(S) ? (c.a || 0) * NX.step : Math.max(0, d - (u.free || 0)) * unit(u))) * 2) / 2; return quiet(S) ? u.ap : u.ap - Math.max(0, d - (u.free || 0)); }          // 그만큼 걷고 남는 행동력 (조용할 때는 걷기가 공짜)
   function field(S, list, u) {       // 목표까지 걸음 값 (사람은 무시, 오르막·물 셈)
     var D = {}, q = [], i, n, fk = S.fc && (u && u.side && SWIM[u.key] ? "w" : "") + list.map(function (t) { return t.x + "," + t.y; }).join(";"); if (fk && S.fc[fk]) return S.fc[fk]; if (fk) S.fc[fk] = D;
     function put(d, c) { (q[d] = q[d] || []).push(c); }
@@ -322,9 +346,19 @@ GB.rules2 = (function () {
       while (x !== t.x || y !== t.y) { var c = S.cover[key(x, y)]; if (c && c.kind === "full" || ht(S, { x: x, y: y }) > Math.max(hp, hq)) return false; x += sx; y += sy; }   // 큰 배관은 증기·숨결을 막아요
       return true;
     }
-    return dx + dy <= spec.rng;
+    return dx + dy <= spec.rng && !(S.nx && spec.gun && blocked(S, p, t));
   }
-  function weaponSpec(u) { return { rng: u.rng, min: u.min || 0, hits: u.hits || 1, shape: u.shape, mult: u.part || 1, over: !!u.over1, crack: !!u.crack, el: u.el, kind: u.kind, re: u.re, name: "공격", weapon: true, magic: !!u.mg }; }
+  /* 새 규칙: 총알 길을 막는 것 (바위, 큰 나무, 벽, 높은 언덕). 상자처럼 낮은 것은 안 막고 명중만 깎아요. 높은 데서는 바위 너머로도 보여요 */
+  function blocked(S, p, t) {
+    var dx = t.x - p.x, dy = t.y - p.y, n = Math.max(Math.abs(dx), Math.abs(dy)) * 8, hp = ht(S, p), hq = ht(S, t), i, last = "";
+    for (i = 1; i < n; i++) {
+      var f = i / n, X = p.x + dx * f, Y = p.y + dy * f, x = Math.round(X), y = Math.round(Y); if (Math.max(Math.abs(X - x), Math.abs(Y - y)) > 0.36) continue;      // 모서리를 스치는 칸은 안 쳐요
+      var k = key(x, y); if (k === last || x === p.x && y === p.y || x === t.x && y === t.y || !inside(x, y)) continue; last = k;
+      var z = hp + (hq - hp) * f + 0.7, c = S.cover[k], h = S.h[k] || 0; if (h > z || c && c.kind === "full" && h + 1.3 > z) return { x: x, y: y };
+    }
+    return null;
+  }
+  function weaponSpec(u) { return { rng: u.rng, min: u.min || 0, hits: u.hits || 1, shape: u.shape, mult: u.part || 1, over: !!u.over1, crack: !!u.crack, el: u.el, kind: u.kind, re: u.re, name: "공격", weapon: true, gun: !!u.gun, magic: !!u.mg }; }
   function skillSpec(id) { var k = B.SKILL[id]; return { rng: k.rng, shape: k.shape || "man", mult: k.mult || 1, el: k.el, kind: k.kind, re: k.re, magic: !!k.magic, drain: k.drain, slow: k.slow, name: k.name, skill: id, hits: k.hits || 1, push: k.push, sweep: k.sweep }; }
 
   // 한 번 치면 어떻게 되나 (p = 치는 자리)
@@ -332,7 +366,7 @@ GB.rules2 = (function () {
     opt = opt || {};
     var D = dist(p, t), spell = spec.magic && !a.side, cv = spell ? null : coverOf(S, p, t); if (cv && spec.over && cv.kind === "half") cv = null; var dir = cv || spell ? "front" : sideOf(p, t), R = RULE[dir];      // 마법은 방향과 엄폐를 안 타요
     var hit = a.side ? RULE.hitMon : (spec.weapon && a.gun && D > 1 ? RULE.hitGun : RULE.hitMelee);
-    if (spec.weapon && a.gun && !a.min && D === a.rng) hit -= 0.10;
+    if (S.nx && !a.side) { if (spec.weapon && a.gun) hit -= NX.far * Math.max(0, D - (a.min ? a.min + 1 : NX.farFrom)); } else if (spec.weapon && a.gun && !a.min && D === a.rng) hit -= 0.10;
     hit += R.hit + a.streak * RULE.streak + (a.pot.hit || 0);
     var claw = t.side && !spec.crack && B.MON[t.key].claw && dir === "front" && !cv && !t.sleep;      // 바위게 집게 = 스스로 반 엄폐
     if (cv) hit -= cv.kind === "full" ? RULE.full : RULE.half; else if (claw) hit -= RULE.half;
@@ -445,7 +479,7 @@ GB.rules2 = (function () {
       for (var i = 0; i < n; i++) { S.loot.push({ id: l.id, star: star }); }
       got.push({ id: l.id, n: n });
     });
-    S.xp += m.xp * (t.elite ? 2 : 1);
+    S.xp += S.nx ? NX.xpOf(t.key, t.elite) : m.xp * (t.elite ? 2 : 1);
     ev.push({ t: "ko", u: t.uid, loot: got, star: star, clean: how.kind === "slash" && star === 3 && !t.elite, cooked: how.el === "fire" });
   }
 
@@ -455,22 +489,22 @@ GB.rules2 = (function () {
     var r = reach(S, u, stepsLeft(S, u)), k = key(x, y), c = r[k];
     if (!c || !c.d || c.noStop) return null;
     var p = pathTo(r, k), from = { x: u.x, y: u.y }, last = p.length > 1 ? p[p.length - 2] : from;
-    u.x = x; u.y = y; u.ap = apLeft(S, u, c.d); var fr = quiet(S) ? 0 : Math.min(u.free || 0, c.d); u.free -= fr; u.moved += c.d - fr; u.fx = dir ? dir[0] : x - last.x; u.fy = dir ? dir[1] : y - last.y; u.face = !!dir;
-    var ev = [{ t: "move", u: u.uid, path: p, fx: u.fx, fy: u.fy }]; notice(S, ev); return ev;
+    u.x = x; u.y = y; u.ap = apLeft(S, u, c); var fr = quiet(S) ? 0 : Math.min(u.free || 0, c.d); u.free -= fr; u.moved += c.d - fr - (c.a || 0); u.fx = dir ? dir[0] : x - last.x; u.fy = dir ? dir[1] : y - last.y; u.face = !!dir;
+    var ev = [{ t: "move", u: u.uid, path: p, fx: u.fx, fy: u.fy }]; if (!S.nx) notice(S, ev); return ev;      // 새 규칙: 걷는 동안은 안 들켜요. 공격하거나 차례를 마칠 때 들켜요
   }
   // 함께 걷기: 앞사람이 간 곳 둘레로 나머지도 (들키는 칸에는 안 들어가요)
   function march(S, u, x, y, dir) {
     if (!quiet(S)) return move(S, u, x, y, dir);
     var r = reach(S, u, stepsLeft(S, u)), c = r[key(x, y)]; if (!c || !c.d || c.noStop) return null;
     var list = [], ev = [{ t: "moves", list: list }];
-    function go(v, rr, k, d) { var p = pathTo(rr, k), q = un(k), last = p.length > 1 ? p[p.length - 2] : { x: v.x, y: v.y }; v.x = q.x; v.y = q.y; v.moved += rr[k].d; v.fx = d ? d[0] : q.x - last.x; v.fy = d ? d[1] : q.y - last.y; v.face = !!d; list.push({ u: v.uid, path: p, fx: v.fx, fy: v.fy }); }
+    function go(v, rr, k, d) { var p = pathTo(rr, k), q = un(k), last = p.length > 1 ? p[p.length - 2] : { x: v.x, y: v.y }; if (S.nx) v.ap = apLeft(S, v, rr[k]); v.x = q.x; v.y = q.y; v.moved += rr[k].d - (rr[k].a || 0); v.fx = d ? d[0] : q.x - last.x; v.fy = d ? d[1] : q.y - last.y; v.face = !!d; list.push({ u: v.uid, path: p, fx: v.fx, fy: v.fy }); }
     go(u, r, key(x, y), dir);
     alive(S, 0).filter(function (v) { return v !== u && !v.sleep; }).sort(function (a, b) { return dist(a, u) - dist(b, u); }).forEach(function (v) {
       var rr = reach(S, v, stepsLeft(S, v)), F = field(S, [u], v), me = key(v.x, v.y), bk = { k: me, v: (me in F ? F[me] : 99) }; if (bk.v <= 1) return;
-      Object.keys(rr).forEach(function (k) { if (!rr[k].d || rr[k].noStop || !(k in F)) return; var s = F[k] + rr[k].d * 0.01; if (s < bk.v - 0.5 && !seenAt(S, un(k)).length) bk = { k: k, v: s }; });
+      Object.keys(rr).forEach(function (k) { if (!rr[k].d || rr[k].noStop || !(k in F)) return; var s = F[k] + rr[k].d * 0.01; if (s < bk.v - 0.5 && !seenAt(S, un(k), v).length) bk = { k: k, v: s }; });
       if (bk.k !== me) go(v, rr, bk.k, dir);
     });
-    notice(S, ev); return ev;
+    if (!S.nx) notice(S, ev); return ev;
   }
   function kiCost(u, id) { var k = B.SKILL[id].ki; return u.improv && u.ki === k - 1 ? k - 1 : k; }     // 임기응변
   function apCost(u, id) { return id === "cover" && u.cover1 ? 1 : 2; }
@@ -481,15 +515,15 @@ GB.rules2 = (function () {
 
   function attack(S, u, t, skill, mult) {
     var spec = skill ? skillSpec(skill) : weaponSpec(u), ev = [];
-    if (skill ? !canSkill(u, skill) : (u.acted || u.ap < 2 || u.sleep)) return null;
+    if (skill ? !canSkill(u, skill) : (u.acted || u.ap < atkCost(u) || u.sleep)) return null;
     if (!inRange(S, u, t, spec)) return null;
-    if (skill) { pay(u, skill); faceTo(u, t); ev.push(cry(u, skill, spec.sweep ? lineCells(S, u, u.fx, u.fy, spec.rng) : [{ x: t.x, y: t.y }], t.x, t.y)); } else act(u);
+    if (skill) { pay(u, skill); faceTo(u, t); ev.push(cry(u, skill, spec.sweep ? lineCells(S, u, u.fx, u.fy, spec.rng) : [{ x: t.x, y: t.y }], t.x, t.y)); } else act(u, atkCost(u));
     if (spec.sweep) {
       faceTo(u, t);
       lineCells(S, u, u.fx, u.fy, spec.rng).forEach(function (c) { var v = at(S, c.x, c.y); if (v && v.side !== u.side) strike(S, u, v, spec, ev, { mult: mult }); });
       react(S, lineCells(S, u, u.fx, u.fy, spec.rng), spec.re, ev);
     } else strike(S, u, t, spec, ev, { mult: mult });
-    u.face = true; check(S, ev);          // 공격하면 공격한 쪽을 봐요
+    u.face = true; check(S, ev, u);          // 공격하면 공격한 쪽을 봐요
     return ev;
   }
   // 불·얼음 기술을 풀숲이나 물 칸에 바로 쓰기
@@ -499,7 +533,7 @@ GB.rules2 = (function () {
     var sp = skillSpec(id), ev = []; pay(u, id); faceTo(u, q); ev.push(cry(u, id, sp.sweep ? lineCells(S, u, u.fx, u.fy, sp.rng) : [q], q.x, q.y)); u.face = true; ev.push({ t: "face", u: u.uid, fx: u.fx, fy: u.fy });
     var cs = sp.sweep ? lineCells(S, u, u.fx, u.fy, sp.rng) : [q];
     if (sp.sweep) cs.forEach(function (c) { var v = at(S, c.x, c.y); if (v && v.side) strike(S, u, v, sp, ev); });
-    react(S, cs, sp.re, ev); check(S, ev); return ev;
+    react(S, cs, sp.re, ev); check(S, ev, u); return ev;
   }
   /* 칸을 골라 쓰는 마법과 내 둘레 마법. 우리 편은 안 다쳐요 (불붙은 풀숲과 터진 통에는 다쳐요) */
   function areaCells(S, id, q, p) {        // q = 고른 칸, p = 쓰는 자리
@@ -536,7 +570,7 @@ GB.rules2 = (function () {
     if (K.re) react(S, cs, K.re, ev);
     if (K.mult) cs.forEach(function (c) { var o = S.cover[key(c.x, c.y)]; if (o && o.gas) boom(S, c.x, c.y, ev); });       // 휩쓸린 통은 터져요
     if (K.noise) noisy(S, K.noise, ev);
-    check(S, ev); return ev;
+    check(S, ev, u); return ev;
   }
   function spellTest(S0, uid, id, q, p) {  // 쓰면 누가 얼마나 다치고 낫나 (미리보기: 빗나감·치명타 없이). 규칙을 그대로 돌려서 통이 터지는 것까지
     var S = clone(S0), u = get(S, uid), old = rnd, ev, sum = {}; if (p) { u.x = p.x; u.y = p.y; } rnd = function () { return 0.5; };
@@ -552,9 +586,9 @@ GB.rules2 = (function () {
   // 마무리: 체력 30% 아래 적을 불로 확실하게 (익은 재료 ★1)
   function canFinish(S, u, t, p) { return t.side === 1 && !B.MON[t.key].fireproof && t.hp > 0 && t.hp / t.max <= RULE.finishAt && !u.acted && inRange(S, p || u, t, weaponSpec(u)); }
   function finish(S, u, t) {
-    if (!canFinish(S, u, t) || u.ap < 2 || u.sleep) return null;
-    var ev = [], sp = weaponSpec(u); act(u); sp.el = "fire"; sp.re = "fire";
-    strike(S, u, t, sp, ev, { sure: true, el: "fire" }); u.face = true; check(S, ev); return ev;
+    if (!canFinish(S, u, t) || u.ap < atkCost(u) || u.sleep) return null;
+    var ev = [], sp = weaponSpec(u); act(u, atkCost(u)); sp.el = "fire"; sp.re = "fire";
+    strike(S, u, t, sp, ev, { sure: true, el: "fire" }); u.face = true; check(S, ev, u); return ev;
   }
   function breakable(c) { return !!c && c.kind === "half" && !c.g && !c.turns; }
   function crateSpec(S, u, k) { var c = S.cover[k]; return c && c.gas ? { rng: Math.max(RULE.tankRng, u.rng), shape: "man" } : weaponSpec(u); }      // 통은 누구나 3칸 안에서 돌을 던져 터뜨려요
@@ -564,7 +598,7 @@ GB.rules2 = (function () {
     act(u); faceTo(u, { x: x, y: y }); u.face = true; c.hp -= u.atk;
     var ev = [{ t: "crate", u: u.uid, x: x, y: y, fx: u.fx, fy: u.fy, broke: c.hp <= 0, hp: Math.max(0, c.hp), max: RULE.crateHp, id: c.id, gun: dist(u, { x: x, y: y }) > 1 }];
     if (c.hp <= 0) { if (c.gas) boom(S, x, y, ev); else delete S.cover[key(x, y)]; }
-    check(S, ev); return ev;
+    check(S, ev, u); return ev;
   }
   function allyOk(S, u, id, v, p) {
     var k = B.SKILL[id]; p = p || u;
@@ -649,8 +683,8 @@ GB.rules2 = (function () {
     for (var i = 0; i < n; i++) S.loot.push({ id: G.ing, star: 2, pick: true });
     var ev = [{ t: "gather", u: u.uid, id: G.ing, n: n, k: k, x: q.x, y: q.y, left: G.n, fx: f.fx, fy: f.fy }]; noisy(S, RULE.noise.pick, ev); return ev;
   }
-  function check(S, ev) {
-    if (S.over) return; notice(S, ev);
+  function check(S, ev, who) {
+    if (S.over) return; if (!S.nx) notice(S, ev); else if (who && who.hp > 0) notice(S, ev, who);
     if (!alive(S, 0).length) { S.over = "lose"; S.loot = S.loot.filter(function (l, i) { return i % 2 === 0; }); ev.push({ t: "over", how: "lose" }); return; }      // 모두 쓰러지면 절반을 흘려요
     // 무리 하나를 다 잡으면 숨 고르기: 잃은 체력을 조금 되찾아요
     [1, 2, 3, 4].forEach(function (g) {
@@ -867,19 +901,19 @@ GB.rules2 = (function () {
     if (!S.over) { S.turn++; S.ending = true; noisy(S, RULE.noise.turn, ev); S.ending = false; startParty(S); ev.push({ t: "phase", side: 0, turn: S.turn, calm: calm }); }
     return ev;
   }
-  function doneAll(S) { return alive(S, 0).every(function (u) { return u.ap <= 0 && !(quiet(S) && stepsLeft(S, u) > 0) || u.sleep; }); }
+  function doneAll(S) { return alive(S, 0).every(function (u) { return (u.ap <= 0 || S.nx && u.acted && u.ap < unit(u)) && !(quiet(S) && stepsLeft(S, u) > 0) || u.sleep; }); }
 
   // ── 자동 전투 (한 사람의 다음 행동 하나를 골라 줌) ─────────
-  function aiScore(S, u, apCap) {
-    var foes = alive(S, 1).filter(function (m) { return m.awake; }), out = [], steps = Math.max(0, Math.min(apCap == null ? u.ap : apCap, u.mv - (apCap == null ? u.moved : 0))), ap = apCap == null ? u.ap : apCap;
-    if (u.still || !foes.length) steps = 0;
+  function aiScore(S, u, apCap, prey) {
+    var foes = prey || alive(S, 1).filter(function (m) { return m.awake; }), out = [], steps = Math.max(0, Math.min(apCap == null ? u.ap : apCap, u.mv - (apCap == null ? u.moved : 0))), ap = apCap == null ? u.ap : apCap;
+    if (S.nx) steps = apCap == null ? stepsLeft(S, u) : Math.floor(apCap / NX.step); if (u.still || !foes.length) steps = 0;
     var r = reach(S, u, steps), F = field(S, foes, u), hc = hotCells(S), free = apCap != null || !u.acted;
     var tanks = !free ? [] : Object.keys(S.cover).filter(function (k) { return S.cover[k].gas; }).map(function (k) { var q = un(k), T = RULE.tank[S.cover[k].gas], cs = tankCells(S, q.x, q.y, S.cover[k].gas), v = 0; cs.forEach(function (c) { var p = un(c), m = at(S, p.x, p.y); if (!m || m === u) return; v += m.side ? Math.min(m.hp, T.dmg) + (m.hp <= T.dmg ? 12 : 0) : -T.dmg * 1.6; }); return { q: q, k: k, cs: cs, v: v - 4, d: T.dmg }; }).filter(function (t) { return t.v > 6; });
     Object.keys(r).forEach(function (k) {
       if (r[k].noStop && r[k].d) return;
-      var p = un(k), left = ap - r[k].d, risk = 0;
+      var p = un(k), left = S.nx ? apCap == null ? apLeft(S, u, r[k]) : ap - r[k].d * NX.step : ap - r[k].d, risk = 0;
       foes.forEach(function (m) {
-        if (!m.awake) return;
+        if (!m.awake && !prey) return;
         if (dist(m, p) <= mvOf(m) + m.rng) risk += m.atk * 0.12 * (1.5 - u.hp / u.max) * (1 - Math.min(0.5, 0.04 * u.def));
         if (dist(m, p) > 1 && coverOf(S, m, p)) risk -= m.atk * 0.1;
       });
@@ -891,7 +925,7 @@ GB.rules2 = (function () {
       tanks.forEach(function (t) { if (inRange(S, p, t.q, crateSpec(S, u, t.k))) out.push({ s: t.v - (t.cs.indexOf(k) >= 0 ? t.d * 1.6 : 0) - risk, k: k, act: "tank", q: t.q }); });
       foes.forEach(function (m) {
         [null].concat(u.skills.concat(u.magics).filter(function (id) { return B.SKILL[id].to === "foe" && u.ki >= kiCost(u, id); })).forEach(function (id) {
-          var sp = id ? skillSpec(id) : weaponSpec(u);
+          var sp = id ? skillSpec(id) : weaponSpec(u); if (!id && left < atkCost(u)) return;
           if (!inRange(S, p, m, sp)) return;
           var ev = calc(S, u, m, p, sp).ev, tot = Math.min(m.hp, ev), kill = ev >= m.hp;
           out.push({ s: tot * (1 + 0.4 * m.atk / 8) + (kill ? 12 : 0) - (id ? kiCost(u, id) * 2.5 : 0) - risk * (kill ? 0.6 : 1), k: k, act: "foe", id: id, t: m.uid });
@@ -922,6 +956,17 @@ GB.rules2 = (function () {
   }
   /* 조용할 때 자동으로 할 일: 가까운 열매 → 가까운 무리 → 소란이 차 가면 돌아가기. S.greed = 발자국을 몇 번까지 견디나 (자동 단추는 1) */
   function aiQuiet(S) {
+    var a = aiQuiet0(S); if (!S.nx || !/^(march|end)$/.test(a.act) || a.act === "march" && !a.grp) return a;
+    // 새 규칙의 기습: 보이는 칸 바로 밖까지 모두 간 다음, 한 사람씩 다가가서 먼저 쳐요
+    var hp = alive(S, 0).reduce(function (s, u) { return s + u.hp; }, 0) / S.units.reduce(function (s, u) { return s + (u.side ? 0 : u.max); }, 0); if (hp <= 0.6) return a;
+    var us = alive(S, 0).filter(function (u) { return !u.sleep && !u.acted; }), n = 0, best = null; [1, 2, 3, 4].forEach(function (g) {
+      var prey = alive(S, 1).filter(function (m) { return m.grp === g; }), c = 0, b = null; if (!prey.length || Math.min.apply(null, us.map(function (u) { return dist(u, prey[0]); })) > 14) return;
+      us.forEach(function (u) { var p = aiScore(S, u, null, prey); if (p && /^(foe|spell|tank)$/.test(p.act) && p.s > -6) { c++; if (!b || p.s > b.p.s) b = { u: u, p: p }; } }); if (c > n) { n = c; best = b; }
+    });
+    if (best && (n >= Math.min(us.length, 2) || a.act === "end")) { var p = best.p; return { u: best.u, act: p.act, id: p.id, q: p.q, t: p.t && get(S, p.t), to: un(p.k) }; }
+    return a;
+  }
+  function aiQuiet0(S) {
     var us = alive(S, 0), hp = us.reduce(function (s, u) { return s + u.hp; }, 0) / S.units.reduce(function (s, u) { return s + (u.side ? 0 : u.max); }, 0), can = canLeave(S), greed = S.greed == null ? 1 : S.greed, more = S.stage < greed, left = need(S) - S.noise;
     if (can && (hp < 0.45 || !more && left <= 2 || S.turn > 40)) return { act: "leave" };
     if (S.wave && (hp < 0.6 || !more)) return us.some(function (u) { return !onPad(S, u) && stepsLeft(S, u) > 0; }) && !S.ran ? { act: "home" } : { act: "end" };
@@ -930,11 +975,11 @@ GB.rules2 = (function () {
     var u = w.slice().sort(function (a, b) { return stepsLeft(S, b) - stepsLeft(S, a); })[0]; if (!stepsLeft(S, u)) return { act: "end" };
     var F = field(S, [u], null), T = [];
     Object.keys(S.gath).forEach(function (k) { if (!S.gath[k].n) return; var q = un(k), b = null; [[0, 0]].concat(DIRS).forEach(function (d) { var p = { x: q.x + d[0], y: q.y + d[1] }, pk = key(p.x, p.y); if (pk in F && !S.cover[pk] && Math.abs(ht(S, p) - ht(S, q)) <= 1 && !seenAt(S, p).length && (!b || F[pk] < b.v)) b = { v: F[pk], p: p }; }); if (b) T.push(b); });
-    if (hp > 0.6) [1, 2, 3, 4].forEach(function (g) { var l = alive(S, 1).filter(function (m) { return m.grp === g; }); if (!l.length) return; var v = Math.min.apply(null, l.map(function (m) { var k = key(m.x, m.y); return k in F ? F[k] : 99; })); T.push({ v: v + g, p: { x: l[0].x, y: l[0].y } }); });
+    if (hp > 0.6) [1, 2, 3, 4].forEach(function (g) { var l = alive(S, 1).filter(function (m) { return m.grp === g; }); if (!l.length) return; var v = Math.min.apply(null, l.map(function (m) { var k = key(m.x, m.y); return k in F ? F[k] : 99; })); T.push({ v: v + g, p: { x: l[0].x, y: l[0].y }, grp: g }); });
     if (!T.length) return can ? { act: "leave" } : { act: "home" };
     T.sort(function (a, b) { return a.v - b.v; });
-    var G = field(S, [T[0].p], u), r = reach(S, u, stepsLeft(S, u)), bk = null; Object.keys(r).forEach(function (k) { if (r[k].noStop && r[k].d || !(k in G)) return; var v = G[k] + r[k].d * 0.01; if (!bk || v < bk.v) bk = { k: k, v: v }; });
-    return bk && r[bk.k].d ? { u: u, act: "march", to: un(bk.k), post: true } : { act: "end" };
+    var G = field(S, [T[0].p], u), r = reach(S, u, stepsLeft(S, u)), bk = null; Object.keys(r).forEach(function (k) { if (r[k].noStop && r[k].d || !(k in G) || S.nx && r[k].a) return; var v = G[k] + r[k].d * 0.01; if (!bk || v < bk.v) bk = { k: k, v: v }; });
+    return bk && r[bk.k].d ? { u: u, act: "march", to: un(bk.k), post: true, grp: T[0].grp } : { act: "end" };
   }
   function aiHome(S) {
     if (quiet(S)) return aiQuiet(S);
@@ -971,7 +1016,7 @@ GB.rules2 = (function () {
     return ev;
   }
 
-  return { apLeft: apLeft, march: march, need: need, nextWave: nextWave, canLeave: canLeave, leave: leave, runHome: runHome, onPad: onPad, reacts: reacts, castOk: castOk, cast: cast, crateSpec: crateSpec, tankCells: tankCells, boomTest: boomTest, pool: pool, get W() { return W; }, get H() { return H; }, ht: ht, ter: ter, stepCost: stepCost, seenAt: seenAt, quiet: quiet, hot: hot, hotCells: hotCells, ventCells: ventCells, near: near, pickOk: pickOk, breakable: breakable, field: field, DIRS: DIRS, RULE: RULE, key: key, un: un, dist: dist, create: create, clone: clone, heroStats: heroStats, seeded: seeded, shuffle: shuffle,
+  return { blocked: blocked, atkCost: atkCost, unit: unit, apLeft: apLeft, march: march, need: need, nextWave: nextWave, canLeave: canLeave, leave: leave, runHome: runHome, onPad: onPad, reacts: reacts, castOk: castOk, cast: cast, crateSpec: crateSpec, tankCells: tankCells, boomTest: boomTest, pool: pool, get W() { return W; }, get H() { return H; }, ht: ht, ter: ter, stepCost: stepCost, seenAt: seenAt, quiet: quiet, hot: hot, hotCells: hotCells, ventCells: ventCells, near: near, pickOk: pickOk, breakable: breakable, field: field, DIRS: DIRS, RULE: RULE, key: key, un: un, dist: dist, create: create, clone: clone, heroStats: heroStats, seeded: seeded, shuffle: shuffle,
            at: at, get: get, alive: alive, reach: reach, pathTo: pathTo, stepsLeft: stepsLeft, sideOf: sideOf, coverOf: coverOf, inRange: inRange, calc: calc,
            strayOf: strayOf, weaponSpec: weaponSpec, skillSpec: skillSpec, lineCells: lineCells, move: move, attack: attack, finish: finish, canFinish: canFinish, crate: crate, allyOk: allyOk, help: help, area: area,
            guard: guard, watch: watch, turn: turn, gather: gather, canSkill: canSkill, areaCells: areaCells, spellOk: spellOk, spellTo: spellTo, spell: spell, spellTest: spellTest, healOf: healOf, kiCost: kiCost, apCost: apCost, itemOk: itemOk, useItem: useItem, mvOf: mvOf, worn: worn, intents: intents, danger: danger, order: order, sporeNext: sporeNext, lootStar: lootStar,
