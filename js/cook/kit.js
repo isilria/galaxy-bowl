@@ -83,7 +83,7 @@ GB.cookKit = (function () {
       for (i = -2; i < 8; i++) { c.fillStyle = i % 2 ? "rgba(255,220,170,.10)" : "rgba(120,60,20,.07)"; c.fillRect(x0, i * 166, W - x0, 166); U.line(c, [[x0, i * 166], [W, i * 166]], lw(0.6), "rgba(90,48,22,.4)"); for (k = 0; k < 3; k++) { var x = x0 + (((i + 3) * 0.41 + k * 0.33) % 1) * (W - x0); U.line(c, [[x, i * 166], [x, i * 166 + 166]], lw(0.5), "rgba(90,48,22,.28)"); U.line(c, [[x + 60, i * 166 + 66], [x + 150, i * 166 + 73]], lw(0.4), "rgba(120,66,30,.25)"); } }
     }
     if (!tiled(c, vn("ck_floor"), -60, y0, x0 + 60, h)) { c.fillStyle = "#8d97b0"; c.fillRect(-60, y0, x0 + 60, h); for (i = -2; i < 9; i++) U.line(c, [[-60, i * 143], [x0, i * 143]], lw(0.6), "rgba(50,40,70,.28)"); for (i = 1; i < 5; i++) U.line(c, [[x0 * i / 5, y0], [x0 * i / 5, y0 + h]], lw(0.6), "rgba(50,40,70,.28)"); }
-    if (GB.cookArt.has("ck_edge")) GB.cookArt.put(c, vn("ck_edge"), x0, 500); else U.line(c, [[x0, y0], [x0, y0 + h]], lw(2), INK);
+    if (GB.cookArt.has("ck_edge")) [-500, 500, 1500].forEach(function (y) { GB.cookArt.put(c, vn("ck_edge"), x0, y); }); else U.line(c, [[x0, y0], [x0, y0 + h]], lw(2), INK);
     var P = K.PS; U.glow(c, P.x, P.y + 20, 430, "255,240,190", 0.5); GB.cookArt.put(c, vn("ck_pass"), P.x, P.y); if (GB.cookArt.has("ck_back_" + (K.shop || 1))) GB.cookArt.put(c, "ck_back_" + (K.shop || 1), 300, 55);
     PROPS.forEach(function (p) { if (K.busy && /herb|towel/.test(p[0])) return; if (GB.cookArt.has(p[0])) GB.cookArt.put(c, p[0], p[1] > 1200 ? K.W - 1440 + p[1] : p[1], p[2], { s: p[3] }); }); GB.cookArt.put(c, "ck_bell", P.x + 340, P.y + 22);
   };

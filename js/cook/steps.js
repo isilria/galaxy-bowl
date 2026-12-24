@@ -243,7 +243,7 @@ GB.cookSteps = (function () {
         draw: function (c, x, y, l, t) { if (q.bd) { K.shadow(c, x, y, 290, 200, l); y -= l * 28; A.put(c, "ck_board", x, y); if (q.left > 0) { if (q.am && !q.u && !(X.held === it)) content(c, q, x, y - 30, t); else if (q.am) B.heap(c, q.k, Math.min(26, q.left * T.unit(q.k).h), x, y - 45, 110); else content(c, q, x, y, t); } } else if (q.left > 0) B.stock(c, q, x, y, l); else { K.shadow(c, x, y, 80, 80, l); A.put(c, "ck_side_bowl", x, y - l * 28); }
           if (X.held !== it && q.am) gauge(c, q.k, q.u, x, q.bd ? y + 178 : y + 138, q.bd ? 300 : 190, X); },
         onTap: function () { m.idle = 0; if (!give(q, it.x, it.y, true)) K.word("다 넣었어요", it.x, it.y - 60, "#fff", 0.7); else if (q.am && T.level(q.k, q.u) !== T.level(q.k, q.u - 1)) lvWord(q.k, q.u, it.x, it.y - 90); },
-        to: function (z) { var was = q.ot || 0; q.ot = 0; if (!over(z)) return true; if (was < 0.28 && q.left > 0) { var n = q.am ? Math.max(1, T.center(q.k, 2) - q.u) : 1; while (n--) give(q, z.x, z.y); K.word({ egg: "톡!", soup: "주르륵" }[q.k] || "쏙", K.S.x, K.S.y - 200, "#fff", 0.85); K.hit(0.3, 0.03); if (q.am) lvWord(q.k, q.u, K.S.x, K.S.y - 80); } if (!q.am) { E.drop(X, it); } return true; } });
+        to: function (z) { var was = q.ot || 0; q.ot = 0; if (!over(z)) return true; if (was < 0.28 && q.left > 0) { var n = q.am ? Math.max(1, T.center(q.k, 2) - q.u) : 1; while (n--) give(q, z.x, z.y); K.word({ egg: "톡!", soup: "주르륵" }[q.k] || "쏙", K.S.x, K.S.y - 200, "#fff", 0.85); K.hit(0.3, 0.03); if (q.am) lvWord(q.k, q.u, K.S.x, K.S.y - 80); } else if (q.am && wt(q) === 2 && lv(q) < 2) { while (q.u < T.center(q.k, 2)) give(q, z.x, z.y); lvWord(q.k, q.u, K.S.x, K.S.y - 80); } if (!q.am) { E.drop(X, it); } return true; } });
     });
     function some() { return L.every(function (q) { return q.u > 0 || wt(q) === 0; }) && v.P.length > 0; }
     function ok() { return L.every(function (q) { return lv(q) === wt(q); }); }
@@ -262,7 +262,7 @@ GB.cookSteps = (function () {
       }); F.tick(dt);
     };
     m.hint = function () {
-      var bad = L.filter(function (q) { return lv(q) !== wt(q) && q.am && wt(q) !== 2; })[0]; if (X.held) return over(X.held) ? "쏟아져요. 알맞을 때 옆으로 빼거나 손을 떼요" : { pan: "팬", pot: "냄비", stonepot: "돌솥", basket: "뜰채" }[o.to] + " 위로 가져가면 쏟아져요"; if (ok()) return "양이 딱 좋아요!"; if (bad && L.every(function (q) { return q === bad || q.u > 0; })) return GB.ui.josa(T.name(bad.k), "을/를") + " " + { 3: "많이", 1: "조금만", 0: "빼" }[wt(bad)] + (wt(bad) === 0 ? " 달래요" : " 넣어 달래요"); return "재료를 " + { pan: "팬", pot: "냄비", stonepot: "돌솥", basket: "뜰채" }[o.to] + " 위로 끌어다 부어요 · 톡 누르면 조금씩";
+      var bad = L.filter(function (q) { return lv(q) !== wt(q) && q.am && wt(q) !== 2; })[0]; if (X.held) return over(X.held) ? (wt(X.held.q) === 2 ? "놓으면 보통만큼 들어가요 · 옆으로 빼면 멈춰요" : "쏟아져요. 초록 칸이 차면 손을 떼요") : { pan: "팬", pot: "냄비", stonepot: "돌솥", basket: "뜰채" }[o.to] + " 위로 가져가면 쏟아져요"; if (ok()) return "양이 딱 좋아요!"; if (bad && L.every(function (q) { return q === bad || q.u > 0; })) return GB.ui.josa(T.name(bad.k), "을/를") + " " + { 3: "많이", 1: "조금만", 0: "빼" }[wt(bad)] + (wt(bad) === 0 ? " 달래요" : " 넣어 달래요"); return "재료를 " + { pan: "팬", pot: "냄비", stonepot: "돌솥", basket: "뜰채" }[o.to] + " 위로 끌어다 부어요 · 톡 누르면 조금씩";
     };
     m.hideBoard = function () { return !!bd; };
     m.over = function (c, t) {

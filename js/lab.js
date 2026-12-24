@@ -15,6 +15,6 @@
       ui.el("div", { class: "lab-c", style: ds.length > 8 ? "grid-template-columns:repeat(5,1fr)" : "" }, ds.map(function (d) { return ui.el("button", { type: "button", onclick: function () { go(d.id); } }, [ui.el("img", { src: GB.config.assetDir + d.id + ".png", alt: "", onerror: function () { this.remove(); } }), ui.el("b", { text: d.name })]); })),
       ui.el("div", { class: "lab-b" }, [step("burner", [2, 4, 6], "화구 " + lv.burner + "구"), step("oven", [1, 2, 3], ["벽돌 화덕", "2단 오븐", "3단 오븐"][lv.oven - 1]), step("cold", [1, 2], "냉각대 " + lv.cold + "칸"), ui.button("손님 부탁 " + (ask ? "있음" : "없음"), function () { ask = !ask; menu(); }), ui.button("내 게임으로", function () { window.location.href = window.location.pathname; })])]);
   }
-  GB.scenes.lab = { title: "", assetGroup: "cook", enter: menu, panel: function () {}, resize: function () {},
+  GB.scenes.lab = { title: "", assetGroup: "cook", enter: function () { GB.cookArt.preload(); menu(); }, panel: function () {}, resize: function () {},
     draw: function (c, w, h, t) { var f = GB.layout.safe(), K = GB.cookKit; K.size(f.l, f.t, f.W - f.l - f.r, f.H - f.t - f.b); K.look(K.W / 2, 500, 1, true); K.begin(c, t); K.floor(c, t); K.end(c); c.fillStyle = "rgba(50,28,30,.5)"; c.fillRect(0, 0, w, h); } };
 })();
