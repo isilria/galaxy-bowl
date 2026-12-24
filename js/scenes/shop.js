@@ -390,7 +390,7 @@ GB.scenes.shop = (function () {
     var band = sat >= 1.0 ? "good" : sat >= 0.75 ? "ok" : "bad";
     rep(g.race, band === "good" ? 2 : band === "ok" ? 0.5 : -1.5);
     var lines = D.REVIEW[g.race][band], rv = j.ok === false || band !== "bad" ? GB.cookAmt.review(g.race, t.req, j) : null; if (t.req) s.today[j.ok ? "reqOk" : "reqNo"] = (s.today[j.ok ? "reqOk" : "reqNo"] || 0) + 1;
-    s.today.reviews.push({ race: g.race, band: band, text: g.reg ? GB.reg.review(g.reg, band) : rv || lines[Math.floor(Math.random() * lines.length)], who: g.reg ? GB.reg.X[g.reg].name : undefined, dish: t.dish.name, stars: t.stars, sat: sat, taste: t.taste });
+    s.today.reviews.push({ race: g.race, band: band, text: g.reg ? GB.reg.review(g.reg, band, t.stars) : rv || lines[Math.floor(Math.random() * lines.length)], who: g.reg ? GB.reg.X[g.reg].name : undefined, dish: t.dish.name, stars: t.stars, sat: sat, taste: t.taste });
     g.sat = sat; g.ate = true;
     t.st = "done";
     floatText(g, "+" + GB.ui.won(t.price) + (tip ? "  팁 +" + GB.ui.won(tip) + (mult > 1 ? " (×" + mult.toFixed(2).replace(/0$/, "") + ")" : "") : ""), tip ? "#ffe08a" : "#c4f5d3");

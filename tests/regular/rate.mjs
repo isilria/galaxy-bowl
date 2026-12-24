@@ -1,0 +1,5 @@
+// 아무것도 안 하고 맡겨 뒀을 때 단골이 만족하고 가는 비율
+import {open,setup} from './lib.mjs'; const {p,close}=await open({port:8121,q:''});
+for(const [n,o] of [['둘째 가게 9일차',{day:9}],['큰 가게 16일차',{day:16,big:1}]]){ await setup(p,o); await p.waitForTimeout(1200);
+ console.log(n, await p.evaluate(async(big)=>{ const snap=JSON.stringify(GB.state.get()),k=big?'opal':'dok',R={ok:0,late:0,bad:0,none:0}; for(let i=0;i<16;i++){ localStorage.setItem(GB.config.saveKey,snap); GB.state.load(); const s=GB.state.get(); s.day+=0; Object.assign(GB.reg.of(k),{st:1,n:0,last:s.day-3,force:true}); ['ing_star_rice','ing_float_egg','ing_oil','ing_tube_milk','ing_meat'].forEach(x=>GB.state.addStock(x,12)); const sc=GB.scenes.shop; s.day=20+i; sc.enter({}); sc._debug.open(); let gone=0; const g0=GB.reg.gone; let late=0; for(let t=0;t<9000&&GB.shopApi.open();t++){GB.shopApi.tick(.1); const g=sc._debug.rt().guests.find(g=>g.reg===k); if(g&&g.state==='waiting'&&g.patience<=.2)late=1;} const r=GB.reg.of(k); R[r.n>0?'ok':late?'late':r.last>=20?'bad':'none']++; } return JSON.stringify(R)},!!o.big)); }
+await close();

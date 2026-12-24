@@ -87,17 +87,13 @@
 ### 시험 도구
 `tests/lab-battle/arms.mjs`(무기마다 공격 순간 사진), `armui.mjs`(준비 화면과 원판), `GEAR=owner:beam_whip,nari:sniper_rifle node tests/trip-sim.js …`
 
-## 0-21. 0.7.7에서 바뀐 것 (단골 시험판: ?reg=1. 본편은 그대로)
+## 0-21. 단골 (0.7.7 시험판 `?reg=1` → 이제 본편. 가지 claude/main-regular)
 
-사용자 요청(12-24 13:34): "좋아 단골부터 할까". 해 보는 판을 먼저 올리고, **본편에 넣는 배포는 사용자가 해 보고 좋다고 한 뒤에만**.
-
-### 여는 법
-- 게임 주소 뒤에 `?reg=1`. 시작 화면에서 도크가 세 번째 오는 날(9일차) / 도크의 부탁 요리를 내는 날(10일차) / 큰 가게에 오팔이 오는 날(16일차) / 내 게임 베껴서를 골라요. 저장은 `galaxyBowl.reg.v0`, 주 첫날은 `galaxyBowl.regweek.v0`. 본편 저장은 읽기만 해요.
-- 평소 주소와 `?try=`, `?trip=1`, `?lab=`은 `js/regular/`를 불러오지 않아요. 함께 쓰는 파일은 모두 `if (GB.reg)`일 때만 다르게 움직여요.
+사용자 요청(12-24 13:34): "좋아 단골부터 할까". 시험판을 해 본 뒤 14:45 "오 좋아좋아. 일단 본편에 넣자"로 본편에 넣었어요. `?reg=1` 주소는 없어졌고(그 주소로 열면 본편이 열려요), 시험판 저장 `galaxyBowl.reg.v0`은 안 쓰여요.
 
 ### 흐름 (하트 셋)
-1. 저녁에 단골 후보가 와요. 만족(★ 말고 만족도 '보통' 이상)하고 간 저녁이 세 번이면 단골 → 영업 뒤 첫 이야기와 **단골 부탁**.
-2. 부탁 재료를 모아요(시장이나 소행성대). 재료는 문 열 때 있는 만큼 따로 챙겨 둬서 다른 요리에 안 쓰여요.
+1. 저녁에 단골 후보가 와요. ★2 이상으로 먹고 간 저녁이 세 번이면(시험판의 '만족도 보통 이상'은 큰 가게에서 맡겨 두면 열에 하나만 채워져서 풀었어요. 지금은 열에 일고여덟) 단골 → 영업 뒤 첫 이야기와 **단골 부탁**.
+2. 부탁 재료를 모아요(시장이나 원정). 재료는 문 열 때 있는 만큼 따로 챙겨 둬서 다른 요리에 안 쓰여요.
 3. 재료가 다 있는 날 저녁에 꼭 와요. 보라색 주문표('도크의 부탁')를 **플레이어가 직접** 만들어요(직원은 안 만들어요). ★2 이상이면 둘째 이야기 → 특별 요리를 배워요. 다음 날부터 메뉴에 올라가고, 파는 데는 그 종족 요리사가 있어야 해요.
 - ★1이거나 못 만들고 보내도 벌이 없어요. 재료는 별까지 그대로 돌려받고 다음 저녁에 또 와요. 먹는 중에 마감해도 먹은 걸로 쳐요.
 - 배운 뒤에는 단골이 올 때 같은 종족 친구 한 명을 데려와요.
@@ -113,19 +109,20 @@
 - 다섯 칸 보상(이사 비용 할인, 시 게시판) 대신 '친구 한 명'. 원정 동행, 직원 지원서, 시설 할인은 아직 없어요.
 
 ### 파일
-- `js/regular/data.js` 사람·대사·이야기·확률, `regular.js` 규칙(`GB.reg`), `story.js` 화면(`GB.regUI`, `GB.scenes.regular`, 시작 고르기), `style.js` 모양, `art.js` 움직임 그림 표.
+- `js/regular/data.js` 사람·대사·이야기·확률, `regular.js` 규칙(`GB.reg`), `story.js` 화면(`GB.regUI`, `GB.scenes.regular`), `art.js` 움직임 그림 표.
 - 그림: `assets/spr/cus_dok_s.webp`, `cus_opal_s.webp`, `assets/reg_이름_표정.webp`(이야기), `assets/face_opal_*.webp`. 3D 소스는 공유 폴더 `galaxy-bowl-assets/regular3d/source/` (`game_s.py`로 찍고 `pack_reg.py`로 모아요).
-- 저장: `state.reg = { dok: { st 0~5, n, last, held, tries }, opal: {…} }`. `held`는 챙겨 둔 재료로, 영업이 끊겨도 낮 화면에서 돌려받아요.
-- 걸어 둔 자리: `shop.js`(openShop, spawnWalker, arriveDoor, placeOrder, chooseJob, updateGuest, finishMeal, endService, fillOrders, 그리기, 누르기, 영업 끝 판), `state.js`(unlocked, lockReason), `crew.js`(opens), `day.js`(수첩 단추, 아침 소식), `guide.js`(할 일), `market.js`, `settle.js`(한마디 이름), `orders.js`(보라색 표), `title.js`, `main.js`, `config.js`.
+- 저장: `state.reg = { dok: { st 0~5, n, last, held, tries, free }, opal: {…} }`. `held`는 챙겨 둔 재료로, 영업이 끊겨도 낮 화면에서 돌려받아요.
+- 걸어 둔 자리: `shop.js`(openShop, spawnWalker, arriveDoor, placeOrder, chooseJob, updateGuest, finishMeal, endService, fillOrders, 그리기, 누르기, 영업 끝 판), `state.js`(unlocked, lockReason), `crew.js`(opens), `day.js`(수첩 단추, 아침 소식), `guide.js`(할 일), `market.js`, `settle.js`(한마디 이름), `orders.js`(보라색 표), `main.js`.
 
-### 본편에 넣을 때 할 일
-1. `index.html`에 `js/regular/`의 다섯 파일을 `art → data → style → regular → story` 차례로 `settle.js` 뒤, `main.js` 앞에 넣기. `config.js`의 `reg` 줄과 `main.js`의 갈래, `title.js`의 `GB.reg.choose`는 빼기(새로 시작·버전 글이 본편 것으로 돌아오게).
-2. **이미 바위돌·시엘을 고용해 특별 요리를 팔던 저장**은 그대로 두는 걸 권해요: 불러올 때 `s.reg`가 없고 `s.known`에 그 요리가 있으면 `GB.reg.locks`가 풀린 걸로 치기(이야기는 처음부터 봐도 요리는 안 빼앗기). 시험판의 '내 게임 베껴서'는 다시 잠가요.
-3. `?trip=1`(새 원정)도 본편에 들어가면 재료가 나는 곳 이름이 바뀌어요. `regular.js` `lack`의 `where`를 새 원정지 이름으로.
-4. `style.js`를 `css/style.css`로 옮기기.
+### 본편에 넣으면서 바뀐 것
+- `index.html`: `js/regular/` 넷을 `art → data → regular → story` 차례로 `settle.js` 뒤, `main.js` 앞에. 모양(`style.js`)은 `css/style.css`의 '단골' 묶음으로 옮겼어요.
+- **예전 저장(0.7.x, `reg`가 없는 저장)**: `state.load`가 `GB.reg.fromOld()`를 한 번 불러요. 이미 팔던(`known`에 있거나 그 종족 요리사가 있던) 특별 요리는 `free: true`로 안 잠가요. 이야기는 처음부터 보고, 끝까지 가면 '더 친해졌어요'로 나와요. 저장 코드와 '이번 주 다시'도 같은 길을 지나요.
+- 재료 나는 곳: `GB.trip`이 있으면 새 원정지 이름(처음부터 꼭 나는 곳만 두 곳까지, 안 열렸으면 '○일차부터'), 없으면 옛 이름. 도크 고향도 소행성대 대신 **소금 바다**로 바꿨어요(우리가 정함).
+- `GB.go`(main.js)가 화면이 바뀔 때 `GB.regUI.leaving(name)`을 불러요. 챙겨 둔 부탁 재료를 낮과 첫 화면에서 돌려주는 곳이라 빼면 안 돼요.
+- 다른 것과 합칠 때: 이야기 장면은 `GB.regUI.after(다음)`이고 `다음`은 화면 이름이나 함수예요. 심야영업을 고르는 자리가 영업 끝에 생기면 **단골 이야기를 먼저** 보여 주고 `after(function () { 고르기 })`로 이어요. 부탁 주문표(`t.gift`)는 직원 조리(`chooseJob`)와 피로 오버쿡에서 빼 두기.
 
-### 점검 (`tests/regular/`)
-`flow.mjs`(도크 처음부터 배우기까지), `opal.mjs`(오팔: ★1, 못 만듦, 중간에 닫기, 먹는 중 마감), `cook.mjs`(조리 화면에서 내기), `natural.mjs`(저절로 오는지, 본편 저장 그대로인지), `reg.mjs`(다른 주소 다섯). 화면은 951×669, 736×414, 690×480(카메라 구멍), 844×390, 1180×820. 진짜 아이폰에서는 못 봤어요.
+### 점검 (`tests/regular/`, 저장소에도 있어요)
+`old.mjs`(예전 저장으로 이어 하기), `rate.mjs`(맡겨 뒀을 때 단골이 채워지는 비율), `where.mjs`(새 원정지 이름), `flow.mjs`(도크 처음부터 배우기까지), `opal.mjs`(오팔: ★1, 못 만듦, 중간에 닫기, 먹는 중 마감), `cook.mjs`(조리 화면에서 내기), `natural.mjs`(저절로 오는지, 본편 저장 그대로인지), `reg.mjs`(주소 일곱 가지). 화면은 951×669, 736×414, 690×480(카메라 구멍), 844×390, 1180×820. 진짜 아이폰에서는 못 봤어요.
 
 ## 0-20. 0.7.6에서 바뀐 것 (영업 시계, 조리 중 쌓이는 주문표)
 

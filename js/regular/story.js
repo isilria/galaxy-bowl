@@ -35,23 +35,23 @@ GB.regUI = (function () {
     return E("div", { class: "reg-ask" }, [pic(d), E("div", { class: "grow" }, [
       E("div", { class: "place-text", text: "“" + q.ask + "”" }),
       E("div", { class: "reg-need" }, L.map(function (z) { return E("div", { class: "list-item" + (z.have >= z.need ? " ok" : "") }, [GB.bart.icon(z.id, 30), E("span", { class: "grow", text: z.name }), E("span", { text: z.where }), E("b", { text: Math.min(z.have, z.need) + "/" + z.need })]); })),
-      E("div", { class: "reg-how", text: "재료가 모이면 그날 저녁에 " + ui.josa(q.name, "이/가") + " 와요. 직접 만들어 ★2 이상이면 이 요리를 배워요." })])]);
+      E("div", { class: "reg-how", text: "재료가 모이면 그날 저녁에 " + ui.josa(q.name, "이/가") + " 와요. 직접 만들어 ★2 이상이면 " + (R.of(k).free ? "부탁을 들어준 거예요. (이미 팔던 요리라 메뉴는 그대로예요)" : "이 요리를 배워요.") })])]);
   }
   function askBox(k, done) { ui.balloon({ cls: "reg-box", title: "단골 부탁: " + R.dish(k).name, closable: false, content: E("div", { class: "b-scroll" }, [askBody(k)]), buttons: [{ label: "부탁 들어줄게요", cls: "wood go", onClick: done }] }); }
   function learnBox(k, done) {
-    var q = X[k], d = R.dish(k), cook = Object.keys(D.STAFF).filter(function (n) { return D.STAFF[n].race === q.race && D.STAFF[n].role === "요리사"; })[0], has = GB.state.hasCook(q.race);
+    var q = X[k], d = R.dish(k), cook = Object.keys(D.STAFF).filter(function (n) { return D.STAFF[n].race === q.race && D.STAFF[n].role === "요리사"; })[0], has = GB.state.hasCook(q.race), free = R.of(k).free;
     GB.sfx.play("perfect");
-    ui.balloon({ cls: "reg-box", title: "특별 요리를 배웠어요!", closable: false, content: E("div", { class: "b-scroll" }, [E("div", { class: "reg-ask" }, [pic(d), E("div", { class: "grow" }, [
+    ui.balloon({ cls: "reg-box", title: free ? ui.josa(q.name, "과/와") + " 더 친해졌어요!" : "특별 요리를 배웠어요!", closable: false, content: E("div", { class: "b-scroll" }, [E("div", { class: "reg-ask" }, [pic(d), E("div", { class: "grow" }, [
       E("div", { class: "reg-name", text: d.name }),
       E("div", { class: "facts" }, [E("span", {}, ["값 ", E("b", { text: ui.won(GB.state.price({ dish: d.id, rate: S().prices[d.id] || 1 })) })]), E("span", {}, ["좋아하는 손님 ", E("b", { text: D.RACES[q.race].name })])]),
-      E("div", { class: "place-text", text: has ? "내일부터 메뉴에 올라가요. " + ui.josa(D.STAFF[cook].name, "이/가") + " 만들 수 있어요." : D.RACES[q.race].name + " 요리사를 고용하면 메뉴에 올라가요." }),
+      E("div", { class: "place-text", text: free ? "고향에서 만들던 방법을 적어 줬어요. 메뉴에는 그대로 있어요." : has ? "내일부터 메뉴에 올라가요. " + ui.josa(D.STAFF[cook].name, "이/가") + " 만들 수 있어요." : D.RACES[q.race].name + " 요리사를 고용하면 메뉴에 올라가요." }),
       E("div", { class: "place-text", text: "이제 " + ui.josa(q.name, "이/가") + " 올 때 " + D.RACES[q.race].name + " 친구도 데려와요." })])])]), buttons: [{ label: "좋아요", cls: "wood go", onClick: done }] });
   }
 
   // ── 단골 수첩 ──
   function line(k) {
     var r = R.of(k), q = X[k];
-    return r.st === 0 ? q.soon && !q.open(S()) ? q.soon : "저녁 영업을 하다 보면 찾아올 거예요." : r.st === 1 ? "만족하고 간 저녁 " + r.n + "/" + X.VISITS + ". 세 번이면 단골이 돼요." : r.st === 2 ? "단골이 됐어요. 영업이 끝나면 할 말이 있대요." : r.st === 3 ? (R.ready(k) ? "부탁 재료가 다 모였어요. 오늘 저녁에 와요." : "부탁 재료를 기다려요: " + R.needText(k)) : r.st === 4 ? "부탁한 요리를 맛봤어요. 영업이 끝나면 이야기해요." : R.dish(k).name + " 만드는 법을 알려 줬어요.";
+    return r.st === 0 ? q.soon && !q.open(S()) ? q.soon : "저녁 영업을 하다 보면 찾아올 거예요." : r.st === 1 ? "맛있게 먹고 간 저녁 " + r.n + "/" + X.VISITS + ". 세 번이면 단골이 돼요." : r.st === 2 ? "단골이 됐어요. 영업이 끝나면 할 말이 있대요." : r.st === 3 ? (R.ready(k) ? "부탁 재료가 다 모였어요. 오늘 저녁에 와요." : "부탁 재료를 기다려요: " + R.needText(k)) : r.st === 4 ? "부탁한 요리를 맛봤어요. 영업이 끝나면 이야기해요." : R.dish(k).name + " 만드는 법을 알려 줬어요.";
   }
   function book() {
     var box = ui.balloon({ cls: "reg-box", title: "단골 수첩", buttons: [], content: E("div", { class: "b-scroll" }, X.ORDER.map(function (k) {
@@ -120,27 +120,11 @@ GB.regUI = (function () {
   }
   function finish() {
     if (!st || st.end) return; st.end = true; var k = st.k, next = st.next; if (st.again) { GB.go("day"); return; }
-    st.i = st.L.length - 1; st.n = 999; type(); R.told(k); (st.part === 1 ? askBox : learnBox)(k, function () { GB.go(next); });
+    st.i = st.L.length - 1; st.n = 999; type(); R.told(k); (st.part === 1 ? askBox : learnBox)(k, function () { if (typeof next === "function") next(); else GB.go(next); });
   }
 
-  // 화면이 바뀌면 쪽지를 걷고, 중간에 끊긴 영업에서 챙겨 둔 재료는 낮에 돌려받아요
-  var go0 = GB.go; GB.go = function (n, p) { clear(); if (n === "day" || n === "title") R.closing([]); return go0(n, p); };
+  // 화면이 바뀔 때마다 main.js 의 GB.go 가 불러요: 쪽지를 걷고, 중간에 끊긴 영업에서 챙겨 둔 재료는 낮에 돌려받아요
+  function leaving(name) { clear(); if (name === "day" || name === "title") R.closing([]); }
 
-  // ── 시작 화면: 어디서부터 해 볼까 ──
-  GB.reg.choose = function (cont) {
-    var real = null, b; try { real = JSON.parse(localStorage.getItem("galaxyBowl.save.v0")); } catch (e) {}
-    function base(d) { b.close(); GB.state.startAt(d); if (d > 9) S().tips.belt = S().did.belt = true; }
-    function set(k, o) { Object.assign(R.of(k), o); }
-    function out() { GB.state.newlyKnown(); GB.state.save(); GB.state.snapWeek(); GB.go("day"); }
-    function copy() { b.close(); try { localStorage.setItem(GB.config.saveKey, JSON.stringify(real)); var w = localStorage.getItem("galaxyBowl.week.v0"); if (w) localStorage.setItem(GB.config.weekKey, w); else localStorage.removeItem(GB.config.weekKey); } catch (e) {} cont(); }
-    b = ui.balloon({ title: "어디서부터 해 볼까요?", buttons: [], content: E("div", { class: "b-col" }, [E("div", { class: "b-scroll" }, [
-      ui.choice("💜", "도크가 세 번째 오는 날 (9일차)", "저녁을 먹고 나면 이야기와 부탁이 나와요", function () { base(9); set("dok", { st: 1, n: 2, last: 7, force: true }); out(); }),
-      ui.choice("🦀", "도크의 부탁 요리를 내는 날 (10일차)", "재료가 다 있어요. 저녁에 직접 만들면 특별 요리를 배워요", function () { base(10); set("dok", { st: 3, n: 3, last: 9 }); GB.state.addStock("ing_meteor_crab", 2); GB.state.addStock("ing_mineral_salt", 1); out(); }),
-      ui.choice("🍧", "큰 가게에 오팔이 오는 날 (16일차)", "도크와는 이미 친해요. 부탁 재료는 시장에서 사요", function () {
-        base(16); var s = S(), cash = s.cash; s.cash = 9999; GB.shops.move(); s.cash = cash; delete s.movedDay; GB.crew.hire("ciel"); s.staff.ciel.hiredDay = 1; s.today = Object.assign(s.today, { facility: 0 });
-        set("dok", { st: 5, n: 3, last: 14 }); set("opal", { st: 1, n: 2, last: 14, force: true }); GB.state.addStock("ing_nebula_honey", 4); GB.state.addStock("ing_ice_crystal", 3); GB.state.addStock("ing_star_rice", 8); GB.state.addStock("ing_oil", 5); out(); }),
-      real && real.day ? ui.choice("📒", "내 게임 베껴서 (" + real.day + "일차)", "원래 저장은 그대로예요. 특별 요리 둘은 여기서만 다시 잠겨요", copy) : null].filter(Boolean))]) });
-  };
-
-  return { card: card, tag: tag, who: who, book: book, after: after, clear: clear, hearts: hearts, line: line, askBox: askBox, page: page };
+  return { leaving: leaving, card: card, tag: tag, who: who, book: book, after: after, clear: clear, hearts: hearts, line: line, askBox: askBox, page: page };
 })();

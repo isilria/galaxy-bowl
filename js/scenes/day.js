@@ -168,7 +168,7 @@ GB.scenes.day = (function () {
       txt(c, nameOf(q.k), q.x + q.w / 2 + (left ? 11 : -11), q.y + q.h / 2 + 1, 17, true);
     });
   }
-  function regBook(u) { if (GB.reg) u.appendChild(GB.ui.rb("heart", "단골", function () { if (!box && !waiting && !flying && !moving) GB.regUI.book(); }, "sq reg-bk", 25)); return u; }      // 단골 수첩 (단골 시험판)
+  function regBook(u) { if (GB.reg) u.appendChild(GB.ui.rb("heart", "단골", function () { if (!box && !waiting && !flying && !moving) GB.regUI.book(); }, "sq reg-bk", 25)); return u; }      // 단골 수첩
   function hit(q, x, y, e) { return x >= q.x - e && x <= q.x + q.w + e && y >= q.y - e && y <= q.y + q.h + e; }
 
   // 아침 소식: 소행성대가 열린 날, 고민하는 직원, 쉬어야 하는 사람 (하루 한 번)

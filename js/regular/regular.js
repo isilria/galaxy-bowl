@@ -1,6 +1,7 @@
 /* 단골 규칙 — 누가 언제 오나, 부탁, 특별 요리 잠금과 배우기. 화면은 story.js
    저장은 state.reg = { dok: { st, n, last, held, tries, seen1, seen2 }, opal: {…} }
-   st: 0 아직 모름 · 1 오는 중(n = 만족하고 간 저녁) · 2 단골이 됨(영업 뒤 첫 이야기 차례) · 3 부탁을 받음 · 4 부탁한 요리를 맛봄(둘째 이야기 차례) · 5 특별 요리를 배움
+   st: 0 아직 모름 · 1 오는 중(n = 맛있게 먹고 간 저녁) · 2 단골이 됨(영업 뒤 첫 이야기 차례) · 3 부탁을 받음 · 4 부탁한 요리를 맛봄(둘째 이야기 차례) · 5 특별 요리를 배움
+   free: 0.7.x 저장에서 이미 팔던 특별 요리. 잠그지 않고 이야기만 봐요
    한 단골의 길은 셋: 세 번 들르기 → 재료 구하기 → 직접 만들어 내기 */
 GB.reg = (function () {
   var X = GB.regData, D = GB.data, ui = GB.ui;
@@ -10,9 +11,17 @@ GB.reg = (function () {
   function each(f) { X.ORDER.forEach(f); }
 
   // ── 특별 요리: 부탁을 들어주기 전에는 요리사가 있어도 잠겨 있어요 ──
-  function locks(id) { return X.ORDER.some(function (k) { return X[k].dish === id && of(k).st < 4; }); }
+  function locks(id) { return X.ORDER.some(function (k) { return X[k].dish === id && of(k).st < 4 && !of(k).free; }); }
+  function fromOld() { var s = S(); s.reg = {}; each(function (k) { var d = dish(k); if (s.known.indexOf(d.id) >= 0 || GB.state.hasCook(X[k].race) && (!d.unlock.cold || s.cold)) of(k).free = true; }); }
+  // 재료가 나는 곳. 새 원정이 있으면 그 원정지 이름으로, 아직 안 열렸으면 열리는 날도
+  function where(id) {
+    var I = D.ING[id], P = GB.b2plan; if (I.market) return "시장"; if (!GB.trip || !P) return I.where;
+    var M = GB.b2data, X2 = GB.b2dex, l = P.LIST.filter(function (a) {      // 처음부터 꼭 나는 곳만 (자갈 들판의 게처럼 나중 주에나 나오는 곳은 빼요)
+      var T = M.THEME[a]; return ["T", "B", "P"].some(function (c) { return M.GATH[T[c]].ing === id; }) || T.mons[0].some(function (q) { return q.some(function (k) { return X2.MON[k].loot[0].id === id; }); }); }), on = l.filter(function (a) { return P.AREA[a].day <= S().day; }); if (!l.length) return I.where;
+    return on.length ? on.slice(0, 2).map(function (a) { return P.AREA[a].nick || P.AREA[a].name; }).join("·") : P.AREA[l[0]].name + " " + P.AREA[l[0]].day + "일차부터";
+  }
   function lockText(id) { var k = X.ORDER.filter(function (q) { return X[q].dish === id; })[0]; return "단골 " + X[k].name + "의 부탁을 들어주면"; }
-  function lack(k) { var s = S(), d = dish(k); return Object.keys(d.need).map(function (id) { return { id: id, name: D.ING[id].name, have: s.stock[id] || 0, need: d.need[id], where: D.ING[id].market ? "시장" : D.ING[id].where }; }); }
+  function lack(k) { var s = S(), d = dish(k); return Object.keys(d.need).map(function (id) { return { id: id, name: D.ING[id].name, have: s.stock[id] || 0, need: d.need[id], where: where(id) }; }); }
   function ready(k) { return of(k).st === 3 && lack(k).every(function (q) { return q.have >= q.need; }); }
   function wants() { var o = {}; each(function (k) { if (of(k).st === 3) lack(k).forEach(function (q) { if (q.have < q.need) o[q.id] = q.need - q.have; }); }); return o; }      // 부탁에 모자란 재료
 
@@ -49,6 +58,7 @@ GB.reg = (function () {
   function ordered(g) { g.bubble = { text: "부탁한 그거, 될까" + (g.reg === "dok" ? "?" : "요?"), t: 4 }; GB.regUI.card(g.reg, "부탁한 " + ui.josa(dish(g.reg).name, "을/를") + " 기다려요. 보라색 주문표를 눌러 직접 만들어 주세요.", 8000); }
   // 다 먹었을 때. 돌려주는 말이 나가면서 하는 말풍선이 돼요
   function ate(g, t, band) {
+    if (band === "bad" && t.stars >= 2) band = "ok";      // 바쁜 날 오래 기다려도 ★2 이상이면 맛있게 먹은 걸로 (안 그러면 큰 가게에서는 거의 안 쌓여요)
     var k = g.reg, q = X[k], r = of(k), s = S(); r.last = s.day;
     if (t.gift) {
       if (t.stars >= X.PASS) { r.held = null; r.st = 4; GB.sfx.play("perfect"); return "💜 " + q.yes; }
@@ -59,7 +69,7 @@ GB.reg = (function () {
   }
   function gone(k) { of(k).last = S().day; return X[k].gone; }          // 오래 기다려도 화내지 않고 다음에 또 와요
   function closing(guests) { guests.forEach(function (g) { if (g.reg && g.state === "eating" && g.ticket) ate(g, g.ticket, "ok"); }); giveBack(); }
-  function review(k, band) { return X[k].review[band]; }
+  function review(k, band, stars) { return X[k].review[band === "bad" && stars >= 2 ? "ok" : band]; }
 
   // ── 영업 뒤 이야기 (하루에 하나) ──
   function pending() { return X.ORDER.filter(function (k) { var r = of(k); return r.st === 4; })[0] || X.ORDER.filter(function (k) { return of(k).st === 2; })[0] || null; }
@@ -79,6 +89,6 @@ GB.reg = (function () {
     return ready(k) || of(k).held && of(k).held.full ? { text: X[k].name + " 부탁 요리 내기", done: false } : { text: X[k].name + " 부탁 재료 구하기", done: false };
   }
 
-  return { X: X, of: of, dish: dish, locks: locks, lockText: lockText, lack: lack, ready: ready, wants: wants, open: open, arrive: arrive, gift: gift, ordered: ordered, ate: ate, gone: gone, closing: closing, review: review,
+  return { X: X, of: of, dish: dish, locks: locks, fromOld: fromOld, lockText: lockText, lack: lack, ready: ready, wants: wants, open: open, arrive: arrive, gift: gift, ordered: ordered, ate: ate, gone: gone, closing: closing, review: review,
            pending: pending, told: told, news: news, prepNote: prepNote, todo: todo, needText: needText };
 })();
