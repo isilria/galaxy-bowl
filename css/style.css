@@ -266,7 +266,15 @@ button { font-family: inherit; color: inherit; margin: 0; cursor: pointer; }
 /* ── 원정 준비·가방 ─────────────────────── */
 .party-grid, .area2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; flex: 0 0 auto; }
 .party-card { display: flex; flex-direction: column; gap: 2px; align-items: flex-start; padding: 9px 12px; border: 2.5px solid #c9a679; border-radius: 15px; font-size: 14.5px; font-weight: 700; line-height: 1.35; text-align: left; background: #fff; transition: transform .15s var(--ease-soft); } .party-card b { font-size: 16.5px; } .party-card.on { background: #ffe0ae; border-color: var(--red); } .party-card.off { background: #e6dac4; opacity: .75; } .party-card:active { transform: scale(.97); }
-.bag-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; } .bag-cell { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 58px; padding: 5px 4px; border: 2px solid #c9a679; border-radius: 13px; background: #fff; font-size: 14.5px; line-height: 1.2; } .bag-cell.drop { background: #ffd3d8; border-color: #c93a4c; } .bag-cell.drop .stars { color: #8c2f3c; letter-spacing: 0; }
+.bag-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px 7px; }
+.bag-cell { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-width: 0; min-height: 60px; padding: 8px 2px 5px; border: 2px solid #c9a679; border-radius: 13px; background: #fff; color: var(--ink); font-size: 15px; line-height: 1.2; white-space: nowrap; } .bag-cell b { letter-spacing: -.4px; }
+.bag-in { display: flex; align-items: center; gap: 3px; } .bag-in .stars { letter-spacing: -1px; } .bag-pic { width: 26px; height: 26px; }
+.bag-tag { display: none; position: absolute; top: -14px; left: 50%; transform: translateX(-50%); padding: 1px 9px 2px; line-height: 1.2; border-radius: 999px; background: #b3303f; color: #fff; font-style: normal; font-weight: 700; font-size: 13.5px; }
+.bag-cell.drop { background: #ffd3d8; border-color: #b3303f; } .bag-cell.drop .bag-tag { display: block; } .bag-cell.drop .bag-in { opacity: .75; }
+.bag-sec { grid-column: 1 / -1; display: flex; align-items: baseline; gap: 9px; margin: 2px 0 2px 1px; padding-left: 8px; border-left: 5px solid #e8893a; font-size: 16px; font-weight: 700; line-height: 1.25; color: var(--ink); } .bag-sec span { font-size: 15px; color: #6b3f22; }
+#app .balloon.bag-box { width: min(580px, calc(100% - var(--l) - var(--r) - 16px)); } .bag-box .b-col { overflow: hidden; flex: 0 1 auto; } .bag-box .b-text, .bag-box .btn { flex: 0 0 auto; } .bag-box .b-scroll { overflow-y: auto; flex: 0 1 auto; padding: 2px 6px 6px 1px; }
+/* 정렬 단추는 제목 줄 오른쪽에 둬서 재료가 한 줄 더 보이게 */ .bag-box .seg { position: absolute; right: 18px; top: 13px; width: 212px; } .bag-box .seg button { min-height: 36px; font-size: 16px; } .short .bag-box .seg { top: 9px; right: 14px; } .short .bag-box .b-title { margin-bottom: 6px; }
+.short .bag-box .b-col { gap: 7px; } .short .bag-box .b-text { font-size: 16px; line-height: 1.35; } .short .bag-box .seg button { min-height: 33px; }
 
 /* ── 고용·장비·물약·정산 ──────────────────── */
 .who-top { display: flex; align-items: center; gap: 12px; font-size: 15.5px; font-weight: 700; line-height: 1.45; flex: 0 0 auto; }

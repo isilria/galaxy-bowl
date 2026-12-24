@@ -1,27 +1,36 @@
 /* 어느 화면에서 어떤 곡을 트나 (인계서 '브금'). 트는 일은 js/bgm.js
-   GB.go 가 화면을 넘길 때 scene(이름)을 불러요. SONG 에 없는 화면은 조용해요. 같은 곡이면 끊지 않고 이어져요
+   GB.go 가 화면을 넘길 때 scene(이름)을 불러요
    - 폰은 첫 손길이 있어야 소리를 내 줘요. 그래서 시작 화면에서는 어디든 처음 누를 때 음악이 켜져요
-   - 크기: 설정의 소리 크기 × 배경음악 × 화면마다의 크기(DIM). 말소리와 효과음이 앞에 오게 보고 화면은 더 작게
+   - 곡은 필요할 때 하나씩 받아요. 새 곡이 다 올 때까지 앞 곡이 이어지고, 오면 잦아든 뒤 바뀌어요. 다음에 꼭 갈 화면의 곡만 틈날 때 미리 받아요 (AHEAD)
+   - 상점은 1초쯤 머물러야 곡이 바뀌어요 (WAIT). 잠깐 들렀다 나오면 낮 곡이 그대로 이어지고, 3분 안에 돌아온 곡은 멈춘 자리부터 이어요 (AGAIN)
+   - KEEP 화면(조리, 심야 메뉴, 단골 이야기)은 하던 곡 그대로. 물약을 직접 만들 때도 물약 공방 곡이 이어져요
+   - 크기: 설정의 소리 크기 × 배경음악 × 화면마다의 크기(DIM). 보고 화면은 지점장 말소리가 앞에 오게, 가게는 조리 소리가 앞에 오게
    - 소리 끄기, 배경음악 끄기, 소리 시험·효과음 듣기 화면이 떠 있는 동안에는 멈춰요 */
 GB.music = (function () {
-  var SONG = { title: "title-waltz", settle: "report-strings" }, DIM = { settle: 0.75 }, AHEAD = { shop: "settle", cook: "settle", night: "settle" };      // AHEAD: 다음에 갈 화면의 곡을 미리 받아 둬요
-  var OUT = 700, at = "", bad = {}, touched = false;
-  function vol() { return GB.sfx.level("music") * (DIM[at] || 1); }
+  var SONG = { title: "title", settle: "report", chapter: "report", day: "day", hunt: "day", market: "market", tools: "tools", gear: "gear", potion: "potion", hire: "hire", shop: "evening", battle2: "battle" };
+  var KEEP = { cook: 1, night: 1, regular: 1 }, DIM = { report: 0.55, evening: 0.85, late: 0.85, battle: 0.85 }, WAIT = { market: 1000, tools: 1000, gear: 1000, potion: 1000, hire: 1000, day: 350 }, AHEAD = { title: "day", day: "evening", hunt: "battle", shop: "report" };
+  var AGAIN = { day: 1, market: 1, tools: 1, gear: 1, potion: 1, hire: 1, evening: 1, late: 1 }, OUT = 650, at = "", song = null, since = 0, bad = {}, touched = false;
+  function pick() { if (KEEP[at]) return song; return at === "shop" && GB.late && GB.late.on() ? "late" : SONG[at] || null; }
+  function vol() { return GB.sfx.level("music") * (DIM[song] || 1); }
   function lab() { return !!(GB.sndLab && GB.sndLab.on()); }
-  function song() { var n = SONG[at]; return n && GB.bgm.has(n) && !bad[n] ? n : null; }
   function sync() {
-    var B = GB.bgm, now = B.now(), v = vol(), n = song(); if (document.hidden || B.fading()) return;
+    var B = GB.bgm, now = B.now(), n = pick(), v, t = performance.now(); if (document.hidden || B.fading()) return;
+    if (n !== song) { if (now && t - since < (WAIT[at] || 0)) return; if (!now || !n || !B.has(n) || bad[n] || B.ready(n) || t - since > 12000) song = n; else { B.fetch(n, function () { bad[n] = 1; setTimeout(function () { delete bad[n]; }, 20000); }); return; } }
+    n = song && B.has(song) && !bad[song] ? song : null; v = vol();
     if (!v || lab()) { if (now || B.want()) B.stop(); return; }
     if (now && now.name !== n) { B.fade(OUT, sync); return; }
     if (!n) { if (B.want()) B.stop(); return; }
     B.level(v); if (now || B.want() === n || !(touched || B.open())) return;
-    B.play(n, function (s) { if (s === "fail") { bad[n] = 1; setTimeout(function () { delete bad[n]; }, 20000); } });
+    B.play(n, function (s) { if (s === "fail") { bad[n] = 1; setTimeout(function () { delete bad[n]; }, 20000); } }, AGAIN[n] ? 180000 : 0);
   }
-  function ahead(name) { var n = SONG[name]; if (n && GB.sfx.level("music")) GB.bgm.fetch(n); }
-  function scene(name) { at = name; if (name === "title") setTimeout(function () { ahead(name); }, 1200); else ahead(name); if (AHEAD[name]) setTimeout(function () { if (at === name) ahead(AHEAD[name]); }, 4000); sync(); }
+  function scene(name) {
+    at = name; since = performance.now(); if (name === "title") setTimeout(function () { if (at === "title" && GB.sfx.level("music")) GB.bgm.fetch("title"); }, 1200);
+    if (AHEAD[name]) setTimeout(function () { var n = AHEAD[name]; if (at === name && n && GB.sfx.level("music")) GB.bgm.fetch(n === "evening" && GB.late && GB.late.on() ? "late" : n); }, 9000);
+    sync();
+  }
   // 손을 뗄 때. 화면을 넘기는 단추였으면 그 화면의 곡으로 켜지게 누른 일이 끝난 뒤에 봐요
-  function touch() { if (!vol() || lab()) return; GB.bgm.unlock(); touched = true; setTimeout(sync, 0); }
+  function touch() { if (!GB.sfx.level("music") || lab()) return; GB.bgm.unlock(); touched = true; setTimeout(sync, 0); }
   ["touchend", "click", "keydown"].forEach(function (k) { document.addEventListener(k, touch, true); });
-  setInterval(sync, 400);
-  return { scene: scene, sync: sync, songs: SONG, _at: function () { return at; } };
+  setInterval(sync, 300);
+  return { scene: scene, sync: sync, songs: SONG, _now: function () { return [at, song]; } };
 })();

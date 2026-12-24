@@ -2,10 +2,10 @@
    번호는 사용자가 "몇 번이 좋다"고 말할 이름이라 순서를 바꾸지 말고, 새 곡은 뒤에 붙여요. 이 화면은 저장을 바꾸지 않아요 */
 (function () {
   var G = [
-    ["저녁 영업", "셋 중에 하나만 골라 주세요", [["eve-waltz", "피아노 왈츠", "살랑살랑, 제일 포근해요"], ["eve-chamber", "작은 실내악", "통통 튀는 목관, 제일 밝아요"], ["eve-serenade", "창가의 세레나데", "기타와 첼로, 제일 느긋해요"]]],
-    ["시작과 낮", "", [["title", "시작 화면", "오르골 왈츠"], ["day", "낮 정거장", "플루트와 현을 뜯는 산책"]]],
-    ["낮에 들르는 곳", "", [["market", "시장", "바이올린 춤곡, 탬버린"], ["tools", "조리도구 가게", "하프시코드, 달그락 냄비"], ["gear", "장비 공방", "호른 행진, 뚝딱 모루"], ["potion", "물약 공방", "신비한 종소리와 하프"], ["hire", "고용 게시판", "피아노 위의 두 악기 대화"]]],
-    ["밤과 원정", "", [["night", "심야 이자카야", "고토, 피아노, 첼로"], ["battle", "원정 전투", "달리는 현악, 호른, 북"]]]];
+    ["시작과 하루 끝", "", [["title", "시작 화면", "긴 피아노 왈츠"], ["report", "하루 보고", "같은 곡, 차분한 현악기"]]],
+    ["가게", "", [["evening", "저녁 영업", ""], ["late", "심야 영업", ""]]],
+    ["낮", "", [["day", "낮 정거장", ""], ["market", "시장", ""], ["tools", "조리도구 가게", ""], ["gear", "장비 공방", ""], ["potion", "물약 공방", ""], ["hire", "고용 게시판", ""]]],
+    ["원정", "", [["battle", "전투", ""]]]];
   var MIX = [["", "브금만"], ["cook", "조리 소리"], ["shop", "가게 소리"], ["fight", "전투 소리"]], LV = [["작게", 0.25], ["보통", 0.42], ["크게", 0.71]];
   var L = [], bts = [], mix = "", mixT = null, bedT = null, box, msg, bar, seam, on = -1, segs = {};
   function el(t, c, x) { var n = document.createElement(t); if (c) n.className = c; if (x != null) n.textContent = x; return n; }
@@ -32,13 +32,13 @@
   function open() {
     if (GB.cookSnd) GB.cookSnd.ready(); GB.bgm.level(LV[1][1]);
     box = el("div", "snd-lab bgm-lab"); var top = el("div", "sl-top"); top.appendChild(el("b", "", "브금 듣기")); top.appendChild(btn("sl-x", "게임으로", function () { halt(); location.href = "./"; })); box.appendChild(top);
-    msg = el("p", "sl-how", "번호를 누르면 나고, 한 번 더 누르면 멈춰요. 아직 게임에는 안 들어갔어요."); msg.setAttribute("aria-live", "polite");
+    msg = el("p", "sl-how", "번호를 누르면 나고, 한 번 더 누르면 멈춰요."); msg.setAttribute("aria-live", "polite");
     var tool = el("div", "bl-tool"); [["같이 틀기", seg("mix", MIX, 0, function (q) { mix = q[0]; if (on >= 0) mixOn(); else msg.textContent = mix ? "이제 번호를 누르면 " + q[1] + "와 같이 나요." : "브금만 나요."; })], ["브금 크기", seg("lv", LV, 1, function (q) { GB.bgm.level(q[1]); })]].forEach(function (q) { var d = el("div", "bl-set"); d.appendChild(el("span", "", q[0])); d.appendChild(q[1]); tool.appendChild(d); });
     seam = btn("bl-seam", "이어지는 곳 듣기", function () { var n = GB.bgm.now(); if (n) { GB.bgm.seek(n.loop - 7); msg.textContent = "7초 뒤에 처음으로 이어져요."; } }); seam.disabled = true; tool.appendChild(seam);
     var hold = el("div", "bl-hold"); hold.appendChild(msg); var tr = el("div", "bl-bar"); bar = el("i"); tr.appendChild(bar); hold.appendChild(tr); hold.appendChild(tool); box.appendChild(hold);
     G.forEach(function (g) {
       var h = el("h2", "bl-h", g[0]); if (g[1]) h.appendChild(el("small", "", g[1])); box.appendChild(h); var row = el("div", "cl-row");
-      g[2].forEach(function (q) { var i = L.push(q) - 1, b = btn("cl-n bl-n", "", function () { run(i); }), w = el("span"); b.appendChild(el("b", "", String(i + 1))); w.appendChild(el("strong", "", q[1])); w.appendChild(el("em", "", q[2])); b.appendChild(w); bts.push(b); row.appendChild(b); }); box.appendChild(row);
+      g[2].forEach(function (q) { var i = L.push(q) - 1, b = btn("cl-n bl-n", "", function () { run(i); }), w = el("span"); b.appendChild(el("b", "", String(i + 1))); w.appendChild(el("strong", "", q[1])); if (q[2]) w.appendChild(el("em", "", q[2])); b.appendChild(w); bts.push(b); row.appendChild(b); }); box.appendChild(row);
     });
     box.appendChild(el("p", "cl-ver", "버전 " + GB.config.version)); document.body.appendChild(box);
     setInterval(function () { var n = GB.bgm.now(); if (n) bar.style.width = Math.min(100, n.t / n.loop * 100) + "%"; }, 200);

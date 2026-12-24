@@ -170,7 +170,7 @@
   // ── 진행 ──
   function next() {
     if (!st || st.over) return; var q = st.L[++st.i]; if (!q) return; st.act = null; var k = q[0];
-    if (k === "say") { st.mood = q[1]; st.pop = 0; st.n = 0; st.text = q[2]; type(); GB.voice.say("dok", q[2], { cps: 32, mood: q[1] }); }
+    if (k === "say") { st.mood = q[1]; st.pop = 0; st.n = 0; st.text = q[2]; type(); GB.sfx.play("say"); }
     else if (k === "end") finish();
     else { st.act = { k: k, i: q[1], t: 0 }; if (k !== "stamp" && k !== "miss") GB.sfx.play("page"); else st.mood = "normal"; wait(); }
   }
@@ -187,10 +187,10 @@
   function wait() { if (say) say.go.style.visibility = "hidden"; }
   function tap() {
     if (!st || st.over || GB.currentName !== "chapter") return; if (st.act) { st.fast = true; return; }      // 움직이는 중에 누르면 빨리
-    if (st.n < st.text.length) { st.n = st.text.length; type(); GB.voice.stop(); return; } next();
+    if (st.n < st.text.length) { st.n = st.text.length; type(); return; } next();
   }
   function finish() {
-    if (!st || st.over) return; GB.voice.stop(); if (st.c.fail) { st.over = true; GB.scenes.settle.fail(); return; }
+    if (!st || st.over) return; if (st.c.fail) { st.over = true; GB.scenes.settle.fail(); return; }
     var c = st.c, last = st.L[st.L.length - 2]; st.over = true; st.act = null; st.open = 1; st.page = 3; for (var i = 0; i < 3; i++) if (st.got[i] == null) got(i, c.stars[i], true); st.done = c.stars.slice(); st.mood = last[1]; st.text = last[2]; st.n = 999;
     if (!c.seen) GB.sfx.play(C.count(c) === 3 ? "fanfare" : "clear"); C.seen(); GB.scenes.chapter.panel(); GB.stage.requestDraw();
   }

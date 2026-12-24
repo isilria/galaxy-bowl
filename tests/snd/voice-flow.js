@@ -42,23 +42,18 @@ const talks = a => say.filter(q => q.t >= a && !q.stop), last = () => who[who.le
   G.current.tap(); ok("누르면 글이 다 나오고 말이 끊김", say[say.length - 1].stop); a = now; G.current.tap(); step(300); ok("다음 줄에 새 말", talks(a).length === 1 && last().text === R[1]); a = now; btn(/건너뛰기/); step(1500); ok("보고 건너뛰면 조용", !talks(a).length); step(200); a = now; G.scenes.settle.panel(); step(400); ok("장부 다시 그려도 안 떠듦", !talks(a).length);
   // 말하는 중에 화면을 떠나면
   G.go("settle"); step(600); G.go("title"); ok("화면을 떠나면 끊김", say[say.length - 1].stop); a = now; step(1000); ok("떠난 뒤 조용", !talks(a).length);
-  // 단골 이야기: 둘이 번갈아
-  for (const k of ["dok", "opal"]) for (const part of [1, 2]) { st(16, { shopStage: 3, cold: 1 }); const L = G.reg.X[k]["story" + part], from = who.length; G.go("regular", { k, part, again: true }); step(500); for (let i = 0; i < L.length; i++) { step(L[i][2].length / 34 * 1000 + 200); if (i < L.length - 1) { G.current.tap(); } } const W1 = who.slice(from).map(z => z.w); ok(k + " 이야기 " + part + " 말하는 사람", JSON.stringify(W1) === JSON.stringify(L.map(l => l[0] === "me" ? k : "owner")), W1); G.current.resize; G.current.panel(); ok("다시 그려도 그대로", who.length === from + L.length); }
-  // 가게 쪽지
-  st(16, { shopStage: 2 }); G.go("shop"); step(700); ok("영업 준비에 지점장 쪽지", last().w === "owner" && last().o.max === 1.5, last().text); let n = who.length; G.current.panel(); G.current.panel(); ok("쪽지는 한 번만", who.length === n); G.scenes.shop._debug.open(); step(200); a = now; G.regUI.card("dok", "늘 앉던 자리 있나?"); step(600); ok("단골 쪽지는 도크 목소리", talks(a).length === 1 && last().w === "dok"); G.reg.ordered({ reg: "opal" }); step(600); ok("부탁할 때는 부탁하는 말로", last().w === "opal" && /될까요/.test(last().text), last().text);
-  // 시장, 지원자, 원정, 장비
-  st(16, { shopStage: 2 }); a = now; G.go("market"); step(800); ok("시장 지점장 쪽지", talks(a).length === 1 && last().w === "owner" && talks(a)[0].len < 1800, last().text); a = now; G.scenes.market.buy(G.data.INGS ? G.data.INGS[0] : G.data.ING[Object.keys(G.data.ING).filter(z => G.data.ING[z].market)[0]], 1); step(500); ok("하나 살 때마다 떠들지 않음", !talks(a).length);
-  st(20, { shopStage: 2 }); G.go("hire"); step(500); const ap = G.crew.applicants(); for (const k of ap) { a = now; btn(new RegExp(G.data.STAFF[k].name), ".who-row"); step(400); ok("지원자 " + k, last().w === k && talks(a).length === 1); btn(/다른 지원자/); step(200); } ok("지원자를 다 봄", ap.length >= 4, ap);
-  for (const k of ["hunt", "gear", "tools", "potion"]) { n = who.length; a = now; G.go(k); step(900); console.log("  " + k, who.slice(n).map(z => z.w + ": " + z.text.slice(0, 40))); }
-  // 1장 끝
-  s = st(28, { shopStage: 3, repaid: G.state.RULES.debtTotal, cash: 20000 }); s.settledDay = 28; n = who.length; G.go("chapter"); step(300); G.current.enter(); const C = G.current._st(); if (C) { C.hold = null; G.current._next(); for (let i = 0; i < 400 && !C.over; i++) { step(150); if (!C.act && C.n >= C.text.length) G.current.tap(); } const D = who.slice(n); ok("도크가 별 도장마다 말함", D.length >= 6 && D.every(z => z.w === "dok"), D.length); }
-  // 심야 손님
-  n = who.length; G.voice.guest("krag", "cus_dok", "“크하하!”"); G.voice.guest("krag", "cus_krag_02", "“크하하!”"); ok("심야: 단골은 자기 목소리, 나머지는 종족 목소리", who.slice(n).map(z => z.w).join() === "dok,krag" || say.length, who.slice(n).map(z => z.w));
+  // 보고 말고는 아무도 안 중얼거려요 (0.8.26)
+  const quiet = (n, f, ms) => { const m = who.length, a = now; run(f); step(ms || 1200); ok("조용 " + n, who.length === m && !talks(a).length, who.slice(m).map(z => z.w)); };
+  for (const k of ["dok", "opal"]) quiet("단골 이야기 " + k, () => { st(16, { shopStage: 3, cold: 1 }); G.go("regular", { k, part: 1, again: true }); step(600); G.current.tap(); G.current.tap(); });
+  quiet("영업 준비", () => { st(16, { shopStage: 2 }); G.go("shop"); }); quiet("단골 쪽지", () => { G.scenes.shop._debug.open(); step(200); G.regUI.card("dok", "늘 앉던 자리 있나?"); G.reg.ordered({ reg: "opal" }); });
+  for (const k of ["market", "hunt", "gear", "tools", "potion"]) quiet(k, () => { st(16, { shopStage: 2 }); G.go(k); });
+  quiet("지원자", () => { st(20, { shopStage: 2 }); G.go("hire"); step(500); btn(new RegExp(G.data.STAFF[G.crew.applicants()[0]].name), ".who-row"); });
+  s = st(28, { shopStage: 3, repaid: G.state.RULES.debtTotal, cash: 20000 }); s.settledDay = 28; quiet("1장 끝", () => { G.go("chapter"); step(300); G.current.enter(); const C = G.current._st(); C.hold = null; G.current._next(); for (let i = 0; i < 40; i++) { step(150); G.current.tap(); } });
   // 소리 끄기, 가리기
   const cfg = G.layout.settings(); st(16); G.go("settle"); step(500); cfg.sound = false; G.sfx.set(false); ok("소리를 끄면 말도 멈춤", !G.sfx._debug().talk); a = now; G.current.tap(); G.current.tap(); step(500); ok("꺼 두면 말 안 함", !talks(a).length); cfg.sound = true; G.sfx.set(true); (doc.on["c:touchend"] || []).forEach(f => f({ type: "touchend", target: doc.body })); await 0; step(100); a = now; G.go("settle"); step(600); ok("다시 켜면 말함", talks(a).length === 1 && !!G.sfx._debug().talk);
   doc.hidden = true; (doc.on.visibilitychange || []).forEach(f => f()); ok("다른 앱으로 가면 끊김", !G.sfx._debug().talk); doc.hidden = false; (doc.on.visibilitychange || []).forEach(f => f());
   // 듣기 목록
-  const Lb = G.cookLab.list; ok("듣기 번호 131~142", Lb.length === 142 && Lb[130][0] === "지점장" && Lb[141][0] === "루미나 손님", Lb.length); for (let i = 130; i < 142; i++) { n = who.length; const ms = Lb[i][1](); if (who.length !== n + 1 || !(ms > 500)) ok("듣기 " + (i + 1), false); }
+  const Lb = G.cookLab.list; ok("듣기 번호 131~142", Lb.length >= 142 && Lb[130][0] === "지점장" && Lb[141][0] === "루미나 손님", Lb.length); for (let i = 130; i < 142; i++) { n = who.length; const ms = Lb[i][1](); if (who.length !== n + 1 || !(ms > 500)) ok("듣기 " + (i + 1), false); }
   // 한 번에 하나만 나나
   const V = rec.filter(r => r.t1 != null || 1).length; console.log(WAY, "낸 말", say.filter(z => !z.stop).length, "장치로 나간 소리", V);
   ok("게임 오류 없음", !errs.length, [...new Set(errs)].slice(0, 5)); console.log("실패", bad); process.exit(bad ? 1 : 0);

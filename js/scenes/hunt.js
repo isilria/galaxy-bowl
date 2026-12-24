@@ -24,16 +24,41 @@ GB.hunt = (function () {
     if (all.length <= size) { e.bag = all; e.wait = null; GB.state.save(); done(); return; }
     var over = all.length - size, need = need0(), idx = all.map(function (_, i) { return i; }).sort(function (a, b) { return all[a].star - all[b].star || (need[all[b].id] ? 1 : 0) - (need[all[a].id] ? 1 : 0) || b - a; });
     var drop = {}; idx.slice(0, over).forEach(function (i) { drop[i] = true; });
-    var ui = GB.ui, grid = ui.el("div", { class: "bag-grid" }), head = ui.el("div", { class: "b-text" }), ok;
-    function paint() {
-      var n = Object.keys(drop).length; grid.innerHTML = "";
+    var ui = GB.ui, E = ui.el, set = GB.layout.settings(), grid = E("div", { class: "bag-grid" }), head = E("div", { class: "b-text" }), ok;
+    // 칸은 재료마다 하나씩 만들어 두고 자리만 바꿔요. 그래서 정렬을 바꿔도 '두고 가요'는 고른 그 재료에 남아요
+    var cells = all.map(function (l, i) {
+      var c = E("button", { type: "button", class: "bag-cell" }, [E("b", { text: D.ING[l.id].name }), E("span", { class: "bag-in" }, [pic(l.id), E("span", { class: "stars", text: starStr(l.star) })]), E("i", { class: "bag-tag", text: "두고 가요" })]);
+      c.addEventListener("click", function () { if (drop[i]) delete drop[i]; else drop[i] = true; GB.sfx.play("tap"); mark(); }); return c;
+    });
+    function mark() {
+      var n = Object.keys(drop).length;
       head.textContent = "재료를 " + size + "칸 넣을 수 있어요" + (size < GB.state.bagSize() ? "(물약·도구가 " + (GB.state.bagSize() - size) + "칸)" : "") + ". 두고 갈 재료 " + over + "개를 골라요. (" + n + "개 고름)";
-      all.forEach(function (l, i) { var c = ui.el("button", { type: "button", class: "bag-cell" + (drop[i] ? " drop" : "") }, [ui.el("b", { text: D.ING[l.id].name }), ui.el("span", { class: "stars", text: drop[i] ? "두고 가요" : starStr(l.star) })]); c.addEventListener("click", function () { if (drop[i]) delete drop[i]; else drop[i] = true; GB.sfx.play("tap"); paint(); }); grid.appendChild(c); });
+      cells.forEach(function (c, i) { c.classList.toggle("drop", !!drop[i]); });
       if (ok) { if (n === over) ok.removeAttribute("disabled"); else ok.setAttribute("disabled", ""); }
     }
+    function lay(by) {
+      grid.innerHTML = "";
+      sorted(all, by).forEach(function (g) {
+        grid.appendChild(E("div", { class: "bag-sec" }, by === "kind" ? [E("b", { text: D.ING[g.id].name + " " + g.list.length + "개" }), E("span", { text: "창고에 " + (S().stock[g.id] || 0) + "개" })] : [E("b", { class: "stars", text: starStr(g.star) }), E("span", { text: g.list.length + "개" })]));
+        g.list.forEach(function (i) { grid.appendChild(cells[i]); });
+      });
+    }
     ok = ui.button("이대로 챙기기", function () { box.close(); e.bag = all.filter(function (_, i) { return !drop[i]; }); e.wait = null; GB.state.save(); done(); }, "primary");
-    paint();
-    var box = ui.balloon({ title: "가방이 가득 찼어요", content: ui.el("div", { class: "b-col" }, [head, ui.el("div", { class: "b-scroll" }, [grid]), ok]), buttons: [], closable: false });
+    var now = set.bagSort === "kind" ? "kind" : "star", list = E("div", { class: "b-scroll" }, [grid]);
+    var seg = ui.segmented([{ label: "별 순", value: "star" }, { label: "종류 순", value: "kind" }], now, function (v) { if (v === now) return; now = v; set.bagSort = v; GB.layout.save(); GB.sfx.play("tap"); lay(v); list.scrollTop = 0; });
+    lay(now); mark();
+    var box = ui.balloon({ cls: "bag-box", title: "가방이 가득 찼어요", content: E("div", { class: "b-col" }, [head, seg, list, ok]), buttons: [], closable: false });
+  }
+  function pic(id) { var cv = GB.ui.el("canvas", { width: 66, height: 66, class: "bag-pic" }); GB.bart.ing(cv.getContext("2d"), id, 33, 33, 54); return cv; }
+  /* 가방 정렬. 돌려주는 것은 묶음마다 원래 번호(all의 자리) 목록
+     star: 별이 적은 묶음부터, 안에서는 같은 재료끼리(많이 주운 재료 먼저) / kind: 많이 주운 재료부터, 안에서는 별이 적은 것부터 */
+  function sorted(all, by) {
+    var n = {}, ids = Object.keys(D.ING), m = {}, out = [];
+    all.forEach(function (l) { n[l.id] = (n[l.id] || 0) + 1; });
+    function kind(a, b) { return n[b.id] - n[a.id] || ids.indexOf(a.id) - ids.indexOf(b.id); }
+    all.map(function (_, i) { return i; }).sort(function (i, j) { var a = all[i], b = all[j]; return (by === "kind" ? kind(a, b) || a.star - b.star : a.star - b.star || kind(a, b)) || i - j; })
+      .forEach(function (i) { var l = all[i], k = by === "kind" ? l.id : l.star; if (!m[k]) out.push(m[k] = { id: l.id, star: l.star, list: [] }); m[k].list.push(i); });
+    return out;
   }
   // 오늘 모자란 사냥 재료 (배운 요리에 드는데 창고에 2개 미만)
   function need0(where) {

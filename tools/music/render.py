@@ -1,10 +1,10 @@
-"""곡을 만들어 assets/bgm/ 에 mp3 로.  python3 tools/music/render.py [곡이름 …] [--wav 폴더]
+"""숫자로 빚은 첫 열두 곡(0.8.18, 지금은 안 씀)을 /tmp/bgm-synth/ 에 mp3 로.  python3 tools/music/render.py [곡이름 …] [--wav 폴더]
 numpy, scipy, numba, ffmpeg 가 있어야 해요. 곡마다 따로 돌려 한꺼번에 만들어요"""
 import sys, os, json, subprocess, time, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import songs, song as G, synth as S
 from concurrent.futures import ProcessPoolExecutor
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../assets/bgm")
+OUT = "/tmp/bgm-synth"      # 숫자로 빚은 옛 곡은 게임에 안 써요. 맥에서 만든 곡(bring.py)을 덮지 않게 다른 곳에
 def clashes(s):
     """가락이 화음 음의 반음 위에 길게 얹히는 곳 (7b9 처럼 일부러 그런 화음은 빼고)"""
     out = []

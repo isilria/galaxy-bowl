@@ -140,7 +140,7 @@ GB.layout = (function () {
   }
 
   return {
-    init: init, apply: apply, refreshHud: refreshHud, openSettings: openSettings, toApp: toApp,
+    init: init, apply: apply, save: saveSettings, refreshHud: refreshHud, openSettings: openSettings, toApp: toApp,
     mode: function () { return "landscape"; },
     safe: function () { return S; }, u: function () { return S.u; },
     settings: function () { return settings; }, saveSettings: saveSettings,

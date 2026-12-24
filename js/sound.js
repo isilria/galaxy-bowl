@@ -1,4 +1,4 @@
-/* 소리: 파일 없이 숫자로 빚은 효과음을 내보내는 곳
+/* 소리: 숫자로 빚은 효과음과 견본 파일(js/snd/real.js)을 내보내는 곳
    GB.sfx.play("coin") 처럼 부르고, 설정의 소리 켜기·끄기와 크기를 따라요. 소리 하나하나는 js/cook/snd.js(조리)와 js/snd/(가게, 전투, 단추)에서 빚어 REG 에 담아요.
    talk(소리 줄) 은 그 자리에서 빚은 긴 소리(말소리, js/snd/voice.js) 하나를 내요. 새로 부르면 앞의 것은 끊겨요.
    cut("ship_go") 는 나던 소리를 끊어요. soft("btn") 은 '이번에 다른 소리가 안 났으면' 나는 소리예요 (단추, 풍선창, 알림 글. js/snd/auto.js)
@@ -221,6 +221,14 @@ GB.sfx = (function () {
     (function next() { var k = warmQ.shift(); if (!k) { warming = false; return; } if (vol()) { try { if (way() === "tag") { if (REG[k.split("#")[0]].bed) bedWav(k); else make(k); } else if (ac) bufOf(k); else make(k); } catch (e) {} } setTimeout(next, 25); })();
   }
 
+  // 소리 바꿔 끼우기 (js/snd/real.js). 먼저 만들어 둔 것은 버리고, 미리 빚어 뒀던 것은 다시 빚어요
+  function swap(m) {
+    var again = {}; function mine(o, drop) { Object.keys(o).forEach(function (k) { var n = k.split("#")[0]; if (!m[n]) return; again[n] = 1; if (drop) drop(k); delete o[k]; }); }
+    function free(u) { setTimeout(function () { URL.revokeObjectURL(u); }, 6000); }
+    mine(pcm); mine(bufs); mine(bedUrl, function (k) { free(bedUrl[k].u); }); mine(urls, function (k) { var u = urls[k]; pool.forEach(function (p) { if (p.url === u) p.url = ""; }); free(u); kept.splice(kept.indexOf(k) >>> 0, 1); });
+    bedEls.forEach(function (p) { p.url = ""; }); for (var k in m) REG[k] = m[k]; warm(Object.keys(again));
+  }
+
   // ── 켜고 재우기
   function unlock(e) {
     if (!vol()) return;
@@ -309,7 +317,7 @@ GB.sfx = (function () {
   return {
     level: level, soft: soft, cut: cut, talk: talk,
     hum: hum, bed: bed, warm: warm,
-    add: function (m) { for (var k in m) REG[k] = m[k]; }, seg: function (len, fade) { SEG = len * 1000; FADE = fade * 1000; },
+    add: function (m) { for (var k in m) REG[k] = m[k]; }, swap: swap, seg: function (len, fade) { SEG = len * 1000; FADE = fade * 1000; },
     play: function (name, gain) {
       plays++; if (!vol() || !(SOUNDS[name] || REG[name]) || document.hidden) return;
       if (way() === "tag" ? ready : ctx() && ac.state === "running") { sound(name, gain); return; }
