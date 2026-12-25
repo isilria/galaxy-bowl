@@ -49,8 +49,8 @@ GB.ui = (function () {
     return b;
   }
   // 오른쪽 위 설정·지점장 단추 (떠 있는 화면용)
-  function utils(guide) {
-    return el("div", { class: "util" }, [rb("gear", "", function () { GB.layout.openSettings(); }, "sq", 27), guide ? GB.guide.button() : null]);
+  function utils(guide, more) {
+    return el("div", { class: "util" }, [rb("gear", "", function () { GB.layout.openSettings(); }, "sq", 27), guide ? GB.guide.button() : null, more || null]);
   }
 
   function title(t) { return el("div", { class: "panel-title", text: t }); }

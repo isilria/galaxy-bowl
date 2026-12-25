@@ -1054,6 +1054,10 @@ GB.makeShop = function (show) {      // show: 시작 화면 뒤에서 저절로 
     var m = Math.min(240, Math.floor(rt.t / LEN() * 240)), hh = (rt.late ? 10 : 6) + Math.floor(m / 60), mm = m % 60;
     return (!rt.late ? "오후 " : hh < 12 ? "밤 " : "새벽 ") + (hh > 12 ? hh - 12 : hh) + ":" + (mm < 10 ? "0" : "") + mm;
   }
+  // 상태창에 나오는 '지금 하는 일' { 이름: 글 }
+  function doings() {
+    var o = {}; if (rt) rt.workers.forEach(function (wk) { o[wk.key] = rt.phase !== "open" ? "영업 준비" : wk.cooking ? wk.cooking.map(function (t) { return t.dish.name; }).join(", ") + " 만드는 중" : wk.carry ? "나르는 중" : wk.path.length ? "걸어가는 중" : "일감을 기다리는 중"; }); return o;
+  }
   function statsText() {
     var s = GB.state.get();
     return "손님 " + s.today.served + "명 · 매출 " + GB.ui.won(s.today.sales) + (s.today.tips ? " · 팁 " + GB.ui.won(s.today.tips) : "") +
@@ -1153,7 +1157,7 @@ GB.makeShop = function (show) {      // show: 시작 화면 뒤에서 저절로 
     refs.pause = ui.rb("pause", "멈춤", function () { if (rt.speed) { rt.lastSpeed = rt.speed; rt.speed = 0; } else rt.speed = rt.lastSpeed || 1; GB.sfx.play("tap"); refreshSpeed(); }, "mid");
     refs.spd = ui.el("button", { type: "button", class: "rb mid", "aria-label": "빠르기" }, [ui.el("b", { text: "1배" })]);
     refs.spd.addEventListener("click", function () { rt.speed = (rt.speed || rt.lastSpeed || 1) % 3 + 1; rt.lastSpeed = rt.speed; GB.sfx.play("tap"); refreshSpeed(); });
-    ui.setOverlay([refs.plate, refs.combo, refs.list, ui.utils(true),
+    ui.setOverlay([refs.plate, refs.combo, refs.list, ui.utils(true, GB.status.button(function () { return { doing: doings() }; })),
       ui.el("div", { class: "corner-l" }, [refs.call, ui.rb("tag", "가격", function () {
         ui.balloon({ title: "가격 바꾸기", content: ui.el("div", { class: "b-scroll" }, [priceEditor()]), buttons: [{ label: "다 했어요", cls: "primary" }] });
       }), ui.rb(GB.cargo.icon("box"), "창고", function () { GB.sfx.play("tap"); GB.pantry.open(); })]),
@@ -1298,7 +1302,7 @@ GB.makeShop = function (show) {      // show: 시작 화면 뒤에서 저절로 
       fit(cam.w, cam.h, true);
     },
     update: function (dt) {
-      if (!rt) return false;
+      if (!rt) return false; if (GB.status.isOpen()) return true;      // 상태창을 보는 동안은 멈춤
       var sp = rt.phase === "open" ? rt.speed : 1, R = GB.state.RULES;
       if (GB.pantry.isOpen()) { sp *= rt.phase === "open" ? GB.state.get().relaxedCook ? R.cookFlowRelaxed : R.cookFlow : 1; GB.pantry.tick(dt); }      // 창고 창을 보는 동안은 천천히
       simulate(dt * sp);
@@ -1489,8 +1493,7 @@ GB.makeShop = function (show) {      // show: 시작 화면 뒤에서 저절로 
         return;
       }
       if (hit.kind === "worker") {
-        var wk = hit.e, doing = wk.cooking ? wk.cooking.map(function (t) { return t.dish.name; }).join(", ") + " 만드는 중" : wk.carry ? "나르는 중" : wk.path.length ? "가는 중" : "쉬는 중";
-        ui.toast(wk.info.name + " (" + wk.role + ") · " + doing); return;
+        GB.sfx.play("tap"); GB.status.open(hit.e.key, { doing: doings() }); return;      // 사람을 누르면 상태창. 열어 보는 동안 가게는 멈춰요
       }
       if (hit.e.reg) { GB.regUI.who(hit.e); return; }
       if (hit.kind === "walker") { ui.toast("지나가는 " + D.RACES[hit.e.race].name + " · " + D.RACES[hit.e.race].likes); return; }
@@ -1530,6 +1533,7 @@ GB.makeShop = function (show) {      // show: 시작 화면 뒤에서 저절로 
     clock: function () { return rt ? clockText() : ""; },
     progress: function () { return rt ? rt.t / LEN() : 0; },
     undecided: function () { return rt ? rt.guests.filter(function (g) { return !g.ticket && (g.state === "toSeat" || g.state === "reading"); }).length : 0; },      // 앉았는데 아직 안 시킨 손님
+    doing: doings,
     refresh: function () { if (rt && GB.current === scene) { if (rt.phase === "open") rt.dirty = true; else scene.panel(); } },
     late: function () { return !!rt && !!rt.late; },      // 영업이 얼마나 지났나 0~1
     combo: function () { return rt ? rt.combo : 0; },

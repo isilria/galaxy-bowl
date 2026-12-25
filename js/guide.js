@@ -106,7 +106,7 @@ GB.guide = (function () {
   function count() { return todos().filter(function (q) { return q.done; }).length + "/3"; }
   function hud(name) {
     var b = document.getElementById("btn-guide"), show = ["market", "hunt", "shop", "settle", "hire", "gear", "tools", "potion"].indexOf(name) >= 0;
-    b.style.display = show ? "" : "none";
+    b.style.display = show ? "" : "none"; if (GB.status) GB.status.hud(show);
     if (show) { drawFace(b.querySelector("canvas")); refresh(); }
   }
   function refresh() {

@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<!-- 화면 크기 시험틀: tests/frame.html?w=678&h=466&hole=1&q=try=9 처럼 열면 그 크기의 창 안에서 게임이 돌아요 (hole=1: 접은 듀오처럼 카메라 구멍 자리를 비움). 만드는 중 확인용, 저장은 q 의 저장 자리를 따라가요. day=16&go=day 를 붙이면 시험틀만의 저장 자리에 식구와 장비를 갖춘 판을 만들어 그 화면부터 (하던 저장은 안 건드려요) -->
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>화면 크기 시험틀</title>
+<style>body{margin:0;background:#444}iframe{border:0;display:block}i{position:absolute;width:37px;height:37px;border-radius:50%;background:#000;pointer-events:none;display:none}</style></head>
+<body><iframe id="f"></iframe><i id="a"></i><i id="b"></i>
+<script>
+var P = new URLSearchParams(location.search), w = +(P.get("w") || 951), h = +(P.get("h") || 669), f = document.getElementById("f"), hole = P.get("hole") === "1";
+f.width = w; f.height = h;
+f.onload = function () { try { var G = f.contentWindow.GB; G.layout.settings().hole = hole ? "on" : "off"; G.layout.apply(); if (P.get("day")) seed(G); } catch (e) {} };
+function seed(G) {
+  G.config.saveKey = "galaxyBowl.frame.v0"; G.config.weekKey = "galaxyBowl.frameweek.v0"; G.state.startAt(+P.get("day")); var s = G.state.get();
+  ["dodam", "pebble", "ciel", "bandi"].forEach(function (k) { G.crew.hire(k); }); Object.keys(G.data.ING).forEach(function (k) { s.stock[k] = 30; s.seen[k] = true; });
+  s.party.owner = { lv: 6, xp: 130, traits: { 3: "war", 6: "shop" } }; s.party.nari = { lv: 5, xp: 40, traits: { 3: "shop" } }; s.party.rock = { lv: 4, xp: 60, traits: { 3: "war" } };
+  [["gear_beam_scythe", "nari"], ["gear_out_knight", "rock"], ["gear_shoe_spring", "owner"], ["gear_aim_goggles", "owner"], ["gear_out_chef", "owner"], ["gear_beam_hammer", "rock"], ["gear_wind_bow", "ciel"], ["gear_shoe_comet", "ciel"]].forEach(function (q) { G.crew.wear(G.crew.buyGear(q[0]), q[1]); }); s.gear[0].lv = 2; s.cash = 1500;
+  s.cond.rock = { fat: 82, mor: 85, tips: 0 }; s.cond.nari = { fat: 46, mor: 60, tips: 0 }; s.mastery = { dish_float_friedrice: 5, dish_tube_soup: 2, dish_star_riceball: 3, dish_station_set: 1 }; ["battle2"].forEach(function (k) { s.tips[k] = true; }); s.today.news = true; G.go(P.get("go") || "day");
+}
+f.src = "../index.html?" + (P.get("q") || "try=9") + "&fresh=" + Date.now();
+if (hole) [["a", 29, 29], ["b", w - 66, h - 66]].forEach(function (q) { var e = document.getElementById(q[0]); e.style.cssText = "display:block;left:" + q[1] + "px;top:" + q[2] + "px"; });
+</script></body></html>

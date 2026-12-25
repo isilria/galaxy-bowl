@@ -4,10 +4,11 @@ const open = async (q, o) => { const T = await env(R, Object.assign({ w: 844, h:
 const btn = (T, t) => [...T.d.querySelectorAll("button")].filter(b => b.textContent.includes(t)).pop();
 const day = async (T, n, cash) => { const G = T.GB; G.state.startAt(n); const s = G.state.get(); s.cash = cash == null ? 1500 : cash; Object.keys(G.data.ING).forEach(k => s.stock[k] = 40); G.go("shop"); T.step(500); await T.load(8); return s; };
 (async () => {
+  ok("모양 파일(css)이 비어 있지 않음", /\.balloon/.test(require("fs").readFileSync(R + "/css/style.css", "utf8")) && /sg-in/.test(require("fs").readFileSync(R + "/css/style.css", "utf8")));
   let T = await open(), G = T.GB, s = await day(T, 9), c = s.cash, F = G.sg.fee();
   T.tap(btn(T, "영업 시작")); T.step(300); ok("처음 장사할 때 꼭 와서 물음", !!btn(T, "고용하기") && G.scenes.shop._debug.rt().phase === "prep", s.today.sg);
   const yes = btn(T, "고용하기"); T.tap(yes); yes.click(); T.step(500); ok("고용하면 문이 열리고 돈은 한 번만", s.cash === c - F && s.today.sg.yes === 1 && s.sg.n === 1 && G.scenes.shop._debug.rt().phase === "open", [c, s.cash]);
-  ok("만족도 배", G.sg.mul() === G.sg.RULE.GOOD && G.sg.on()); await T.load(10); T.step(1500); ok("그림 준비", G.sg.load().ok);
+  ok("만족도 배", G.sg.mul() === G.sg.RULE.GOOD && G.sg.on()); for (let i = 0; i < 20 && !G.sg.load().ok; i++) await T.load(10); T.step(1500); ok("그림 준비", G.sg.load().ok);
   let seen = 0, most = 0, t; const cc = { save() {}, restore() {}, translate() {}, rotate() {}, scale() {} }; for (t = 0; t < 120; t += 0.1) { const n = G.sg.notes(new Proxy({}, { get: () => () => {}, set: () => true }), 0, 0, 80, t + 1e4, 0).length; if (n) seen++; most = Math.max(most, n); } ok("음표는 가끔(절반쯤 쉼), 한 번에 넷까지", seen > 300 && seen < 900 && most <= 4, [Math.round(seen / 12) + "%", most]);
   const rt = G.scenes.shop._debug.rt(); let g = 0; while (rt.phase === "open" && g++ < 9000) { G.shopApi.tick(0.05); if (g % 400 === 0) T.step(20); } ok("하루 끝까지", rt.phase === "done", s.today.served + "명"); T.step(200); G.go("settle"); T.step(600); await T.load(5);
   const book = T.d.body.textContent; ok("장부에 연주비", book.includes("SG 기타 연주")); s = G.state.get(); ok("한 주 기록에도", s.hist.slice(-1)[0].etc === G.sg.cost(s.today) + s.today.ads + s.today.facility, s.hist.slice(-1)[0]);

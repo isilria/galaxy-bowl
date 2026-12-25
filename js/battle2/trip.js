@@ -202,6 +202,10 @@ GB.trip = (function () {
       GB.assets.label(c, P.AREA[a].name, w / 2, Math.max(24, y + 4), 22);
       var l = e ? e.party : party(), us = Math.min(h * 0.24, w / 5); l.forEach(function (k, i) { GB.bart.unit(c, { id: X.HERO[k].id, key: k, side: 0 }, w / 2 + (i - (l.length - 1) / 2) * us * 0.95, h * 0.95, us, t + i, { vx: 0, vy: 1 }); });
     },
+    tap: function (x, y) {      // 아래에 선 사람을 누르면 상태창
+      var h = GB.stage.size().h, w = GB.stage.size().w, l = S().exp ? S().exp.party : party(), us = Math.min(h * 0.24, w / 5);
+      l.forEach(function (k, i) { if (Math.abs(x - w / 2 - (i - (l.length - 1) / 2) * us * 0.95) < us * 0.475 && y > h * 0.95 - us && y < h) { GB.sfx.play("tap"); GB.status.open(k); } });
+    },
   };
   GB.scenes.hunt = scene;
   H.start = start;
