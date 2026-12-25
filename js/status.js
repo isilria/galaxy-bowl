@@ -55,7 +55,7 @@ GB.status = (function () {
     function add(q) { return q ? E("em", { class: q < 0 ? "dn" : "", text: (q > 0 ? "+" : "−") + half(Math.abs(q)) }) : null; }
     var rows = B.STAT.map(function (q) { return E("div", { class: "stw-s" }, [E("span", { text: q[1] }), E("i", {}, [E("u", { style: "width:" + Math.round(Math.min(1, v[q[0]] / TOP[q[0]]) * 100) + "%" })]), E("b", {}, [String(v[q[0]]), add(plus[q[0]])])]); });
     var more = [["행동력", half(v.ap), ap], ["기력", String(v.ki)], ["사거리", (v.min ? v.min + "~" : "") + v.rng + "칸" + (v.shape === "line" ? " 일자" : "")], ["치명타", Math.round((R.crit + v.luk * R.luk + v.crit) * 100) + "%"]];
-    var out = [E("div", { class: "stw-g" }, rows.concat(more.map(function (q) { return E("div", { class: "stw-s" }, [E("span", { text: q[0] }), E("b", {}, [q[1], add(q[2])])]); })))];
+    var out = [E("div", { class: "stw-g" }, rows), E("div", { class: "stw-g two" }, more.map(function (q) { return E("div", { class: "stw-s" }, [E("span", { text: q[0] }), E("b", {}, [q[1], add(q[2])])]); }))];
     if (Object.keys(plus).some(function (q) { return plus[q]; }) || ap) out.push(note("초록 숫자는 장비로 오른 만큼이에요."));
     out.push(sec("속성"), E("div", { class: "stw-r" }, [E("span", { text: "잘 통하는 상대" })].concat(B.EL[h.elm].beats.map(function (e) { return chip(e); }))), E("div", { class: "stw-r" }, [E("span", { text: "아픈 공격" })].concat(B.weakTo(h.elm).map(function (e) { return chip(e); }))));
     out.push(sec("무엇에 쓰나요"), E("div", { class: "stw-k" }, B.STAT.map(function (q) { return E("div", {}, [E("b", { text: q[1] }), document.createTextNode(q[2])]); }).concat([E("div", {}, [E("b", { text: "행동력" }), document.createTextNode("한 칸 걷기 " + GB.b2next.step + ", 공격은 보통 2" + (lv < 9 ? ". 레벨 3·5·7·9에 0.5씩 올라요" : ""))]), E("div", {}, [E("b", { text: "기력" }), document.createTextNode("스킬을 쓸 때 들어요")])])));
@@ -68,16 +68,19 @@ GB.status = (function () {
     return ["w", "a", "s", "x"].map(function (sl) {
       var it = g[sl], G = it && (GB.b2next.on ? GB.b2next.gear(it.id) : B.GEAR[it.id]), base = sl === "w" && !it, up = it && it.lv ? { w: "공격 +", a: "방어 +", s: "민첩 +", x: "체력 +" }[sl] + it.lv * (sl === "x" ? 6 : 1) : "";
       return E("div", { class: "list-item stw-q" + (it || base ? "" : " none") }, [it ? GB.bart.icon(it.id, 50) : base ? GB.bart.icon("", 50, k) : E("span", { class: "gi empty", text: NONE[sl] }), E("div", { class: "grow" }, [E("div", { class: "stw-sl", text: B.SLOT[sl] }), E("b", { text: it ? G.name + (it.lv ? " +" + it.lv : "") : base ? h.weapon + " (기본)" : "비어 있음" }),
-        it || base ? E("div", { text: it ? G.text + (up ? " · 강화로 " + up : "") : w.rng > 1 ? w.rng + "칸 안에서 쏴요" : "바로 옆 1칸을 쳐요" }) : null].filter(Boolean))]);
+        it || base ? E("div", { text: it ? G.text.replace(/ (?=[+−]?\d)/g, "\u00a0") + (up ? " · 강화로 " + up : "") : w.rng > 1 ? w.rng + "칸 안에서 쏴요" : "바로 옆 1칸을 쳐요" }) : null].filter(Boolean))]);
     }).concat([note(X.units ? "장비는 원정을 마치고 장비 공방에서 바꿔요." : "장비는 낮에 장비 공방에서 사고 바꿔요.")]);
   }
 
   // ── 스킬 ──
+  function power(id, v) {          // "피해 14 · " 지금 능력치로 낼 수 있는 만큼 (글에 같은 숫자가 있으면 안 붙여요)
+    var K = BD().SKILL[id], t = K.passive ? "" : GB.scenes.battle2.skillLine(id, v).split(" · ")[0], n = /^(?:피해|치유) (\d+)/.exec(t); return n && K.text.indexOf(n[1]) < 0 ? t + " · " : "";
+  }
   function skillTab(k) {
-    var B = BD(), h = hero(k), u = live(k), p = rec(k), lv = u ? u.lv : p.lv || 1, tr = p.traits || {}, v = sums(k), line = GB.scenes.battle2.skillLine, out = [], own = h.magic.concat(h.skills).map(function (q) { return q.id; });
+    var B = BD(), h = hero(k), u = live(k), p = rec(k), lv = u ? u.lv : p.lv || 1, tr = p.traits || {}, v = sums(k), out = [], own = h.magic.concat(h.skills).map(function (q) { return q.id; });
     function row(id, need) {
       var K = B.SKILL[id], lock = need > lv;
-      return E("div", { class: "list-item col stw-sk" + (lock ? " lock" : "") }, [E("div", { class: "row-between" }, [E("span", { class: "stw-r" }, [K.el && K.magic ? GB.b2fx.chip(K.el, 24) : null, E("b", { text: (K.magic ? "" : K.icon + " ") + K.name })].filter(Boolean)), E("span", { class: "tag" + (lock ? "" : " fam"), text: lock ? "🔒 레벨 " + need + "에 배워요" : K.passive ? "늘 켜짐" : "기력 " + K.ki })]), E("div", { text: (K.passive ? "" : line(id, v) + ". ") + K.text })]);
+      return E("div", { class: "list-item col stw-sk" + (lock ? " lock" : "") }, [E("div", { class: "row-between" }, [E("span", { class: "stw-r" }, [K.el && K.magic ? GB.b2fx.chip(K.el, 24) : null, E("b", { text: (K.magic ? "" : K.icon + " ") + K.name })].filter(Boolean)), E("span", { class: "tag" + (lock ? "" : " fam"), text: lock ? "🔒 레벨 " + need + "에 배워요" : K.passive ? "늘 켜짐" : "기력 " + K.ki })]), E("div", { text: power(id, v) + K.text })]);
     }
     var know = function (l) { return l.filter(function (q) { return q.lv <= lv; }).length + "/" + l.length; }, ex = tr[3] === "war" ? [h.extra] : []; ex = ex.filter(function (id) { return own.indexOf(id) < 0; });
     out.push(sec("마법 " + know(h.magic))); h.magic.forEach(function (q) { out.push(row(q.id, q.lv)); });
@@ -101,7 +104,7 @@ GB.status = (function () {
     out.push(note("손맛이 높을수록 맡긴 요리에 별이 잘 나오고, 속도가 빠를수록 요리와 걸음이 빨라요."));
     if (staff(k)) out.push(note("맡은 자리: " + role + (d.perk ? " · " + d.perk : "")));
     var list = D.DISHES.filter(function (q) { return GB.state.unlocked(q) || s.mastery[q.id]; }).map(function (q, i) { return { d: q, n: Math.min(n, s.mastery[q.id] || 0), i: i }; }).sort(function (a, b) { return b.n - a.n || a.i - b.i; }), ok = list.filter(function (q) { return q.n >= n; }).length;
-    out.push(sec("손에 익은 요리 " + ok + "/" + list.length + " (가게 식구 모두 함께)"), note("직접 조리로 ★3을 " + n + "번 내면 손에 익어서, 누구에게 맡겨도 ★2 이상 나와요."));
+    out.push(sec("손에 익은 요리 " + ok + "/" + list.length), note("직접 조리로 ★3을 " + n + "번 내면 익어요. 익은 요리는 누구에게 맡겨도 ★2 이상 나와요."));
     out.push(E("div", { class: "stw-d" }, list.map(function (q) { var full = q.n >= n, dots = []; for (var i = 0; i < n; i++) dots.push(E("i", { class: i < q.n ? "on" : "" })); return E("div", { class: full ? "ok" : "" }, [GB.scenes.market.pic(q.d.id), E("div", { class: "grow" }, [E("b", { text: q.d.name }), E("span", { class: "stw-p" }, full ? [E("em", { text: "★ 익숙해요" })] : dots.concat([E("em", { text: q.n + "/" + n })]))])]); })));
     return out;
   }
