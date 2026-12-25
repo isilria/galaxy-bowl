@@ -5,7 +5,8 @@
     ["시작과 하루 끝", "", [["title", "시작 화면", "긴 피아노 왈츠"], ["report", "하루 보고", "같은 곡, 차분한 현악기"]]],
     ["가게", "", [["evening", "저녁 영업", ""], ["late", "심야 영업", ""]]],
     ["낮", "", [["day", "낮 정거장", ""], ["market", "시장", ""], ["tools", "조리도구 가게", ""], ["gear", "장비 공방", ""], ["potion", "물약 공방", ""], ["hire", "고용 게시판", ""]]],
-    ["원정", "", [["battle", "전투", ""]]]];
+    ["원정", "", [["battle", "전투", ""]]],
+    ["SG의 기타", "고용한 날 영업 곡 대신", [["sg-waltz", "왈츠", "따뜻한 저녁"], ["sg-dance", "춤곡", "밝고 장난스럽게"], ["sg-night", "밤 곡", "느리고 졸린 느낌"]]]];
   var MIX = [["", "브금만"], ["cook", "조리 소리"], ["shop", "가게 소리"], ["fight", "전투 소리"]], LV = [["작게", 0.25], ["보통", 0.42], ["크게", 0.71]];
   var L = [], bts = [], mix = "", mixT = null, bedT = null, box, msg, bar, seam, on = -1, segs = {};
   function el(t, c, x) { var n = document.createElement(t); if (c) n.className = c; if (x != null) n.textContent = x; return n; }
@@ -34,7 +35,7 @@
     box = el("div", "snd-lab bgm-lab"); var top = el("div", "sl-top"); top.appendChild(el("b", "", "브금 듣기")); top.appendChild(btn("sl-x", "게임으로", function () { halt(); location.href = "./"; })); box.appendChild(top);
     msg = el("p", "sl-how", "번호를 누르면 나고, 한 번 더 누르면 멈춰요."); msg.setAttribute("aria-live", "polite");
     var tool = el("div", "bl-tool"); [["같이 틀기", seg("mix", MIX, 0, function (q) { mix = q[0]; if (on >= 0) mixOn(); else msg.textContent = mix ? "이제 번호를 누르면 " + q[1] + "와 같이 나요." : "브금만 나요."; })], ["브금 크기", seg("lv", LV, 1, function (q) { GB.bgm.level(q[1]); })]].forEach(function (q) { var d = el("div", "bl-set"); d.appendChild(el("span", "", q[0])); d.appendChild(q[1]); tool.appendChild(d); });
-    seam = btn("bl-seam", "이어지는 곳 듣기", function () { var n = GB.bgm.now(); if (n) { GB.bgm.seek(n.loop - 7); msg.textContent = "7초 뒤에 처음으로 이어져요."; } }); seam.disabled = true; tool.appendChild(seam);
+    seam = btn("bl-seam", "이어지는 곳 듣기", function () { var n = GB.bgm.now(); if (n) { GB.bgm.seek(n.loop - 7); msg.textContent = /^sg-/.test(n.name) ? "7초 뒤에 끝나요." : "7초 뒤에 처음으로 이어져요."; } }); seam.disabled = true; tool.appendChild(seam);
     var hold = el("div", "bl-hold"); hold.appendChild(msg); var tr = el("div", "bl-bar"); bar = el("i"); tr.appendChild(bar); hold.appendChild(tr); hold.appendChild(tool); box.appendChild(hold);
     G.forEach(function (g) {
       var h = el("h2", "bl-h", g[0]); if (g[1]) h.appendChild(el("small", "", g[1])); box.appendChild(h); var row = el("div", "cl-row");
