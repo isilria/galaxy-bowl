@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<!-- 화면 크기 시험틀: tests/frame.html?w=678&h=466&hole=1&q=try=9 처럼 열면 그 크기의 창 안에서 게임이 돌아요 (hole=1: 접은 듀오처럼 카메라 구멍 자리를 비움). 만드는 중 확인용, 저장은 q 의 저장 자리를 따라가요 -->
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>화면 크기 시험틀</title>
+<style>body{margin:0;background:#444}iframe{border:0;display:block}i{position:absolute;width:37px;height:37px;border-radius:50%;background:#000;pointer-events:none;display:none}</style></head>
+<body><iframe id="f"></iframe><i id="a"></i><i id="b"></i>
+<script>
+var P = new URLSearchParams(location.search), w = +(P.get("w") || 951), h = +(P.get("h") || 669), f = document.getElementById("f"), hole = P.get("hole") === "1";
+f.width = w; f.height = h;
+f.onload = function () { try { var G = f.contentWindow.GB; G.layout.settings().hole = hole ? "on" : "off"; G.layout.apply(); } catch (e) {} };
+f.src = "../index.html?" + (P.get("q") || "try=9") + "&fresh=" + Date.now();
+if (hole) [["a", 29, 29], ["b", w - 66, h - 66]].forEach(function (q) { var e = document.getElementById(q[0]); e.style.cssText = "display:block;left:" + q[1] + "px;top:" + q[2] + "px"; });
+</script></body></html>

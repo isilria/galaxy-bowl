@@ -13,7 +13,6 @@ GB.scenes.battle2 = (function () {
   var EMO = { rat: "🐭", shroom: "🍄", snail: "🐌", toad: "🐸", crab: "🦀", dillo: "🥔", pepper: "🌶", rabbit: "🐰" }, FACE = { owner: "지", nari: "나", rock: "바", ciel: "시" }, FCOL = { owner: "#f39a4c", nari: "#ff9a5c", rock: "#8d9a8a", ciel: "#5cb8e8" };
 
   function xy(x, y) { return V.xy(x, y); }
-  function gearOf(id) { return b && b.S.nx ? GB.b2next.gear(id) : GB.b2dex.GEAR[id]; }
   function pref(k, d) { var v = GB.layout.settings()[k]; return v == null ? d : v; }
   function setPref(k, v) { GB.layout.settings()[k] = v; GB.layout.saveSettings(); }
   function starText(n) { return "★".repeat(n); }
@@ -668,29 +667,10 @@ GB.scenes.battle2 = (function () {
     var walk = R.alive(S, 0).some(function (u) { return !R.onPad(S, u) && R.stepsLeft(b.S, u) > 0; });
     ui.balloon({ title: "아직은 못 떠나요", content: ui.text((S.wave ? "몬스터가 오는 중이라" : "몬스터가 쫓아와서") + " 가까운 파란 우주선 칸까지 모두 가야 해요. " + (S.wave && R.quiet(S) ? "" : "8칸 넘게 따돌리거나 다 잡으면 그 자리에서도 돌아갈 수 있어요.")), buttons: [{ label: "닫기" }, { label: b.params.trip ? "포기하기" : "그만하기", onClick: function () { setTimeout(quit, 60); } }].concat(walk ? [{ label: "우주선으로", cls: "primary", onClick: function () { simple(R.runHome(b.S)); } }] : []) });
   }
-  // 사람과 몬스터 창: 속성과 상성, 능력치 일곱, 기술, 마법과 다음에 풀리는 것
   var TIRED = 0.35;                         // 체력이 이만큼 아래면 지친 모습 (우리가 정한 값)
-  function info(u) {
-    if (u.side) { GB.b2foe.open(u, foeCtx()); return; }
-    var ui = GB.ui, E = ui.el, kids = [], hero = !u.side, face = GB.bart.badge(u, 58), H = hero ? BD.HERO[u.key] : null, M = hero ? null : BD.MON[u.key];
-    function tag(e, big) { return E("span", { class: "el-t" + (big ? " big" : ""), style: "background:" + BD.EL[e].dark }, [FX.chip(e, big ? 26 : 20), E("b", { text: BD.EL[e].name })]); }
-    var w = BD.weakTo(u.elm), good = BD.EL[u.elm].beats, line = [tag(u.elm, true)];
-    kids.push(E("div", { class: "sx-h" }, [face ? E("span", { class: "sx-f" }, [face]) : null, E("div", { class: "grow" }, [E("div", { class: "sx-r" }, line.concat([E("b", { text: "체력 " + Math.max(0, u.hp) + "/" + u.max })])),
-      E("div", { class: "sx-r" }, u.elm === "none" ? [E("span", { text: "상성 없음. 모든 속성에 ×1이에요" })] : [E("span", { text: hero ? "이 속성에 아파요" : "약점" })].concat(w.map(function (e) { return tag(e); })).concat(hero ? [] : [E("span", { text: "버팀" })].concat(BD.resists(u.elm).map(function (e) { return tag(e); }))))])].filter(Boolean)));
-    var V7 = { hp: u.max, atk: Math.round(u.atk), def: u.def, mag: Math.round(u.mag), res: u.res, spd: u.spd, luk: u.luk }, TOP = { hp: 200, atk: 26, def: 16, mag: 26, res: 16, spd: 16, luk: 16 };
-    kids.push(E("div", { class: "sx-g" }, BD.STAT.map(function (q) { return E("div", { class: "sx-s", title: q[2] }, [E("span", { text: q[1] }), E("i", {}, [E("u", { style: "width:" + Math.round(Math.min(1, V7[q[0]] / TOP[q[0]]) * 100) + "%" })]), E("b", { text: String(V7[q[0]]) })]); }).concat([E("div", { class: "sx-s" }, [E("span", { text: hero && b.S.nx ? "행동력 · 사거리" : "걸음 · 사거리" }), E("b", { text: (hero && b.S.nx ? u.apMax : R.mvOf(u) + "칸") + " · " + (u.shape === "box" ? "둘레" : (u.min ? u.min + "~" : "") + u.rng + "칸" + (u.shape === "line" ? " 일자" : "")) })])])));
-    if (hero) kids.push(E("div", { class: "list-item who-row" }, [u.wpn ? GB.bart.icon(u.wpn, 38) : null, E("span", { class: "grow" }, [E("b", { text: "무기 · " + (u.wpn ? BD.GEAR[u.wpn].name : H.weapon) }), u.wpn ? E("div", { class: "small-text", text: gearOf(u.wpn).text }) : null].filter(Boolean))].filter(Boolean)));
-    if (hero && u.out) kids.push(E("div", { class: "list-item who-row" }, [GB.bart.icon("gear_out_" + u.out, 38), E("span", { class: "grow" }, [E("b", { text: "옷 · " + BD.GEAR["gear_out_" + u.out].name }), E("div", { class: "small-text", text: BD.GEAR["gear_out_" + u.out].text })])]));
-    if (hero && u.shoe) kids.push(E("div", { class: "list-item who-row" }, [GB.bart.icon(u.shoe, 38), E("span", { class: "grow" }, [E("b", { text: "신발 · " + gearOf(u.shoe).name }), E("div", { class: "small-text", text: gearOf(u.shoe).text })])]));
-    kids.push(E("div", { class: "small-text", text: "공격력은 무기, 마력은 마법과 치유의 세기예요. 방어력은 무기를, 정신력은 마법을 막아요. 민첩은 명중과 회피, 행운은 치명타예요." }));
-    function row(id, lock) { var K = BD.SKILL[id]; return E("div", { class: "list-item col" + (lock ? " sx-l" : "") }, [E("div", { class: "row-between" }, [E("span", { class: "sx-r" }, [K.el && K.magic ? FX.chip(K.el, 22) : null, E("b", { text: (K.magic ? "" : K.icon + " ") + K.name })].filter(Boolean)), E("span", { class: "tag", text: lock ? "레벨 " + lock + "에 배워요" : K.passive ? "늘 켜짐" : "기력 " + K.ki })]), E("div", { class: "small-text", text: (K.passive ? "" : short(id, u) + ". ") + K.text })]); }
-    if (hero) {
-      kids.push(E("b", { class: "sx-t", text: "마법" })); H.magic.forEach(function (q) { kids.push(row(q.id, q.lv > u.lv ? q.lv : 0)); });
-      kids.push(E("b", { class: "sx-t", text: "기술" })); H.skills.forEach(function (q) { kids.push(row(q.id, q.lv > u.lv ? q.lv : 0)); }); u.skills.forEach(function (id) { if (!H.skills.some(function (q) { return q.id === id; })) kids.push(row(id)); });
-      kids.push(ui.text("✦ " + BD.TRAIT_RACE[u.race].name + ": " + BD.TRAIT_RACE[u.race].text));
-    }
-    ui.balloon({ title: u.name + (hero ? " · 레벨 " + u.lv : ""), content: E("div", { class: "b-scroll" }, kids), buttons: [hero ? { label: "전투 기록", onClick: function () { setTimeout(logBox, 60); } } : null, { label: "닫기", cls: "primary" }].filter(Boolean) });
-  }
+  // 꾹 누르거나 얼굴을 누르면: 몬스터는 몬스터 창(js/battle2/foe.js), 우리 편은 상태창(js/status.js)
+  function info(u) { if (u.side) GB.b2foe.open(u, foeCtx()); else GB.status.open(u.key, mateCtx()); }
+  function mateCtx() { var recs = {}; (b.params.party || []).forEach(function (q) { recs[q.key] = q.rec; }); return { units: b.S.units.filter(function (u) { return !u.side; }), recs: recs, log: logBox }; }
 
   // ── 끝 ───────────────────────────
   function ending() {
@@ -758,7 +738,7 @@ GB.scenes.battle2 = (function () {
       b.up = function () { if (b) { b.held = false; } };
       var cv = document.getElementById("stage"); cv.addEventListener("pointerdown", b.down); window.addEventListener("pointerup", b.up); window.addEventListener("pointercancel", b.up);
       var ui = GB.ui;
-      dom = { top: ui.el("div", { class: "bt-top" }), mates: ui.el("div", { class: "mates" }), st: ui.el("button", { type: "button", class: "st", "aria-label": "능력치", onclick: function () { var su = sel(); if (su && !b.auto) info(su); else logBox(); } }), pv: ui.el("div", { class: "pv" }), acts: ui.el("div", { class: "acts" }), wheel: GB.b2wheel.make(), main: ui.el("div", { class: "bt-main" }), end: ui.el("div", { class: "bt-sub" }) };
+      dom = { top: ui.el("div", { class: "bt-top" }), mates: ui.el("div", { class: "mates" }), st: ui.el("button", { type: "button", class: "st", "aria-label": "상태", onclick: function () { var su = sel(); if (su && !b.auto) info(su); else logBox(); } }), pv: ui.el("div", { class: "pv" }), acts: ui.el("div", { class: "acts" }), wheel: GB.b2wheel.make(), main: ui.el("div", { class: "bt-main" }), end: ui.el("div", { class: "bt-sub" }) };
       dom.info = ui.el("div", { class: "bt-info" }, [dom.st, dom.pv]);
       dom.util = ui.el("div", { class: "bt-util" }); dom.coach = ui.el("div", { class: "b2-coach" });
       function util() {
@@ -767,6 +747,7 @@ GB.scenes.battle2 = (function () {
         dom.map = ui.el("button", { type: "button", class: "b2-map", "aria-label": "맵 전체 보기" }, [dom.mapc = ui.el("canvas", { width: 210, height: 116 })]); dom.map.addEventListener("click", function () { overview(!b.over); GB.sfx.play("tap"); }); dom.util.appendChild(dom.map);
         var tn = ui.rb("mapturn", "돌리기", turnMap, "sq b2-turn", 22); tn.setAttribute("aria-label", "맵 돌리기"); dom.util.appendChild(tn);
         dom.util.appendChild(ui.rb("gear", "", function () { GB.layout.openSettings(); }, "sq", 27));
+        dom.util.appendChild(GB.status.button(function () { var su = sel(), o = mateCtx(); o.k = su && su.key; return o; }, "sq b2-st", 24));
       }
       util();
       ui.setOverlay([dom.top, dom.mates, dom.info, dom.acts, dom.end, dom.main, dom.wheel.el, dom.util, dom.coach]);
@@ -787,7 +768,7 @@ GB.scenes.battle2 = (function () {
       dom.st.innerHTML = "";
       if (u && !b.auto) {
         dom.st.appendChild(ui.el("span", { class: "sx-r" }, [FX.chip(u.elm, 24), ui.el("b", { text: u.name + " Lv" + u.lv })])); dom.st.appendChild(ui.el("span", { text: "체력 " + Math.max(0, u.hp) + "/" + u.max }));
-        dom.st.appendChild(ui.el("span", { class: "pp" }, ["행동력 "].concat(S.nx ? [ui.el("i", { class: u.ap > 0 ? "on" : "" }), ui.el("b", { text: u.ap + "/" + u.apMax })] : pips(u.ap, u.apMax)))); dom.st.appendChild(ui.el("span", { class: "pp" }, ["기력 "].concat(pips(u.ki, u.kiMax, "k")))); dom.st.appendChild(ui.el("span", { class: "sx-more", text: "능력치 ▸" }));
+        dom.st.appendChild(ui.el("span", { class: "pp" }, ["행동력 "].concat(S.nx ? [ui.el("i", { class: u.ap > 0 ? "on" : "" }), ui.el("b", { text: u.ap + "/" + u.apMax })] : pips(u.ap, u.apMax)))); dom.st.appendChild(ui.el("span", { class: "pp" }, ["기력 "].concat(pips(u.ki, u.kiMax, "k")))); dom.st.appendChild(ui.el("span", { class: "sx-more", text: "상태 ▸" }));
       } else dom.st.appendChild(ui.el("b", { text: "자동으로 싸우는 중 · 재료 ★ 하나 낮아요" }));
       // 행동 원판: 사람을 누르면 펼쳐지고, 대상을 고르는 동안은 접혀요
       var acts = dom.acts, free = u && !b.busy && !b.auto && !S.over && !u.sleep; acts.innerHTML = ""; acts.style.cssText = "";
@@ -817,7 +798,7 @@ GB.scenes.battle2 = (function () {
       V.resize(w, h, { l: f.l + 60 * f.u + 8, r: f.r + Math.max(126, 156 * f.u) + 8, t: f.t + 46 * f.u + 4, b: f.b + 54 * f.u + 8 }, g.S === b.S && b.sized === g.mode); b.sized = g.mode;
     },
     update: function (dt, t) {
-      if (!b) return false;
+      if (!b) return false; if (GB.status.isOpen()) return true;      // 상태창을 보는 동안은 멈춤
       if (b.ring) { b.ring.t += dt; if (b.ring.t > 1.05) { b.ring.t = 9; ringTap(); } return true; }
       if (b.stop > 0) { b.stop -= dt; return true; }
       var sp = rate(), left = dt * sp;
@@ -840,6 +821,7 @@ GB.scenes.battle2 = (function () {
       return true;
     },
     draw: function (ctx, w, h, t) { if (b) draw(ctx, w, h, t); },
+skillLine: short,                        // 상태창의 스킬 한 줄
     slop: 14,                                // 손끝이 이만큼 밀려도 톡으로 (js/stage.js)
     holdMs: function (x, y) { var o = b && canHold() && pickUnit(x, y); return o && (b.pend && b.pend.t === o.uid || zoning() && o.side) ? 750 : GB.HOLD; },      // 칠 적을 고르는 중에는 조금 오래 눌러도 톡으로
     tap: function (x, y) {

@@ -125,7 +125,7 @@ GB.scenes.day = (function () {
     plates = []; tags = [];
     var hot = box || waiting ? null : f.hot, big = view.w > 760 && view.h > 520, u = GB.layout.u(), S0 = GB.layout.safe();
     // 떠 있는 단추(정보표·설정·쪽지·큰 단추)를 피해서 이름표를 놓아요
-    var keep = [{ x: 0, y: 0, w: S0.tlx + 250 * u, h: S0.t + 54 * u }, { x: view.w - S0.r - 58 * u, y: 0, w: S0.r + 58 * u, h: S0.try + (GB.reg ? 128 : 58) * u }, { x: 0, y: view.h - low(), w: view.w, h: low() }, { x: view.w - S0.brx - 200 * u, y: view.h - S0.b - 78 * u, w: S0.brx + 200 * u, h: S0.b + 78 * u }];
+    var keep = [{ x: 0, y: 0, w: S0.tlx + 250 * u, h: S0.t + 54 * u }, { x: view.w - S0.r - 58 * u, y: 0, w: S0.r + 58 * u, h: S0.try + (GB.reg ? 196 : 126) * u }, { x: 0, y: view.h - low(), w: view.w, h: low() }, { x: view.w - S0.brx - 200 * u, y: view.h - S0.b - 78 * u, w: S0.brx + 200 * u, h: S0.b + 78 * u }];
     var hitKeep = function (q) { return keep.filter(function (z) { return q.x < z.x + z.w && z.x < q.x + q.w && q.y < z.y + z.h && z.y < q.y + q.h; })[0]; };
     keys().forEach(function (k) {
       var r = rectOf(k), vx = Math.max(0, Math.min(view.w, r.x + r.w) - Math.max(0, r.x)), vy = Math.max(0, Math.min(view.h, r.y + r.h) - Math.max(0, r.y));
@@ -203,7 +203,7 @@ GB.scenes.day = (function () {
       var note = ui.el("button", { type: "button", class: "note", "aria-label": "지점장 안내", onclick: function () { if (!box && !waiting && !flying) G.open(); } }, [ui.el("div", { class: "nf" }, [G.face(), ui.el("b", { text: td.filter(function (q) { return q.done; }).length + "/3" })]), list]);
       ui.setPanel([]);
       ui.setOverlay([
-        ui.el("div", { class: "plate" }, [ui.el("span", { text: s.day + "일차 낮" }), ui.el("b", { text: ui.won(s.cash) })]), regBook(ui.utils(false)),
+        ui.el("div", { class: "plate" }, [ui.el("span", { text: s.day + "일차 낮" }), ui.el("b", { text: ui.won(s.cash) })]), regBook(ui.utils(false, GB.status.button(function () { return box || waiting || flying || moving ? null : {}; }))),
         ui.el("div", { class: "corner-l" }, [note]),
         ui.el("div", { class: "corner-r" }, [ui.rb(f.closed ? "door" : f.hot === "market" ? "market" : "ship", f.closed ? "하루 쉬기" : f.hot === "market" ? "시장으로 가기" : "원정 나가기", function () { if (box || waiting) return; go(f.hot); }, "wide or", 34)]),
       ]);
