@@ -28,7 +28,7 @@ GB.assets = (function () {
   // 0단계에서 화면에 자리를 잡아 둔 ID들 (주문서 이름 그대로)
   var USED = {
     title:  [],                               // 시작 화면·도킹장·전투 배경은 화면 모양과 구역에 따라 한 장만 써서, 그릴 때 그것만 불러와요
-    hire:   ["bg_hire", "face_owner_normal", "face_nari_normal", "face_rock_normal", "face_ciel_normal", "chr_dodam_stand", "chr_pebble_stand", "chr_bandi_stand"],
+    hire:   ["bg_hire", "face_owner_normal", "face_nari_normal", "face_rock_normal", "face_ciel_normal", "face_dodam_normal", "face_pebble_normal", "face_bandi_normal"],
     gear:   ["bg_workshop", "gear_laser_sword", "gear_energy_shield", "gear_heat_pistol"],
     tools:  ["bg_tools"],
     station: ["face_owner_normal", "room_lounge", "room_cargo", "room_home", "room_market", "room_potion", "room_tools", "room_shop1", "room_shop1_next", "room_shop2", "room_shop2_empty", "room_shop2_next", "room_shop3", "room_shop3_empty", "obj_ship"],
@@ -43,13 +43,13 @@ GB.assets = (function () {
              "dish_star_riceball", "dish_float_friedrice", "dish_tube_soup", "dish_zero_g_omelet", "dish_nebula_toast", "dish_station_set",
              "dish_gravity_noodle", "dish_moss_bibimbap", "dish_pebble_croquette", "dish_comet_dumpling", "dish_snail_butter", "dish_pipe_skewer",
              "dish_pebble_fry", "dish_geode_bread", "dish_lava_stew", "dish_salt_crab", "dish_moon_jelly", "dish_cloud_candy",
-             "dish_crystal_tart", "dish_nebula_ice", "dish_king_crab_steam",
+             "dish_crystal_tart", "dish_nebula_ice", "dish_king_crab_steam", "dish_honey_mushroom", "dish_salt_sherbet",
              "dr_rice", "dr_honey", "dr_fruit", "dr_moss", "ck_galaxy", "ck_highball", "ck_tonic", "ck_comet", "ck_punch", "ck_desert", "ck_moonmilk", "ck_blackhole", "free_ck", "sk_meat", "sk_mush", "sk_snail", "sk_fruit", "free_sk"],
     report: ["room_home", "chr_owner_stand", "chr_owner_stand_happy", "chr_owner_stand_angry", "chr_owner_stand_surprised", "face_dok_normal", "face_owner_normal", "face_nari_normal", "face_rock_normal", "face_ciel_normal"],
     cook:   ["dish_star_riceball", "dish_float_friedrice", "dish_tube_soup", "dish_zero_g_omelet", "dish_nebula_toast", "dish_station_set",
              "dish_gravity_noodle", "dish_moss_bibimbap", "dish_pebble_croquette", "dish_comet_dumpling", "dish_snail_butter", "dish_pipe_skewer",
              "dish_pebble_fry", "dish_geode_bread", "dish_lava_stew", "dish_salt_crab", "dish_moon_jelly", "dish_cloud_candy",
-             "dish_crystal_tart", "dish_nebula_ice", "dish_king_crab_steam",
+             "dish_crystal_tart", "dish_nebula_ice", "dish_king_crab_steam", "dish_honey_mushroom", "dish_salt_sherbet",
              "dr_rice", "dr_honey", "dr_fruit", "dr_moss", "ck_galaxy", "ck_highball", "ck_tonic", "ck_comet", "ck_punch", "ck_desert", "ck_moonmilk", "ck_blackhole", "free_ck", "sk_meat", "sk_mush", "sk_snail", "sk_fruit", "free_sk"],
     battle: ["face_owner_normal", "face_nari_normal", "face_rock_normal", "face_ciel_normal", "mon_rock_crab", "mon_pebble_dillo", "mon_lava_pepper", "mon_dust_bunny", "chr_owner_attack", "chr_rock_attack", "chr_ciel_attack", "chr_nari_attack",
              "mon_pipe_rat", "mon_spore_puff", "mon_rust_snail", "mon_steam_toad", "cover_crate", "cover_pipe_big"],

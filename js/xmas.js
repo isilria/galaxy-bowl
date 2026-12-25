@@ -16,10 +16,10 @@ GB.xmas = (function () {
   function wear(k, yes) { var W = GB.sprData.who[k]; if (!W || !D.who[k]) return; if (yes && !was[k]) { was[k] = W.s; W.s = D.who[k]; } else if (!yes && was[k]) { W.s = was[k]; delete was[k]; } }
   function spr(who, set) { return set === "s" && was[who] ? GB.config.assetDir + "xmas/" + who + "_s.webp?v=" + V : null; }      // js/sprites.js load 가 물어봐요
   function fail(who) { bad[who] = 1; wear(who, false); }                                                                             // 모자 그림이 안 오면 원래 그림으로
-  function art(id) { return shown && /^(face_(owner|nari|rock|ciel)_|chr_owner_stand)/.test(id) ? "xmas/" + id : null; }            // js/assets.js load 가 물어봐요
+  function art(id) { return shown && /^(face_(owner|nari|rock|ciel|dodam|pebble|bandi)_|chr_owner_stand)/.test(id) ? "xmas/" + id : null; }            // js/assets.js load 가 물어봐요
   function set(yes) {
     shown = yes; Object.keys(D.who).forEach(function (k) { wear(k, yes && !bad[k]); });
-    if (GB.spr) GB.spr.forget(Object.keys(D.who), "s"); GB.assets.forget(/^(face_(owner|nari|rock|ciel)_|chr_owner_stand)/); if (GB.stage) GB.stage.requestDraw();
+    if (GB.spr) GB.spr.forget(Object.keys(D.who), "s"); GB.assets.forget(/^(face_(owner|nari|rock|ciel|dodam|pebble|bandi)_|chr_owner_stand)/); if (GB.stage) GB.stage.requestDraw();
   }
   // 날이 바뀌었나. 바꿔 낄 그림을 먼저 받고 나서 바꿔요 (빈자리가 안 보이게)
   function check() {
@@ -30,7 +30,7 @@ GB.xmas = (function () {
   setInterval(check, 20000); document.addEventListener("visibilitychange", function () { if (!document.hidden) check(); });
 
   function pic(n) { var r = pics[n]; if (!r) { r = pics[n] = { ok: false, el: new Image() }; r.el.onload = function () { r.ok = true; if (GB.stage) GB.stage.requestDraw(); }; r.el.src = GB.config.assetDir + "xmas/" + n + ".webp?v=" + V; } return r; }
-  // 3D 그림이 아직 없는 직원(도담·조약돌·반디)의 자리 그림에도 모자를 얹어요. x 가운데, y 머리 끝, w 자리 그림 너비
+  // 직원 그림을 못 받아 자리 그림으로 나올 때도 모자를 얹어요. x 가운데, y 머리 끝, w 자리 그림 너비
   function cap(c, x, y, w) { if (!shown) return; var r = pic("cap"); if (!r.ok) return; var W = w * 1.12, H = W * r.el.height / r.el.width; c.imageSmoothingQuality = "high"; c.drawImage(r.el, x - W * 0.47, y - H * 0.80, W, H); }
 
   // ── 트리 ──

@@ -11,7 +11,7 @@
    - 소리 끄기, 배경음악 끄기, 소리 시험·효과음 듣기 화면이 떠 있는 동안에는 멈춰요 */
 GB.music = (function () {
   var SONG = { title: "title", settle: "report", chapter: "report", day: "day", hunt: "day", market: "market", tools: "tools", gear: "gear", potion: "potion", hire: "hire", shop: "evening", battle2: "battle" };
-  var KEEP = { cook: 1, night: 1, regular: 1 }, DIM = { report: 0.55, evening: 0.85, late: 0.85, battle: 0.85, sg: 0.9 }, WAIT = { market: 1000, tools: 1000, gear: 1000, potion: 1000, hire: 1000, day: 350 }, AHEAD = { title: "day", day: "evening", hunt: "battle", shop: "report" };
+  var KEEP = { cook: 1, night: 1, regular: 1, research: 1 }, DIM = { report: 0.55, evening: 0.85, late: 0.85, battle: 0.85, sg: 0.9 }, WAIT = { market: 1000, tools: 1000, gear: 1000, potion: 1000, hire: 1000, day: 350 }, AHEAD = { title: "day", day: "evening", hunt: "battle", shop: "report" };
   var AGAIN = { day: 1, market: 1, tools: 1, gear: 1, potion: 1, hire: 1, evening: 1, late: 1 }, OUT = 650, at = "", song = null, since = 0, bad = {}, touched = false, gone = {}, eve = null, rest = 0;
   function noel() { return !!(GB.xmas && GB.xmas.on()); }
   function plain(n) { return n && n.replace(/-xmas$/, ""); }

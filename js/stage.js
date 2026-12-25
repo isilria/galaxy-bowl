@@ -98,7 +98,14 @@ GB.stage = (function () {
   }
   function refit() { if (!scene || !scene.free) return; var n = region(); if (n.x !== reg.x || n.y !== reg.y || n.w !== reg.w || n.h !== reg.h) resize(); }   // 판이 생기거나 없어지면
 
+  /* 한 장면에서 오류가 나도 게임이 통째로 멈추지 않게 (0.8.52): 그 장만 건너뛰고 붓을 새로 해요. 무슨 오류였는지는 errs 에 (같은 것은 한 번만) */
+  var errs = [];
+  function oops(e) { var m = String(e && e.stack || e).slice(0, 400); if (errs.indexOf(m) < 0 && errs.length < 20) { errs.push(m); if (window.console) console.error(e); } }
   function loop(t) {
+    requestAnimationFrame(loop);
+    try { frame(t); } catch (e) { oops(e); canvas.width = canvas.width; dirty = true; }
+  }
+  function frame(t) {
     var dt = Math.min(0.05, (t - last) / 1000 || 0);
     last = t;
     if (scene) {
@@ -112,11 +119,10 @@ GB.stage = (function () {
         dirty = false;
       }
     }
-    requestAnimationFrame(loop);
   }
 
   return {
-    init: init, resize: resize,
+    init: init, resize: resize, oops: oops, errs: errs,
     setScene: function (s) { scene = s; resize(); dirty = true; },
     requestDraw: function () { dirty = true; },
     size: function () { return { w: reg.w, h: reg.h }; }, region: function () { return reg; }, refit: refit,

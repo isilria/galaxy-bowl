@@ -995,6 +995,9 @@ GB.rules2 = (function () {
     out.sort(function (a, b) { return b.s - a.s; });
     return out[0];
   }
+  /* 자동은 스스로 귀환하지 않아요 (사용자 12-25). 화면이 S.stay = {} 를 넣어 주면, 돌아갈 만한 때에 leave·home 대신 { act: "ask", why } 를 돌려줘요.
+     why: hurt 많이 다침 · noise 곧 발소리 · chase 쫓기는데 위험 · none 할 일 없음. "계속"을 고르면 화면이 S.stay[why] 를 적어 두고 같은 까닭으로는 다시 안 물어요. S.stay 가 없으면(난이도 셈) 예전 그대로 */
+  function homeward(S, why, hp) { var k = why, was = S.stay && S.stay[k]; return !S.stay ? { act: "leave" } : was && (hp == null || hp > was - 0.12) ? null : { act: "ask", why: why, k: k, hp: hp == null ? 1 : hp }; }      // 더 다치면 한 번 더 물어요
   /* 조용할 때 자동으로 할 일: 가까운 열매 → 가까운 무리 → 소란이 차 가면 돌아가기. S.greed = 발자국을 몇 번까지 견디나 (자동 단추는 1) */
   function aiQuiet(S) {
     var a = aiQuiet0(S); if (!S.nx || !/^(march|end)$/.test(a.act) || a.act === "march" && !a.grp) return a;
@@ -1009,22 +1012,23 @@ GB.rules2 = (function () {
   }
   function aiQuiet0(S) {
     var us = alive(S, 0), hp = us.reduce(function (s, u) { return s + u.hp; }, 0) / S.units.reduce(function (s, u) { return s + (u.side ? 0 : u.max); }, 0), can = canLeave(S), greed = S.greed == null ? 1 : S.greed, more = S.stage < greed, left = need(S) - S.noise;
-    if (can && (hp < 0.45 || !more && left <= 2 || S.turn > 40)) return { act: "leave" };
-    if (S.wave && (hp < 0.6 || !more)) return us.some(function (u) { return !onPad(S, u) && stepsLeft(S, u) > 0; }) && !S.ran ? { act: "home" } : { act: "end" };
+    var hw = can && (hp < 0.45 ? homeward(S, "hurt", hp) : null) || can && (!more && left <= 2 || !S.stay && S.turn > 40) && homeward(S, "noise"); if (hw) return hw;
+    if (S.wave && S.stay && hp < 0.6) return { act: "end" };      // 오는 몬스터를 기다리며 기력을 모아요
+    if (S.wave && !S.stay && (hp < 0.6 || !more)) return us.some(function (u) { return !onPad(S, u) && stepsLeft(S, u) > 0; }) && !S.ran ? { act: "home" } : { act: "end" };
     var i, w = us.filter(function (u) { return !u.sleep; }); if (!w.length) return { act: "end" };
     for (i = 0; i < w.length; i++) { var g = w[i].ap >= 1 && near(S, w[i])[0]; if (g) return { u: w[i], act: "gather", g: g, post: true }; }
     var u = w.slice().sort(function (a, b) { return stepsLeft(S, b) - stepsLeft(S, a); })[0]; if (!stepsLeft(S, u)) return { act: "end" };
     var F = field(S, [u], null), T = [];
     Object.keys(S.gath).forEach(function (k) { if (!S.gath[k].n) return; var q = un(k), b = null; [[0, 0]].concat(DIRS).forEach(function (d) { var p = { x: q.x + d[0], y: q.y + d[1] }, pk = key(p.x, p.y); if (pk in F && !S.cover[pk] && Math.abs(ht(S, p) - ht(S, q)) <= 1 && !seenAt(S, p).length && (!b || F[pk] < b.v)) b = { v: F[pk], p: p }; }); if (b) T.push(b); });
     if (hp > 0.6) [1, 2, 3, 4].forEach(function (g) { var l = alive(S, 1).filter(function (m) { return m.grp === g; }); if (!l.length) return; var v = Math.min.apply(null, l.map(function (m) { var k = key(m.x, m.y); return k in F ? F[k] : 99; })); T.push({ v: v + g, p: { x: l[0].x, y: l[0].y }, grp: g }); });
-    if (!T.length) return can ? { act: "leave" } : { act: "home" };
+    if (!T.length) return can ? homeward(S, "none") || { act: "end" } : S.stay ? { act: "end" } : { act: "home" };
     T.sort(function (a, b) { return a.v - b.v; });
     var G = field(S, [T[0].p], u), r = reach(S, u, stepsLeft(S, u)), bk = null; Object.keys(r).forEach(function (k) { if (r[k].noStop && r[k].d || !(k in G) || S.nx && r[k].a) return; var v = G[k] + r[k].d * 0.01; if (!bk || v < bk.v) bk = { k: k, v: v }; });
     return bk && r[bk.k].d ? { u: u, act: "march", to: un(bk.k), post: true, grp: T[0].grp } : { act: "end" };
   }
   function aiHome(S) {
     if (quiet(S)) return aiQuiet(S);
-    var us = alive(S, 0), hp = us.reduce(function (s, u) { return s + u.hp; }, 0) / S.units.reduce(function (s, u) { return s + (u.side ? 0 : u.max); }, 0); if (canLeave(S) && (hp < 0.4 || S.turn > 40)) return { act: "leave" };
+    var us = alive(S, 0), hp = us.reduce(function (s, u) { return s + u.hp; }, 0) / S.units.reduce(function (s, u) { return s + (u.side ? 0 : u.max); }, 0); if (S.stay) return hp < 0.35 ? homeward(S, "chase", hp) : null; if (canLeave(S) && (hp < 0.4 || S.turn > 40)) return { act: "leave" };
     var F = field(S, S.pads.map(un), null); if ((hp < 0.3 || S.turn > 45) && !S.ran && us.every(function (u) { return F[key(u.x, u.y)] <= 7; })) return { act: "home" };
     return null;
   }

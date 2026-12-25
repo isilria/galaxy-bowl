@@ -21,7 +21,7 @@ GB.cookAmt = (function () {
   var DISH = {
     dish_star_riceball: ["rice", "plum"], dish_float_friedrice: ["egg", "leek", "rice"], dish_tube_soup: ["cream"], dish_zero_g_omelet: ["ketchup"], dish_nebula_toast: ["honey"], dish_station_set: ["steak"],
     dish_gravity_noodle: ["topmeat", "topmoss"], dish_moss_bibimbap: ["pepper", "moss", "rice"], dish_pebble_croquette: ["sauce"], dish_comet_dumpling: ["sauce"], dish_snail_butter: ["butter", "herb"], dish_pipe_skewer: ["chili"],
-    dish_pebble_fry: ["salt"], dish_geode_bread: ["gem"], dish_lava_stew: ["meat", "potato", "pepper"], dish_salt_crab: ["herb"], dish_moon_jelly: ["cream"], dish_cloud_candy: ["sugar"], dish_crystal_tart: ["fruit"], dish_nebula_ice: ["fruit", "honey"], dish_king_crab_steam: ["sauce"],
+    dish_pebble_fry: ["salt"], dish_geode_bread: ["gem"], dish_lava_stew: ["meat", "potato", "pepper"], dish_salt_crab: ["herb"], dish_moon_jelly: ["cream"], dish_cloud_candy: ["sugar"], dish_crystal_tart: ["fruit"], dish_nebula_ice: ["fruit", "honey"], dish_king_crab_steam: ["sauce"], dish_honey_mushroom: ["honey"], dish_salt_sherbet: ["fruit", "salt"],
   };
   var ONLY_MORE = { rice: "dish_star_riceball", plum: "dish_star_riceball" }, CAN_SKIP = { leek: 1 }, LV = ["빼고", "조금", "보통", "많이"];
   function unit(k) { return UNIT[k] || UNIT.dust; }

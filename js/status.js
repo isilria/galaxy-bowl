@@ -27,9 +27,14 @@ GB.status = (function () {
     var h = hero(k), u = live(k), cv = E("canvas", { width: 280, height: 280, "aria-label": D.STAFF[k].name }), c = cv.getContext("2d"), n = 0, id = setInterval(paint, 100);
     function paint() {
       if (n > 3 && !cv.isConnected) { clearInterval(id); return; } n++; if (!c) return; c.clearRect(0, 0, 280, 280);
-      if (h) GB.bart.unit(c, u || { id: h.id, key: k, side: 0 }, 140, 252, 218, n / 10, { vx: 0, vy: 1, tired: u ? u.hp / u.max <= 0.35 : C.tired(k), sleep: !!u && u.sleep > 0 }); else GB.bart.portrait(c, k, 140, 276, 262, n / 10);
+      if (h) GB.bart.unit(c, u || { id: h.id, key: k, side: 0 }, 140, 252, 218, n / 10, { vx: 0, vy: 1, tired: u ? u.hp / u.max <= 0.35 : C.tired(k), sleep: !!u && u.sleep > 0 }); else body(c, k, n / 10);
     }
     paint(); var e = h && BD().EL[h.elm]; return E("div", { class: "stw-pic", style: "background:radial-gradient(circle at 50% 36%," + (e ? e.lite + "," + e.col : "#fff3d9,#f0c98a") + ")" }, [cv]);
+  }
+  // 원정에 안 가는 직원(도담·조약돌·반디): 가게에서 일하는 그림의 온몸. 아직 오는 중이면 얼굴 그림
+  function body(c, k, t) {
+    if (!GB.spr.ready(k, "s")) { GB.bart.portrait(c, k, 140, 276, 262, t); return; } var tired = C.tired(k), happy = !tired && C.cond(k).mor >= GB.state.RULES.mor.high;
+    GB.sart.ell(c, 140, 250, 50, 15, "rgba(0,0,0,.28)"); GB.spr.draw(c, k, "s", "i_se_" + (happy ? "happy" : "normal"), 140, 252, 126, { sy: 1 + (tired ? 0.02 : 0.013) * Math.sin(t * (tired ? 1.6 : 2.6)), back: GB.spr.aura(k, t) });
   }
   function left(k) {
     var d = D.STAFF[k], h = hero(k), u = live(k), p = S().party[k], N = GB.b2next, lv = u ? u.lv : p ? p.lv : 0, c = C.cond(k), M = C.off(k) ? "오늘은 쉬는 날" : c.fat > GB.state.RULES.fat.tired ? "많이 지쳤어요" : c.fat > 40 ? "조금 지쳤어요" : "쌩쌩해요";

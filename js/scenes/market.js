@@ -28,7 +28,7 @@ GB.scenes.market = {
   uses: function (id) {
     var St = GB.state, on = [], off = [];
     GB.data.DISHES.forEach(function (d) {
-      if (!d.need[id]) return; var why = St.unlocked(d) ? GB.crew.cookHere(d.cook) ? "" : "지금은 만들 요리사가 없어요" : St.lockReason(d).replace(/(면|부터)$/, "$1 열려요");
+      if (!d.need[id] || d.unlock.lab && !St.unlocked(d) && !(GB.research && GB.research.found(d.id))) return; var why = St.unlocked(d) ? GB.crew.cookHere(d.cook) ? "" : "지금은 만들 요리사가 없어요" : St.lockReason(d).replace(/(면|부터)$/, "$1 열려요");
       (why ? off : on).push({ d: d, why: why, n: why ? 0 : St.servings(d) });
     });
     on.sort(function (a, b) { return (b.n > 0) - (a.n > 0) || !!a.d.late - !!b.d.late; });

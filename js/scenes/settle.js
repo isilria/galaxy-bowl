@@ -91,6 +91,7 @@ GB.scenes.settle = (function () {
     if (gone.length) L.push(GB.ui.josa(gone.join("·"), "이/가") + " 마음이 많이 지쳐서 가게를 떠났어요. 칭찬과 직원 식사를 챙겨 주시면 이런 일이 없을 거예요.");
     if (GB.sg && GB.sg.cost(T)) L.push("SG씨 기타 소리에 손님들 얼굴이 환했어요. 연주비로 " + won(GB.sg.cost(T)) + " 드렸어요.");
     if (T.shipLate) L.push("시키신 재료는 문을 닫고 나서 왔어요. 제가 받아서 창고에 넣어 뒀어요.");
+    var rs = GB.research && GB.research.report(T); if (rs) L.push(rs);
     var ev = GB.eve && GB.eve.report(T); if (ev) L.push(ev);
     var care = GB.state.hiredList().concat(["owner"]).filter(function (k) { return C.tired(k); })[0], blue = C.blue()[0];
     if (ev && care === "owner" && (T.slips || T.burntTired)) ; else if (care && s.day % 7) L.push(care === "owner" ? "사실 저도 좀 지쳤어요. 피로가 " + C.cond("owner").fat + "이라 손이 굼떠요. 낮에 하루 쉬면 나아져요." : D.STAFF[care].name + " 피로가 " + C.cond(care).fat + "이에요. 하루 '쉬기' 자리로 빼 주세요.");

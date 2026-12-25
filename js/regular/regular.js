@@ -11,7 +11,7 @@ GB.reg = (function () {
   function each(f) { X.ORDER.forEach(f); }
 
   // ── 특별 요리: 부탁을 들어주기 전에는 요리사가 있어도 잠겨 있어요 ──
-  function locks(id) { return X.ORDER.some(function (k) { return X[k].dish === id && of(k).st < 4 && !of(k).free; }); }
+  function locks(id) { return X.ORDER.some(function (k) { return X[k].dish === id && of(k).st < 4 && !of(k).free && !(GB.research && GB.research.found(id)); }); }
   function fromOld() { var s = S(); s.reg = {}; each(function (k) { var d = dish(k); if (s.known.indexOf(d.id) >= 0 || GB.state.hasCook(X[k].race) && (!d.unlock.cold || s.cold)) of(k).free = true; }); }
   // 재료가 나는 곳. 새 원정이 있으면 그 원정지 이름으로, 아직 안 열렸으면 열리는 날도
   function where(id) {

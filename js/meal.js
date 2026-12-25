@@ -10,12 +10,13 @@ GB.meal = (function () {
     dish_zero_g_omelet: [[[0.72, 0.2, 0.12]], [[0.52, 0.04, 0.14], [0.8, 0.42, 0.08]]], dish_moon_jelly: [[[0.7, 0.3, 0.13], [0.48, 0.08, 0.12]], [[0.45, 0.3, 0.15]]],
     dish_crystal_tart: [[[0.84, 0.24, 0.17]], [[0.5, 0.1, 0.2], [0.2, 0.2, 0.14]]], dish_geode_bread: [[[0.86, 0.2, 0.18]], [[0.52, 0.06, 0.2], [0.9, 0.55, 0.14]]],
     dish_comet_dumpling: [[[0.86, 0.12, 0.26]], [[0.66, 0.28, 0.13], [0.36, 0.3, 0.09]]], dish_pebble_fry: [[[0.78, 0.06, 0.24]], [[0.4, 0.1, 0.32]]],
-    dish_pipe_skewer: [[[0.86, 0.1, 0.2]], [[0.66, 0.32, 0.18]]], dish_salt_crab: [[[0.5, 0.06, 0.2]], [[0.84, 0.3, 0.16], [0.2, 0.3, 0.13]]], dish_cloud_candy: [[[0.8, 0.12, 0.2]], [[0.4, 0.05, 0.3]]]
+    dish_pipe_skewer: [[[0.86, 0.1, 0.2]], [[0.66, 0.32, 0.18]]], dish_salt_crab: [[[0.5, 0.06, 0.2]], [[0.84, 0.3, 0.16], [0.2, 0.3, 0.13]]], dish_cloud_candy: [[[0.8, 0.12, 0.2]], [[0.4, 0.05, 0.3]]],
+    dish_honey_mushroom: [[[0.78, 0.2, 0.17]], [[0.5, 0.1, 0.2], [0.26, 0.36, 0.12]]]
   };
   // 위에서부터 없어지는 것 (떠 있는 달걀·국수, 꼬치 두 개 가운데 하나, 빙수 꼭대기)
-  var CROP = { dish_float_friedrice: [0.47, 0.47], dish_gravity_noodle: [0.52, 0.52], dish_lava_stew: [0.1, 0.3], dish_nebula_ice: [0.16, 0.36], dish_cloud_candy: [0, 0.52] };
-  var TALL = { dish_float_friedrice: 1, dish_gravity_noodle: 1, dish_cloud_candy: 1, dish_nebula_ice: 1 }, BOWL = /friedrice|noodle|stew|soup|nebula_ice|bibimbap/;
-  var COLD = /nebula_ice|moon_jelly|crystal_tart|cloud_candy|star_riceball|pebble_fry/;
+  var CROP = { dish_float_friedrice: [0.47, 0.47], dish_gravity_noodle: [0.52, 0.52], dish_lava_stew: [0.1, 0.3], dish_nebula_ice: [0.16, 0.36], dish_salt_sherbet: [0.2, 0.38], dish_cloud_candy: [0, 0.52] };
+  var TALL = { dish_float_friedrice: 1, dish_gravity_noodle: 1, dish_cloud_candy: 1, dish_nebula_ice: 1, dish_salt_sherbet: 1 }, BOWL = /friedrice|noodle|stew|soup|nebula_ice|sherbet|bibimbap/;
+  var COLD = /nebula_ice|sherbet|moon_jelly|crystal_tart|cloud_candy|star_riceball|pebble_fry/;
   var cut = {};
 
   function kind(id) { return /^(dr|ck)_|free_ck/.test(id) ? "glass" : BOWL.test(id) ? "bowl" : "plate"; }

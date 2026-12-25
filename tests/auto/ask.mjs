@@ -1,0 +1,10 @@
+// 자동 전투가 돌아갈지 묻는 풍선창을 진짜 브라우저에서: node tests/auto/ask.mjs <그림 폴더> [너비 높이] [포트] [hole]
+import { open } from "../title/lib.mjs"; import fs from "fs";
+const [dir, w = 844, h = 390, port = 8151, hole] = process.argv.slice(2); fs.mkdirSync(dir, { recursive: true }); let bad = 0; const ok = (n, v, x) => { if (!v) bad++; console.log(v ? "  ok " : "  X  ", n, x === undefined ? "" : JSON.stringify(x)); };
+const T = await open({ w: +w, h: +h, port: +port, q: "?lab=battle", wait: 1500 }), { p, E, W } = T; await E(h => { const s = GB.layout.settings(); s.sound = false; if (h) s.hole = "on"; GB.layout.apply(); GB.state.get().tips.battle2 = true; }, hole || "");
+await p.locator(".lb-c button").nth(0).tap(); await W(2600); const B = f => E(f);
+const say = async (why, prep) => { await E(prep); for (let i = 0; i < 40 && !(await E(() => document.querySelector(".balloon:not(.hide)"))); i++) await W(200); await W(500); const r = await E(() => { const q = [...document.querySelectorAll(".balloon:not(.hide)")].pop(); if (!q) return null; const a = q.getBoundingClientRect(); return { t: q.textContent, in: a.left >= 0 && a.top >= 0 && a.right <= innerWidth && a.bottom <= innerHeight, auto: GB.scenes.battle2._debug.b().auto }; }); await p.screenshot({ path: `${dir}/ask-${why}-${w}x${h}.png` }); ok(why + ": 자동이 멈추고 창 안에 물음", r && r.in && !r.auto, r && r.t); };
+const auto = "const D=GB.scenes.battle2._debug,b=D.b(),S=b.S;b.auto=S.auto=true;S.stay={};S.units.filter(u=>u.side).forEach(u=>{u.hp=0;u.dead=true});";
+await say("다침", new Function(auto + "S.units.filter(u=>!u.side).forEach(u=>{u.hp=Math.ceil(u.max*.3)});S.units=S.units.filter(u=>!u.side);D.end()")); await p.locator(".balloon:not(.hide) button", { hasText: "계속 자동" }).tap(); await W(700); ok("계속 자동: 다시 움직임", await E(() => GB.scenes.battle2._debug.b().auto));
+await E(new Function(auto + "b.auto=S.auto=false;S.units.filter(u=>!u.side).forEach(u=>{u.hp=u.max});S.nodes&&S.nodes.forEach(n=>{n.left=0;n.gone=true});")); await W(2500); await E(() => GB.ui.closeAll());
+ok("오류 없음", !T.errs.length && !(await E(() => (GB.stage.errs || []).length)), T.errs.slice(0, 2)); await T.close(); process.exit(bad ? 1 : 0);

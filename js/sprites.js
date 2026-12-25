@@ -84,7 +84,7 @@ GB.spr = (function () {
     var seed = (u.uid ? String(u.uid).length * 7 + String(u.uid).charCodeAt(String(u.uid).length - 1) : 0);
     if (tired) { set = "w"; if (a.k === "m") f = "l_" + v + "_" + Math.floor(p * 6) % 6; else { var br = t * 1.5 + seed * 0.37; f = "w_" + v + "_" + Math.floor(br * 4) % 4; sy = 1 + 0.022 * Math.sin(br * 6.283); x += Math.sin(t * 41) * s * 0.006 * (Math.sin(t * 1.3 + seed) > 0.3 ? 1 : 0); } }
     else if (hero) {
-      if (o.sleep) { f = "z_" + v; sy = 1 + 0.02 * Math.sin(t * 1.7); still = true; }
+      if (o.sleep && a.k !== "p" && a.k !== "a") { f = "z_" + v; sy = 1 + 0.02 * Math.sin(t * 1.7); still = true; }
       else if (a.k === "m") f = "m_" + v + "_" + Math.floor(p * 6) % 6;
       else if (a.k === "p") {                       // 공격 전에 잡는 포즈 (묶음 p): 웅크렸다가 쭉 펴며 착!
         if (a.pose !== "snipe" && set === "d") v = "se";      // 뒤를 볼 때도 포즈는 얼굴이 보이게 우리 쪽으로 (저격만 겨눈 쪽 그대로)
@@ -115,7 +115,7 @@ GB.spr = (function () {
     function wpn(c, m, k) { var up = a.k === "t" || a.k === "j", bx = m[8], by = m[9]; if (/^[rm]/.test(f) && set === "b" && v !== "s" && !gunOf(who, w)) { bx = v === "d" ? -0.5 : 0.5; by = -0.8; } if (a.k === "p" && a.pose !== "snipe") { var ga = POSEA[a.pose] || POSEA.sword; ga = ga[v === "ne" ? 1 : 0]; if (a.pose === "magic" && gunOf(who, w)) ga = -1.57; bx = Math.cos(ga); by = Math.sin(ga); } else if (a.aim != null && KIND[w] !== "whip" && KIND[w] !== "knuckle") { bx = Math.cos(a.aim) * (flip ? -1 : 1); by = Math.sin(a.aim); } droop = tired ? (v === "ne" ? 0.2 : 0.62) : 0; mir = flip ? -1 : 1; held(c, who, w, m[6] * k, m[7] * k, up ? -0.3 : bx, up ? -0.95 : by, 100 * k, a.k === "a" || a.k === "p" ? a : null); droop = 0; if (base0) mark(c, base0, u.uid, t); }      // 두 팔을 들 때와 우리를 보고 설 때는 날이 보이게 위로
     var base0 = GB.b2data && (a.k === "a" || a.k === "p") && u.uid && ctx.getTransform ? ctx.getTransform() : null;
     var ok = draw(ctx, art, set, f, x, y, s * 0.58, { flip: flip, sy: sy, flash: o.flash,
-      back: a.k === "p" && !hold ? function (c, m, k) { if (base0) { tip.x = end.x = m[6] * k; tip.y = end.y = m[7] * k; mark(c, base0, u.uid, t); } } : hold && function (c, m, k) { if (m.length > 9 && m[10]) wpn(c, m, k); }, front: hold && function (c, m, k) { if (m.length > 9 && !m[10]) wpn(c, m, k); } });
+      back: a.k === "p" && !hold ? function (c, m, k) { if (base0 && m.length > 7) { tip.x = end.x = m[6] * k; tip.y = end.y = m[7] * k; mark(c, base0, u.uid, t); } } : hold && function (c, m, k) { if (m.length > 9 && m[10]) wpn(c, m, k); }, front: hold && function (c, m, k) { if (m.length > 9 && !m[10]) wpn(c, m, k); } });
     if (ok && tired) weary(ctx, frame(who, "w", f), x, y, s, t + seed * 0.37, flip, v === "se", !!a.k);
     if (ok && hero && a.k === "a" && !a.c && !gunOf(who, w) && p > 0.24 && p < 0.52) arc(ctx, x, y - s * 0.38, s, set === "d" ? (flip ? -1 : 1) : o.vx, set === "d" ? (v === "ne" ? -0.5 : 0.5) : o.vy, (p - 0.24) / 0.28, w, who);
     return ok;
@@ -196,7 +196,7 @@ GB.spr = (function () {
     var m = frame(who, st, st === "d" ? "r_se_0" : "r_d_0"), im = load(who, st).img, z = (D.who[who].f || [0, -60, 60]), k = r / z[2];
     c.save(); c.beginPath(); c.arc(x, y, r, 0, 7); c.clip(); c.imageSmoothingQuality = "high"; c.drawImage(im, m[0], m[1], m[2], m[3], x + (m[4] - z[0]) * k, y + (m[5] - z[1]) * k, m[2] * k, m[3] * k); c.restore(); return true;
   }
-  var SETS = { shop: ["owner", "nari", "rock", "ciel"], battle: ["owner", "nari", "rock", "ciel"] };
+  var SETS = { shop: ["owner", "nari", "rock", "ciel", "dodam", "pebble", "bandi"], battle: ["owner", "nari", "rock", "ciel"] };
   function preload(group) {
     var s = GB.state && GB.state.get && GB.state.get();
     if (group === "shop") { SETS.shop.forEach(function (k) { if (k === "owner" || (s && s.staff && s.staff[k] && s.staff[k].hired)) load(k, "s"); }); Object.keys(D.who).forEach(function (k) { if (/^cus_/.test(k)) { load(k, "s"); if (has(k, "k")) load(k, "k"); } }); }
@@ -206,5 +206,7 @@ GB.spr = (function () {
     if (group === "hunt" && s && s.exp && s.exp.rooms) s.exp.rooms.forEach(function (r) { (r.mons || []).forEach(function (m) { load(m.k || m, "b"); }); });
     if (group === "station") load("owner", "b");
   }
-  return { forget: forget, need: need, trim: trim, dressed: dressed, hand: hand, armPic: armPic, armIcon: armIcon, whenArms: whenArms, armKind: KIND, has: has, load: load, ready: ready, waiting: waiting, draw: draw, frame: frame, dirOf: dirOf, side: side, SCALE: SCALE, battle: battle, held: held, monFace: monFace, preload: preload, faceSet: faceSet, hasFace: function (k) { return !!FACE[k]; } };
+  // 반디 머리칼에서 은은하게 번지는 빛 (draw 의 back 에 넣어요). 다른 사람은 없음
+  function aura(who, t) { if (who !== "bandi") return null; return function (c, m, k) { GB.sart.glow(c, 0, -112 * k, 105 * k, "255,246,150", 0.34 + 0.12 * Math.sin(t * 2.1)); }; }
+  return { aura: aura, forget: forget, need: need, trim: trim, dressed: dressed, hand: hand, armPic: armPic, armIcon: armIcon, whenArms: whenArms, armKind: KIND, has: has, load: load, ready: ready, waiting: waiting, draw: draw, frame: frame, dirOf: dirOf, side: side, SCALE: SCALE, battle: battle, held: held, monFace: monFace, preload: preload, faceSet: faceSet, hasFace: function (k) { return !!FACE[k]; } };
 })();

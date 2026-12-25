@@ -804,7 +804,7 @@ GB.makeShop = function (show) {      // show: 시작 화면 뒤에서 저절로 
     }
   }
 
-  /* 3D로 빚은 움직임 그림으로 그리기. 그림이 없는 직원(도담·조약돌·반디)이면 false
+  /* 3D로 빚은 움직임 그림으로 그리기. 그림이 없는 사람이면 false
      보통 그림은 오른쪽 아래(se)·오른쪽 위(ne)만 있고 왼쪽은 뒤집어 써요 */
   function sprite(ctx, ent, id, opt, c, t) {
     var who = ent.key || ent.who || id, S = GB.spr, u = cam.tw * S.SCALE, y = c.y + (R3() ? 0 : cam.tw * 0.08), seed = (ent.uid || 0) * 1.7 + (ent.key ? ent.key.length : 0);
@@ -832,6 +832,7 @@ GB.makeShop = function (show) {      // show: 시작 화면 뒤에서 저절로 
       };
       o.back = function (g, m, k) { if (m[8]) plate(g, m, k); }; o.front = function (g, m, k) { if (!m[8]) plate(g, m, k); };
     }
+    var lit = ent.key && S.aura(who, t), bk = o.back; if (lit) o.back = function (g, m, k) { lit(g, m, k); if (bk) bk(g, m, k); };
     return S.draw(ctx, who, "s", f, c.x, y, u, o);
   }
   function person(ctx, ent, id, opt) {
@@ -1277,11 +1278,15 @@ GB.makeShop = function (show) {      // show: 시작 화면 뒤에서 저절로 
         ]));
       } else if (rt.phase === "open") {
       } else {
-        var L = s.today.late, paid = s.settledDay === s.day, why = paid ? null : GB.late.why(), wait = !paid && !s.today.told && GB.reg && GB.reg.pending();      // 단골 이야기(하루에 하나)를 먼저 듣고, 그다음에 심야영업을 물어요
+        var L = s.today.late, paid = s.settledDay === s.day, why = paid ? null : GB.late.why(), lab = paid ? null : GB.research.why(), did = s.today.lab && s.today.lab.st === "done" ? s.today.lab : null, wait = !paid && !s.today.told && GB.reg && GB.reg.pending();      // 단골 이야기(하루에 하나)를 먼저 듣고, 그다음에 심야영업을 물어요
         nodes.push(ui.title(s.day + "일차 " + (L ? "심야영업 끝" : "영업 끝")));
         nodes.push(ui.text("손님 " + s.today.served + "명 · 매출 " + ui.won(s.today.sales) + (s.today.tips ? " · 팁 " + ui.won(s.today.tips) : "")));
         if (L) nodes.push(ui.text("그중 심야: 손님 " + (L.served || 0) + "명 · 매출 " + ui.won(L.sales || 0) + (L.tips ? " · 팁 " + ui.won(L.tips) : "")));
-        if (why != null && !wait) nodes.push(ui.el("div", { class: "boss-note" }, [ui.el("div", { class: "who", text: "지점장" }), ui.el("div", { text: why || "밤손님이 기웃거려요. 오늘은 심야영업도 열어 볼까요? 돈은 더 벌지만 피로가 많이 쌓여요." }), why ? null : ui.button("심야영업 정하기", function () { GB.late.choose(openLate); }, "small primary")]));
+        // 밤에 하는 일은 셋 중 하나만: 심야영업, 밤 실험(js/research/), 그냥 자기
+        if (did && !wait) nodes.push(ui.el("div", { class: "boss-note" }, [ui.el("div", { class: "who", text: "밤 실험" }), ui.el("div", { text: did.ok ? ui.josa(D.DISH[did.id].name, "을/를") + " 찾았어요!" : "오늘 실험은 마쳤어요. 힌트는 실험 노트에 있어요." })]));
+        else if ((why != null || lab != null) && !wait) nodes.push(ui.el("div", { class: "boss-note" }, [ui.el("div", { class: "who", text: "지점장" }),
+          ui.el("div", { text: why && lab !== "" ? why : why === "" && lab === "" ? "오늘 밤은 뭘 할까요? 심야영업은 돈을 더 벌고, 밤 실험은 새 요리를 찾아요. 하나만 할 수 있고, 그냥 자면 피로가 풀려요." : lab === "" ? s.today.lab ? "하다 만 실험이 도마에 그대로 있어요." : "주방이 조용해졌네요. 남은 재료로 새 요리를 찾아볼까요? 하룻밤에 한 번만 할 수 있어요." : why === "" ? "밤손님이 기웃거려요. 오늘은 심야영업도 열어 볼까요? 돈은 더 벌지만 피로가 많이 쌓여요." : lab }),
+          ui.el("div", { class: "night-pick" }, [why === "" ? ui.button("심야영업 정하기", function () { GB.late.choose(openLate); }, "small primary") : null, lab === "" ? ui.button(s.today.lab ? "실험 이어서 하기" : "밤 실험 하기", function () { GB.sfx.play("tap"); GB.go("research"); }, "small primary") : null].filter(Boolean))]));
         nodes.push(ui.text(wait ? ui.josa(GB.reg.X[wait].name, "이/가") + " 문 닫을 때 다시 들렀어요. 할 말이 있대요." : paid ? "오늘 보고는 들었어요. 장부에서 다음 날로 넘어가요." : "지점장이 오늘 보고를 준비했어요."));
         if (!wait && !paid) nodes.push(pantryBtn(GB.state.plates() < forecast().expect));
         nodes.push(ui.el("div", { class: "spacer" }));

@@ -248,7 +248,7 @@ GB.scenes.battle2 = (function () {
     var f = b.after; b.after = null;
     if (f) f();
     if (b.busy) return;
-    if (b.auto) { autoStep(); return; }
+    if (b.auto) { syncView(); autoStep(); return; }      // 자동일 때도 보이는 상태를 규칙과 맞춰요. 안 맞추면 깬 사람이 계속 자는 그림으로 남아서, 공격할 때 손 자리가 없어 게임이 멈췄어요 (0.8.52)
     var u = b.sel && R.get(b.S, b.sel);
     if (!u || u.hp <= 0 || !canGo(u)) select(nextUnit(), true);
     if (R.doneAll(b.S) && pref("btAutoEnd", true)) { b.wait = 0.3; }
@@ -263,10 +263,23 @@ GB.scenes.battle2 = (function () {
   }
   function endTurn() { if (b.busy || b.S.over) return; b.pend = null; b.mode = null; b.enemy = true; var ev = R.endTurn(b.S); play(ev, function () { b.sel = null; select(nextUnit(), true); }); hud(); scene.panel(); }
   function autoStep() {
-    var st = R.aiStep(b.S);
-    if (!st) { b.enemy = true; play(R.endTurn(b.S), null); return; }
+    var S = b.S; S.stay = S.stay || {}; if (b.params.room4 && S.loot.length >= b.params.room4 && R.quiet(S) && !S.stay.bag) { askHome({ why: "bag", k: "bag", hp: 1 }); return; }
+    var st = R.aiStep(S); if (st && st.act === "ask") { askHome(st); return; }
+    if (!st) { b.lull = R.quiet(S) && !S.wave ? (b.lull || 0) + (b.did ? 0 : 1) : 0; if (b.did) b.lull = 0; b.did = false; if (b.lull >= 3 && R.canLeave(S)) { b.lull = 0; askHome({ why: "none", k: "none" }); return; } b.enemy = true; play(R.endTurn(S), null); return; }
+    b.did = true;
     b.S.auto = true; b.S.usedAuto = true; if (st.u) b.sel = st.u.uid; var ev = R.aiRun(b.S, st); hud();
     play(ev.length ? ev : [{ t: "wait" }], null);
+  }
+
+  /* 자동은 스스로 돌아가지 않아요 (사용자 12-25 "귀환은 자동으로 하지 않게 해줘"). 돌아갈 만한 때가 오면 자동을 멈추고 까닭을 말한 다음 사람이 골라요 */
+  var ASK = { none: ["자동으로 할 일이 없어요", "딸 수 있는 열매도, 잡을 만한 무리도 없어요."], bag: ["가방이 가득 찼어요", "더 챙기면 돌아갈 때 골라 담아야 해요."], hurt: ["많이 다쳤어요", "지금은 조용해요. 계속하면 누가 쓰러질 수도 있어요."], noise: ["곧 발소리가 들려요", "소란이 거의 다 찼어요. 더 있으면 몬스터가 더 와요."], chase: ["위험해요", "쫓기는 중인데 많이 다쳤어요."] };
+  function askHome(q) {
+    var ui = GB.ui, S = b.S, can = R.canLeave(S), T = ASK[q.why], done = false, more = q.why !== "none"; b.auto = S.auto = false; b.wait = 0; b.asked = q.why; select(nextUnit(), true); refresh(); GB.sfx.play("my_turn");
+    function pick(f) { return function () { done = true; if (b && !b.busy && !b.S.over) f(); }; }
+    var keepOn = pick(function () { b.S.stay[q.k] = q.hp || 1; b.auto = b.S.auto = true; b.pend = null; b.mode = null; b.menu = null; b.wait = 0; hud(); card(); autoStep(); scene.panel(); });
+    var home = pick(function () { if (R.canLeave(b.S)) { play(R.leave(b.S) || [], null); hud(); scene.panel(); } else goHome(); });
+    ui.balloon({ title: T[0], hold: 350, content: ui.text(T[1] + " 챙긴 재료는 " + S.loot.length + "개예요. 자동은 스스로 돌아가지 않으니 골라 주세요."),
+      buttons: [more ? { label: "계속 자동", onClick: keepOn } : null, { label: "직접 할래요", cls: more ? "" : "primary", onClick: pick(function () { ui.toast("다음부터 직접 해요"); }) }, { label: can ? "돌아가기" : "나가는 길", onClick: home }].filter(Boolean), onClose: function () { b && (b.asked = null); } });
   }
 
   // ── 고르기와 미리보기 ─────────────────
@@ -806,11 +819,15 @@ GB.scenes.battle2 = (function () {
       if (b.zoomT > 0) b.zoomT -= dt;
       if (b.spin) { var sq = b.spin, st = sq.left * Math.min(1, dt * 11), mn = dt * 1.6; if (Math.abs(st) < mn) st = Math.abs(sq.left) < mn ? sq.left : (sq.left > 0 ? mn : -mn); sq.left -= st; V.turn(st, sq.x, sq.y); if (Math.abs(sq.left) < 1e-6) { b.spin = null; g.phi = Math.abs(g.phi) < 0.01 ? 0 : g.phi; if (g.phi) b.spin = { left: -g.phi, x: sq.x, y: sq.y }; else V.clampCam(); } }
       if (b.camT) { var kk = Math.min(1, dt * 7 * Math.max(1, sp * 0.7)), ex = b.camT.x - g.cx, ey = b.camT.y - g.cy; g.cx += ex * kk; g.cy += ey * kk; if (Math.abs(ex) + Math.abs(ey) < 0.01) b.camT = null; }
+      try {
       while (b && b.busy && left > 0) {
         if (!b.cur) { b.cur = b.queue.shift(); if (!b.cur) { idle(); break; } var ps = poseFor(b.cur); if (ps) { b.queue.unshift(b.cur); b.cur = ps; } b.p = 0; b.cur.d = dur(b.cur); begin(b.cur); }
         b.p += left / b.cur.d; left = 0;
         if (b.p >= 1) { left = (b.p - 1) * b.cur.d; stepAnim(b.cur, 1); finishAnim(b.cur); b.cur = null; } else stepAnim(b.cur, b.p);
         if (b.stop > 0) break;
+      }
+      } catch (e) {      // 장면 하나가 잘못돼도 싸움은 이어 가요: 그 장면만 건너뛰기
+        GB.stage.oops(e); if (!b) return false; b.cur = null; b.pose = b.act = b.mag = null; if (!b.busy && b.auto) { b.auto = b.S.auto = false; refresh(); }
       }
       if (!b) return false;
       if (b.wait > 0 && !b.busy) { b.wait -= dt; if (b.wait <= 0) endTurn(); }

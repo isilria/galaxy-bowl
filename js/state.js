@@ -91,6 +91,7 @@ GB.state = (function () {
       chap: null,            // 1장 별 평가. 28일째에 한 번 (js/chapter/judge.js)
       best: null,            // 제일 잘한 별 기록 { n, stars }. 처음부터 다시 해도 남아요
       reg: {},               // 단골 { dok: { st, n, last, held, tries, free }, opal: {…} } (js/regular/regular.js)
+      lab: null,             // 밤 실험: 찾은 요리, 해 본 것, 힌트 (js/research/rules.js)
       today: freshToday(),
       shopStage: 1,          // 1 첫 가게 / 2 두 번째 가게 / 3 큰 가게 (shops.js)
       shopV: 1,              // 0.5.0부터. 이 값이 없는 저장은 예전 가게(지금의 두 번째 가게)에서 이어져요
@@ -208,6 +209,7 @@ GB.state = (function () {
 
   function unlocked(d) {
     var u = d.unlock;
+    if (u.lab && !(s.lab && s.lab.found && s.lab.found[d.id])) return false;      // 숨은 요리는 밤 실험으로 찾아야 (js/research/)
     if (GB.reg && GB.reg.locks(d.id)) return false;      // 특별 요리는 단골 부탁으로 (js/regular/)
     if (u.day && s.day < u.day) return false;
     if (u.shop && s.shopStage < u.shop) return false;
@@ -218,6 +220,7 @@ GB.state = (function () {
   }
   function lockReason(d) {
     var u = d.unlock, ING = GB.data.ING;
+    if (u.lab && !(s.lab && s.lab.found && s.lab.found[d.id])) return "밤 실험으로 찾으면";
     if (GB.reg && GB.reg.locks(d.id)) return GB.reg.lockText(d.id);
     if (u.day && s.day < u.day) return u.day + "일째부터";
     if (u.shop && s.shopStage < u.shop) return GB.shops.LIST[u.shop].name + "부터 (심야영업)";

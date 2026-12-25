@@ -32,7 +32,7 @@ GB.crew = (function () {
       var on = w.indexOf(k) >= 0;
       tire(k, on ? f.evening : f.off);
       if (k !== "owner" && on) { cheer(k, m.work + m.tips[s.tipShare] + (tired(k) ? m.tired : 0)); cond(k).tips += each; }
-      if (L.indexOf(k) >= 0) tire(k, f.late); else tire(k, f.night);      // 심야에 선 사람은 더 지치고, 오늘 밤엔 안 풀려요
+      if (L.indexOf(k) >= 0) tire(k, f.late); else if (!(k === "owner" && s.today.lab)) tire(k, f.night);      // 심야에 선 사람은 더 지치고, 오늘 밤엔 안 풀려요. 밤 실험을 한 지점장도 안 풀려요
       if (s.day % 7 === 0) cond(k).fat = 0;
     });
     return each * help.length;

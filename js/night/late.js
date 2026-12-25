@@ -12,7 +12,7 @@ GB.late = (function () {
   function on() { var l = S().today.late; return !!(l && l.on); }
   // 왜 못 여나: "" 이면 열 수 있어요. null 이면 아직 이야기할 때가 아님
   function why() {
-    var s = S(); if (s.shopStage < 2) return null; if (s.today.late) return null;
+    var s = S(); if (s.shopStage < 2) return null; if (s.today.late || s.today.lab) return null;      // 밤 실험을 한 날도 (밤에 하는 일은 하나만)
     if (s.day % 7 === 0) return "오늘은 한 주를 정산하는 날이라 심야영업은 쉬어요. 오늘 밤 푹 자면 다들 피로가 싹 풀려요.";
     return "";
   }
