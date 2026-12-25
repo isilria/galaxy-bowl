@@ -2,13 +2,13 @@
    - '영업 시작'을 누르면 ask 가 먼저 불려요. 오늘 오는 날이면 고용할지 풍선창으로 묻고, 어느 쪽을 골라도 바로 문을 열어요
    - 고용하면 고용비를 내고, 그날은 문 닫을 때까지(심야도) 구석에서 연주해요. 손님 만족도가 GOOD 배, 영업 곡 대신 SG의 기타 곡 (js/bgm-scene.js 가 song 을 물어봐요)
    - 저장: s.sg = { met 만난 적, last 마지막으로 온 날, n 고용한 횟수, k 다음 곡 }, s.today.sg = { come, yes, fee } (오늘 올지는 하루 한 번만 정해요. 다시 열어도 안 바뀌어요)
-   - 그림은 assets/spr/sg.webp 한 장(연주 한 바퀴 여덟 박자). 표는 js/sg-art.js, 만드는 법은 채널 파일 galaxy-bowl-assets/sg3d/HANDOVER.md
+   - 그림은 assets/spr/sg.webp 한 장(연주 한 바퀴 여덟 박자). 표는 js/sg-art.js, 만드는 법은 채널 파일 galaxy-bowl-assets/sg3d-0.8.51/HANDOVER.md
    - 시험: 주소 끝에 ?sg=1 이면 날마다 와요, ?sg=0 이면 안 와요 */
 GB.sg = (function () {
   // 우리가 정한 숫자: 처음 오는 날, 올 확률, 며칠 안 오면 꼭 오나, 가게 크기마다 고용비, 만족도 배
   var FIRST = 3, CHANCE = 0.25, LONG = 6, FEE = { 1: 40, 2: 70, 3: 110 }, GOOD = 1.15;
   // 가게마다 앉는 자리 (가게 안 칸). f = 왼쪽을 보게 뒤집기
-  var AT = { 1: { x: 5.45, y: 3.55, f: 1 }, 2: { x: 0, y: 5.25 }, 3: { x: 0, y: 6.75 } };
+  var AT = { 1: { x: 5.45, y: 3.55, f: 1 }, 2: { x: 0, y: 4.75 }, 3: { x: 0, y: 6.75 } };
   // 곡: bpm 은 고개와 손이 맞춰 움직이는 빠르기, off 는 첫 박이 나오는 초
   var SONGS = [{ id: "sg-waltz", name: "저녁 창가 왈츠", bpm: 94.1, off: 0.16 }, { id: "sg-dance", name: "꼬리 살랑 춤곡", bpm: 105, off: 0.03 }, { id: "sg-night", name: "별 지는 밤", bpm: 72.1, off: 0.29 }];
   var HI = ["하얀 포메가 제 키만 한 기타를 메고 문 앞에 앉아 있어요. SG씨라고 불러 달래요. 오늘 밤 구석에서 한 곡 쳐 드릴까요, 하고 꼬리를 흔들어요.",
@@ -63,7 +63,7 @@ GB.sg = (function () {
   // x, y = 의자 발밑 한가운데, tw = 바닥 칸 너비
   function draw(c, x, y, tw, t, f) {
     var r = load(); if (!r || !r.ok) return; if (!since) since = t || 0.001; var k = Math.min(1, Math.max(0, t - since) / 0.45), up = k < 1 ? 1 - Math.pow(1 - k, 3) * (1 - 0.35 * Math.sin(k * 9)) : 1;      // 처음에 폴짝 나타나기
-    var u = tw * GB.spr.SCALE / A.u, m = A.f[Math.floor(beat(t) * A.n / 8) % A.n]; c.save(); c.translate(x, y); c.fillStyle = "rgba(20,12,30,.28)"; c.beginPath(); c.ellipse(0, 0, tw * 0.3 * up, tw * 0.15 * up, 0, 0, TAU); c.fill();
+    var u = tw * GB.spr.SCALE / A.u, m = A.f[Math.floor(beat(t) * A.n / 8) % A.n]; c.save(); c.translate(x, y); c.fillStyle = "rgba(20,12,30,.28)"; c.beginPath(); c.ellipse(0, 0, tw * 0.21 * up, tw * 0.105 * up, 0, 0, TAU); c.fill();
     c.globalAlpha = Math.min(1, k * 2.5); c.scale(f ? -u * up : u * up, u * up); c.imageSmoothingQuality = "high"; c.drawImage(r.el, m[0], m[1], m[2], m[3], m[4], m[5], m[2], m[3]); c.restore();
   }
   // 음표: 가끔. 5초를 한 토막으로 보고 세 토막에 두 번쯤, 기타에서 두세 개가 살랑살랑 떠올라요
