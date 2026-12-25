@@ -5,7 +5,7 @@ GB.scenes = GB.scenes || {};   // 화면들 (js/scenes/*.js 가 여기에 등록
 
 GB.config = {
   name: "은하 한 그릇",
-  version: "0.8.47",         // 어디서나 여는 캐릭터 상태창 (낮 지도, 시장·원정 준비, 영업, 전투)
+  version: "0.8.48",         // 주문표를 좌우로 밀어 보기, SG씨 호칭
   saveKey: "galaxyBowl.save.v0",
   settingsKey: "galaxyBowl.settings.v0",
   // 그림 파일을 찾을 폴더. 파일 이름 = 에셋 주문서의 ID (예: assets/chr_owner_stand.png)

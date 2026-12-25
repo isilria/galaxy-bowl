@@ -11,8 +11,8 @@ GB.sg = (function () {
   var AT = { 1: { x: 5.45, y: 3.55, f: 1 }, 2: { x: 0, y: 5.25 }, 3: { x: 0, y: 6.75 } };
   // 곡: bpm 은 고개와 손이 맞춰 움직이는 빠르기, off 는 첫 박이 나오는 초
   var SONGS = [{ id: "sg-waltz", name: "저녁 창가 왈츠", bpm: 94.1, off: 0.16 }, { id: "sg-dance", name: "꼬리 살랑 춤곡", bpm: 105, off: 0.03 }, { id: "sg-night", name: "별 지는 밤", bpm: 72.1, off: 0.29 }];
-  var HI = ["하얀 포메가 제 키만 한 기타를 메고 문 앞에 앉아 있어요. 이름은 SG래요. 오늘 밤 구석에서 한 곡 쳐 드릴까요, 하고 꼬리를 흔들어요.",
-    "SG가 기타를 메고 또 들렀어요. 오늘도 한 곡 어떠냐고 꼬리를 흔들어요.", "문 앞에서 딩가딩가 소리가 나요. SG가 줄을 맞추면서 기다리고 있어요.", "SG가 밥 냄새를 맡고 왔대요. 구석 자리 하나면 밤새 기타를 쳐 준대요."];
+  var HI = ["하얀 포메가 제 키만 한 기타를 메고 문 앞에 앉아 있어요. SG씨라고 불러 달래요. 오늘 밤 구석에서 한 곡 쳐 드릴까요, 하고 꼬리를 흔들어요.",
+    "SG씨가 기타를 메고 또 들렀어요. 오늘도 한 곡 어떠냐고 꼬리를 흔들어요.", "문 앞에서 딩가딩가 소리가 나요. SG씨가 줄을 맞추면서 기다리고 있어요.", "SG씨가 밥 냄새를 맡고 왔대요. 구석 자리 하나면 밤새 기타를 쳐 준대요."];
   var SAY = ["기타 소리 듣다가 한 그릇 더 시킬 뻔했어요.", "저 하얀 악사, 누구예요? 다음에도 있으면 또 올래요.", "음악이 있으니까 밥이 더 맛있네요."];
   var q = /[?&]sg=([01])/.exec(window.location.search), force = q ? +q[1] : null, A = GB.sgArt, pic = null, since = 0, TAU = Math.PI * 2;
   function S() { return GB.state.get(); }
@@ -37,8 +37,8 @@ GB.sg = (function () {
       GB.state.save(); since = 0; go();
     }
     load(); if (GB.music && GB.music.sg) GB.music.sg();      // 고르는 동안 그림과 첫 곡을 받아 둬요
-    ui.balloon({ title: first ? "기타 치는 손님이 왔어요" : "SG가 찾아왔어요", cls: "sg-ask", closable: false,
-      content: ui.el("div", { class: "sg-in" }, [ui.el("img", { class: "sg-pic", src: GB.config.assetDir + "sg_hello.webp?v=" + A.v, alt: "기타를 든 하얀 포메 SG" }),
+    ui.balloon({ title: first ? "기타 치는 손님이 왔어요" : "SG씨가 찾아왔어요", cls: "sg-ask", closable: false,
+      content: ui.el("div", { class: "sg-in" }, [ui.el("img", { class: "sg-pic", src: GB.config.assetDir + "sg_hello.webp?v=" + A.v, alt: "기타를 든 하얀 포메 SG씨" }),
         ui.el("div", {}, [ui.el("div", { class: "sg-say", text: first ? HI[0] : HI[1 + s.day % 3] }),
           ui.el("div", { class: "sg-deal" }, [ui.el("b", { text: "하루 고용비 " + ui.won(f) }), ui.el("span", { text: "오늘 손님 만족도가 " + Math.round((GOOD - 1) * 100) + "% 올라가요" })])])]),
       buttons: [{ label: "오늘은 괜찮아요", onClick: function () { end(false); } }, { label: ui.won(f) + "에 고용하기", cls: "primary", onClick: function () { end(true); } }] });

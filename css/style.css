@@ -223,7 +223,11 @@ button { font-family: inherit; color: inherit; margin: 0; cursor: pointer; }
 .tk b { display: block; font-size: max(13px, calc(14.5px * var(--u))); line-height: 1.2; letter-spacing: -.7px; white-space: nowrap; overflow: hidden; text-overflow: clip; } .tk span { display: block; font-size: 13px; line-height: 1.2; margin: 1px 0 4px; letter-spacing: -.4px; white-space: nowrap; } .tk .pbar { height: 10px; min-width: 0; margin: 0 4px; }
 .tk .rq { color: #fff; background: var(--red); border-radius: 9px; margin: 1px 4px 4px; padding: 1px 2px 2px; font-weight: 700; } .amt-note p { margin: 6px 0 0; font-weight: 700; } .amt-note .pos { color: #2f7d3b; } .amt-note .neg { color: #b8432c; }
 .tk.hot { background: #ffe3b0; border-color: var(--red); box-shadow: 0 4px 0 #9c3a22, 0 0 0 4px rgba(255,190,100,.55); } .tk.ready, .tk.carry { background: #e2f3d6; }
-.rail .more { align-self: center; background: var(--ink); color: #fff; border: 2px solid #fff; border-radius: 14px; padding: 5px 10px; font-size: 16px; font-weight: 700; margin-top: 18px; }
+/* 좌우로 미는 주문표 (js/slide.js). 옆으로만 자르고 위아래 그림자는 그대로 */
+.sl { position: relative; touch-action: none; } .sl.over { clip-path: inset(-30px -7px -30px -7px); cursor: grab; } .sl.go { cursor: grabbing; } .sl.go .tk { cursor: inherit; }
+.sl-t { position: relative; display: flex; gap: calc(10px * var(--u)); align-items: flex-start; width: max-content; will-change: transform; } .sl-t > * { touch-action: none; }
+.rail .bar .sl-th { position: absolute; top: -2px; bottom: -2px; left: 0; border-radius: 6px; background: #f0953f; border: 2px solid #43281a; }
+.sl-a { position: absolute; top: 50%; transform: translateY(-50%); display: flex; align-items: center; justify-content: center; gap: 1px; min-width: 44px; height: 36px; padding: 0 7px; background: var(--ink); color: #fff; border: 2px solid #fff; border-radius: 13px; font: inherit; font-size: 17px; font-weight: 700; touch-action: none; } .sl-a.l { left: -4px; } .sl-a.r { right: -4px; } .sl-a.r .ic { transform: scaleX(-1); } .sl-a .ic { display: flex; }
 .rail .wait { margin-top: 16px; padding: 8px 16px; border-radius: 6px 6px 14px 14px; background: var(--cream); border: 3px solid var(--ink); font-size: max(14px, calc(16px * var(--u))); font-weight: 700; white-space: nowrap; }
 /* ── 단골 (js/regular/): 말 쪽지, 수첩, 부탁 쪽지, 이야기 장면 ── */
 .reg-face{flex:0 0 auto;width:calc(62px*var(--u));height:calc(62px*var(--u));border-radius:50%;background:#e9dcff;border:3px solid #5a3796;object-fit:cover}

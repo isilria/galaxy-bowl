@@ -170,7 +170,8 @@ GB.scenes.cook = (function () {
     },
     pointer: function (ty, x, y) {
       if (!st) return;
-      if (ty === "down" && V.strip && y - V.f.t < V.strip) { var h = GB.orderRail.hit(x); if (!h && x < st._clock + 60 && x > V.f.tlx + 56) { GB.ui.toast(GB.dayClock.left(api() ? api().progress() : 0), 1800); return; } if (h) { if (h.id != null) switchTo(h.id); else menu(); return; } }
+      var up1 = V.strip && y - V.f.t < V.strip, h = GB.orderRail.ptr(ty, x, up1); if (h) { if (h !== 1) { if (h.id != null) switchTo(h.id); else menu(); } return; }      // 주문 줄: 밀면 옆으로, 톡 누르면 그 주문으로 (js/orders.js)
+      if (ty === "down" && up1 && x < st._clock + 60 && x > V.f.tlx + 56) { GB.ui.toast(GB.dayClock.left(api() ? api().progress() : 0), 1800); return; }
       if (ty === "down" && GB.eve && !st.finished && GB.eve.chipHit(x, y)) return;
       if (st.finished || st.pause) return; if (ty === "down" && (GB.cookEarly.press(st.X, x, y) || GB.cookBell.press(st, x, y))) return; if (st.gap > 0 && ty === "down") return; E.ptr(st.X, ty, x, y);
     },

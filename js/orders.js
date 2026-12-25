@@ -2,7 +2,8 @@
    - GB.dayClock.draw(c, x, y, r, p, t): 문 열 때 0, 영업 종료(오후 10시)에 1. 12시 자리에서 시계방향으로 차요. 마지막 1/6은 빨강, 다 차면 "끝"
      영업 화면은 왼쪽 위 정보표 안(shop.js overlay), 조리 화면은 맨 위 줄 왼쪽(cook.js drawStrip)
    - GB.orderRail: 조리 중 들어온 주문이 오른쪽 위 주문 기계에서 나와 왼쪽으로 미끄러져 쌓여요. 순서는 만들던 것 → 들어온 차례
-     자리가 모자라면 표가 좁아져서 그림과 인내심 막대만 남고, 그래도 넘치면 '+몇'. 기계에는 밀린 주문 수(아직 아무도 안 만드는 것) */
+     자리가 모자라면 조금 좁아지고, 그래도 넘치면 좌우로 밀어서 봐요(js/slide.js). 위 막대의 주황 손잡이가 지금 자리, 양 끝의 화살표에 안 보이는 주문 수.
+     기계에는 밀린 주문 수(아직 아무도 안 만드는 것) */
 GB.dayClock = (function () {
   function draw(c, x, y, r, p, t) {
     p = Math.max(0, Math.min(1, p || 0)); var late = p >= 5 / 6, end = p >= 1, a0 = -Math.PI / 2, a1 = a0 + Math.PI * 2 * p, q = r * 0.8; c.save(); c.lineCap = "round"; c.lineJoin = "round";
@@ -25,14 +26,12 @@ GB.dayClock = (function () {
 })();
 
 GB.orderRail = (function () {
-  var R = {}, ghosts = [], last = null, ready = false, bump = 0, chips = [], GAP = 6, SLIM = 56, PW = 50;
-  function reset() { R = {}; ghosts = []; last = null; ready = false; bump = 0; chips = []; }
-  // 자리 잡기: 다 넓게 → 조금씩 좁게 → 그림만 → 넘치면 +몇
+  var R = {}, ghosts = [], last = null, ready = false, bump = 0, chips = [], GAP = 6, MINW = 118, PW = 50, S = GB.slide.make(), box = null, held = null, cur = null;
+  function reset() { R = {}; ghosts = []; last = null; ready = false; bump = 0; chips = []; S = GB.slide.make(); box = held = cur = null; }
+  // 자리 잡기: 다 넓게 → 글씨가 읽힐 만큼까지 좁게 → 그래도 넘치면 그 너비로 옆으로 이어지고 좌우로 밀어서 봐요
   function place(list, x0, x1, full) {
-    var n = list.length, room = x1 - x0, out = [], w = full; if (!n) return { at: out, more: 0 };
-    if (n > 1) { w = Math.min(full, (room - full - GAP) / (n - 1) - GAP); if (w < 116) { w = SLIM; if (full + (n - 1) * (SLIM + GAP) > room) { full = Math.max(SLIM, room - (n - 1) * (SLIM + GAP)); if (full < 100) full = SLIM; if (n * (SLIM + GAP) > room) w = full = SLIM - 8; } } }
-    var fit = n > 1 ? 1 + Math.max(0, Math.floor((room - full) / (w + GAP) + 0.01)) : 1, more = 0; if (n > fit) { fit = 1 + Math.max(0, Math.floor((room - full - GAP - 42) / (w + GAP))); more = n - fit; }
-    var x = x0; list.slice(0, fit).forEach(function (o, i) { var ww = i ? w : Math.min(full, room); out.push({ x: x, w: ww }); x += ww + GAP; }); return { at: out, more: more, end: x, slim: w };
+    var n = list.length, room = x1 - x0, w = full, x = x0, out; if (n > 1) w = Math.max(MINW, Math.min(full, (room - full - GAP) / (n - 1) - GAP));
+    out = list.map(function (o, i) { var ww = i ? w : full, r = { x: x, w: ww }; x += ww + GAP; return r; }); return { at: out, max: Math.max(0, x - GAP - x1) };
   }
   function status(o) { return o.gift ? o.gift + "의 부탁" : o.req ? GB.cookAmt.label(o.req) : o.cur ? "만드는 중" : o.parked ? "만들다 둠" : o.st === "cook" ? (o.by ? o.by + " 조리 중" : "조리 중") : "기다려요"; }
   function fitText(c, s, x, y, w) { c.fillText(s, x, y, w); }
@@ -55,23 +54,39 @@ GB.orderRail = (function () {
   /* list: 만들던 것이 맨 앞, 나머지는 들어온 차례 [{id,dish,name,st,req,ratio,cur,parked,by}]
      x0~x1: 줄이 쓸 수 있는 자리 (x1 쪽에 기계) */
   function draw(c, list, x0, x1, y, h, t) {
-    var dt = last == null ? 0 : Math.max(0, Math.min(0.05, t - last)); last = t; bump = Math.max(0, bump - dt * 3); var mx = x1 - PW, end = mx - 6, full = Math.min(h > 58 ? 156 : 138, end - x0), P = place(list, x0, end, full), seen = {}, order = []; chips = [];
+    var dt = last == null ? 0 : Math.max(0, Math.min(0.05, t - last)); last = t; bump = Math.max(0, bump - dt * 3); var mx = x1 - PW, end = mx - 6, full = Math.min(h > 58 ? 156 : 138, end - x0), P = place(list, x0, end, full), seen = {}, order = [], c0 = list[0] && list[0].cur ? list[0].id : null; chips = []; box = { x0: x0, x1: x1 };
+    list.forEach(function (o) { seen[o.id] = 1; });
+    for (var id in R) if (!seen[id]) { var q = R[id], sx = q.x - S.x; if (sx + q.w > x0 && sx < end) ghosts.push({ o: q.o, x: sx, w: q.w, t: 0.35 }); if (sx + q.w / 2 <= x0) { S.shift(-q.w - GAP); for (var k in R) R[k].x -= q.w + GAP; } delete R[id]; }      // 안 보이는 왼쪽 표가 빠지면 보던 자리를 그대로 둬요
+    S.limit(P.max); if (c0 !== cur) { if (cur != null && !S.on) S.go(-S.x); cur = c0; } S.tick(dt);      // 다른 주문을 만들기 시작하면 맨 앞(만드는 중)으로
     list.forEach(function (o, i) {
-      var r = R[o.id], to = P.at[i]; seen[o.id] = 1; if (!r) { r = R[o.id] = { hold: ready ? 0.55 : 0, x: ready ? mx + 4 : to ? to.x : mx, w: full, fresh: ready }; if (ready) { bump = 1; GB.sfx.play("order", 0.9); } }
-      r.o = o; var hide = !to, gx = hide ? mx + 4 : to.x, gw = hide ? SLIM : to.w, x = r.x;
-      if (r.hold > 0) { r.hold -= dt; gx = Math.max(gx, mx - full - 4); gw = full; }      // 먼저 다 나와서 무슨 주문인지 보여 준 다음
+      var r = R[o.id], to = P.at[i]; if (!r) { r = R[o.id] = { hold: ready ? 0.55 : 0, x: ready ? mx + 4 + S.x : to.x, w: full, fresh: ready }; if (ready) { bump = 1; GB.sfx.play("order", 0.9); } }
+      r.o = o; var gx = to.x, gw = to.w, x = r.x;
+      if (r.hold > 0) { r.hold -= dt; gx = mx - full - 4 + S.x; gw = full; }      // 먼저 다 나와서 무슨 주문인지 보여 준 다음 제자리로 (넘칠 때는 오른쪽 끝으로 들어가요)
       var d = gx - r.x, v = Math.min(Math.abs(d) * 9, 760) * dt; r.x = Math.abs(d) < 0.6 ? gx : r.x + Math.sign(d) * Math.min(Math.abs(d), Math.max(v, 12 * dt)); r.w += (gw - r.w) * Math.min(1, dt * 9); if (Math.abs(gw - r.w) < 0.5) r.w = gw;
-      r.z = (r.z || 0) + (Math.max(-0.05, Math.min(0.05, dt ? (r.x - x) / dt / 9000 : 0)) - (r.z || 0)) * Math.min(1, dt * 12); if (r.fresh && !r.hold2 && r.hold <= 0 && Math.abs(gx - r.x) < 1) { r.fresh = false; GB.sfx.play("tap"); } r.hide = hide && Math.abs(r.x - gx) < 2; order.push(r);
+      r.z = (r.z || 0) + (Math.max(-0.05, Math.min(0.05, dt ? (r.x - x) / dt / 9000 : 0)) - (r.z || 0)) * Math.min(1, dt * 12); if (r.fresh && r.hold <= 0 && (Math.abs(gx - r.x) < 1 || r.x - S.x > mx)) { r.fresh = false; if (r.x - S.x < end) GB.sfx.play("tap"); } order.push(r);
     });
-    for (var id in R) if (!seen[id]) { if (!R[id].hide) ghosts.push({ o: R[id].o, x: R[id].x, w: R[id].w, t: 0.35 }); delete R[id]; }
     ready = true;
     c.save(); var g = c.createLinearGradient(0, y - 3, 0, y + 5); g.addColorStop(0, "#e6eaf0"); g.addColorStop(1, "#98a3b5"); c.beginPath(); c.rect(x0 - 8, y - 12, mx + 10 - x0 + 8, h + 60); c.clip();      // 기계 뒤에서 나오는 것처럼
     ghosts = ghosts.filter(function (q) { q.t -= dt; if (q.t <= 0) return false; c.save(); c.globalAlpha = q.t / 0.35; ticket(c, q.o, q.x, y + 2 - (0.35 - q.t) * 110, q.w, h, t); c.restore(); return true; });
-    order.slice().reverse().forEach(function (r) { if (r.hide) return; ticket(c, r.o, r.x, y + 2, r.w, h, t, r.z); chips.push({ id: r.o.id, x: r.x, w: r.w }); });
-    if (P.more > 0) { c.fillStyle = "#43281a"; GB.assets.roundRect(c, P.end, y + h * 0.22, 42, h * 0.6, 10); c.fill(); c.lineWidth = 2; c.strokeStyle = "#fff"; c.stroke(); c.fillStyle = "#fff"; c.font = GB.font(16, 700); c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("+" + P.more, P.end + 21, y + h * 0.53); chips.unshift({ id: null, x: P.end, w: 42 }); }
-    c.restore(); c.save(); c.fillStyle = g; c.strokeStyle = "#3b3348"; c.lineWidth = 1.6; GB.assets.roundRect(c, x0 - 7, y - 3, mx + 10 - x0 + 7, 7, 3.5); c.fill(); c.stroke(); c.restore();
+    var hidL = 0, hidR = 0; order.slice().reverse().sort(function (a, b) { return (a.fresh ? 1 : 0) - (b.fresh ? 1 : 0); }).forEach(function (r) {      // 막 나온 표가 맨 위
+      var sx = r.x - S.x; if (sx + r.w / 2 < x0) hidL++; else if (sx + r.w / 2 > end && !r.fresh) hidR++; if (sx + r.w < x0 - 10 || sx > mx + 10) return; ticket(c, r.o, sx, y + 2, r.w, h, t, r.z); chips.unshift({ id: r.o.id, x: sx, w: r.w }); });
+    if (P.max > 0) { if (hidL) arrow(c, x0 - 5, y + h * 0.5, hidL, -1); if (hidR) arrow(c, end - 39, y + h * 0.5, hidR, 1); }
+    c.restore(); c.save(); c.fillStyle = g; c.strokeStyle = "#3b3348"; c.lineWidth = 1.6; GB.assets.roundRect(c, x0 - 7, y - 3, mx + 10 - x0 + 7, 7, 3.5); c.fill(); c.stroke();
+    if (P.max > 0) { var tr = end - x0 + 5, tw = Math.max(34, tr * (end - x0) / (end - x0 + P.max)); c.fillStyle = "#f0953f"; GB.assets.roundRect(c, x0 - 5 + (tr - tw) * Math.max(0, Math.min(1, S.x / P.max)), y - 4, tw, 9, 4.5); c.fill(); c.strokeStyle = "#43281a"; c.stroke(); } c.restore();      // 지금 보는 자리
     machine(c, mx, y - 2, h + 4, list.filter(function (o) { return !o.cur && o.st !== "cook"; }).length, t); chips.unshift({ id: null, x: mx, w: PW });
   }
+  // 안 보이는 주문이 그쪽에 몇 장. 누르면 그만큼 넘어가요
+  function arrow(c, x, cy, n, d) {
+    var a = GB.assets; c.save(); c.fillStyle = "#43281a"; a.roundRect(c, x, cy - 16, 44, 32, 12); c.fill(); c.lineWidth = 2; c.strokeStyle = "#fff"; c.stroke(); c.fillStyle = "#fff"; c.font = GB.font(17, 700); c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(String(n), x + 22 - d * 7, cy + 1);
+    var ax = x + 22 + d * 11; c.beginPath(); c.moveTo(ax - d * 3, cy - 6); c.lineTo(ax + d * 3, cy); c.lineTo(ax - d * 3, cy + 6); c.lineWidth = 3; c.lineCap = c.lineJoin = "round"; c.stroke(); c.restore(); chips.unshift({ go: d, x: x, w: 44 });
+  }
   function hit(x) { return chips.filter(function (q) { return x >= q.x - 2 && x <= q.x + q.w + 2; })[0] || null; }
-  return { draw: draw, hit: hit, reset: reset, place: place, _R: function () { return R; } };
+  /* 손가락. in1: 주문 줄 높이 안에서 눌렀나. 돌려주는 값: 0 우리 것 아님, 1 우리가 처리함(밀기, 화살표), 표 {id} 톡 눌렀음(기계는 id 가 null)
+     누른 표는 뗄 때 골라요. 밀었으면 안 골라요 */
+  function ptr(ty, x, in1) {
+    if (ty === "down") { S.cancel(); held = null; if (!in1 || !box || x < box.x0 - 8 || x > box.x1 + 2) return 0; held = { q: hit(x) }; if (!held.q && !S.max) { held = null; return 0; } S.down(x); return 1; }
+    if (!held) return 0; if (ty === "move") { S.move(x); return 1; }
+    var q = held.q; held = null; if (!S.up(x) || !q) return 1; if (q.go) { S.go(q.go * (box.x1 - box.x0 - PW) * 0.75); GB.sfx.play("tap"); return 1; } return q;
+  }
+  return { draw: draw, ptr: ptr, reset: reset, place: place, _S: function () { return S; }, _chips: function () { return chips; }, _R: function () { return R; } };
 })();

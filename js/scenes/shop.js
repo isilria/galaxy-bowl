@@ -1103,14 +1103,11 @@ GB.makeShop = function (show) {      // show: 시작 화면 뒤에서 저절로 
   function fillOrders(rail) {
     var ui = GB.ui, f = GB.layout.safe();
     Object.keys(refs).forEach(function (k) { if (k[0] === "#") delete refs[k]; });
-    rail.innerHTML = "";
-    var left = f.tlx + refs.plate.offsetWidth + 22, room = f.W - f.r - 58 * f.u - 20 - left, one = Math.max(110, 122 * f.u) + 10 * f.u, max = Math.max(1, Math.floor((room + 10) / one));
+    var left = f.tlx + refs.plate.offsetWidth + 22, room = f.W - f.r - 58 * f.u - 20 - left, row = refs.row, tks = [];
     rail.style.left = left + "px";
     var live = liveOrders(), hot = live.filter(open4me)[0];
-    rail.appendChild(ui.el("div", { class: "bar" }));
-    if (!live.length) rail.appendChild(ui.el("div", { class: "wait", text: rt.t > EVENING ? "남은 손님이 다 먹으면 끝나요" : "주문을 기다리는 중…" }));
-    if (live.length > max && max > 1 && room - max * one < 34) max--;
-    live.slice(0, max).forEach(function (t) {
+    if (!live.length) tks.push(ui.el("div", { class: "wait", text: rt.t > EVENING ? "남은 손님이 다 먹으면 끝나요" : "주문을 기다리는 중…" }));
+    live.forEach(function (t) {
       var bar = ui.el("div", { class: "pbar-fill" }); refs["#" + t.id] = { el: bar, t: t };
       var who = t.st === "queue" ? "주문 대기" : t.st === "cook" ? (t.by ? t.by.info.name : "") + " 조리 중" : t.st === "player" ? "만들던 중" : t.burnt ? "조금 탔어요" : t.st === "ready" ? "다 됐어요" : "나르는 중";
       var b = ui.el("button", { type: "button", class: "tk " + t.st + (t === hot ? " hot" : "") + (t.gift ? " gift" : "") }, [dishImg(t.dish.id), ui.el("b", { text: t.dish.name }), t.gift && t.st !== "ready" && t.st !== "carry" ? ui.el("span", { class: "gf", text: GB.reg.X[t.guest.reg].name + "의 부탁" }) : t.req && t.st !== "ready" && t.st !== "carry" ? ui.el("span", { class: "rq", text: GB.cookAmt.label(t.req) }) : ui.el("span", { text: who }), ui.el("div", { class: "pbar" }, [bar])]);
@@ -1118,9 +1115,9 @@ GB.makeShop = function (show) {      // show: 시작 화면 뒤에서 저절로 
         if (!mineable(t)) { ui.toast(D.RACES[t.guest.race].name + " 손님 · " + t.dish.name + " · " + (t.cancel ? "손님이 가셨어요" : t.st === "served" || t.st === "done" ? "나갔어요" : "다 돼서 곧 나가요")); return; }
         cook(t);
       });
-      rail.appendChild(b);
+      tks.push(b);
     });
-    if (live.length > max) rail.appendChild(ui.el("div", { class: "more", text: "+" + (live.length - max) }));
+    row.fill(tks, room);      // 넘치면 좌우로 밀어서 봐요. 다시 채워도 보던 자리는 그대로 (js/slide.js)
     // 큰 단추: 가장 급한 주문을 바로
     refs.big.innerHTML = "";
     refs.big.appendChild(hot ? dishImg(hot.dish.id) : GB.icon("pan", 44)); refs.big.appendChild(ui.el("span", { text: hot && hot.st === "player" ? "이어서 조리" : !hot && rt.want ? "주문 기다려요" : "직접 조리" }));
@@ -1148,7 +1145,7 @@ GB.makeShop = function (show) {      // show: 시작 화면 뒤에서 저절로 
     var ui = GB.ui, s = GB.state.get();
     refs.plate = ui.el("button", { type: "button", class: "plate", onclick: function () { ui.toast(GB.dayClock.left(rt.t / LEN()) + " · " + statsText(), 3000); } }, [refs.dial = GB.dayClock.el(), ui.el("span", { text: s.day + "일차" + (rt.late ? " 심야" : "") }), refs.clock = ui.el("span", { class: "ck", text: "6:00" }), refs.cash = ui.el("b", { text: ui.won(s.cash) })]);
     refs.combo = ui.el("div", { class: "combo" });
-    refs.list = ui.el("div", { class: "rail" });
+    refs.row = GB.slide.row(); refs.list = ui.el("div", { class: "rail" }, [refs.row.bar, refs.row.el]);
     refs.call = ui.rb("hand", "손 흔들기", function () {
       if (rt.callCd > 0) return;
       rt.callT = 15; rt.callCd = 30; snd("call"); ui.toast("지점장이 가게 앞에서 손을 흔들어요! 잠깐 동안 들어오는 사람 +6%p", 1500); refreshCall();
@@ -1247,7 +1244,7 @@ GB.makeShop = function (show) {      // show: 시작 화면 뒤에서 저절로 
             : "주인님, 오늘 손님은 " + f.expect + "명쯤 올 것 같아요. 재료는 " + have + "접시 만들 만큼 있어요. 준비됐어요!" }),
           pantryBtn(have < f.expect),
         ]));
-        if (GB.reg) nodes.push(GB.reg.prepNote()); if (GB.eve) nodes.push(GB.eve.prepNote()); if (GB.sg && GB.sg.on()) nodes.push(ui.text("오늘은 SG가 구석에서 기타를 쳐 줘요."));
+        if (GB.reg) nodes.push(GB.reg.prepNote()); if (GB.eve) nodes.push(GB.eve.prepNote()); if (GB.sg && GB.sg.on()) nodes.push(ui.text("오늘은 SG씨가 구석에서 기타를 쳐 줘요."));
         nodes.push(ui.el("div", { class: "sec", text: "오늘 낼 수 있는 요리 (손님이 고르면 그때 만들어요)" }));
         nodes.push(menuChips());
         if (GB.state.menu().some(function (m) { return !GB.state.familiar(m.dish); }))
@@ -1310,9 +1307,9 @@ GB.makeShop = function (show) {      // show: 시작 화면 뒤에서 저절로 
       if (GB.cookPark && rt.phase === "open" && sp > 0) { GB.cookPark.tick(dt); GB.nightPark.tick(); }   // 직접 만들다 둔 요리의 냄비도 계속 익어요
       // 조작 판: 바뀐 게 있으면 0.4초마다 다시. 시계·인내심 막대는 그때그때
       rt.panelT -= dt;
-      if (rt.dirty && rt.panelT <= 0 && rt.phase === "open" && !GB.ui.pressing()) {      // 단추를 누르는 중에는 안 바꿔요 (폰에서 누른 단추가 사라지면 눌린 게 없던 일이 돼요)
+      if (rt.dirty && rt.panelT <= 0 && rt.phase === "open" && !GB.ui.pressing() && !(refs.row && refs.row.busy())) {      // 단추를 누르는 중에는 안 바꿔요 (폰에서 누른 단추가 사라지면 눌린 게 없던 일이 돼요)
         rt.panelT = 0.4; rt.dirty = false; if (refs.list) fillOrders(refs.list); else this.panel(); }
-      if (rt.phase === "open") refreshTop();
+      if (rt.phase === "open") { refreshTop(); if (refs.row) refs.row.tick(dt); }
       Object.keys(refs).forEach(function (k) {
         if (k[0] !== "#" || !refs[k].t) return;
         var g = refs[k].t.guest, r = Math.max(0, g.patience / g.patienceMax);

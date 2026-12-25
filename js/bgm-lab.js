@@ -6,7 +6,7 @@
     ["가게", "", [["evening", "저녁 영업", ""], ["late", "심야 영업", ""]]],
     ["낮", "", [["day", "낮 정거장", ""], ["market", "시장", ""], ["tools", "조리도구 가게", ""], ["gear", "장비 공방", ""], ["potion", "물약 공방", ""], ["hire", "고용 게시판", ""]]],
     ["원정", "", [["battle", "전투", ""]]],
-    ["SG의 기타", "고용한 날 영업 곡 대신", [["sg-waltz", "저녁 창가 왈츠", "따뜻하고 아늑하게"], ["sg-dance", "꼬리 살랑 춤곡", "밝고 장난스럽게"], ["sg-night", "별 지는 밤", "느리고 조용하게"]]]];
+    ["SG씨의 기타", "고용한 날 영업 곡 대신", [["sg-waltz", "저녁 창가 왈츠", "따뜻하고 아늑하게"], ["sg-dance", "꼬리 살랑 춤곡", "밝고 장난스럽게"], ["sg-night", "별 지는 밤", "느리고 조용하게"]]]];
   var MIX = [["", "브금만"], ["cook", "조리 소리"], ["shop", "가게 소리"], ["fight", "전투 소리"]], LV = [["작게", 0.25], ["보통", 0.42], ["크게", 0.71]];
   var L = [], bts = [], mix = "", mixT = null, bedT = null, box, msg, bar, seam, on = -1, segs = {};
   function el(t, c, x) { var n = document.createElement(t); if (c) n.className = c; if (x != null) n.textContent = x; return n; }
