@@ -174,7 +174,7 @@ GB.ui = (function () {
   // 받침에 맞는 조사: josa("만두", "이/가") → "만두가"
   function josa(word, pair) {
     var p = pair.split("/"), c = String(word).charCodeAt(String(word).length - 1);
-    var has = c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 > 0;
+    var has = c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 > 0 && !(p[0] === "으로" && (c - 0xAC00) % 28 === 8);      // ㄹ 받침은 '칼로'
     return word + (has ? p[0] : p[1]);
   }
 

@@ -1,4 +1,4 @@
-/* 장비 공방 — 장비 사기, 입히기, 강화 (장비점 + 도크 공방). 낮 행동을 쓰지 않아요
+/* 장비 공방 — 장비 사기, 입히기, 강화, 팔기(산 값의 65%) (장비점 + 도크 공방). 낮 행동을 쓰지 않아요
    무대: 고른 사람과 입은 장비 네 칸(누르면 그 탭으로). 판: 사람 고르기(얼굴 단추) → 무기·방어구·신발·장신구 탭 → 지금 낀 것, 가진 것, 살 수 있는 것
    강화는 지금 낀 것 옆에, 가방 넓히기는 장신구 탭 맨 아래에 있어요 */
 GB.scenes.gear = (function () {
@@ -39,6 +39,17 @@ GB.scenes.gear = (function () {
     if (s.cash < cost) { ui.toast("돈이 " + ui.won(cost - s.cash) + " 모자라요"); return; }
     ui.confirm(gname(g) + " 강화", ui.won(cost) + "과 " + GB.data.ING[m].name + " 2개로 +" + (g.lv + 1) + "이 돼요. " + upText(slot) + ". 실패는 없어요.", "강화하기", function () { if (C.upgrade(g)) { GB.sfx.play("forge"); ui.toast(gname(g) + "이 됐어요!"); redraw(); } });
   }
+  function sell(g) {               // 실수로 팔지 않게 한 번 물어요
+    var ui = GB.ui, G = BD.GEAR[g.id], v = C.sellPrice(g), nm = gname(g), on = g.on, H = on && BD.HERO[on];
+    ui.balloon({ title: nm + " 팔기", cls: "g-sell", content: ui.el("div", { class: "who-top" }, [GB.bart.icon(g.id, 60), ui.el("div", { class: "b-col" }, [ui.text("산 값 " + ui.won(G.cost) + "의 65%인 " + ui.won(v) + "에 팔려요."),
+      on ? ui.text("지금 " + ui.josa(H.name, "이/가") + " 끼고 있어요. 팔면 " + (G.slot === "w" ? "처음 쓰던 " + ui.josa(H.weapon, "으로/로") + " 돌아가요." : BD.SLOT[G.slot] + " 칸이 비어요.")) : null, g.lv ? ui.text("+" + g.lv + "까지 강화한 것도 함께 사라져요.") : null].filter(Boolean))]),
+      buttons: [{ label: "안 팔기" }, { label: ui.won(v) + "에 팔기", cls: "primary", onClick: function () { if (!C.sellGear(g)) return; GB.sfx.play("coin"); ui.toast(ui.josa(nm, "을/를") + " 팔았어요 (+" + ui.won(v) + ")"); redraw(); } }] });
+  }
+  function mineRow(q) {            // 가진 것 한 줄: 누르면 껴요. 오른쪽에 끼기·팔기
+    var ui = GB.ui, k = kind(q.id), x = ui.el("div", { class: "list-item who-row g-mine" }, [GB.bart.icon(q.id, 42), ui.el("span", { class: "grow" }, [ui.el("b", {}, [k ? ui.el("i", { class: "g-tag" + (/총|활|포/.test(k) ? " gun" : ""), text: k }) : null, document.createTextNode(gname(q))].filter(Boolean)), ui.el("div", { text: q.on ? ui.josa(BD.HERO[q.on].name, "이/가") + " 끼고 있어요" : BD.GEAR[q.id].text })]),
+      ui.el("span", { class: "g-btns" }, [ui.button(q.on ? "가져오기" : "끼기", function () { put(q); }, "small primary"), ui.button("팔기", function () { sell(q); }, "small")])]);
+    x.addEventListener("click", function (e) { if (!e.target.closest("button")) put(q); }); return x;
+  }
   function kind(id) { var G = BD.GEAR[id]; return G.slot === "w" ? (G.gun ? G.w === "bow" ? "활" : G.w === "launcher" ? "포" : "총" : "근접") : G.out ? "옷" : ""; }
   // 입은 모습 미리 보기 (사기 창). 그림이 올 때까지는 원래 옷
   function look(id) {
@@ -72,13 +83,13 @@ GB.scenes.gear = (function () {
       nodes.push(tabRow(ad));
       function sec(t) { box.push(ui.el("div", { class: "sec", text: t })); }
       sec("지금 낀 " + word);
-      box.push(ui.el("div", { class: "list" }, [ui.el("div", { class: "list-item g-now" }, [it ? GB.bart.icon(it.id, 46) : tab === "w" ? GB.bart.icon("", 46, who) : ui.el("span", { class: "gi empty", text: EMPTY[tab] }),
+      box.push(ui.el("div", { class: "list" }, [ui.el("div", { class: "list-item g-now" + (it ? " it" : "") }, [it ? GB.bart.icon(it.id, 46) : tab === "w" ? GB.bart.icon("", 46, who) : ui.el("span", { class: "gi empty", text: EMPTY[tab] }),
         ui.el("span", { class: "grow" }, [ui.el("b", { text: it ? gname(it) : baseName(who, tab) }), ui.el("div", { text: it ? BD.GEAR[it.id].text + (it.lv >= 3 ? " · 끝까지 강화했어요" : "") : tab === "w" ? "처음부터 쓰던 무기예요" : "아직 아무것도 안 꼈어요" })]),
-        it ? ui.el("span", { class: "g-btns" }, [it.lv < 3 ? ui.button("강화", function () { strong(it); }, "small primary") : null, ui.button("빼기", function () { it.on = null; GB.state.save(); GB.sfx.play("tap"); redraw(); }, "small")].filter(Boolean)) : null].filter(Boolean))]));
+        it ? ui.el("span", { class: "g-btns" }, [it.lv < 3 ? ui.button("강화", function () { strong(it); }, "small primary") : null, ui.button("빼기", function () { it.on = null; GB.state.save(); GB.sfx.play("tap"); redraw(); }, "small"), ui.button("팔기", function () { sell(it); }, "small")].filter(Boolean)) : null].filter(Boolean))]));
       var mine = s.gear.filter(function (q) { return BD.GEAR[q.id].slot === tab && q !== it; });
       if (mine.length) {
-        sec("가진 " + word + " (누르면 껴요)");
-        box.push(ui.el("div", { class: "list" }, mine.map(function (q) { return row(q.id, gname(q), q.on ? ui.josa(BD.HERO[q.on].name, "이/가") + " 끼고 있어요. 누르면 가져와요" : BD.GEAR[q.id].text, function () { put(q); }, q.on ? "" : "끼기", kind(q.id)); })));
+        sec("가진 " + word);
+        box.push(ui.el("div", { class: "list" }, mine.map(mineRow)));
       }
       sec("살 수 있는 " + word);
       var ids = Object.keys(BD.GEAR).filter(function (id) { return BD.GEAR[id].slot === tab; });

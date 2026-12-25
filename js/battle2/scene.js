@@ -697,13 +697,14 @@ GB.scenes.battle2 = (function () {
     // 새 규칙에서만 (예전부터 하던 사람에게도 한 번)
     { id: "see", nx: 1, text: "느낌표 칸도 지나갈 수 있어요. 거기서 공격하거나 차례를 마치면 들켜요. 뒤로 돌아가 먼저 치세요.", when: function () { return R.quiet(b.S) && !b.pend && !b.menu && Object.keys(b.reach || {}).some(function (k) { return b.reach[k].a; }); } },
     { id: "zone", nx: 1, text: "노란 칸이 닿는 자리예요. 적을 누르면 빨간 칸과 명중 확률이 나오고, 한 번 더 누르면 공격해요.", when: function () { return zoning() && !b.menu; }, done: function () { return b.S.units.some(function (u) { return !u.side && u.acted; }); } },
+    { id: "tell", nx: 1, text: "스킬이나 마법을 꾹 누르면 설명과 쓰는 모습이 나와요.", when: function () { return b.menu === "skill" || b.menu === "magic"; }, done: function () { return !b.menu; } },
     { id: "home", text: "재료가 꽤 모였어요. '돌아가기'를 눌러야 창고에 들어가요.", when: function () { return b.S.loot.length >= 8 && !!R.canLeave(b.S) && !b.pend && !b.menu; } },
   ];
   function coach() {
     if (!b.coach) return; var c = b.tip, quietNow = !b.busy && !b.auto && !b.S.over && !b.over;
     if (c && c.done && c.done()) { learned(c.id); b.coach = b.coach.filter(function (q) { return q !== c; }); c = b.tip = null; b.tipT = 0; }
     if (!c && quietNow) { c = b.coach.filter(function (q, i) { return (i === 0 || q.id !== "wheel2" && q.id !== "dir") && (q.id === "home" || q.id === "foe" || q.id === "aff" || i < 2 || !/^(move|dir)$/.test(b.coach[0].id)) && q.when(); }).sort(function (x, y) { return (y.id === "foe") - (x.id === "foe"); })[0]; if (c) b.tip = c; }
-    var el = dom.coach, show = !!c && !b.auto && !b.over && (c.id === "dir" || c.id === "wheel2" || !b.busy || !c.done); el.classList.toggle("show", show); if (show) dodge(el); if (!c || b.tipOn === c.id) return; b.tipOn = c.id;
+    var el = dom.coach, show = !!c && !b.auto && !b.over && (c.id === "dir" || c.id === "wheel2" || c.id === "tell" || !b.busy || !c.done); el.classList.toggle("show", show); if (show) dodge(el); if (!c || b.tipOn === c.id) return; b.tipOn = c.id;
     var ui = GB.ui; el.innerHTML = ""; el.appendChild(GB.guide.face(44)); el.appendChild(ui.el("div", { class: "grow", text: c.text }));
     el.appendChild(ui.el("button", { type: "button", class: "ck", text: c.done ? "넘기기" : "알겠어요", onclick: function () { GB.sfx.play("tap"); learned(c.id); b.coach = b.coach.filter(function (q) { return q !== c; }); b.tip = null; b.tipOn = null; coach(); if (!b.tip) el.classList.remove("show"); } }));
   }
@@ -821,7 +822,6 @@ GB.scenes.battle2 = (function () {
       return true;
     },
     draw: function (ctx, w, h, t) { if (b) draw(ctx, w, h, t); },
-skillLine: short,                        // 상태창의 스킬 한 줄
     slop: 14,                                // 손끝이 이만큼 밀려도 톡으로 (js/stage.js)
     holdMs: function (x, y) { var o = b && canHold() && pickUnit(x, y); return o && (b.pend && b.pend.t === o.uid || zoning() && o.side) ? 750 : GB.HOLD; },      // 칠 적을 고르는 중에는 조금 오래 눌러도 톡으로
     tap: function (x, y) {
@@ -902,6 +902,11 @@ skillLine: short,                        // 상태창의 스킬 한 줄
   function aside(u) {                // 원판에 고른 사람이 가려지면 화면을 옮겨요
     var c = xy(u.x, u.y), D = dom.wheel.D, f = GB.layout.safe(); if (b.asideK === b.menu + u.uid + D) return; b.asideK = b.menu + u.uid + D; if (c.x > g.vw - f.r - D - g.w * 0.5 && c.y > g.vh - f.b - D - g.w * 0.2) { var am = V.side(3.5, 0.5); b.camT = V.target(u.x + am[0], u.y + am[1]); }
   }
+  // 원판의 스킬·마법을 꾹 누르면: 설명과 쓰는 모습 (js/battle2/tell.js). 세워 두는 몬스터는 이미 받아 둔 이 맵의 것
+  function tell(u, id, lock, why) {
+    if (!b || b.S.over) return; var m = R.alive(b.S, 1).filter(function (q) { return GB.spr.ready(q.key, "d"); }).sort(function (p, q) { return R.dist(p, u) - R.dist(q, u); })[0]; learned("tell"); if (b.coach) b.coach = b.coach.filter(function (q) { return q.id !== "tell"; }); if (b.tip && b.tip.id === "tell") { b.tip = b.tipOn = null; dom.coach.classList.remove("show"); }
+    GB.b2tell.open(id, { u: u, mates: b.S.units.filter(function (q) { return !q.side; }), foe: m && m.key, theme: b.S.theme, live: true, lock: lock || null, why: lock ? null : why });
+  }
   function whySkill(u, id) { return u.sleep ? "자는 중이에요" : u.acted ? "이번 차례에는 이미 행동했어요" : u.ap < R.apCost(u, id) ? "행동력이 " + R.apCost(u, id) + " 있어야 해요" : u.ki < R.kiCost(u, id) ? "기력이 " + (R.kiCost(u, id) - u.ki) + "칸 모자라요. 차례마다 1칸씩 차요" : null; }
   function wheelOf(u, m) {
     var S = b.S, ui = GB.ui, C = 35 * Math.max(0.85, GB.layout.u()), H = BD.HERO[u.key], items = [], big = Math.round(C), back = { art: GB.icon("back", 26), label: "뒤로", fn: function () { GB.sfx.play("tap"); openMenu("root"); } };
@@ -919,8 +924,8 @@ skillLine: short,                        // 상태창의 스킬 한 줄
     }
     if (m === "skill" || m === "magic") {
       var known = m === "magic" ? u.magics : u.skills, all = H[m === "magic" ? "magic" : "skills"].filter(function (q) { return !BD.SKILL[q.id].passive; }).map(function (q) { return q.id; }); known.forEach(function (id) { if (all.indexOf(id) < 0) all.push(id); });
-      all.forEach(function (id) { var K = BD.SKILL[id], lk = known.indexOf(id) < 0 && H[m === "magic" ? "magic" : "skills"].filter(function (q) { return q.id === id; })[0].lv; put({ id: id, name: K.name, art: K.magic ? FX.spellArt(id, big + 6) : SKICON[id] || "star", col: K.magic ? BD.EL[K.el].col : null, ki: R.kiCost(u, id), lock: lk || null, why: whySkill(u, id), text: K.text, fn: function () { useSkill(id); } }); });
-      if (m === "skill") { b.mode = "finish"; var ft = !u.acted && u.ap >= 2 && R.alive(S, 1).filter(function (x) { return x.hp / x.max <= R.RULE.finishAt && spots(u, x).best; })[0]; b.mode = null; if (ft) put({ id: "finish", name: "불 마무리", art: "fire", fn: function () { b.mode = "finish"; aim(ft); } }); }
+      all.forEach(function (id) { var K = BD.SKILL[id], lk = known.indexOf(id) < 0 && H[m === "magic" ? "magic" : "skills"].filter(function (q) { return q.id === id; })[0].lv; put({ id: id, name: K.name, art: K.magic ? FX.spellArt(id, big + 6) : SKICON[id] || "star", col: K.magic ? BD.EL[K.el].col : null, ki: R.kiCost(u, id), lock: lk || null, why: whySkill(u, id), text: GB.b2tell.words(id), tell: function () { tell(u, id, lk, whySkill(u, id)); }, fn: function () { useSkill(id); } }); });
+      if (m === "skill") { b.mode = "finish"; var ft = !u.acted && u.ap >= 2 && R.alive(S, 1).filter(function (x) { return x.hp / x.max <= R.RULE.finishAt && spots(u, x).best; })[0]; b.mode = null; if (ft) put({ id: "finish", name: "불 마무리", art: "fire", tell: function () { tell(u, "finish"); }, fn: function () { b.mode = "finish"; aim(ft); } }); }
     } else if (m === "item") {
       var seen = {}; S.items.forEach(function (it, i) { var k = it.id + it.star; if (seen[k]) { seen[k].badge = "×" + (parseInt(seen[k].badge.slice(1), 10) + 1); return; } var I = BD.ITEM[it.id]; put(seen[k] = { id: it.id, name: I.name, art: GB.bart.icon(it.id, big + 8), badge: "×1", why: u.ap < 1 ? "행동력이 1 있어야 해요" : null, fn: function () { startItem(i); } }); });
     } else {
@@ -929,11 +934,6 @@ skillLine: short,                        // 상태창의 스킬 한 줄
       put({ id: "face", name: "방향", art: "turn", fn: faceMode });
     }
     return { key: m + u.uid, items: items, center: back };
-  }
-  function short(id, u) {            // 단추에 들어가는 한 줄
-    var K = BD.SKILL[id], n = K.mult ? Math.round((K.magic ? u.mag * (u.wise || 1) : u.atk) * K.mult) : 0, A = { cross: "다섯 칸", box: "아홉 칸", row: "세 칸", wide: "둘레 " + K.rng + "칸" }[K.area];
-    if (K.magic) return (K.heal ? "치유 " + R.healOf(u, K) + " · " : n ? "피해 " + n + " · " : "") + (K.at === "line" ? "일자 " + K.rng + "칸" : K.at === "ally" ? "걸음 +" + K.steps : K.dim ? "숨기 · 소란 −" + K.hush : K.wall ? "세 칸 벽 " + K.wall + "차례" : A || K.rng + "칸 안");
-    return { cheer: "동료 한 번 더", taunt: "적을 내 쪽으로", cover: "옆 동료 대신 맞기", brace: "피해 절반", sauce: "공격 +20%", veil: "공격 한 번 막기", heal: "치유 " + (K.heal + u.mag), bite: "치유 " + K.heal, cleanse: "잠 깨우기" }[id] || "피해 " + n + (K.hits > 1 ? " ×" + K.hits : "") + " · " + (K.rng > 1 ? K.rng + "칸 안" : "바로 옆");
   }
   function useSkill(id) {
     var u = sel(), K = BD.SKILL[id], S = b.S, ui = GB.ui; b.pend = null; b.hyp = null;

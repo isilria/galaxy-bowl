@@ -17,7 +17,8 @@ GB.scenes.settle = (function () {
     if (s.today.ads) rows.push({ name: "입간판·광고", v: -s.today.ads });
     if (GB.sg && GB.sg.cost(s.today)) rows.push({ name: "SG씨 기타 연주", v: -GB.sg.cost(s.today) });
     if (s.today.facility) rows.push({ name: "시설", v: -s.today.facility });
-    if (s.today.gear) rows.push({ name: "장비", v: -s.today.gear });
+    var sold = s.today.sold || 0; if (s.today.gear + sold) rows.push({ name: "장비", v: -(s.today.gear + sold) });
+    if (sold) rows.push({ name: "장비 판 돈", v: sold });
     if (s.today.items) rows.push({ name: "물약·도구", v: -s.today.items });
     if (s.today.fired) rows.push({ name: "나간 직원 급여", v: -s.today.fired });
     if (s.today.extraPay) rows.push({ name: "빚 미리 갚기", v: -s.today.extraPay });

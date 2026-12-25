@@ -24,6 +24,7 @@ GB.state = (function () {
     baseGuests: 7, guestsPerDay: 0.35, repBonusMax: 6,
     walkInRate: 0.05,          // 지나가는 사람 중 들어오는 비율
     signBonus: 0.03,           // 입간판에 적은 요리를 좋아하는 종족 +3%p
+    signOrder: [0, 0.18, 0.25],   // 입간판에 적은 요리를 먼저 보고 시키는 손님 (입맛 0 · 1 · 2)
     fancySignBonus: 0.03,      // 예쁜 입간판 +3%p
     fancySignCost: 300,
     callBonus: 0.06,           // 직접 호객 +6%p
@@ -31,6 +32,7 @@ GB.state = (function () {
     // ── 4단계: 한 주 돌리기 ──
     lateFee: 200,              // 연체: 한 번은 봐주고 다음 갚는 날에 ₵200이 붙어요
     loanGet: 1000, loanBack: 1200,          // 도크의 급전 (1장에서 한 번)
+    gearSell: 0.65,            // 장비를 되팔 때 받는 돈 (산 값의 65%, 12-25 사용자)
     bagPlus: 4, bagCost: 150,               // 가방 넓히기 12 → 16칸
     fat: { evening: 10, trip: 15, night: -15, rest: -40, off: -10, fell: 20, tired: 70, late: 20 },   // 피로 (late: 심야에 선 사람. 그날 밤 회복도 없어요)
     mor: { start: 60, work: -1, tips: { 0: -2, 0.1: 1, 0.2: 3 }, praise: 5, meal: [1, 4, 8], tired: -5, low: 30, high: 80 },   // 사기

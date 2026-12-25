@@ -102,5 +102,7 @@ GB.b2fx = (function () {
     if (p < 0.3) return; var f = DRAW[e.id]; if (!f) return; c.save(); f(c, e, (p - 0.3) / 0.7, t, V.xy(from.x, from.y), V.g.w); c.restore();
   }
   function shade(c, e, p, w, h) { if (GB.b2dex.SKILL[e.id].ki < 2) return; var a = Math.sin(cl(p) * Math.PI) * (GB.b2dex.SKILL[e.id].ki > 2 ? 0.42 : 0.22); c.fillStyle = "rgba(14,8,34," + a.toFixed(3) + ")"; c.fillRect(-20, -20, w + 40, h + 40); }      // 큰 마법은 둘레가 어두워져요
-  return { icon: icon, chip: chip, spellArt: spellArt, under: under, over: over, shade: shade, wallAt: wallAt, EL: EL };
+  // 설명창(js/battle2/tell.js)의 작은 판에 그릴 때만 좌표를 그 판의 것으로 바꿔 끼웠다가 되돌려요
+  function on(W, f) { var k = V; V = W; try { f(); } finally { V = k; } }
+  return { on: on, icon: icon, chip: chip, spellArt: spellArt, under: under, over: over, shade: shade, wallAt: wallAt, EL: EL };
 })();

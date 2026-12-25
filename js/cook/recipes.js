@@ -40,5 +40,7 @@ GB.cookRecipes = (function () {
     item_snail_potion: [["twist", "달팽이 살살 꺼내기", {}], ["stir", "기름에 끈끈하게 젓기", { eat: true, a: "#f2d36b", b: "#b8733e", bits: "snail", laps: 3 }]],
   };
   function steps(id) { return (R[id] || BREW[id] || R.dish_float_friedrice).map(function (x) { return { kind: x[0], name: x[1], opt: x[2] || {} }; }); }
-  return { dishes: R, brews: BREW, steps: steps };
+  // 이 요리를 담을 그릇. 도중에 접시가 다른 그릇으로 바뀌어 보이지 않게 처음부터 이걸로 (정거장 정식 = 식판)
+  function plate(id) { var t = null; steps(id).forEach(function (s) { t = t || (s.kind === "arrange" ? "ck_plate_set" : s.kind === "boil" && !s.opt.nopour ? s.opt.bowl : s.kind === "crank" ? "ck_ice_bowl" : null); }); return t || "ck_plate"; }
+  return { dishes: R, brews: BREW, steps: steps, plate: plate };
 })();

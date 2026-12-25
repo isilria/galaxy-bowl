@@ -9,7 +9,7 @@ GB.cookBench = (function () {
     noodle: { id: "ck_bit_noodle", r: 84, n: 9, soft: 0.5, big: 1 }, toast: { id: "ck_toast", r: 86, n: 2, big: 1 }, steak: { id: "ck_steak", r: 84, n: 2, big: 1 }, croquette: { id: "ck_croquette", r: 62, n: 3, big: 1 }, dumpling: { id: "ck_dumpling", r: 74, n: 3, big: 1 },
     omelet: { id: "ck_omelet_roll", r: 90, n: 1, big: 1 }, butter: { id: "ck_butter", r: 36, n: 1 }, fruit: { id: "ck_bit_fruit", r: 52, n: 4 }, mush: { id: "ck_filling", r: 60, n: 1 }, soup: { id: "", r: 40, n: 16 },
   };
-  function fresh(dish) { return { dish: dish, station: "stove", vessel: null, onBoard: null, stock: [], obj: null, plate: { type: "ck_plate", side: 0, got: [], sauce: [], objs: [], soup: 0, snow: 0 }, drops: [], amt: {}, bg: null, oven: 0, fill: null, pk: 0, bk: 0 }; }
+  function fresh(dish) { return { dish: dish, station: "stove", vessel: null, onBoard: null, stock: [], obj: null, plate: { type: GB.cookRecipes && dish ? GB.cookRecipes.plate(dish) : "ck_plate", side: 0, got: [], sauce: [], objs: [], soup: 0, snow: 0 }, drops: [], amt: {}, bg: null, oven: 0, fill: null, pk: 0, bk: 0 }; }
   function snap(b) { return JSON.parse(JSON.stringify(b)); }
   function bit(c, q, x, y, s) { var B = BIT[q.k]; if (!B || !B.id) return; if (q.k === "rice") { for (var i = 0; i < 3; i++) { var w = (q.a || 0) + i * 2.1; A.food(c, B.id, q.c || 0, x + Math.cos(w) * 10, y + Math.sin(w) * 10, { rot: w * 1.7, s: (s || 1) * 0.82 }); } return; }      // 밥은 한 덩이에 세 톨
     A.food(c, B.id, q.c || 0, x, y, { rot: q.a || 0, s: s || 1 }); }

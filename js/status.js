@@ -74,16 +74,18 @@ GB.status = (function () {
 
   // ── 스킬 ──
   function power(id, v) {          // "피해 14 · " 지금 능력치로 낼 수 있는 만큼 (글에 같은 숫자가 있으면 안 붙여요)
-    var K = BD().SKILL[id], t = K.passive ? "" : GB.scenes.battle2.skillLine(id, v).split(" · ")[0], n = /^(?:피해|치유) (\d+)/.exec(t); return n && K.text.indexOf(n[1]) < 0 ? t + " · " : "";
+    var K = BD().SKILL[id], T = GB.b2tell, p = K.passive ? null : T.power(id, v), h = K.passive ? 0 : T.heals(id, v), n = p ? p.lo + (p.hi > p.lo ? "~" + p.hi : "") + (p.hits > 1 ? " ×" + p.hits : "") : String(h || ""); return !n || !p && K.text.indexOf(n) >= 0 ? "" : (p ? "피해 " : "치유 ") + n + " · ";
   }
   function skillTab(k) {
-    var B = BD(), h = hero(k), u = live(k), p = rec(k), lv = u ? u.lv : p.lv || 1, tr = p.traits || {}, v = sums(k), out = [], own = h.magic.concat(h.skills).map(function (q) { return q.id; });
+    var B = BD(), h = hero(k), u = live(k), p = rec(k), lv = u ? u.lv : p.lv || 1, tr = p.traits || {}, v = u || GB.rules2.hero(k, p, null, GB.b2next.on), out = [], own = h.magic.concat(h.skills).map(function (q) { return q.id; });
     function row(id, need) {
       var K = B.SKILL[id], lock = need > lv;
-      return E("div", { class: "list-item col stw-sk" + (lock ? " lock" : "") }, [E("div", { class: "row-between" }, [E("span", { class: "stw-r" }, [K.el && K.magic ? GB.b2fx.chip(K.el, 24) : null, E("b", { text: (K.magic ? "" : K.icon + " ") + K.name })].filter(Boolean)), E("span", { class: "tag" + (lock ? "" : " fam"), text: lock ? "🔒 레벨 " + need + "에 배워요" : K.passive ? "늘 켜짐" : "기력 " + K.ki })]), E("div", { text: power(id, v) + K.text })]);
+      function tell() { GB.b2tell.open(id, { u: v, mates: people().filter(hero).map(function (q) { return { key: q, id: hero(q).id, name: hero(q).name, side: 0 }; }), live: !!u, lock: lock ? need : null }); }
+      var line = E("div", { class: "list-item col stw-sk" + (lock ? " lock" : "") }, [E("div", { class: "row-between" }, [E("span", { class: "stw-r" }, [K.el && K.magic ? GB.b2fx.chip(K.el, 24) : null, E("b", { text: (K.magic ? "" : K.icon + " ") + K.name })].filter(Boolean)), E("span", { class: "tag" + (lock ? "" : " fam"), text: lock ? "🔒 레벨 " + need + "에 배워요" : K.passive ? "늘 켜짐" : "기력 " + K.ki })]), E("div", { text: power(id, v) + GB.b2tell.words(id) })]);
+      line.addEventListener("click", tell); return GB.ui.hold(line, tell);      // 톡 눌러도, 꾹 눌러도 설명창
     }
     var know = function (l) { return l.filter(function (q) { return q.lv <= lv; }).length + "/" + l.length; }, ex = tr[3] === "war" ? [h.extra] : []; ex = ex.filter(function (id) { return own.indexOf(id) < 0; });
-    out.push(sec("마법 " + know(h.magic))); h.magic.forEach(function (q) { out.push(row(q.id, q.lv)); });
+    out.push(note("누르면 설명과 쓰는 모습이 나와요."), sec("마법 " + know(h.magic))); h.magic.forEach(function (q) { out.push(row(q.id, q.lv)); });
     out.push(sec("기술 " + know(h.skills.concat(ex.map(function (id) { return { id: id, lv: 1 }; }))))); h.skills.forEach(function (q) { out.push(row(q.id, q.lv)); }); ex.forEach(function (id) { out.push(row(id, 1)); });
     var T = GB.bdata.TRAIT_RACE[h.race]; out.push(sec("타고난 것"), E("div", { class: "list-item col stw-sk" }, [E("b", { text: "✦ " + T.name }), E("div", { text: T.text })]));
     out.push(sec("특기 (레벨 3, 6, 10에 하나씩)")); TRAIT.forEach(function (l) {

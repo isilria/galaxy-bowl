@@ -81,6 +81,9 @@ GB.crew = (function () {
   function weaponOf(k) { if (!GB.bdata.HERO[k]) return null; var g = gearOf(k).w; return g ? g.id : null; }
   function rec(k) { return Object.assign({}, S().party[k], { gear: gearOf(k) }); }           // 전투 계산에 넘기는 사람 기록
   function buyGear(id) { var s = S(), G = GB.bdata.GEAR[id], u = s.gear.reduce(function (a, g) { return Math.max(a, g.u); }, 0) + 1; GB.state.addCash(-G.cost); s.today.gear += G.cost; var g = { u: u, id: id, lv: 0, on: null }; s.gear.push(g); s.did.gear = true; GB.state.save(); return g; }
+  // 팔기: 산 값의 65%. 끼고 있던 사람은 벗고(무기는 처음 쓰던 것으로), 강화는 값에 안 들어가요. today.gear 는 산 돈에서 판 돈을 뺀 값, today.sold 는 판 돈(장부에 따로 보이려고)
+  function sellPrice(g) { return Math.round(GB.bdata.GEAR[g.id].cost * R().gearSell); }
+  function sellGear(g) { var s = S(), i = s.gear.indexOf(g), v; if (i < 0) return 0; v = sellPrice(g); g.on = null; s.gear.splice(i, 1); GB.state.addCash(v); s.today.gear -= v; s.today.sold = (s.today.sold || 0) + v; GB.state.save(); return v; }
   function wear(g, k) { var slot = GB.bdata.GEAR[g.id].slot; S().gear.forEach(function (x) { if (x.on === k && GB.bdata.GEAR[x.id].slot === slot) x.on = null; }); g.on = k; GB.state.save(); }
   // 강화 재료: 사냥 재료 2개 (제일 많은 것부터, 덜 좋은 것부터)
   function upMat() { var s = S(); return Object.keys(GB.data.ING).filter(function (id) { return GB.data.ING[id].where && id !== "ing_king_crab" && (s.stock[id] || 0) >= 2; }).sort(function (a, b) { return s.stock[b] - s.stock[a]; })[0] || null; }
@@ -114,5 +117,5 @@ GB.crew = (function () {
 
   return { cond: cond, tire: tire, cheer: cheer, tired: tired, team: team, off: off, closed: closed, skill: skill, speed: speed, cookHere: cookHere, working: working, tripStart: tripStart, restDay: restDay, night: night, morning: morning,
            praise: praise, meal: meal, face: face, blue: blue, people: people, open: open, applicants: applicants, opens: opens, hire: hire, fire: fire, leave: leave, freeStove: freeStove,
-           gearOf: gearOf, weaponOf: weaponOf, rec: rec, buyGear: buyGear, wear: wear, upMat: upMat, upgrade: upgrade, slips: slips, bills: bills, dueOn: dueOn, payDebt: payDebt };
+           gearOf: gearOf, weaponOf: weaponOf, rec: rec, buyGear: buyGear, sellPrice: sellPrice, sellGear: sellGear, wear: wear, upMat: upMat, upgrade: upgrade, slips: slips, bills: bills, dueOn: dueOn, payDebt: payDebt };
 })();

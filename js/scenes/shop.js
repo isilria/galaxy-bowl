@@ -319,8 +319,11 @@ GB.makeShop = function (show) {      // show: 시작 화면 뒤에서 저절로 
     return { k: "no", icon: "😤", text: "너무 비싸" };
   }
   // want: 고를 수 있는 것만 거르는 함수. 저녁 첫 주문은 요리만 (음료는 먹고 나서 한 잔 더)
+  // 0.8.49부터: 제일 높은 점수 하나만 고르지 않고, 입맛에 맞을수록 자주 뽑히는 제비뽑기예요(기본 요리 여섯은 입맛이 보통이어도 조금 더 자주: BASIC_W). 오늘 많이 나간 요리는 조금씩 덜 뽑혀서 초반 요리도 골고루 나와요
+  //  입간판에 적은 메뉴는 고르기 전에 먼저 "저걸로 할까" 하고 보는 손님이 있어요(R.signOrder). 안 맞는 입맛(0)은 다른 먹을 것이 없을 때만
+  var TASTE_W = [0.05, 0.16, 1], BASIC_W = 0.5, FACE_W = { cheap: 1.35, fair: 1.1, pricey: 0.7 };
   function chooseDish(g, want) {
-    var s = GB.state.get(), best = null, sawPrice = false;
+    var s = GB.state.get(), R = GB.state.RULES, best = null, sawPrice = false, list = [], sum = 0, sold = rt.sold || {};
     want = want || function (d) { return rt.late ? d.kind !== "drink" || Math.random() < 0.35 : !d.kit; };
     GB.state.menu().forEach(function (m) {
       var d = D.DISH[m.dish];
@@ -328,9 +331,16 @@ GB.makeShop = function (show) {      // show: 시작 화면 뒤에서 저절로 
       var taste = d.taste[g.race], face = faceFor(m.rate, taste, g.persona);
       s.priceBook[m.dish] = { rate: m.rate, face: face.k, icon: face.icon };
       if (face.k === "no") { sawPrice = true; return; }
-      var score = taste * 2 + { cheap: 0.6, fair: 0.4, pricey: 0 }[face.k] + Math.random() * 0.5;
-      if (!best || score > best.score) best = { m: m, d: d, score: score, taste: taste, face: face };
+      list.push({ m: m, d: d, taste: taste, face: face, w: (taste === 1 && d.tier === 1 ? BASIC_W : TASTE_W[taste]) * FACE_W[face.k] / (1 + 0.25 * (sold[m.dish] || 0)) });
     });
+    if (list.some(function (q) { return q.taste > 0; })) list = list.filter(function (q) { return q.taste > 0; });
+    var ad = list.filter(function (q) { return q.d.id === s.sign && q.taste > 0; })[0];
+    if (ad && Math.random() < R.signOrder[ad.taste]) best = ad;
+    else {
+      list.forEach(function (q) { sum += q.w; }); var x = Math.random() * sum;
+      for (var i = 0; i < list.length && !best; i++) { x -= list[i].w; if (x < 0 || i === list.length - 1) best = list[i]; }
+    }
+    if (best) best.like = best.taste === 1 && list.some(function (q) { return q.taste > 1; }) ? 2 : best.taste;      // 더 맞는 요리가 있는데도 고른 보통 요리는 오늘 그게 당긴 것이라 좋아해요(만족도와 팁). 골고루 시켜도 벌이가 줄지 않게
     return { best: best, sawPrice: sawPrice };
   }
 
@@ -355,9 +365,9 @@ GB.makeShop = function (show) {      // show: 시작 화면 뒤에서 저절로 
     var s = GB.state.get(), d = pick.best.d;
     var ingQ = gift ? gift.ingQ : GB.state.takeFor(d);            // 사냥 재료 ★에 따라 값이 0.8~1.3배
     if (Object.keys(d.need).some(function (id) { return D.ING[id].where; })) s.today.huntDishes = (s.today.huntDishes || 0) + 1;
-    var t = { id: rt.nextId++, guest: g, dish: d, ingQ: ingQ, price: Math.round(GB.state.price(pick.best.m) * GB.state.RULES.ingPrice[ingQ]), rate: pick.best.m.rate, taste: pick.best.taste,
+    var t = { id: rt.nextId++, guest: g, dish: d, ingQ: ingQ, price: Math.round(GB.state.price(pick.best.m) * GB.state.RULES.ingPrice[ingQ]), rate: pick.best.m.rate, taste: pick.best.taste, like: pick.best.like == null ? pick.best.taste : pick.best.like,
               st: "queue", by: null, t: 0, stars: 0, claimed: null, amt: null, req: g.reg ? null : GB.cookAmt.request(d.id, g.race, s.day), gift: !!gift };
-    rt.tickets.push(t);
+    rt.tickets.push(t); if (!gift) { rt.sold = rt.sold || {}; rt.sold[d.id] = (rt.sold[d.id] || 0) + 1; }
     g.ticket = t; g.state = "waiting"; g.bubble = d.free ? { text: "알아서 해 주세요!", t: 3 } : t.req ? { text: GB.cookAmt.say(t.req), t: 3 } : { text: pick.best.face.icon, t: 1.4 };
     if (gift) GB.reg.ordered(g);
     snd("order"); markSoldOut();
@@ -398,7 +408,7 @@ GB.makeShop = function (show) {      // show: 시작 화면 뒤에서 저절로 
 
   // 만족도. 먹는 동안은 안 바뀌어서, 나온 순간의 값으로 머리 위 반응(yum.js)을 미리 정할 수 있어요
   function satOf(g, t) {
-    var tasteF = [0.55, 0.85, 1.1][t.taste], qualF = { 1: 0.8, 2: 1.0, 3: 1.3 }[t.stars] || 1;
+    var tasteF = [0.55, 0.85, 1.1][t.like == null ? t.taste : t.like], qualF = { 1: 0.8, 2: 1.0, 3: 1.3 }[t.stars] || 1;
     var priceF = t.rate <= 0.9 ? 1.08 : t.rate <= 1.05 ? 1.0 : t.rate <= 1.15 ? 0.92 : 0.82;
     var waitF = 1 - 0.35 * (1 - Math.max(0, g.patience) / g.patienceMax);
     var j = GB.cookAmt.judge(t.dish.id, g.race, t.req, t.amt), sat = tasteF * qualF * priceF * waitF * j.f * (GB.sg ? GB.sg.mul() : 1);      // 넣은 양과 부탁
@@ -406,7 +416,7 @@ GB.makeShop = function (show) {      // show: 시작 화면 뒤에서 저절로 
   }
   function finishMeal(g) {
     var s = GB.state.get(), R = GB.state.RULES, t = g.ticket, q = satOf(g, t), j = q.j, sat = q.sat;
-    var mult = comboMult(t.combo), base = (t.taste === 2 && sat >= 0.95 ? t.price * R.tipRate : 0) + (j.ok ? t.price * R.reqTip : 0);
+    var mult = comboMult(t.combo), base = ((t.like == null ? t.taste : t.like) === 2 && sat >= 0.95 ? t.price * R.tipRate : 0) + (j.ok ? t.price * R.reqTip : 0);
     var hand = t.player && t.stars >= 3 ? Math.round(t.price * R.handTip * mult) : 0;      // 직접 ★3으로 만든 요리의 손맛 팁
     var tip = Math.round(base * mult) + hand + (GB.eve ? GB.eve.cleanTip(g, t.price, sat) : 0);      // 닦아 둔 자리면 팁을 조금 더
     GB.state.addCash(t.price + tip);
@@ -979,7 +989,8 @@ GB.makeShop = function (show) {      // show: 시작 화면 뒤에서 저절로 
     return ui.el("div", { class: "chips" }, GB.state.menu().map(function (m) {
       var d = D.DISH[m.dish], n = GB.state.servings(d);
       var fam = GB.state.familiar(m.dish);
-      return ui.el("span", { class: "chip" + (n <= 0 ? " out" : "") + (fam ? " fam" : "") }, [(fam ? "★ " : "") + d.name + " ", ui.el("b", { text: n > 0 ? String(n) : "품절" })]);
+      var chip = ui.el("span", { class: "chip tell" + (n <= 0 ? " out" : "") + (fam ? " fam" : ""), role: "button" }, [ui.el("span", { text: (fam ? "★ " : "") + d.name + " " }), ui.el("b", { text: n > 0 ? String(n) : "품절" })]);
+      chip.addEventListener("click", function () { GB.dishTell.open(m); }); return ui.hold(chip, function () { GB.dishTell.open(m); });      // 꾹 누르면 설명창 (js/dish-tell.js). 톡 눌러도 열려요
     }));
   }
 
@@ -1020,7 +1031,7 @@ GB.makeShop = function (show) {      // show: 시작 화면 뒤에서 저절로 
     var box;
     var items = GB.state.menu().map(function (m) {
       var d = D.DISH[m.dish], fans = Object.keys(D.RACES).filter(function (r) { return d.taste[r] >= 2; }).map(function (r) { return D.RACES[r].name; });
-      return ui.choice("🪧", d.name, fans.length ? fans.join("·") + " 손님 +3%p" : "딱 좋아하는 종족이 없어요", function () { s.sign = m.dish; box.close(); if (after) after(); else scene.panel(); GB.stage.requestDraw(); });
+      return ui.choice("🪧", d.name, "손님들이 더 자주 시켜요" + (fans.length ? " · " + fans.join("·") + " 손님 +3%p" : ""), function () { s.sign = m.dish; box.close(); if (after) after(); else scene.panel(); GB.stage.requestDraw(); });
     });
     box = ui.balloon({ title: "입간판에 적을 오늘의 메뉴", content: ui.el("div", { class: "choices one" }, items), buttons: [] });
   }
@@ -1246,6 +1257,7 @@ GB.makeShop = function (show) {      // show: 시작 화면 뒤에서 저절로 
         ]));
         if (GB.reg) nodes.push(GB.reg.prepNote()); if (GB.eve) nodes.push(GB.eve.prepNote()); if (GB.sg && GB.sg.on()) nodes.push(ui.text("오늘은 SG씨가 구석에서 기타를 쳐 줘요."));
         nodes.push(ui.el("div", { class: "sec", text: "오늘 낼 수 있는 요리 (손님이 고르면 그때 만들어요)" }));
+        nodes.push(ui.el("div", { class: "hold-tip" }, [GB.icon("hand", 24), ui.el("span", { text: "요리를 꾹 누르면 그림과 재료, 가격이 나와요" })]));
         nodes.push(menuChips());
         if (GB.state.menu().some(function (m) { return !GB.state.familiar(m.dish); }))
           nodes.push(ui.text("★ 붙은 요리는 손에 익어서 맡겨도 ★2 이상이에요. 영업 중 주문표를 눌러 직접 ★3을 " + R.familiarAt + "번 내면 익어요."));
