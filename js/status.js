@@ -84,7 +84,7 @@ GB.status = (function () {
     }
     var know = function (l) { return l.filter(function (q) { return q.lv <= lv; }).length + "/" + l.length; }, ex = tr[3] === "war" ? [h.extra] : []; ex = ex.filter(function (id) { return own.indexOf(id) < 0; });
     out.push(sec("마법 " + know(h.magic))); h.magic.forEach(function (q) { out.push(row(q.id, q.lv)); });
-    out.push(sec("기술 " + know(h.skills))); h.skills.forEach(function (q) { out.push(row(q.id, q.lv)); }); ex.forEach(function (id) { out.push(row(id, 1)); });
+    out.push(sec("기술 " + know(h.skills.concat(ex.map(function (id) { return { id: id, lv: 1 }; }))))); h.skills.forEach(function (q) { out.push(row(q.id, q.lv)); }); ex.forEach(function (id) { out.push(row(id, 1)); });
     var T = GB.bdata.TRAIT_RACE[h.race]; out.push(sec("타고난 것"), E("div", { class: "list-item col stw-sk" }, [E("b", { text: "✦ " + T.name }), E("div", { text: T.text })]));
     out.push(sec("특기 (레벨 3, 6, 10에 하나씩)")); TRAIT.forEach(function (l) {
       var q = tr[l], t = q === "war" ? l === 3 ? "원정 쪽: 새 기술 " + B.SKILL[h.extra].name : "원정 쪽: 체력 +15, 공격과 마력 +2" : q === "shop" ? "요리 쪽: 가게에서 요리와 걸음 15% 빠르게" : lv >= l ? "원정에서 돌아오면 고를 수 있어요" : "아직이에요";
@@ -124,9 +124,8 @@ GB.status = (function () {
       buttons: (X.log ? [{ label: "전투 기록", onClick: function () { setTimeout(X.log, 60); } }] : []).concat([{ label: "닫기", cls: "primary" }]), onClose: function () { box = null; } });
   }
   // 정보줄(시장·원정 준비·영업 준비처럼 옆 판이 있는 화면)의 단추. 보이는 화면은 지점장 단추와 같아요
-  var DOOR = /[?&]status=1/.test(location.search);      // 확인하는 동안만: 주소에 ?status=1 이 있을 때 단추가 보여요
-  function hud(show) { show = show && DOOR; document.getElementById("btn-status").style.display = show ? "" : "none"; }
-  function button(o, cls, size) { if (!DOOR) return document.createElement("i"); return GB.ui.rb("card", "상태", function () { GB.sfx.play("tap"); var q = o ? o() : {}; if (q) open(q.k, q); }, cls || "sq", size || 25); }
+  function hud(show) { document.getElementById("btn-status").style.display = show ? "" : "none"; }
+  function button(o, cls, size) { return GB.ui.rb("card", "상태", function () { GB.sfx.play("tap"); var q = o ? o() : {}; if (q) open(q.k, q); }, cls || "sq", size || 25); }
   window.addEventListener("DOMContentLoaded", function () { var b = document.getElementById("btn-status"); b.insertBefore(GB.icon("card", 25), b.firstChild); b.addEventListener("click", function () { GB.sfx.play("tap"); open(null, GB.shopApi && GB.currentName === "shop" ? { doing: GB.shopApi.doing() } : {}); }); });
   return { open: open, isOpen: function () { return !!box; }, close: function () { if (box) box.close(); }, hud: hud, button: button, people: people, _debug: function () { return { who: who, tab: tab, el: el, sums: sums, set: function (k, t) { who = k || who; tab = t || tab; fill(); } }; } };
 })();

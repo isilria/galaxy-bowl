@@ -1055,7 +1055,7 @@ GB.makeShop = function (show) {      // show: 시작 화면 뒤에서 저절로 
   }
   // 상태창에 나오는 '지금 하는 일' { 이름: 글 }
   function doings() {
-    var o = {}; if (rt) rt.workers.forEach(function (wk) { o[wk.key] = rt.phase !== "open" ? "영업 준비" : wk.cooking ? wk.cooking.map(function (t) { return t.dish.name; }).join(", ") + " 만드는 중" : wk.carry ? "나르는 중" : wk.path.length ? "가는 중" : "일감을 기다리는 중"; }); return o;
+    var o = {}; if (rt) rt.workers.forEach(function (wk) { o[wk.key] = rt.phase !== "open" ? "영업 준비" : wk.cooking ? wk.cooking.map(function (t) { return t.dish.name; }).join(", ") + " 만드는 중" : wk.carry ? "나르는 중" : wk.path.length ? "걸어가는 중" : "일감을 기다리는 중"; }); return o;
   }
   function statsText() {
     var s = GB.state.get();
