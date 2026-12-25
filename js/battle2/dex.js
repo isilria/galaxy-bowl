@@ -103,8 +103,22 @@ GB.b2dex = (function () {
     gear_heat_pistol:  { w: "pistol", kind: "blunt", gun: true, re: "fire", scar: "burn", text: "3칸 총 · 공격 +2 · 불 기술 +20% · 불로 잡은 재료는 ★1" },
     gear_cryo_rifle:   { w: "cryo", kind: "blunt", gun: true, el: "water", re: "ice", scar: "ice", text: "4칸 총 · 공격 +2 · 맞은 적은 걸음 −1칸" },
     gear_sniper_rifle: { name: "광선 저격총", slot: "w", cost: 320, atk: 3, rng: 8, min: 5, crit: 0.1, w: "sniper", gun: true, el: "none", kind: "blunt", scar: "burn", text: "5~8칸 총 · 공격 +3 · 치명타 +10% · 4칸 안은 못 쏴요" },
+    /* 새 무기 열 가지 (사용자 12-24 23:37 "갈래마다 더, 검 모양 낫 모양도", 12-25 08:34 "다 넣고 활은 화살이 포물선으로, 장애물에 방해를 덜 받게"). 이름과 숫자는 우리가 정한 것
+       multi 한꺼번에 맞는 칸: arc 앞 세 칸 · fan 맞은 이와 양옆 · pierce 앞 두 칸 · burst 다섯 칸 (R.splashCells) · lob 포물선으로 날아가 바위와 상자를 넘어요 · tame 빗나가도 나무와 통을 안 건드려요
+       parry 바로 옆 몬스터가 나를 맞힐 확률을 깎음 · acc 명중 · stab 옆과 뒤에서 치명타 · drain 준 피해만큼 회복 · close 바로 옆에서 쏴도 안 약해짐 · din 쏠 때마다 소란 · sap 행동력 (한 칸 0.5) */
+    gear_beam_longsword: { name: "광선 장검", slot: "w", cost: 260, atk: 3, rng: 1, w: "longsword", el: "none", kind: "slash", parry: 0.15, text: "바로 옆 1칸 · 공격 +3 · 바로 옆 몬스터의 공격이 15% 덜 맞아요" },
+    gear_beam_scythe:  { name: "광선 낫", slot: "w", cost: 280, atk: 2, rng: 1, w: "scythe", el: "none", kind: "slash", multi: "arc", acc: -0.1, pick: 1, text: "앞 세 칸을 한꺼번에 · 공격 +2 · 열매를 하나 더 따요 · 명중 −10%" },
+    gear_beam_dagger:  { name: "광선 단검", slot: "w", cost: 210, atk: 1, rng: 1, w: "dagger", el: "none", kind: "slash", stab: 0.3, sap: 0.5, text: "바로 옆 1칸 · 공격 +1 · 옆이나 뒤에서 치면 치명타 +30% · 행동력 +0.5" },
+    gear_beam_spear:   { name: "광선 창", slot: "w", cost: 250, atk: 2, rng: 2, w: "spear", el: "none", kind: "slash", shape: "line", multi: "pierce", text: "앞으로 곧게 2칸을 꿰뚫어 둘 다 맞아요 · 공격 +2 · 비스듬한 칸은 못 쳐요" },
+    gear_beam_hammer:  { name: "광선 망치", slot: "w", cost: 300, atk: 5, rng: 1, w: "hammer", el: "none", kind: "blunt", crack: true, sap: -0.5, text: "바로 옆 1칸 · 공격 +5 · 껍데기와 집게를 뚫어요 · 무거워서 행동력 −0.5" },
+    gear_beam_shotgun: { name: "광선 산탄총", slot: "w", cost: 280, atk: 2, rng: 3, w: "shotgun", el: "none", kind: "blunt", gun: true, scar: "burn", multi: "fan", close: true, text: "3칸 총 · 공격 +2 · 맞은 적의 양옆까지 맞아요 · 바로 옆에서 쏴도 안 약해져요" },
+    gear_beam_rapid:   { name: "광선 연발총", slot: "w", cost: 300, atk: 2, rng: 5, w: "rapid", el: "none", kind: "blunt", gun: true, scar: "burn", hits: 3, part: 0.42, text: "5칸 총 · 공격 +2 · 약한 총알을 세 발 쏴요 · 빗나간 총알도 많아서 나무가 잘 타요" },
+    gear_wind_bow:     { name: "바람 활", slot: "w", cost: 320, atk: 2, rng: 7, min: 2, w: "bow", el: "wind", kind: "slash", gun: true, lob: true, tame: true, text: "2~7칸 활 · 공격 +2 · 바람 속성 · 화살이 포물선으로 날아 바위와 상자를 넘어요 · 뒤에서 잡으면 ★★★" },
+    gear_beam_launcher: { name: "광선 유탄포", slot: "w", cost: 380, atk: 2, rng: 6, min: 3, w: "launcher", el: "earth", kind: "blunt", gun: true, lob: true, multi: "burst", part: 0.85, ap: 3, din: 1, text: "3~6칸 포 · 공격 +2 · 땅 속성 · 다섯 칸을 한꺼번에 · 바위를 넘겨 쏴요 · 행동력 3 · 소란 +1" },
+    gear_shadow_gun:   { name: "그림자총", slot: "w", cost: 340, atk: 1, rng: 5, w: "shadow", el: "dark", kind: "blunt", gun: true, scar: "burn", drain: 0.3, text: "5칸 총 · 공격 +1 · 어둠 속성 · 준 피해의 30%만큼 내 체력을 채워요" },
   }, GEAR = {};
-  ["gear_laser_sword", "gear_beam_whip", "gear_beam_knuckle", "gear_heat_pistol", "gear_cryo_rifle", "gear_sniper_rifle"].forEach(function (k) { GEAR[k] = o(D.GEAR[k], ARMS[k]); }); Object.keys(D.GEAR).forEach(function (k) { if (!GEAR[k]) GEAR[k] = D.GEAR[k]; });
+  var ORDER = ["gear_laser_sword", "gear_beam_longsword", "gear_beam_scythe", "gear_beam_dagger", "gear_beam_spear", "gear_beam_whip", "gear_beam_knuckle", "gear_beam_hammer", "gear_heat_pistol", "gear_cryo_rifle", "gear_beam_shotgun", "gear_beam_rapid", "gear_shadow_gun", "gear_wind_bow", "gear_beam_launcher", "gear_sniper_rifle"];
+  ORDER.forEach(function (k) { GEAR[k] = o(D.GEAR[k], ARMS[k]); }); Object.keys(D.GEAR).forEach(function (k) { if (!GEAR[k]) GEAR[k] = D.GEAR[k]; });
   HERO.owner.w = HERO.nari.w = "blade"; HERO.rock.w = "fist"; HERO.ciel.w = "frost"; HERO.ciel.gun = true; HERO.ciel.scar = "ice"; HERO.ciel.re = null;
-  return o(D, { TRAIT_RACE: o(D.TRAIT_RACE, { lumina: { name: "빛의 몸", text: "파티에 있으면 무리를 다 잡았을 때 잃은 체력을 15% 대신 30% 되찾아요." } }), EL: EL, STAT: STAT, aff: aff, weakTo: weakTo, resists: resists, STRONG: STRONG, SOFT: SOFT, HERO: HERO, SKILL: SKILL, MON: MON, ARMS: Object.keys(ARMS), WEEK_HP: WEEK_HP, GEAR: GEAR });
+  return o(D, { TRAIT_RACE: o(D.TRAIT_RACE, { lumina: { name: "빛의 몸", text: "파티에 있으면 무리를 다 잡았을 때 잃은 체력을 15% 대신 30% 되찾아요." } }), EL: EL, STAT: STAT, aff: aff, weakTo: weakTo, resists: resists, STRONG: STRONG, SOFT: SOFT, HERO: HERO, SKILL: SKILL, MON: MON, ARMS: ORDER, WEEK_HP: WEEK_HP, GEAR: GEAR });
 })();

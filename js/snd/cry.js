@@ -1,4 +1,4 @@
-/* 전투의 기합과 신음, 몬스터 소리 (0.8.44, 인계서 0-61)
+/* 전투의 기합과 신음, 몬스터 소리 (0.8.45, 인계서 0-62)
    사용자 맥에서 Stable Audio 3 로 뽑고 사용자가 들어 본 64개예요. tools/cry-pack.py 가 한 파일(assets/snd/cry.mp3)로 묶었어요
    - 이름은 cry_<누구>_<무엇>: a 공격, m 마법, h 맞음, k 쓰러짐. 우리 편은 동작마다 셋을 번갈아, 몬스터는 a 와 h 하나씩(높낮이를 조금씩 달리해요)
    - 원정 준비나 전투 화면에 들어갈 때 한 번 받아요. 받기 전이나 못 받았을 때 우리 편은 조용하고, 몬스터는 빚은 울음(js/snd/battle.js 의 v_)이 나요
@@ -16,7 +16,7 @@ GB.sndCry = (function () {
   function build() {
     N = {}; Object.keys(MAP).forEach(function (k) {
       var L = MAP[k], w = k.split("_"), hero = HERO[w[0]], a = w[1], one = L.length < 2, lead = LEAD[a] || 0, len = 0; L.forEach(function (q) { len = Math.max(len, q[1] / R); });
-      N["cry_" + k] = { n: one ? 3 : L.length, gap: GAP[a], len: len + lead, cry: 1, gen: function (v) { return K.fin(clip(L[v % L.length], one ? RATE[v % 3] : 1, lead), (hero ? DB : MDB)[a]); } };
+      N["cry_" + k] = { n: one ? 3 : L.length, gap: GAP[a], len: len + lead, cry: 1, gen: function (v) { return K.fin(clip(L[v % L.length], one ? RATE[v % 3] : 1, lead), (hero ? DB : MDB)[a], 0.4); } };
     });
     GB.sfx.add(N); GB.sfx.warm(Object.keys(N).filter(function (k) { return N[k].len <= 0.6; }));
   }

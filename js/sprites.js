@@ -54,8 +54,24 @@ GB.spr = (function () {
   var HERO = { owner: 1, nari: 1, rock: 1, ciel: 1 };
   var AT = { hero: [0.16, 0.32, 0.43, 0.5, 0.6, 0.76, 0.9], mon: [0.12, 0.26, 0.36, 0.42, 0.5, 0.62, 0.78, 0.92] }, HIT = { hero: 0.5, mon: 0.42 };
   function near(a, t) { var b = 0; a.forEach(function (q, i) { if (Math.abs(q - t) < Math.abs(a[b] - t)) b = i; }); return b; }
-  var hand = {}, KIND = { gear_laser_sword: "sword", gear_beam_whip: "whip", gear_beam_knuckle: "knuckle", gear_heat_pistol: "pistol", gear_cryo_rifle: "cryo", gear_sniper_rifle: "sniper" };      // 새 전투: 손이 화면 어디 있나 (총구 불꽃과 채찍이 거기서 나와요)
-  function gunOf(who, w) { return w ? /pistol|rifle/.test(w) : who === "ciel"; }
+  var hand = {}, KIND = { gear_laser_sword: "sword", gear_beam_whip: "whip", gear_beam_knuckle: "knuckle", gear_heat_pistol: "pistol", gear_cryo_rifle: "cryo", gear_sniper_rifle: "sniper",
+    gear_beam_longsword: "longsword", gear_beam_scythe: "scythe", gear_beam_dagger: "dagger", gear_beam_spear: "spear", gear_beam_hammer: "hammer", gear_beam_shotgun: "shotgun", gear_beam_rapid: "rapid", gear_wind_bow: "bow", gear_beam_launcher: "launcher", gear_shadow_gun: "shadow" };      // 새 전투: 손이 화면 어디 있나 (총구 불꽃과 채찍이 거기서 나와요)
+  var GUN = /^(pistol|cryo|sniper|frost|shotgun|rapid|bow|launcher|shadow)$/, mir = 1;      // mir = 그림이 좌우로 뒤집혔나 (낫 날이 휘두르는 쪽을 보게)
+  function gunOf(who, w) { return w ? GUN.test(KIND[w] || "") : who === "ciel"; }
+  /* 새 무기 열 가지는 3D로 빚은 그림 한 장(assets/spr/arms.webp, 자리는 js/battle2/arms-art.js). 돌려 놓은 좌표에서 손을 (0, 0)으로 그려요. grow = 빛 날이 뻗어 나온 만큼 */
+  var arms = null, armWait = [];
+  function armsImg() { if (!arms) { arms = { ok: false, img: null }; var im = new Image(); im.onload = function () { arms.img = im; arms.ok = true; armWait.splice(0).forEach(function (f) { f(); }); if (GB.stage) GB.stage.requestDraw(); }; im.src = GB.config.assetDir + "spr/arms.webp?v=" + GB.armsArt.v; } return arms.ok ? arms.img : null; }
+  function whenArms(f) { if (!GB.armsArt || armsImg()) return; armWait.push(f); }
+  /* 목록 그림: 네모 s 안에 비스듬히. 가운데가 (0, 0) */
+  function armIcon(c, st, s) {
+    if (!armsImg()) return false; var A = GB.armsArt.a[st], x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, q = st === "bow" ? -0.35 : st === "scythe" ? -0.5 : /^(longsword|dagger|spear|hammer)$/.test(st) ? -0.785 : -0.42, C = Math.cos(q), S = Math.sin(q), pad = 20;
+    Object.keys(A).forEach(function (l) { var m = A[l], g = l === "s" ? 0 : pad; [[m[4] + g, m[5] + g], [m[4] + m[2] - g, m[5] + g], [m[4] + g, m[5] + m[3] - g], [m[4] + m[2] - g, m[5] + m[3] - g]].forEach(function (p) { var X = p[0] * C - p[1] * S, Y = p[0] * S + p[1] * C; x0 = Math.min(x0, X); x1 = Math.max(x1, X); y0 = Math.min(y0, Y); y1 = Math.max(y1, Y); }); });
+    var k = Math.min(1.05 * s / Math.max(x1 - x0, y1 - y0), s / 150 * 1.3); c.save(); c.translate(-(x0 + x1) / 2 * k, -(y0 + y1) / 2 * k); c.rotate(q); armPic(c, st, k * GB.armsArt.u, 1); c.restore(); return true;
+  }
+  function armPic(c, st, u, grow, shot) {
+    var A = GB.armsArt && GB.armsArt.a[st], im = A && armsImg(); if (!im) return false; var k = u / GB.armsArt.u; c.imageSmoothingQuality = "high";
+    ["b", "s", "a"].forEach(function (l) { var m = A[l]; if (!m || l === "a" && shot) return; c.save(); if (l === "b" && grow < 1 && st !== "bow") { var x0 = st === "longsword" || st === "dagger" ? 0.13 * u : st === "hammer" ? 0.74 * u : 0.78 * u; c.translate(x0, 0); c.scale(grow, st === "longsword" || st === "dagger" ? 0.6 + 0.4 * grow : grow); c.translate(-x0, 0); } c.drawImage(im, m[0], m[1], m[2], m[3], m[4] * k, m[5] * k, m[2] * k, m[3] * k); c.restore(); }); return true;
+  }
   /* act = { k: m 이동 · a 공격 · h 맞음 · t 기술 · j 신남 · spore · curl, p 0~1, el } */
   function battle(ctx, u, x, y, s, t, o) {
     var who = u.key, hero = !u.side && HERO[who]; if (u.side ? who in HERO : !hero) return false;
@@ -96,7 +112,7 @@ GB.spr = (function () {
       if (o.sleep) sy = 1 + 0.02 * Math.sin(t * 1.7);
     }
     var hold = hero && !o.bare && !still && !(who === "rock" && !w) && !a.bare;
-    function wpn(c, m, k) { var up = a.k === "t" || a.k === "j", bx = m[8], by = m[9]; if (/^[rm]/.test(f) && set === "b" && v !== "s" && !gunOf(who, w)) { bx = v === "d" ? -0.5 : 0.5; by = -0.8; } if (a.k === "p" && a.pose !== "snipe") { var ga = POSEA[a.pose] || POSEA.sword; ga = ga[v === "ne" ? 1 : 0]; if (a.pose === "magic" && gunOf(who, w)) ga = -1.57; bx = Math.cos(ga); by = Math.sin(ga); } else if (a.aim != null && KIND[w] !== "whip" && KIND[w] !== "knuckle") { bx = Math.cos(a.aim) * (flip ? -1 : 1); by = Math.sin(a.aim); } droop = tired ? (v === "ne" ? 0.2 : 0.62) : 0; held(c, who, w, m[6] * k, m[7] * k, up ? -0.3 : bx, up ? -0.95 : by, 100 * k, a.k === "a" || a.k === "p" ? a : null); droop = 0; if (base0) mark(c, base0, u.uid, t); }      // 두 팔을 들 때와 우리를 보고 설 때는 날이 보이게 위로
+    function wpn(c, m, k) { var up = a.k === "t" || a.k === "j", bx = m[8], by = m[9]; if (/^[rm]/.test(f) && set === "b" && v !== "s" && !gunOf(who, w)) { bx = v === "d" ? -0.5 : 0.5; by = -0.8; } if (a.k === "p" && a.pose !== "snipe") { var ga = POSEA[a.pose] || POSEA.sword; ga = ga[v === "ne" ? 1 : 0]; if (a.pose === "magic" && gunOf(who, w)) ga = -1.57; bx = Math.cos(ga); by = Math.sin(ga); } else if (a.aim != null && KIND[w] !== "whip" && KIND[w] !== "knuckle") { bx = Math.cos(a.aim) * (flip ? -1 : 1); by = Math.sin(a.aim); } droop = tired ? (v === "ne" ? 0.2 : 0.62) : 0; mir = flip ? -1 : 1; held(c, who, w, m[6] * k, m[7] * k, up ? -0.3 : bx, up ? -0.95 : by, 100 * k, a.k === "a" || a.k === "p" ? a : null); droop = 0; if (base0) mark(c, base0, u.uid, t); }      // 두 팔을 들 때와 우리를 보고 설 때는 날이 보이게 위로
     var base0 = GB.b2data && (a.k === "a" || a.k === "p") && u.uid && ctx.getTransform ? ctx.getTransform() : null;
     var ok = draw(ctx, art, set, f, x, y, s * 0.58, { flip: flip, sy: sy, flash: o.flash,
       back: a.k === "p" && !hold ? function (c, m, k) { if (base0) { tip.x = end.x = m[6] * k; tip.y = end.y = m[7] * k; mark(c, base0, u.uid, t); } } : hold && function (c, m, k) { if (m.length > 9 && m[10]) wpn(c, m, k); }, front: hold && function (c, m, k) { if (m.length > 9 && !m[10]) wpn(c, m, k); } });
@@ -139,11 +155,14 @@ GB.spr = (function () {
   /* 새 전투의 손에 든 무기: 광선검 날을 1.6배쯤 길게, 무기 여섯이 멀리서도 달라 보이게. tip = 총구나 손잡이 끝 자리 */
   var droop = 0;                            // 지쳤을 때 날을 아래로 늘어뜨리는 각도
   function held2(c, who, id, x, y, dx, dy, u, act) {
-    var n = Math.hypot(dx, dy) || 1, st = KIND[id] || (who === "ciel" ? "frost" : "blade"), gun = /pistol|cryo|sniper|frost/.test(st), a = Math.atan2(dy, dx), lw = u * 0.03, L; if (!act && !gun && st !== "knuckle" && dy > -0.94) a = droop || -0.86;       // 서 있거나 걸을 때는 날을 비스듬히 위로 (두 팔을 들 때만 곧게)
+    var n = Math.hypot(dx, dy) || 1, st = KIND[id] || (who === "ciel" ? "frost" : "blade"), gun = GUN.test(st), a = Math.atan2(dy, dx), lw = u * 0.03, L; if (!act && !gun && st !== "knuckle" && dy > -0.94)  a = droop || -0.86; if (!act && gun && GB.armsArt && GB.armsArt.a[st] && dy > -0.94) a = droop ? 0.9 : st === "bow" ? -0.12 : -0.3;       // 서 있거나 걸을 때는 날을 비스듬히 위로 (두 팔을 들 때만 곧게)
     c.save(); c.translate(x, y); c.rotate(a); c.lineCap = c.lineJoin = "round"; tip.x = end.x = x; tip.y = end.y = y; var po = act && act.k === "p", grow = po ? 0.3 + 0.7 * Math.min(1, Math.max(0, act.p - 0.1) / 0.22) : 1;      // 포즈를 잡을 때 날이 지잉 뻗어 나와요
     function box(x0, y0, w, h, r, col) { GB.assets.roundRect(c, x0, y0, w, h, r); c.fillStyle = col; c.fill(); c.lineWidth = lw; c.strokeStyle = INK; c.stroke(); }
     function ray(col, w, pth) { [[2.3, col, 0.36], [1, INK, 1, lw * 1.6], [1, col, 1], [0.45, "#ffffff", 1]].forEach(function (q) { c.save(); c.globalAlpha *= q[2]; pth(); c.lineWidth = w * q[0] + (q[3] || 0); c.strokeStyle = q[1]; c.stroke(); c.restore(); }); }
-    if (gun) {
+    if (GB.armsArt && GB.armsArt.a[st]) {      // 새 무기: 3D 그림(쏘고 나면 활에 화살이 없어요). 총은 거꾸로 안 서게, 낫은 날이 휘두르는 쪽을 보게
+      var E = { longsword: 1.42, scythe: 0.95, dagger: 0.78, spear: 1.46, hammer: 0.9, shotgun: 0.72, rapid: 0.62, bow: 0.46, launcher: 0.58, shadow: 0.52 }[st], ez = { shotgun: 0.085, rapid: 0.115, launcher: 0.13, shadow: 0.11 }[st] || 0, gs = gun ? (Math.cos(a) < 0 ? -1 : 1) : st === "scythe" || st === "dagger" ? (act && (act.k === "a" || act.k === "p") ? -(act.up || 1) * mir : 1) : 1;
+      c.scale(1, gs); armPic(c, st, u, grow, act && act.k === "a" && act.p > act.f); tip.x = end.x = Math.cos(a) * E * u + Math.sin(a) * ez * u * gs + x; tip.y = end.y = Math.sin(a) * E * u - Math.cos(a) * ez * u * gs + y; if (!gun) { tip.x = Math.cos(a) * u * 0.12 + x; tip.y = Math.sin(a) * u * 0.12 + y; }
+    } else if (gun) {
       var sg = Math.cos(a) < 0 ? -1 : 1; c.scale(1, sg); L = { pistol: 0.42, frost: 0.36, cryo: 0.7, sniper: 1.02 }[st] * Math.max(0.72, n) * u;
       if (st === "pistol") { box(-u * 0.03, -u * 0.02, u * 0.1, u * 0.16, u * 0.03, "#5b6478"); box(-u * 0.07, -u * 0.12, L * 0.8, u * 0.16, u * 0.04, "#e9724c"); box(L * 0.62, -u * 0.09, L * 0.38, u * 0.1, u * 0.025, "#ffe08a"); }
       else if (st === "frost") { box(-u * 0.03, -u * 0.02, u * 0.09, u * 0.14, u * 0.03, "#5b6478"); box(-u * 0.06, -u * 0.1, L * 0.85, u * 0.14, u * 0.05, "#8fd9ff"); box(L * 0.68, -u * 0.075, L * 0.32, u * 0.09, u * 0.03, "#ffffff"); }
@@ -187,5 +206,5 @@ GB.spr = (function () {
     if (group === "hunt" && s && s.exp && s.exp.rooms) s.exp.rooms.forEach(function (r) { (r.mons || []).forEach(function (m) { load(m.k || m, "b"); }); });
     if (group === "station") load("owner", "b");
   }
-  return { forget: forget, need: need, trim: trim, dressed: dressed, hand: hand, has: has, load: load, ready: ready, waiting: waiting, draw: draw, frame: frame, dirOf: dirOf, side: side, SCALE: SCALE, battle: battle, held: held, monFace: monFace, preload: preload, faceSet: faceSet, hasFace: function (k) { return !!FACE[k]; } };
+  return { forget: forget, need: need, trim: trim, dressed: dressed, hand: hand, armPic: armPic, armIcon: armIcon, whenArms: whenArms, armKind: KIND, has: has, load: load, ready: ready, waiting: waiting, draw: draw, frame: frame, dirOf: dirOf, side: side, SCALE: SCALE, battle: battle, held: held, monFace: monFace, preload: preload, faceSet: faceSet, hasFace: function (k) { return !!FACE[k]; } };
 })();

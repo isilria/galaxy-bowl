@@ -292,7 +292,7 @@ GB.sfx = (function () {
   function crowd(q) {
     var now = performance.now(), n, f; act = act.filter(function (a) { return a.end > now; }); n = act.length; f = act.filter(function (a) { return now - a.at < 140; }).length;
     if (q && q.lo && (n >= 6 || f >= 3)) return 0;
-    if (q && q.cry) return f < 3 ? 1 : 0.8;      // 기합과 신음(js/snd/cry.js)은 무기 소리에 안 묻히게
+    if (q && q.cry) return f < 2 ? 1 : f < 4 ? 0.85 : 0.7;      // 기합과 신음(js/snd/cry.js)은 무기 소리에 안 묻히게
     return f < 1 ? 1 : f < 2 ? 0.8 : f < 4 ? 0.64 : 0.5;
   }
   // 한 소리마다 크기 조절을 따로 둬요 (하나로 쓰면 여린 소리가 앞에 울리던 소리까지 줄여요)

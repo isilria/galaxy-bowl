@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""기합, 신음, 몬스터 소리 견본 64개를 게임용 한 파일로 묶기 (0.8.44, 인계서 0-61)
+"""기합, 신음, 몬스터 소리 견본 64개를 게임용 한 파일로 묶기 (0.8.45, 인계서 0-62)
    python3 tools/cry-pack.py <견본 폴더> : assets/snd/cry.mp3 를 만들고 js/snd/cry.js 의 MAP 줄을 고쳐요. ffmpeg 와 numpy 필요
    견본 폴더에는 56.mp3 ~ 71.mp3, 72a.mp3 ~ 87c.mp3 가 있어요 (채널 파일 galaxy-bowl-assets/mac-sounds/battle-voices-1225)
    여기서는 앞뒤의 조용한 데만 잘라요. 크기는 js/snd/cry.js 가 맞춰요. 번호를 빼려면 SKIP 에 적고 다시 돌려요"""
