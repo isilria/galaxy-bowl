@@ -8,7 +8,7 @@
    GB.bgm.play("eve-waltz") · stop() · fade(ms, 끝나면) · fetch(이름) 미리 받기 · level(0~1) · seek(초) */
 GB.bgm = (function () {
   // 이름, 한 바퀴(초). tools/music/render.py 가 알려 주는 값
-  var LOOP = { "title": 146.765, "day": 67.197, "market": 83.570, "tools": 62.220, "gear": 73.040, "potion": 89.800, "hire": 73.870, "battle": 87.270, "report": 83.175, "evening": 71.955, "late": 66.660, "evening-xmas": 64.105, "title-xmas": 130.754 };
+  var LOOP = { "title": 146.765, "day": 67.197, "market": 83.570, "tools": 62.220, "gear": 73.040, "potion": 89.800, "hire": 73.870, "battle": 87.270, "report": 83.175, "evening": 71.955, "late": 66.660, "evening-xmas": 64.105, "title-xmas": 130.754, "sg-waltz": 84.371, "sg-dance": 82.300, "sg-night": 79.928 };
   var ONCE = /^sg-/, api;      // 되풀이하지 않고 끝까지 한 번만 트는 곡. 다 끝나면 GB.bgm.over(이름) 을 불러요 (js/bgm-scene.js 가 다음 곡으로)
   var DIR = "assets/bgm/", els = [], open = false, raw = {}, url = "", cur = null, on = 0, timer = null, kick = null, want = null, lv = 0.5, lag = 0.06, note = "", job = 0, moved = 0, got = {}, fading = 0, soft = null, tu = "", hu = "", pos = {}, used = [];
   function tag() { var a = document.createElement("audio"); a.preload = "auto"; a.setAttribute("playsinline", ""); a.setAttribute("x-webkit-airplay", "deny"); try { a.disableRemotePlayback = true; } catch (e) {} return a; }
