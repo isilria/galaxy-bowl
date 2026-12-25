@@ -3,7 +3,7 @@
    할 일은 그날 처음 볼 때 정해서 state.today.guide 에 저장해요 (하루 동안 안 바뀜) */
 GB.guide = (function () {
   function S() { return GB.state.get(); }
-  function net() { var T = S().today; return T.sales + T.tips - T.ingredient - T.fuel - T.ads - T.facility - T.gear - T.items; }   // 오늘 남긴 돈
+  function net() { var T = S().today; return T.sales + T.tips - T.ingredient - T.fuel - T.ads - T.facility - T.gear - T.items - (GB.sg ? GB.sg.cost(T) : 0); }   // 오늘 남긴 돈
 
   // 다음 갚는 날과 그날 필요한 돈 (빚 + 임대료 + 주급)
   function due() {

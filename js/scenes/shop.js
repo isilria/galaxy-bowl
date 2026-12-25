@@ -212,6 +212,7 @@ GB.makeShop = function (show) {      // show: 시작 화면 뒤에서 저절로 
     GB.state.takeFor(d);
     return d.name;
   }
+  function start() { if (GB.sg) GB.sg.ask(openShop); else openShop(); }      // 가끔 SG가 찾아와 먼저 물어요 (js/sg.js)
   function openShop() {
     var s = GB.state.get(), f = forecast();
     rt.phase = "open"; rt.t = 0; cam.zoom = 1; cam.panX = cam.panY = 0;      // 준비 때 밀어 둔 자리는 잊고 가운데서 시작
@@ -400,7 +401,7 @@ GB.makeShop = function (show) {      // show: 시작 화면 뒤에서 저절로 
     var tasteF = [0.55, 0.85, 1.1][t.taste], qualF = { 1: 0.8, 2: 1.0, 3: 1.3 }[t.stars] || 1;
     var priceF = t.rate <= 0.9 ? 1.08 : t.rate <= 1.05 ? 1.0 : t.rate <= 1.15 ? 0.92 : 0.82;
     var waitF = 1 - 0.35 * (1 - Math.max(0, g.patience) / g.patienceMax);
-    var j = GB.cookAmt.judge(t.dish.id, g.race, t.req, t.amt), sat = tasteF * qualF * priceF * waitF * j.f;      // 넣은 양과 부탁
+    var j = GB.cookAmt.judge(t.dish.id, g.race, t.req, t.amt), sat = tasteF * qualF * priceF * waitF * j.f * (GB.sg ? GB.sg.mul() : 1);      // 넣은 양과 부탁
     return { j: j, sat: sat };
   }
   function finishMeal(g) {
@@ -419,7 +420,7 @@ GB.makeShop = function (show) {      // show: 시작 화면 뒤에서 저절로 
     var band = sat >= 1.0 ? "good" : sat >= 0.75 ? "ok" : "bad";
     rep(g.race, band === "good" ? 2 : band === "ok" ? 0.5 : -1.5);
     var lines = D.REVIEW[g.race][band], rv = j.ok === false || band !== "bad" ? GB.cookAmt.review(g.race, t.req, j) : null; if (t.req) s.today[j.ok ? "reqOk" : "reqNo"] = (s.today[j.ok ? "reqOk" : "reqNo"] || 0) + 1;
-    s.today.reviews.push({ race: g.race, band: band, text: g.reg ? GB.reg.review(g.reg, band, t.stars) : GB.eve && t.burnt && band !== "good" && j.ok !== false ? GB.eve.review(g.race) : rv || lines[Math.floor(Math.random() * lines.length)], who: g.reg ? GB.reg.X[g.reg].name : undefined, dish: t.dish.name, stars: t.stars, sat: sat, taste: t.taste });
+    s.today.reviews.push({ race: g.race, band: band, text: g.reg ? GB.reg.review(g.reg, band, t.stars) : GB.eve && t.burnt && band !== "good" && j.ok !== false ? GB.eve.review(g.race) : rv || GB.sg && GB.sg.review(band) || lines[Math.floor(Math.random() * lines.length)], who: g.reg ? GB.reg.X[g.reg].name : undefined, dish: t.dish.name, stars: t.stars, sat: sat, taste: t.taste });
     g.sat = sat; g.ate = true;
     t.st = "done";
     floatText(g, "+" + GB.ui.won(t.price) + (tip ? "  팁 +" + GB.ui.won(tip) + (hand ? " (★손맛 " + GB.ui.won(hand) + ")" : mult > 1 ? " (×" + mult.toFixed(2).replace(/0$/, "") + ")" : "") : ""), tip ? "#ffe08a" : "#c4f5d3", hand ? 2.2 : 1.6);      // 손맛 팁이 있으면 연속 배수 자리에 (배수는 왼쪽 위에 늘 보여요)
@@ -1242,7 +1243,7 @@ GB.makeShop = function (show) {      // show: 시작 화면 뒤에서 저절로 
             : "주인님, 오늘 손님은 " + f.expect + "명쯤 올 것 같아요. 재료는 " + have + "접시 만들 만큼 있어요. 준비됐어요!" }),
           pantryBtn(have < f.expect),
         ]));
-        if (GB.reg) nodes.push(GB.reg.prepNote()); if (GB.eve) nodes.push(GB.eve.prepNote());
+        if (GB.reg) nodes.push(GB.reg.prepNote()); if (GB.eve) nodes.push(GB.eve.prepNote()); if (GB.sg && GB.sg.on()) nodes.push(ui.text("오늘은 SG가 구석에서 기타를 쳐 줘요."));
         nodes.push(ui.el("div", { class: "sec", text: "오늘 낼 수 있는 요리 (손님이 고르면 그때 만들어요)" }));
         nodes.push(menuChips());
         if (GB.state.menu().some(function (m) { return !GB.state.familiar(m.dish); }))
@@ -1255,9 +1256,9 @@ GB.makeShop = function (show) {      // show: 시작 화면 뒤에서 저절로 
         nodes.push(ui.el("div", { class: "sticky-bottom" }, [
           ui.button("영업 시작", function () {
             if (!GB.state.menu().some(function (m) { return GB.state.servings(D.DISH[m.dish]) > 0; })) {
-              ui.confirm("재료가 하나도 없어요", "지점장: 지금은 만들 수 있는 요리가 없어요. 그래도 문을 열까요? 손님이 그냥 돌아가실 거예요.", "그래도 열기", openShop); return;
+              ui.confirm("재료가 하나도 없어요", "지점장: 지금은 만들 수 있는 요리가 없어요. 그래도 문을 열까요? 손님이 그냥 돌아가실 거예요.", "그래도 열기", start); return;
             }
-            openShop();
+            start();
           }, "primary"),
           ui.button("준비 바꾸기 (가격 · 입간판 · 자리)", setupBalloon, "small"),
         ]));
@@ -1370,6 +1371,8 @@ GB.makeShop = function (show) {      // show: 시작 화면 뒤에서 저절로 
         Q.look.pots.forEach(function (q) { outer.push({ d: SX + SY + q[0] + q[1], f: function () { var p = at3(q[0], q[1]); GB.room.piece(ctx, "prop_pots", p.x, p.y, K3()); } }); });
         Q.look.posts.forEach(function (q) { inner.push({ d: SX + SY + q[0] + q[1] - 0.45, f: function () { var p = at3(q[0], q[1]); GB.room.piece(ctx, q[2], p.x, p.y, K3()); } }); });
       }
+      var sg = !show && rt.phase !== "prep" && GB.sg && GB.sg.on() && GB.sg.spot(Q.n);      // 기타 치는 SG (js/sg.js)
+      if (sg) inner.push({ d: SX + SY + sg.x + sg.y + 0.6, f: function () { var p = at3(sg.x + 0.5, sg.y + 0.5); GB.sg.draw(ctx, p.x, p.y, cam.tw, t, sg.f); } });
       var tree = r3 && GB.xmas && GB.xmas.spot(Q.n);      // 크리스마스 트리 (js/xmas.js)
       if (tree) outer.push({ d: SX + SY + tree[0] + tree[1], f: function () { var p = at3(tree[0], tree[1]); GB.xmas.tree(ctx, p.x, p.y, K3(), t); } });
       // 상 위: 먹는 중인 요리와 손님이 먹고 간 그릇. 우리 쪽으로 앉은 자리(se, sw)는 탁자보다 앞이라 탁자 다음에
@@ -1442,6 +1445,7 @@ GB.makeShop = function (show) {      // show: 시작 화면 뒤에서 저절로 
         if (tree) { var tp = at3(tree[0], tree[1]); GB.xmas.lights(ctx, tp.x, tp.y, K3(), t, 0.6); }
       }
       // 5) 머리 위 말풍선 (맨 위)
+      if (sg) { var sp3 = at3(sg.x + 0.5, sg.y + 0.5); GB.sg.notes(ctx, sp3.x, sp3.y, cam.tw, t, sg.f); }      // 가끔 떠오르는 음표. 말풍선보다 아래에
       var ords = [], says = [];
       rt.guests.forEach(function (g) {
         var seated = !g.path.length;

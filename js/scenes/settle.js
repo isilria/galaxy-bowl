@@ -15,6 +15,7 @@ GB.scenes.settle = (function () {
     if (dv) rows.push({ name: "배달시킨 재료", v: -dv });
     if (s.today.fuel) rows.push({ name: "원정 연료비", v: -s.today.fuel });
     if (s.today.ads) rows.push({ name: "입간판·광고", v: -s.today.ads });
+    if (GB.sg && GB.sg.cost(s.today)) rows.push({ name: "SG 기타 연주", v: -GB.sg.cost(s.today) });
     if (s.today.facility) rows.push({ name: "시설", v: -s.today.facility });
     if (s.today.gear) rows.push({ name: "장비", v: -s.today.gear });
     if (s.today.items) rows.push({ name: "물약·도구", v: -s.today.items });
@@ -56,7 +57,7 @@ GB.scenes.settle = (function () {
     s.today.gone = gone;
     s.today.paid = { bills: sum.bills, slips: sum.slips, debt: sum.debt, fee: sum.fee, due: sum.due, week: sum.week, paidDue: sum.paidDue, late: !!sum.late };
     var T = s.today, bill = function (f) { return sum.bills.filter(f).reduce(function (a, b) { return a + b.v; }, 0); };
-    s.hist = (s.hist || []).filter(function (h) { return h.d !== s.day; }).concat([{ d: s.day, inn: T.sales + T.tips, ing: T.ingredient, trip: T.fuel, etc: T.ads + T.facility, gear: T.gear + T.items, pay: bill(function (b) { return b.slip; }) + (T.fired || 0), rent: bill(function (b) { return !b.slip; }), debt: sum.paidDue + (T.extraPay || 0), cash: s.cash, repaid: s.repaid }]);
+    s.hist = (s.hist || []).filter(function (h) { return h.d !== s.day; }).concat([{ d: s.day, inn: T.sales + T.tips, ing: T.ingredient, trip: T.fuel, etc: T.ads + T.facility + (GB.sg ? GB.sg.cost(T) : 0), gear: T.gear + T.items, pay: bill(function (b) { return b.slip; }) + (T.fired || 0), rent: bill(function (b) { return !b.slip; }), debt: sum.paidDue + (T.extraPay || 0), cash: s.cash, repaid: s.repaid }]);
     s.settledDay = s.day;
     s.phase = "정산";
     GB.state.save();
@@ -87,6 +88,7 @@ GB.scenes.settle = (function () {
     if (sum.due) L.push(s.failed ? "그리고… 돈이 모자라서 빚 " + won(sum.due) + "을 못 갚았어요. 죄송해요, 주인님." : sum.late ? "돈이 모자라서 오늘 빚 " + won(sum.debt) + "을 못 갚았어요. 도크가 이번 한 번은 봐준대요. 다음 갚는 날에 연체료 " + won(R.lateFee) + "이 붙어요." : "그리고 빚 " + won(sum.debt) + "을 갚았어요." + (sum.fee ? " 연체료 " + won(sum.fee) + "도 냈어요." : "") + (s.repaid >= R.debtTotal ? " 빚을 모두 갚았어요!" : " 이제 " + won(R.debtTotal - s.repaid) + " 남았어요."));
     if (sum.week && sum.slips.length) L.push("직원 급여는 " + sum.slips.map(function (x) { return x.name + " " + won(x.sum); }).join(", ") + " 나갔어요. 명세서는 장부 '이번 주'에 있어요.");
     if (gone.length) L.push(GB.ui.josa(gone.join("·"), "이/가") + " 마음이 많이 지쳐서 가게를 떠났어요. 칭찬과 직원 식사를 챙겨 주시면 이런 일이 없을 거예요.");
+    if (GB.sg && GB.sg.cost(T)) L.push("SG 기타 소리에 손님들 얼굴이 환했어요. 연주비로 " + won(GB.sg.cost(T)) + " 드렸어요.");
     if (T.shipLate) L.push("시키신 재료는 문을 닫고 나서 왔어요. 제가 받아서 창고에 넣어 뒀어요.");
     var ev = GB.eve && GB.eve.report(T); if (ev) L.push(ev);
     var care = GB.state.hiredList().concat(["owner"]).filter(function (k) { return C.tired(k); })[0], blue = C.blue()[0];

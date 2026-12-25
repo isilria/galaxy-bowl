@@ -9,6 +9,7 @@
 GB.bgm = (function () {
   // 이름, 한 바퀴(초). tools/music/render.py 가 알려 주는 값
   var LOOP = { "title": 146.765, "day": 67.197, "market": 83.570, "tools": 62.220, "gear": 73.040, "potion": 89.800, "hire": 73.870, "battle": 87.270, "report": 83.175, "evening": 71.955, "late": 66.660, "evening-xmas": 64.105, "title-xmas": 130.754 };
+  var ONCE = /^sg-/, api;      // 되풀이하지 않고 끝까지 한 번만 트는 곡. 다 끝나면 GB.bgm.over(이름) 을 불러요 (js/bgm-scene.js 가 다음 곡으로)
   var DIR = "assets/bgm/", els = [], open = false, raw = {}, url = "", cur = null, on = 0, timer = null, kick = null, want = null, lv = 0.5, lag = 0.06, note = "", job = 0, moved = 0, got = {}, fading = 0, soft = null, tu = "", hu = "", pos = {}, used = [];
   function tag() { var a = document.createElement("audio"); a.preload = "auto"; a.setAttribute("playsinline", ""); a.setAttribute("x-webkit-airplay", "deny"); try { a.disableRemotePlayback = true; } catch (e) {} return a; }
   function quiet() { var b = new Uint8Array(844), v = new DataView(b.buffer); [[0, 0x52494646], [8, 0x57415645], [12, 0x666d7420], [36, 0x64617461]].forEach(function (q) { v.setUint32(q[0], q[1]); }); v.setUint32(4, 836, true); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 8000, true); v.setUint32(28, 16000, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); v.setUint32(40, 800, true); return URL.createObjectURL(new Blob([b], { type: "audio/wav" })); }
@@ -57,7 +58,7 @@ GB.bgm = (function () {
   }
   function load(a) { a.src = url; try { a.load(); } catch (e) {} }
   function swap() { kick = null; if (!cur || document.hidden) return; var b = els[1 - on]; on = 1 - on; start(b, 0, true); moved++; var old = els[1 - on]; setTimeout(function () { if (cur && els[1 - on] === old) { old.pause(); if (old.src !== url) load(old); try { old.currentTime = 0; } catch (e) {} } }, 5500); }
-  function tick() { if (!cur || kick || document.hidden) return; var a = els[on], left = LOOP[cur] - a.currentTime; if (!a.paused && left < 0.6) kick = setTimeout(swap, Math.max(0, (left - lag) * 1000)); }
+  function tick() { if (!cur || kick || document.hidden) return; var a = els[on], left = LOOP[cur] - a.currentTime, n = cur; if (ONCE.test(n)) { if (a.ended) { stop(); delete pos[n]; if (api.over) api.over(n); } return; } if (!a.paused && left < 0.6) kick = setTimeout(swap, Math.max(0, (left - lag) * 1000)); }
   function begin(name, t, soft) {
     cur = name; make(name); els.forEach(function (a) { a.pause(); }); load(els[1]);
     if (soft) { if (hu) URL.revokeObjectURL(hu); hu = URL.createObjectURL(new Blob([head(raw[name], steps(), t, 0.9)], { type: "audio/mpeg" })); els[0].src = hu; try { els[0].load(); } catch (e) {} } else load(els[0]);
@@ -92,11 +93,11 @@ GB.bgm = (function () {
   // 다른 앱에 가면 멈추고, 돌아오면 멈춘 자리부터
   function away() {
     if (!cur) return;
-    if (document.hidden) { clearTimeout(kick); kick = null; els.forEach(function (a) { a.pause(); }); } else start(els[on], els[on].currentTime);
+    if (document.hidden) { clearTimeout(kick); kick = null; els.forEach(function (a) { a.pause(); }); } else if (!els[on].ended) start(els[on], els[on].currentTime);
   }
   document.addEventListener("visibilitychange", away); window.addEventListener("pagehide", function () { els.forEach(function (a) { a.pause(); }); });
-  document.addEventListener("click", function () { if (cur && !document.hidden && els[on].paused && !kick) { open = true; start(els[on], els[on].currentTime); } }, true);      // 못 살아났으면 누를 때 다시
-  return { play: play, stop: function () { keep(); stop(); }, level: level, fade: fade, unlock: unlock, fetch: function (n, no) { if (LOOP[n]) get(n).catch(no || function () {}); }, has: function (n) { return !!LOOP[n]; }, ready: function (n) { return !!raw[n]; }, open: function () { return open; }, want: function () { return want; }, fading: function () { return !!fading; }, names: function () { return Object.keys(LOOP); }, loop: function (n) { return LOOP[n]; },
+  document.addEventListener("click", function () { if (cur && !document.hidden && els[on].paused && !els[on].ended && !kick) { open = true; start(els[on], els[on].currentTime); } }, true);      // 못 살아났으면 누를 때 다시
+  return api = { play: play, over: null, stop: function () { keep(); stop(); }, level: level, fade: fade, unlock: unlock, fetch: function (n, no) { if (LOOP[n]) get(n).catch(no || function () {}); }, has: function (n) { return !!LOOP[n]; }, ready: function (n) { return !!raw[n]; }, open: function () { return open; }, want: function () { return want; }, fading: function () { return !!fading; }, names: function () { return Object.keys(LOOP); }, loop: function (n) { return LOOP[n]; },
     seek: function (t) { if (cur) { clearTimeout(kick); kick = null; els[1 - on].pause(); start(els[on], Math.max(0, t)); } },
     now: function () { return cur ? { name: cur, t: els[on].currentTime, loop: LOOP[cur], round: moved, going: !els[on].paused } : null; },
     status: function () { return { open: open, lag: +lag.toFixed(3), note: note, want: want }; }, _gain: gain, _tail: tail, _head: head, _raw: function () { return Object.keys(raw); }, _els: function () { return els; } };

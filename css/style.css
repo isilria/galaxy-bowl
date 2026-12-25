@@ -357,3 +357,13 @@ button { font-family: inherit; color: inherit; margin: 0; cursor: pointer; }
 .pan-q { min-width: 30px; text-align: center; font-size: 18px; } .pan-q.on { color: #b3380c; } .pan-boss { display: flex; align-items: center; gap: 10px; padding: 8px 11px; border-radius: 13px; background: #ffeedd; border: 2px solid #ee8a3c; font-size: 15px; font-weight: 700; line-height: 1.4; flex: 0 0 auto; } .pan-boss .btn { flex: 0 0 auto; }
 .pan-bill { display: flex; flex-direction: column; font-size: 15px; font-weight: 700; line-height: 1.35; white-space: nowrap; } .pan-sub2 { font-size: 15px; font-weight: 700; padding: 2px 4px; }
 .short .pan-boss { flex-wrap: wrap; padding: 6px 9px; gap: 6px; } .short .pan-boss .btn { flex: 1 1 100%; } .short .pan-foot { gap: 7px; } .short .pan-bill, .short .pan-hint { font-size: 14px; } .short .pan-foot .btn { padding: 5px 9px; }
+
+/* SG가 찾아왔을 때 (js/sg.js) */
+#app .balloon.sg-ask { width: min(600px, calc(100% - var(--l) - var(--r) - 16px)); }
+.sg-in { display: flex; align-items: center; gap: 16px; }
+.sg-pic { flex: 0 0 auto; width: auto; height: min(190px, 40vh); animation: sg-sway 1.6s ease-in-out infinite; transform-origin: 50% 100%; }
+.sg-say { font-size: 17px; line-height: 1.5; font-weight: 700; }
+.sg-deal { margin-top: 10px; padding: 9px 13px; border-radius: 14px; background: #ffe9bf; border: 2px solid #d9a45e; display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: 16px; font-weight: 700; }
+.sg-deal b { color: var(--rust); }
+.short .sg-pic { height: 140px; } .short .sg-say { font-size: 16px; line-height: 1.4; }
+@keyframes sg-sway { 0%, 100% { transform: rotate(-1.6deg); } 50% { transform: rotate(1.6deg) translateY(-2px); } }

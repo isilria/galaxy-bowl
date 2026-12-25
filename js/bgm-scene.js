@@ -11,18 +11,22 @@
    - 소리 끄기, 배경음악 끄기, 소리 시험·효과음 듣기 화면이 떠 있는 동안에는 멈춰요 */
 GB.music = (function () {
   var SONG = { title: "title", settle: "report", chapter: "report", day: "day", hunt: "day", market: "market", tools: "tools", gear: "gear", potion: "potion", hire: "hire", shop: "evening", battle2: "battle" };
-  var KEEP = { cook: 1, night: 1, regular: 1 }, DIM = { report: 0.55, evening: 0.85, late: 0.85, battle: 0.85 }, WAIT = { market: 1000, tools: 1000, gear: 1000, potion: 1000, hire: 1000, day: 350 }, AHEAD = { title: "day", day: "evening", hunt: "battle", shop: "report" };
-  var AGAIN = { day: 1, market: 1, tools: 1, gear: 1, potion: 1, hire: 1, evening: 1, late: 1 }, OUT = 650, at = "", song = null, since = 0, bad = {}, touched = false, gone = {}, eve = null;
+  var KEEP = { cook: 1, night: 1, regular: 1 }, DIM = { report: 0.55, evening: 0.85, late: 0.85, battle: 0.85, sg: 0.9 }, WAIT = { market: 1000, tools: 1000, gear: 1000, potion: 1000, hire: 1000, day: 350 }, AHEAD = { title: "day", day: "evening", hunt: "battle", shop: "report" };
+  var AGAIN = { day: 1, market: 1, tools: 1, gear: 1, potion: 1, hire: 1, evening: 1, late: 1 }, OUT = 650, at = "", song = null, since = 0, bad = {}, touched = false, gone = {}, eve = null, rest = 0;
   function noel() { return !!(GB.xmas && GB.xmas.on()); }
   function plain(n) { return n && n.replace(/-xmas$/, ""); }
   function dress(n) { return n && noel() && GB.bgm.has(n + "-xmas") && !gone[n + "-xmas"] ? n + "-xmas" : n; }
-  function miss(n) { if (n !== plain(n)) { gone[n] = 1; return; } bad[n] = 1; setTimeout(function () { delete bad[n]; }, 20000); }      // 캐롤이 안 오면 이 화면에서는 원래 곡으로
+  function miss(n) { if (n !== plain(n) || guitar(n)) { gone[n] = 1; return; } bad[n] = 1; setTimeout(function () { delete bad[n]; }, 20000); }      // 캐롤이 안 오면 이 화면에서는 원래 곡으로
   function ahead(n) { n = dress(n); GB.bgm.fetch(n, function () { if (n !== plain(n)) gone[n] = 1; }); }
-  function pick() { if (KEEP[at]) return noel() && !gone[song] ? song : plain(song); return dress(at === "shop" && GB.late && GB.late.on() ? "late" : SONG[at] || null); }
-  function vol() { return GB.sfx.level("music") * (DIM[plain(song)] || 1); }
+  // SG를 고용한 날은 영업 곡 대신 기타 곡 (js/sg.js). 한 곡이 끝나면 숨을 고르고 다음 곡. 기타 곡을 못 받으면 원래 영업 곡
+  function guitar(n) { return /^sg-/.test(n || ""); }
+  function pick() { var g = GB.sg && GB.sg.song(gone); if (g && (at === "shop" || KEEP[at] && guitar(song))) return g; if (KEEP[at] && guitar(song)) return "evening"; if (KEEP[at]) return noel() && !gone[song] ? song : plain(song); return dress(at === "shop" && GB.late && GB.late.on() ? "late" : SONG[at] || null); }
+  GB.bgm.over = function (n) { if (guitar(n) && GB.sg) GB.sg.next(); rest = performance.now() + 1600; };
+  function vol() { return GB.sfx.level("music") * (DIM[plain(song)] || (guitar(song) ? DIM.sg : 1)); }
   function lab() { return !!(GB.sndLab && GB.sndLab.on()); }
   function sync() {
-    var B = GB.bgm, now = B.now(), n = pick(), v, t = performance.now(); if (document.hidden || B.fading()) return; if (eve !== noel()) { if (eve !== null) since = t; eve = noel(); n = pick(); }      // 자정
+    var B = GB.bgm, now = B.now(), n, v, t = performance.now(); if (document.hidden || B.fading() || t < rest) return; n = pick();
+    if (now && guitar(now.name) && now.t > 15) { v = GB.sg.song(gone, true); if (v && v !== now.name && !B.ready(v)) B.fetch(v, function () { gone[v] = 1; }); }      // 다음 기타 곡 미리 받기 if (eve !== noel()) { if (eve !== null) since = t; eve = noel(); n = pick(); }      // 자정
     if (n !== song) { if (now && t - since < (WAIT[at] || 0)) return; if (!now || !n || !B.has(n) || bad[n] || B.ready(n) || (t - since > 12000 && n === plain(n))) song = n; else { B.fetch(n, function () { miss(n); }); return; } }
     n = song && B.has(song) && !bad[song] ? song : null; v = vol();
     if (!v || lab()) { if (now || B.want()) B.stop(); return; }
@@ -44,5 +48,5 @@ GB.music = (function () {
     var n = document.createElement("div"); n.style.cssText = "position:fixed;left:8px;bottom:8px;z-index:9999;padding:4px 10px;border-radius:10px;background:rgba(0,0,0,.7);color:#fff;font-size:14px;pointer-events:none"; document.body.appendChild(n);
     setInterval(function () { var w = GB.bgm.now(); n.textContent = "화면 " + at + " · " + (w ? w.name + " " + w.t.toFixed(1) + "/" + w.loop.toFixed(0) + "초 · " + (w.round + 1) + "바퀴" + (w.going ? "" : " · 멈춤") : "조용함") + (GB.bgm.fading() ? " · 잦아드는 중" : ""); }, 200);
   }, 0);
-  return { scene: scene, sync: sync, songs: SONG, _now: function () { return [at, song]; } };
+  return { scene: scene, sync: sync, sg: function () { var n = GB.sg.first(); if (n && GB.sfx.level("music")) GB.bgm.fetch(n, function () { gone[n] = 1; }); }, songs: SONG, _now: function () { return [at, song]; } };
 })();

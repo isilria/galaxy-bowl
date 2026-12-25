@@ -110,5 +110,5 @@ GB.yum = (function () {
       all.push({ x: x, y: y, r: R * 0.9 }); shown.push({ x: x, y: y, r: R, k: m.k, bad: best.bad, i: best.i });
     });
   }
-  return { RULE: RULE, of: of, sour: sour, say: say, paint: paint, draw: draw, _shown: function () { return shown; } };
+  return { RULE: RULE, of: of, sour: sour, say: say, paint: paint, note: note, COLS: COLS, draw: draw, _shown: function () { return shown; } };
 })();
