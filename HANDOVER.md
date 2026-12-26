@@ -1,12 +1,12 @@
 # 은하 한 그릇 인계서 (HANDOVER)
 
-- 버전: **0.9.1** (가지 claude/spell-sounds, 아직 본편에 안 올림: 마법 16가지에 맥에서 고른 시전·맞음 소리 30개, 우리 편 넷의 새 전투 음성. 0.9.0은 2장)
+- 버전: **0.9.1** (12-26 본편에 올림: 마법 16가지에 맥에서 고른 시전·맞음 소리 30개, 우리 편 넷의 새 전투 음성. 0.9.0은 2장)
 - 작성일: 2026-12-26
 - 기획서: Claude Doc "우주정거장 식당 게임 기획서" (https://claude.ai/artifact/KZRbgoDK8HizmBPsUJd8Mp)
 - 에셋 주문서: Claude Doc "은하 한 그릇 에셋 주문서" (https://claude.ai/artifact/2skdgpL4ua45EJhD7AjTPV)
 - 저장소: https://github.com/isilria/galaxy-bowl · 웹앱: https://isilria.github.io/galaxy-bowl/
 
-## 0-72. 0.9.1: 마법 소리 30개 (가지 claude/spell-sounds, 12-26 "매치 좀 시켜놔줘 업뎃은 아직 하지 말구". main·웹앱엔 아직 안 올림)
+## 0-72. 0.9.1: 마법 소리 30개와 우리 편 전투 음성 (가지 claude/spell-sounds, 12-26 "좋아 올려줘"로 main에 합쳐 본편에)
 
 사용자(12-26 04:11): 맥 소리 세션에서 고른 마법 소리 zip을 주며 "이거 작업 끝난거같은데 매치 좀 시켜놔줘 업뎃은 아직 하지 말구".
 견본: 채널 파일 `galaxy-bowl-assets/mac-sounds/picked-spells-1226/picked-spells/` (list.json 에 file, spell, name, element, part=시전/맞음, wav와 mp3).
