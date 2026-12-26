@@ -9,7 +9,10 @@ GB.cookArt = (function () {
   }
   function has(id) { return !!image(id); }
   function base(id) { return id.replace(/_(raw|done|burnt)$/, ""); }
+  // 원정 캠핑 스탭밀(js/camp/): 같은 동작을 캠핑 장비 그림으로. 그림이 없으면 원래 그림
+  var CAMP = { ck_stove_1: "ck_camp_stove", ck_stove_2: "ck_camp_stove", ck_stove_3: "ck_camp_stove", ck_pot: "ck_camp_pot", ck_pan: "ck_camp_skillet", ck_plate: "ck_enamel_plate", ck_pass: "ck_camp_mat" };
   function put(c, id, x, y, o) {
+    if (K.camp && CAMP[id] && have[CAMP[id]]) id = CAMP[id];
     o = o || {}; var im = image(id), n = N[id] || N[base(id)] || { w: 100, h: 100 }; if (im && !n.w) n = { w: im.width / 2, h: im.height / 2 }; c.save(); c.translate(x, y); if (o.rot) c.rotate(o.rot); var k = o.s || 1; if (k !== 1 || o.flip || o.sx) c.scale((o.flip ? -k : k) * (o.sx || 1), k * (o.sy || 1)); if (o.a != null) c.globalAlpha *= Math.max(0, o.a);
     if (im) c.drawImage(im, -n.w / 2, -n.h / 2, n.w, n.h); else if (F[id]) F[id](c, o.v); else if (F[base(id)]) F[base(id)](c, o.v || 0); else U.box(c, -n.w / 2, -n.h / 2, n.w, n.h, 20, "#c9b08a", lw(1), INK);
     c.restore();

@@ -76,7 +76,20 @@ GB.cookKit = (function () {
   var PROPS = [["ck_prop_jars", 790, 222, 1], ["ck_prop_bottles", 1040, 216, 1], ["ck_prop_herb", 700, 344, 0.72], ["ck_prop_crock", 1300, 262, 0.72], ["ck_prop_towel", 1290, 945, 1]];
   function tiled(c, id, x, y, w, h) { var im = GB.cookArt.image(id); if (!im) return false; c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip(); for (var i = x; i < x + w; i += 1000) for (var j = -1000; j < y + h; j += 1000) c.drawImage(im, i, j, 1001, 1001); c.restore(); return true; }
   // 바닥: 왼쪽 화구 쪽, 오른쪽 조리대, 배식구
+  // 캠핑: 원정지 땅 + 롤 테이블 + 아이스박스·랜턴 + 돗자리 (K.camp = { area, n })
+  var GROUND = { pipes: "ck_ground_pipes", field: "ck_ground_field", sea: "ck_ground_sea", desert: "ck_ground_sand", peak: "ck_ground_peak" };
+  function campFloor(c, t) {
+    var y0 = -K.top - 60, h = 1000 + K.top * 2 + 120, A = GB.cookArt, g = GROUND[K.camp.area] || GROUND.pipes;
+    if (!tiled(c, g, -60, y0, K.W + 120, h)) { c.fillStyle = "#c99a6a"; c.fillRect(-60, y0, K.W + 120, h); }
+    U.glow(c, 120, 60, 620, "255,214,150", 0.35);
+    var tw = Math.min(K.cw - 10, 900); K.shade(c, K.gx + 18, 620, tw * 0.5, 380, 0.22); A.put(c, "ck_camp_table", K.gx, 600, { sx: tw / 840, sy: 1 });
+    var P = K.PS; A.put(c, "ck_camp_mat", P.x, P.y + 4);
+    K.shade(c, K.OV.x + 12, K.OV.y + 16, 200, 150, 0.2); A.put(c, "ck_cooler", K.OV.x, K.OV.y + 10);
+    A.put(c, "ck_lantern", 70, 64, { s: 0.62 }); U.glow(c, 70, 64, 150, "255,230,150", 0.35 + 0.05 * Math.sin(t * 3));
+    if (!K.busy) { A.put(c, "ck_enamel_mug", K.W - 90, 880, { s: 0.6, rot: 0.5 }); }
+  }
   K.floor = function (c, t) {
+    if (K.camp) { campFloor(c, t); return; }
     var x0 = K.cx0, W = K.W + 60, y0 = -K.top - 60, h = 1000 + K.top * 2 + 120, i, k;
     if (!tiled(c, vn("ck_counter"), x0, y0, W - x0, h)) {
       c.fillStyle = "#d79a62"; c.fillRect(x0, y0, W - x0, h);

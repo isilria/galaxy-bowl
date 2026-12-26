@@ -744,7 +744,7 @@ GB.scenes.battle2 = (function () {
     enter: function (p) {
       var s = GB.state.get(), map = M2.MAP.filter(function (m) { return m.id === p.map; })[0] || M2.MAP[0], party = p.party, seed = p.seed || Math.floor(Math.random() * 1e9);
       document.getElementById("app").classList.add("at-battle", "b2");
-      b = { S: p.snap || R.create({ map: map, party: party, week: p.week || 1, seed: seed, items: p.items || [], flip: p.flip, mons: p.mons, tune: p.tune, nx: p.nx }), params: p, V: {}, queue: [], floats: [], puffs: [], log: [], busy: false, sel: null, mode: null, pend: null,
+      b = { S: p.snap || R.create({ map: map, party: party, week: p.week || 1, seed: seed, items: p.items || [], flip: p.flip, mons: p.mons, tune: p.tune, nx: p.nx, meal: p.meal }), params: p, V: {}, queue: [], floats: [], puffs: [], log: [], busy: false, sel: null, mode: null, pend: null,
             room: { big: false }, canAuto: !p.trip || !!p.canAuto, auto: false, stop: 0, quake: 0, wait: 0, reach: {}, zoomT: 0 };
       g.mode = "iso"; V.use(b.S); b.S.units.forEach(function (m) { GB.spr.load(m.key, GB.spr.faceSet(m.key)); });
       this.resize(GB.stage.size().w, GB.stage.size().h); if (p.snap) { var fu = R.alive(b.S, 0)[0]; V.look(fu.x, fu.y); } else V.look(3, 9); if (GB.b2pose) setTimeout(function () { if (b) R.alive(b.S, 0).forEach(function (u) { GB.spr.need(u, "p"); }); }, 1200);

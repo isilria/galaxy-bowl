@@ -95,8 +95,18 @@ GB.rules2 = (function () {
       var d = [[0, -1], [1, 0], [0, 1]][Math.floor(r() * 3)];          // 무리는 한쪽을 같이 보고 있어요 (우리 쪽은 안 봄)
       list.forEach(function (kk, i) { var m = monster(kk, n++, wk, gi >= 2 && o.party.length > 2 && i < Math.floor((wk + gi - 2) / 2), S.tune, S.nx), c = gr[gi + 1][i % gr[gi + 1].length]; m.x = c[0]; m.y = c[1]; m.fx = d[0]; m.fy = d[1]; m.grp = gi + 1; m.awake = false; S.units.push(m); });
     });
-    startParty(S);
+    startParty(S); if (o.meal) eat(S, o.meal);
     return S;
+  }
+  /* 원정 전 캠핑 스탭밀(js/camp/): 같이 먹은 일행에게 그날 원정 내내 붙는 효과. f = GB.camp.fx() 가 만든 값
+     hp 체력·최대 체력 / atkP 공격 % / def 방어 / ki 기력 / mv 걸음 / mvT 처음 몇 차례만 걸음 +1 / ap1 첫 차례 행동력 / regen 차례마다 회복 / noSleep 졸림 안 걸림
+     hit 명중 / cover 엄폐 뒤에서 덜 맞음 / watch 경계 사격 감점 없음 / crit 치명타 / water 물(얼음) 기술 % */
+  function eat(S, f) {
+    alive(S, 0).forEach(function (u) {
+      var m = u.meal = { regen: f.regen || 0, noSleep: !!f.noSleep, hit: f.hit || 0, cover: f.cover || 0, watch: !!f.watch, mvT: f.mvT || 0 };
+      if (f.hp) { u.max += f.hp; u.hp += f.hp; } if (f.atkP) u.atk = Math.round(u.atk * (1 + f.atkP) * 10) / 10; if (f.def) u.def += f.def; if (f.ki) u.ki = Math.min(u.kiMax, u.ki + f.ki);
+      if (f.mv) u.mv += f.mv; if (m.mvT) u.mv += 1; if (f.ap1) u.ap += f.ap1; if (f.crit) u.critUp = (u.critUp || 0) + f.crit; if (f.water) { u.elUp = Object.assign({}, u.elUp || {}); u.elUp.water = (u.elUp.water || 0) + f.water; }
+    });
   }
 
   // ── 땅 ───────────────────────────
@@ -379,11 +389,11 @@ GB.rules2 = (function () {
     var D = dist(p, t), spell = spec.magic && !a.side, cv = spell ? null : coverOf(S, p, t); if (cv && (spec.over || spec.lob) && cv.kind === "half") cv = null; else if (cv && spec.lob) cv = Object.assign({}, cv, { kind: "half" }); var dir = cv || spell ? "front" : sideOf(p, t), R = RULE[dir];      // 마법은 방향과 엄폐를 안 타요. 포물선은 낮은 엄폐는 안 타고 바위 엄폐는 반만
     var hit = a.side ? RULE.hitMon : (spec.weapon && a.gun && D > 1 ? RULE.hitGun : RULE.hitMelee);
     if (S.nx && !a.side) { if (spec.weapon && a.gun) hit -= NX.far * Math.max(0, D - Math.max(a.min ? a.min + 1 : 0, NX.farFrom)); } else if (spec.weapon && a.gun && !a.min && D === a.rng) hit -= 0.10;
-    hit += R.hit + a.streak * RULE.streak + (a.pot.hit || 0); if (spec.weapon && a.acc) hit += a.acc; if (a.side && t.parry && D === 1 && !t.sleep) hit -= t.parry;      // 낫은 덜 맞고, 장검은 바로 옆 공격을 쳐내요
+    hit += R.hit + a.streak * RULE.streak + (a.pot.hit || 0) + (a.meal ? a.meal.hit : 0); if (spec.weapon && a.acc) hit += a.acc; if (a.side && t.parry && D === 1 && !t.sleep) hit -= t.parry;      // 낫은 덜 맞고, 장검은 바로 옆 공격을 쳐내요
     var claw = t.side && !spec.crack && B.MON[t.key].claw && dir === "front" && !cv && !t.sleep;      // 바위게 집게 = 스스로 반 엄폐
-    if (cv) hit -= cv.kind === "full" ? RULE.full : RULE.half; else if (claw) hit -= RULE.half;
+    if (cv) hit -= (cv.kind === "full" ? RULE.full : RULE.half) + (t.meal ? t.meal.cover : 0); else if (claw) hit -= RULE.half;
     if (S.fog[key(p.x, p.y)] || S.fog[key(t.x, t.y)]) hit -= RULE.fog;
-    if (opt.over) hit -= RULE.overwatch;
+    if (opt.over && !(a.meal && a.meal.watch)) hit -= RULE.overwatch;
     var dh = ht(S, p) - ht(S, t);                                                // 높은 데서 칠수록 잘 맞고 세요
     hit += RULE.up * dh;
     hit += Math.max(-0.10, Math.min(0.10, (a.spd - t.spd) * 0.01)); if (t.dim) hit -= t.dim;       // 민첩
@@ -823,7 +833,7 @@ GB.rules2 = (function () {
   // 지금 차례를 끝내면 몬스터가 할 일 (차례로 움직여 보며)
   function planAll(S0) {
     var S = lite(S0);
-    return order(S).map(function (m) { var p = plan(S, m); m.x = p.to.x; m.y = p.to.y; if (p.act === "flee") m.hp = 0; if (p.act === "spore") get(S, p.target).sleep = 1; if (p.act === "atk") get(S, p.target).veil = 0; if (p.act === "atk" && B.MON[m.key].fog) steam(S, m, get(S, p.target)); return p; });
+    return order(S).map(function (m) { var p = plan(S, m); m.x = p.to.x; m.y = p.to.y; if (p.act === "flee") m.hp = 0; if (p.act === "spore" && !(get(S, p.target).meal || {}).noSleep) get(S, p.target).sleep = 1; if (p.act === "atk") get(S, p.target).veil = 0; if (p.act === "atk" && B.MON[m.key].fog) steam(S, m, get(S, p.target)); return p; });
   }
   /* 방향을 따로 안 정한 사람은 저절로 돌아서요: 가까운 적 쪽을 먼저 보고, 예고된 피해가 더 작아지는 쪽이 있으면 그쪽.
      자리만 보고 정해서 몇 번을 다시 계산해도 같아요 → 화면에 보이는 방향·예고가 실제와 같음 */
@@ -893,7 +903,7 @@ GB.rules2 = (function () {
     var t = p.target && get(S, p.target);
     if (p.act === "spore" && t && t.hp > 0) {
       faceTo(m, t); ev.push({ t: "spore", u: m.uid, x: m.x, y: m.y });
-      t.sleep = 1; ev.push({ t: "sleep", u: t.uid });
+      if (t.meal && t.meal.noSleep) ev.push({ t: "text", uid: t.uid, text: "졸지 않아요", c: "#ffe08a" }); else { t.sleep = 1; ev.push({ t: "sleep", u: t.uid }); }
     } else if (p.act === "flee") {
       m.hp = 0; m.gone = true; ev.push({ t: "flee", u: m.uid });
     } else if (p.act === "curl") {
@@ -920,6 +930,7 @@ GB.rules2 = (function () {
       u.ap = u.apMax; u.moved = 0; u.acted = false; u.free = 0; u.ki = Math.min(u.kiMax, u.ki + 1); u.guard = 1; u.still = false; u.over = false; u.protect = null;
       if (u.slowT > 0) u.slowT--;
       if (u.sleep) { u.sleep--; u.ap = 0; u.acted = true; u.dozing = true; } else u.dozing = false;
+      var ml = u.meal; if (ml && S.turn > 1) { if (ml.regen && u.hp < u.max) u.hp = Math.min(u.max, u.hp + ml.regen); if (ml.mvT && S.turn > ml.mvT) { u.mv -= 1; ml.mvT = 0; } }      // 스탭밀: 차례마다 회복, 처음 몇 차례만 걸음 +1
     });
   }
   // 우리 차례 끝내기 → 몬스터 차례 → 다음 우리 차례

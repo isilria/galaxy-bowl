@@ -54,7 +54,7 @@ GB.assets = (function () {
     battle: ["face_owner_normal", "face_nari_normal", "face_rock_normal", "face_ciel_normal", "mon_rock_crab", "mon_pebble_dillo", "mon_lava_pepper", "mon_dust_bunny", "chr_owner_attack", "chr_rock_attack", "chr_ciel_attack", "chr_nari_attack",
              "mon_pipe_rat", "mon_spore_puff", "mon_rust_snail", "mon_steam_toad", "cover_crate", "cover_pipe_big"],
     hunt:   ["scr_expedition_map", "ing_pipe_moss", "ing_spore_mushroom", "ing_rust_snail", "ing_pipe_rat_meat", "ing_nebula_honey"],
-    market: ["ing_star_rice", "ing_meat", "ing_oil", "ing_ice_crystal", "ing_nebula_honey", "ing_crystal_fruit", "ing_float_egg", "ing_tube_milk", "ing_rice_wine", "ing_moss_wine", "ing_lava_wine"],
+    market: ["ing_star_rice", "ing_meat", "ing_oil", "ing_ice_crystal", "ing_nebula_honey", "ing_crystal_fruit", "ing_float_egg", "ing_tube_milk", "ing_star_bean", "ing_rice_wine", "ing_moss_wine", "ing_lava_wine"],
     potion: ["bg_potion", "item_honey_potion", "item_rice_potion", "item_lava_potion", "item_crystal_potion", "item_moss_potion", "item_mushroom_potion", "item_snail_potion", "item_lunchbox", "item_smoke", "item_bait", "item_cover_kit"],
   };
 

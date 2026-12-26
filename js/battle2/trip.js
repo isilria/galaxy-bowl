@@ -58,7 +58,7 @@ GB.trip = (function () {
     GB.go("battle2", { trip: true, nx: NX.on, map: e.map, name: P.AREA[e.area].name, flip: e.flip, seed: e.seed, week: e.t, mons: F.mons, tune: F.tune || P.tune(e.area, e.t, e.party.length), snap: e.snap && e.snap.units ? e.snap : null, items: e.items, canAuto: s.roomStars[k] >= 3,
       party: e.party.map(function (q) { return { key: q, rec: H.rec(q), hp: Math.max(1, e.hp[q]) }; }), room4: Math.max(0, H.room4() - e.bag.length),
       coach: Object.keys(s.trips || {}).reduce(function (n, a) { return n + s.trips[a]; }, 0) <= 3 || NX.on && "nx", known: s.tips.coach || {}, onLearn: function (id) { s.tips.coach = s.tips.coach || {}; s.tips.coach[id] = true; },
-      onKeep: function (Q) { e.snap = Q; e.items = Q.items; GB.state.save(); }, onEnd: function (res) { e.res = res; e.snap = null; e.items = res.items || []; settle(res); GB.state.save(); show(); } });
+      onKeep: function (Q) { e.snap = Q; e.items = Q.items; GB.state.save(); }, meal: GB.camp ? GB.camp.fx() : null, onEnd: function (res) { e.res = res; e.snap = null; e.items = res.items || []; settle(res); GB.state.save(); show(); } });
   }
   // 끝난 결과를 저장에 넣기 (경험치, 별, 쓰러진 사람). 재료는 가방에 고른 다음 창고로
   function settle(res) {
@@ -143,6 +143,7 @@ GB.trip = (function () {
     }).filter(Boolean)));
     nodes = nodes.concat(armRows());
     nodes = nodes.concat(itemRows());
+    if (GB.camp) nodes = nodes.concat(GB.camp.prepRows(party(), repaint));      // 출발 전 캠핑 스탭밀 (js/camp/)
     nodes.push(E("div", { class: "sec", text: "이곳에서 나는 재료 (노란 줄은 창고에 모자란 재료)" }));
     var kinds = kindsOf(at, t), ids = SRC[at].pick.map(function (id) { return [id, "따기"]; }); kinds.forEach(function (k) { var id = X.MON[k].loot[0].id, o = ids.filter(function (q) { return q[0] === id; })[0]; if (o) { if (o[1] === "따기") o[1] = "따기 · 잡기"; } else ids.push([id, "잡기"]); });
     nodes.push(E("div", { class: "list" }, ids.map(function (q) { return E("div", { class: "list-item" + (need[q[0]] ? " hl" : "") }, [E("span", { class: "tr-n" }, [GB.bart.icon(q[0], 28), document.createTextNode(D.ING[q[0]].name + " (" + (s.stock[q[0]] || 0) + "개 있음)")]), E("b", { text: q[1] })]); })));
@@ -159,7 +160,7 @@ GB.trip = (function () {
     nodes.push(E("div", { class: "sticky-bottom" }, [
       ui.button("원정 출발", function () {
         if (H.canJoin("owner")) { ui.toast("지점장이 오늘은 쉬어야 해요"); return; } if (s.cash < A.fuel) { ui.toast("연료비 " + ui.won(A.fuel) + "이 모자라요"); return; }
-        var bring = []; Object.keys(carry).forEach(function (id) { for (var i = 0; i < carry[id]; i++) bring.push(id); }); start(at, party(), bring); carry = {}; GB.sfx.play("ship_fly"); go();
+        var bring = []; Object.keys(carry).forEach(function (id) { for (var i = 0; i < carry[id]; i++) bring.push(id); }); start(at, party(), bring); carry = {}; GB.sfx.play("ship_fly"); if (GB.camp && GB.camp.plan(party())) GB.camp.next(); else go();
       }, "primary"),
       E("div", { class: "panel-row tr-b" }, [ui.button("연습", function () { practice("hunt"); }, "small"), ui.button("싸우는 법", function () { GB.scenes.battle2.help(); }, "small")])]));
     ui.setPanel(nodes);
@@ -168,7 +169,7 @@ GB.trip = (function () {
     var s = S(), e = s.exp, A = P.AREA[e.area], hp = {}; if (e.snap) e.snap.units.forEach(function (u) { if (!u.side) hp[u.uid] = Math.max(0, u.hp); });
     ui.setPanel([ui.title(A.name + " 원정 중"), ui.text(e.snap ? e.snap.turn + "차례까지 했어요. 챙긴 재료는 " + (e.bag.length + e.snap.loot.length) + "개예요. 그 자리에서 이어 가요." : e.old ? "원정이 넓은 맵 한 장으로 바뀌었어요. 가방에 든 재료 " + e.bag.length + "개와 물약은 그대로예요." : "이제 막 도착했어요."),
       E("div", { class: "list" }, e.party.map(function (k) { var m = R.heroStats(k, H.rec(k), NX.on).max, v = k in hp ? hp[k] : e.hp[k], f = E("div", { class: "pbar-fill" + (v / m < 0.35 ? " low" : v / m < 0.6 ? " mid" : "") }); f.style.width = v / m * 100 + "%"; return E("div", { class: "list-item" }, [E("b", { text: X.HERO[k].name + " Lv" + s.party[k].lv }), E("div", { class: "pbar" }, [f]), E("span", { text: v + "/" + m })]); })),
-      E("div", { class: "spacer" }), E("div", { class: "sticky-bottom" }, [ui.button(e.snap ? "이어서 하기" : "들어가기", go, "primary"), e.old && !e.snap ? ui.button("가게로 돌아가기", function () { e.res = { old: true, win: true, loot: [], over: true }; GB.state.save(); show(); }, "small") : null].filter(Boolean))]);
+      E("div", { class: "spacer" }), E("div", { class: "sticky-bottom" }, [GB.camp && !e.snap && GB.camp.pending() ? ui.button("스탭밀 이어서 만들기", function () { GB.camp.next(); }, "primary") : null, ui.button(e.snap ? "이어서 하기" : GB.camp && !e.snap && GB.camp.pending() ? "안 먹고 들어가기" : "들어가기", function () { if (GB.camp && !e.snap && GB.camp.pending()) GB.camp.skip(); go(); }, GB.camp && !e.snap && GB.camp.pending() ? "small" : "primary"), e.old && !e.snap ? ui.button("가게로 돌아가기", function () { e.res = { old: true, win: true, loot: [], over: true }; GB.state.save(); show(); }, "small") : null].filter(Boolean))]);
   }
 
   // 무대: 갈 맵을 통째로 보여 줘요 (미리 불러 두는 셈이라 들어갈 때 빨라요)

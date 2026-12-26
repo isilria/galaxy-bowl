@@ -21,7 +21,7 @@ GB.research = (function () {
   }, MO = Object.keys(METHOD);
   // 재료의 말: taste "○○ 맛은 좋은데", feel "○○ 걸 넣으면"
   var SAY = {
-    ing_star_rice: ["고슬고슬한 맛", "든든하게 받쳐 주는"], ing_meat: ["고소한 맛", "씹는 맛이 있는"], ing_oil: ["기름진 맛", "윤기 도는"], ing_ice_crystal: ["시원한 맛", "차갑고 사각한"], ing_nebula_honey: ["달콤한 맛", "달콤한"], ing_crystal_fruit: ["상큼한 맛", "상큼한"], ing_float_egg: ["보들보들한 맛", "보들보들한"], ing_tube_milk: ["부드러운 맛", "부드러운"],
+    ing_star_rice: ["고슬고슬한 맛", "든든하게 받쳐 주는"], ing_meat: ["고소한 맛", "씹는 맛이 있는"], ing_oil: ["기름진 맛", "윤기 도는"], ing_ice_crystal: ["시원한 맛", "차갑고 사각한"], ing_nebula_honey: ["달콤한 맛", "달콤한"], ing_crystal_fruit: ["상큼한 맛", "상큼한"], ing_float_egg: ["보들보들한 맛", "보들보들한"], ing_tube_milk: ["부드러운 맛", "부드러운"], ing_star_bean: ["쌉싸름한 맛", "향긋하고 쌉싸름한"],
     ing_pipe_moss: ["쌉싸름한 맛", "쌉싸름한"], ing_spore_mushroom: ["깊은 향", "숲 향이 깊은"], ing_rust_snail: ["쫄깃한 맛", "쫄깃쫄깃한"], ing_pipe_rat_meat: ["진한 고기 맛", "진한 고기 맛이 나는"], ing_gravel_potato: ["포슬포슬한 맛", "포슬포슬한"], ing_mineral_salt: ["짭짤한 맛", "짭짤한"], ing_lava_pepper: ["매콤한 맛", "매콤한"], ing_meteor_crab: ["달큰한 게살 맛", "살이 통통한"], ing_king_crab: ["진한 게살 맛", "살이 통통한"],
   };
   // 찾을 요리 넷. miss = 재료는 맞고 조리법만 틀렸을 때, clue = 노트의 물음표 카드에 적는 말
