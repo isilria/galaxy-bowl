@@ -29,7 +29,7 @@ GB.cargo = (function () {
   }
   // 영업 중에는 저장하지 않아요 (영업 중 껐다 켜면 그날 저녁을 처음부터 해요. 돈과 재료, 주문이 같이 돌아가야 해서)
   function keep() { if (!GB.shopApi.open()) GB.state.save(); }
-  function put(s) { Object.keys(s.ship.it).forEach(function (id) { GB.state.addStock(id, s.ship.it[id]); }); s.ship = null; }
+  function put(s) { Object.keys(s.ship.it).forEach(function (id) { GB.state.addStock(id, s.ship.it[id] * GB.state.packOf(id)); }); s.ship = null; }      // 원두는 한 봉지에 12잔
   // 남은 주문을 창고에 바로 넣기. 넣은 것이 있으면 true
   function flush() { var s = S(), had = !!s.ship; if (had) put(s); A = null; return had; }
   // 재고에 오는 중인 재료까지 더해서 셈하기
@@ -123,7 +123,7 @@ GB.cargo = (function () {
     var m = GB.cargoArt[k === "box" ? "box1" : "tk_shut"]; if (!ready()) return; var z = s * (k === "box" ? 1.12 : 1.5) / Math.max(m[2], m[3]); c.imageSmoothingQuality = "high"; c.drawImage(im, m[0], m[1], m[2], m[3], x - m[2] * z / 2, y - m[3] * z / 2, m[2] * z, m[3] * z);
   }
   // 재고 목록에 쓰는 재료 그림: 조리대와 심야 바에서 쓰는 3D 그림을 그대로 (없는 것은 시장의 그림)
-  var PIC = { ing_star_rice: "cook/ck_rice_small", ing_meat: "cook/ck_whole_meat", ing_oil: "spr/pan_oil", ing_ice_crystal: "cook/ck_ice_cubes", ing_nebula_honey: "night/b_honey", ing_crystal_fruit: "cook/ck_whole_fruit", ing_float_egg: "cook/ck_egg", ing_tube_milk: "night/b_milk", ing_pipe_moss: "cook/ck_whole_moss", ing_spore_mushroom: "cook/ck_bit_mushroom_raw",
+  var PIC = { ing_star_bean: "ing_star_bean", ing_star_rice: "cook/ck_rice_small", ing_meat: "cook/ck_whole_meat", ing_oil: "spr/pan_oil", ing_ice_crystal: "cook/ck_ice_cubes", ing_nebula_honey: "night/b_honey", ing_crystal_fruit: "cook/ck_whole_fruit", ing_float_egg: "cook/ck_egg", ing_tube_milk: "night/b_milk", ing_pipe_moss: "cook/ck_whole_moss", ing_spore_mushroom: "cook/ck_bit_mushroom_raw",
     ing_rust_snail: "cook/ck_snail_shell_clean", ing_pipe_rat_meat: "cook/ck_whole_rat", ing_gravel_potato: "cook/ck_whole_potato", ing_mineral_salt: "cook/ck_salt_crust", ing_lava_pepper: "cook/ck_whole_pepper", ing_meteor_crab: "cook/ck_crab_raw", ing_king_crab: "cook/ck_king_leg_raw" }, pics = {};
   function shot(id, fn) { var p = PIC[id], q = pics[id]; if (!p) return null; if (!q) { q = pics[id] = { el: new Image(), on: [] }; q.el.onload = function () { q.ok = true; q.on.forEach(function (f) { f(); }); q.on = []; }; q.el.src = GB.config.assetDir + p + ".webp?v=1"; } if (!q.ok && fn) q.on.push(fn); return q; }
   function pic(c, id, x, y, s) { var q = shot(id); if (!q || !q.ok) { GB.bart.ing(c, id, x, y, s); return; } var w = q.el.width, h = q.el.height, z = s / Math.max(w, h); c.imageSmoothingQuality = "high"; c.drawImage(q.el, x - w * z / 2, y - h * z / 2, w * z, h * z); }

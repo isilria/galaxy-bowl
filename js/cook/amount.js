@@ -9,6 +9,7 @@ GB.cookAmt = (function () {
     rice: u(10), leek: u(4), egg: u(3), moss: u(2), pepper: u(2), potato: u(2), meat: u(1), fruit: u(1, { hi: 4, max: 6 }),
     steak: u(1, { n: 2, lo: 2, hi: 2, max: 3 }), butter: u(1, { n: 2, lo: 2, hi: 2, max: 4 }), topmeat: u(1, { n: 3, lo: 2, hi: 3, max: 5 }), topmoss: u(1, { n: 3, lo: 2, hi: 3, max: 5 }),
     dust: u(1, { n: 14, lo: 8, hi: 20, max: 32 }),
+    kelp: u(1, { n: 3, lo: 2, hi: 3, max: 5 }), tsalt: u(1, { n: 3, lo: 2, hi: 3, max: 5 }), acid: u(1, { n: 3, lo: 2, hi: 3, max: 5 }), pollen: u(1, { n: 3, lo: 2, hi: 3, max: 5 }), qhoney: u(1, { n: 3, lo: 2, hi: 3, max: 5 }),      // 2장
   };
   // 이름, 많이 넣었을 때의 맛, 좋아하는·싫어하는 종족
   var ING = {
@@ -16,6 +17,7 @@ GB.cookAmt = (function () {
     honey: ["꿀", "달콤한 맛", "lumina", "krag"], steak: ["고기", "고소한 맛", "terran krag", ""], topmeat: ["고기", "고소한 맛", "terran krag", ""], meat: ["고기", "고소한 맛", "terran krag", ""], topmoss: ["이끼", "쌉싸름한 맛", "krag", "lumina"], moss: ["이끼", "쌉싸름한 맛", "krag", "lumina"],
     pepper: ["고추", "매콤한 맛", "krag", "lumina"], potato: ["감자", "포슬한 맛", "krag", ""], sauce: ["소스", "짭짤한 맛", "krag", "lumina"], butter: ["버터", "고소한 맛", "terran", ""], herb: ["허브", "향긋한 맛", "terran lumina", ""], chili: ["고춧가루", "매콤한 맛", "krag", "lumina"],
     salt: ["소금", "짭짤한 맛", "krag", "lumina"], gem: ["결정 가루", "바삭한 맛", "krag lumina", ""], sugar: ["설탕", "달콤한 맛", "lumina", "krag"], fruit: ["과일", "상큼한 맛", "lumina", ""],
+    kelp: ["다시마", "바다 향", "maren", ""], tsalt: ["소금", "짭짤한 맛", "krag", "lumina"], acid: ["산성 열매", "새콤한 맛", "vespa", "lumina"], pollen: ["꽃가루", "포근한 단맛", "vespa lumina", ""], qhoney: ["여왕벌 꿀", "진한 꿀맛", "vespa lumina", "krag"],
   };
   // 요리마다 손님이 부탁할 수 있는 것 (조리 차례 recipes.js의 amt와 짝)
   var DISH = {
@@ -23,8 +25,8 @@ GB.cookAmt = (function () {
     dish_gravity_noodle: ["topmeat", "topmoss"], dish_moss_bibimbap: ["pepper", "moss", "rice"], dish_pebble_croquette: ["sauce"], dish_comet_dumpling: ["sauce"], dish_snail_butter: ["butter", "herb"], dish_pipe_skewer: ["chili"],
     dish_pebble_fry: ["salt"], dish_geode_bread: ["gem"], dish_lava_stew: ["meat", "potato", "pepper"], dish_salt_crab: ["herb"], dish_moon_jelly: ["cream"], dish_cloud_candy: ["sugar"], dish_crystal_tart: ["fruit"], dish_nebula_ice: ["fruit", "honey"], dish_king_crab_steam: ["sauce"], dish_honey_mushroom: ["honey"], dish_salt_sherbet: ["fruit", "salt"],
   };
-  // 2장 요리: 빌린 조리 차례와 같은 부탁
-  [["dish_icefish_ferment", "dish_honey_mushroom"], ["dish_kelp_roll", "dish_star_riceball"], ["dish_shrimp_tempura", "dish_pebble_fry"], ["dish_whale_aged", "dish_salt_crab"], ["dish_spore_sour", "dish_honey_mushroom"], ["dish_acid_sweet_meat", "dish_pebble_croquette"], ["dish_pollen_dumpling", "dish_comet_dumpling"], ["dish_queen_pickle", "dish_moon_jelly"], ["dish_whale_roast", "dish_pipe_skewer"], ["dish_queen_cake", "dish_crystal_tart"]].forEach(function (p) { if (DISH[p[1]]) DISH[p[0]] = DISH[p[1]].filter(function (k) { return k !== "rice" && k !== "plum"; }); });
+  // 2장 요리 (js/cook/steps2.js의 양 고르기와 짝)
+  [["dish_icefish_ferment", "kelp"], ["dish_kelp_roll", "rice"], ["dish_shrimp_tempura", "tsalt"], ["dish_spore_sour", "acid"], ["dish_acid_sweet_meat", "acid"], ["dish_pollen_dumpling", "pollen"], ["dish_queen_pickle", "acid"], ["dish_queen_cake", "qhoney"]].forEach(function (p) { DISH[p[0]] = [p[1]]; });
   var ONLY_MORE = { rice: "dish_star_riceball", plum: "dish_star_riceball" }, CAN_SKIP = { leek: 1 }, LV = ["빼고", "조금", "보통", "많이"];
   function unit(k) { return UNIT[k] || UNIT.dust; }
   function level(k, n) { var q = unit(k); return n <= 0 ? 0 : n < q.lo ? 1 : n <= q.hi ? 2 : 3; }

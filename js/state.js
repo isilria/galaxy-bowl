@@ -27,10 +27,11 @@ GB.state = (function () {
     callBonus: 0.06,           // 직접 호객 +6%p
     flyerCost: 40, flyerGuests: 2,
     // ── 4단계: 한 주 돌리기 ──
-    lateFee: 200,              // 연체: 한 번은 봐주고 다음 갚는 날에 ₵200이 붙어요
+    lateFee: 200,              // (0.8.52까지) 연체: 한 번은 봐주고 다음 갚는 날에 ₵200. 그때 붙은 저장의 연체료는 그대로 받아요
+    lateRate: 0.025, lateKeep: 300,   // 0.8.53 연체 이자 (사용자 12-26 "영업은 계속 하되 연체로 돈을 더 내는거지"): 못 갚은 원금에 밤마다 2.5%(12-26 사용자 "이율을 조금만 올려줘"로 2%에서 올림, 1장·2장 같음). 모자란 날에는 도크가 장사 밑천 ₵300만 남기고 가져가요. 숫자는 우리가 정함
     loanGet: 1000, loanBack: 1200,          // 도크의 급전 (1장에서 한 번)
     gearSell: 0.65,            // 장비를 되팔 때 받는 돈 (산 값의 65%, 12-25 사용자)
-    bagPlus: 4, bagCost: 150,               // 가방 넓히기 12 → 16칸
+    bagPlus: 2, bagMax: 24, bagCosts: [80, 100, 130, 160, 200, 250],   // 가방 넓히기: 2칸씩 24칸까지 (사용자 12-26). 값은 14·16·18·20·22·24칸이 될 때, 우리가 정함. 0.8.52까지는 한 번에 12 → 16칸(₵150)
     fat: { evening: 10, trip: 15, night: -15, rest: -40, off: -10, fell: 20, tired: 70, late: 20 },   // 피로 (late: 심야에 선 사람. 그날 밤 회복도 없어요)
     mor: { start: 60, work: -1, tips: { 0: -2, 0.1: 1, 0.2: 3 }, praise: 5, meal: [1, 4, 8], tired: -5, low: 30, high: 80 },   // 사기
   };
@@ -74,7 +75,7 @@ GB.state = (function () {
       staff: freshStaff(),   // hiredDay = 고용한 날 (첫 주 주급은 일한 날만큼)
       cond: {},              // 피로·사기 { 이름: { fat, mor, tips } } (처음 볼 때 만들어요)
       tipShare: 0.1,         // 직원과 나눌 팁 (0 / 0.1 / 0.2)
-      lates: 0, lateFee: 0,  // 연체한 횟수, 다음 갚는 날에 붙을 연체료
+      lates: 0, lateFee: 0, overdue: 0,  // 연체한 횟수, 쌓인 연체 이자(예전 연체료 포함), 기한이 지난 원금
       loan: null,            // 급전 { day: 갚을 날, amt }
       hist: [],              // 날마다 장부 한 줄
       gear: [],              // 가진 장비 [{ u: 번호, id, lv, on: 입은 사람 }]
@@ -175,6 +176,9 @@ GB.state = (function () {
     if (s.day % 7 === 1 && s.day <= RULES.lastDay) snapWeek();      // 장이 끝난 뒤에는 마지막 주 첫날을 그대로 둬요 (별을 보고 다시 할 때)
   }
 
+  // 한 번 사면 몇 개가 들어오나 (원두: 한 봉지에 12잔), 창고에서 세는 말
+  function packOf(id) { var g = GB.data.ING[id]; return g && g.pack || 1; }
+  function unitOf(id) { var g = GB.data.ING[id]; return g && g.unit || "개"; }
   // 재료 넣기 (시장·원정). 처음 얻은 재료는 기록해 두면 그 재료 요리가 열려요
   function addStock(id, n, star) {
     s.stock[id] = (s.stock[id] || 0) + n;
@@ -334,7 +338,8 @@ GB.state = (function () {
   function itemCount(id) { var q = s.items[id] || {}; return (q[1] || 0) + (q[2] || 0) + (q[3] || 0); }
   function addItem(id, star, n) { var q = s.items[id] = s.items[id] || {}; q[star || 2] = (q[star || 2] || 0) + (n || 1); }
   function takeItem(id) { var q = s.items[id] || {}, st = q[3] > 0 ? 3 : q[2] > 0 ? 2 : q[1] > 0 ? 1 : 0; if (st) q[st]--; return st; }      // 좋은 것부터
-  function bagSize() { return RULES.bagSize + (s.bag || 0); }
+  function bagSize() { return Math.min(RULES.bagMax, RULES.bagSize + (s.bag || 0)); }
+  function bagCost() { var n = Math.floor((s.bag || 0) / RULES.bagPlus); return bagSize() >= RULES.bagMax ? 0 : RULES.bagCosts[Math.min(n, RULES.bagCosts.length - 1)]; }      // 다음 2칸 값 (0이면 다 넓힘). 예전에 16칸 산 저장(s.bag 4)은 18칸부터
 
   return {
     RULES: RULES, CH: CH, chN: chN, races: races, PARTY: PARTY,
@@ -343,7 +348,7 @@ GB.state = (function () {
     save: save, load: load, reset: reset, hasSave: hasSave, addCash: addCash, newDay: newDay,
     addStock: addStock, takeFor: takeFor, starsOf: starsOf, week: week, gainXp: gainXp, pendingTraits: pendingTraits, shopTrait: shopTrait, unlocked: unlocked, lockReason: lockReason, servings: servings, price: price,
     menu: menu, lateOn: lateOn, setRate: setRate, plates: plates, shopping: shopping, newlyKnown: newlyKnown,
-    hasCook: hasCook, hiredList: hiredList, weeklyWages: weeklyWages, wageOf: wageOf, itemCount: itemCount, addItem: addItem, takeItem: takeItem, bagSize: bagSize,
+    hasCook: hasCook, hiredList: hiredList, weeklyWages: weeklyWages, wageOf: wageOf, itemCount: itemCount, addItem: addItem, takeItem: takeItem, bagSize: bagSize, bagCost: bagCost, packOf: packOf, unitOf: unitOf,
     snapWeek: snapWeek, weekSnap: weekSnap, backToWeek: backToWeek, familiar: familiar, addMastery: addMastery,
   };
 })();

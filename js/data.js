@@ -29,6 +29,7 @@ GB.data = (function () {
     ing_crystal_fruit:  { name: "결정 과일", price: 14, market: true },
     ing_float_egg:      { name: "부유 달걀", price: 3, market: true },
     ing_tube_milk:      { name: "튜브 우유", price: 4, market: true },
+    ing_star_bean:      { name: "별빛 원두", price: 6, market: true, pack: 12, unit: "잔" },      // 0.8.53 캠핑 스탭밀 모카포트 커피. ₵6에 한 봉지 = 12잔 (사용자 12-26). 창고에는 잔으로 세요
     ing_pipe_moss:      { name: "배관 이끼", price: 4, where: "배관구역" },
     ing_spore_mushroom: { name: "포자 버섯", price: 6, where: "배관구역" },
     ing_rust_snail:     { name: "녹슨 달팽이", price: 7, where: "배관구역" },

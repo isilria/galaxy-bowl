@@ -68,10 +68,10 @@ GB.cookBench = (function () {
     king: function (c, o) { (o.legs || []).forEach(function (l) { A.food(c, "ck_king_leg", o.c || 0, l[0], l[1], { rot: l[2] }); }); A.food(c, "ck_king_body", o.c || 0, 0, 0); },
     jelly: function (c, o, t) { var w = Math.sin(t * 20) * (o.wob || 0) * 0.1; c.save(); c.scale(1 + w, 1 - w); A.put(c, "ck_jelly", 0, 0); c.restore(); }, mold: function (c, o) { A.put(c, "ck_mold", 0, 0); if (o.frost) A.put(c, "ck_frost", 0, 0, { s: 0.55, a: o.frost }); },
     ice: function (c, o) { A.put(c, "ck_ice_cubes", 0, 0); if (o.frost) A.put(c, "ck_frost", 0, 0, { s: 0.6, a: o.frost }); }, cloud: function (c, o) { A.put(c, "ck_stick", 0, 110); A.put(c, "ck_cloud", 0, 0, { s: o.s || 1 }); },
-    split: function (c, o) { A.put(c, "ck_bread_half_l", -85 - (o.gap || 0), 0); A.put(c, "ck_bread_half_r", 85 + (o.gap || 0), 0); }, soupsmall: function (c) { A.put(c, "ck_soup_small", 0, 0, { s: 1.35 }); }, ricesmall: function (c) { A.put(c, "ck_rice_small", 0, 0, { s: 1.2 }); },
+    split: function (c, o) { A.put(c, "ck_bread_half_l", -85 - (o.gap || 0), 0); A.put(c, "ck_bread_half_r", 85 + (o.gap || 0), 0); }, c2: function (c, o, t) { GB.cookSteps2.draw(c, o, t); }, soupsmall: function (c) { A.put(c, "ck_soup_small", 0, 0, { s: 1.35 }); }, ricesmall: function (c) { A.put(c, "ck_rice_small", 0, 0, { s: 1.2 }); },
   };
   function obj(c, o, x, y, t) { c.save(); c.translate(x, y); if (o.rot) c.rotate(o.rot); if (o.z) c.scale(o.z, o.z); OBJ[o.k](c, o, t); c.restore(); }
-  var OBJR = { ball: 130, skewer: 150, bread: 150, tart: 150, crab: 170, king: 170, jelly: 110, mold: 120, ice: 120, cloud: 140, split: 170 };
+  var OBJR = { c2: 160, ball: 130, skewer: 150, bread: 150, tart: 150, crab: 170, king: 170, jelly: 110, mold: 120, ice: 120, cloud: 140, split: 170 };
   return { BIT: BIT, PR: PR, HA: HA, fresh: fresh, snap: snap, bit: bit, heap: heap, stock: stock, vessel: vessel, add: add, tick: tick, drawVessel: drawVessel, plateAt: plateAt, drawPlate: drawPlate, sauce: sauce, obj: obj, OBJR: OBJR };
 })();
 

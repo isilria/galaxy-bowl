@@ -494,9 +494,9 @@ GB.cookSteps = (function () {
   // 서빙: 접시를 배식구로
   S.serve = function (m, o, X) {
     var b = X.b, D = K.D; m.zone = "plate"; m.board = 0; m.plate = 1; b.vessel = null; b.obj = null; b.plate.side = 0; b.drops = []; m.look = function () { K.look(K.D.x, 420, 1.06); };
-    var it = E.item(X, { id: "plate", x: D.x, y: D.y, r: 225, z: 1, draw: function () {}, to: function (q) { if (q.y < 330 || q.hy - q.y > 230) { m.out = { x: q.x, y: q.y, t: 0 }; sfx("plate"); sfx("whoosh"); K.hit(0.5, 0.05); K.word("나갑니다!", K.D.x, 300, "#ffd95a", 1); K.burst(K.D.x, 90, 18, ["#ffe08a", "#fff6da"], 0.8, { star: true }); q.fix = true; return true; } } });
+    var it = E.item(X, { id: "plate", x: D.x, y: D.y, r: 225, z: 1, draw: function () {}, to: function (q) { if (q.y < 330 || q.hy - q.y > 230) { m.out = { x: q.x, y: q.y, t: 0 }; sfx("plate"); sfx("whoosh"); K.hit(0.5, 0.05); K.word(K.camp ? "잘 먹겠습니다!" : "나갑니다!", K.D.x, 300, "#ffd95a", 1); K.burst(K.D.x, 90, 18, ["#ffe08a", "#fff6da"], 0.8, { star: true }); q.fix = true; return true; } } });
     m.bell = function () { if (!m.out) { X.held = null; it.to({ x: it.x, y: 300, hy: D.y }); m.out.y = it.y; } };
-    X.plateItem = it; m.update = function (dt) { if (m.out) { m.out.t += dt * 3; var k = Math.min(1, m.out.t); it.x = it.hx = lerp(m.out.x, K.D.x, k); it.y = it.hy = lerp(m.out.y, 70, k); it.z = lerp(1, 0.6, k); if (m.out.t > 1.8) m.finish(null); } }; m.after = function () {}; m.hint = function () { return m.out ? "완성!" : "접시를 위로 밀거나 벨을 눌러 서빙해요"; }; m.over = function (c, t) { if (!X.held && !m.out) K.arrow(c, D.x + 215, D.y - 60, 0, -1, t); };
+    X.plateItem = it; m.update = function (dt) { if (m.out) { m.out.t += dt * 3; var k = Math.min(1, m.out.t); it.x = it.hx = lerp(m.out.x, K.D.x, k); it.y = it.hy = lerp(m.out.y, 70, k); it.z = lerp(1, 0.6, k); if (m.out.t > 1.8) m.finish(null); } }; m.after = function () {}; m.hint = function () { return m.out ? "완성!" : (K.camp ? "접시를 돗자리로 밀거나 벨을 눌러요" : "접시를 위로 밀거나 벨을 눌러 서빙해요"); }; m.over = function (c, t) { if (!X.held && !m.out) K.arrow(c, D.x + 215, D.y - 60, 0, -1, t); };
   };
   return { make: make, kinds: S, content: content, whole: whole, tray: tray };
 })();

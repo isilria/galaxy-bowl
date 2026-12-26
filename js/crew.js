@@ -109,14 +109,18 @@ GB.crew = (function () {
   function dueOn(day) {             // 그날 갚을 빚 { debt: 원금, fee: 연체료 }
     var s = S(), left = R().debtTotal - s.repaid;
     if (left <= 0) return { debt: 0, fee: 0 };
-    if (GB.state.chN() === 2) return day >= R().lastDay && (day - R().lastDay) % 7 === 0 ? { debt: left, fee: s.lateFee || 0 } : { debt: 0, fee: 0 };      // 2장: 28일째, 못 내면 그 뒤 7일마다
     if (day >= R().lastDay) return { debt: left, fee: s.lateFee || 0 };
-    if (R().dueDays.indexOf(day) >= 0) return { debt: Math.min(left, R().duePay[day]), fee: s.lateFee || 0 };
+    if (R().dueDays.indexOf(day) >= 0) return { debt: Math.min(left, R().duePay[day] + (s.overdue || 0)), fee: s.lateFee || 0 };      // 지난번에 못 갚은 원금도 같이
     return { debt: 0, fee: 0 };
   }
-  function payDebt(n) { var s = S(); n = Math.min(n, s.cash, R().debtTotal - s.repaid); if (n <= 0) return 0; GB.state.addCash(-n); s.repaid += n; s.today.extraPay = (s.today.extraPay || 0) + n; GB.state.save(); GB.layout.refreshHud(); return n; }
+  // 빚 갚기: 연체 이자부터, 그다음 원금(기한 지난 것부터). 정산의 모자란 날과 '빚 미리 갚기'가 같이 써요. 돌려주는 값 = 실제로 낸 돈
+  function payIn(n) { var s = S(), fee = Math.min(n, s.lateFee || 0), prin = Math.min(n - fee, R().debtTotal - s.repaid); s.lateFee = (s.lateFee || 0) - fee; s.repaid += prin; s.overdue = Math.max(0, (s.overdue || 0) - prin); return { fee: fee, prin: prin, n: fee + prin }; }
+  function owed() { var s = S(); return Math.max(0, R().debtTotal - s.repaid) + (s.lateFee || 0); }
+  function payDebt(n) { var s = S(); n = Math.min(n, s.cash, owed()); if (n <= 0) return 0; var p = payIn(n); GB.state.addCash(-p.n); s.today.extraPay = (s.today.extraPay || 0) + p.n; GB.state.save(); GB.layout.refreshHud(); return p.n; }
+  // 밤마다 붙는 연체 이자 (기한이 지난 원금에만)
+  function interest() { var s = S(), o = s.overdue || 0; if (o <= 0) return 0; var i = Math.max(1, Math.ceil(o * R().lateRate)); s.lateFee = (s.lateFee || 0) + i; s.today.interest = i; return i; }
 
   return { cond: cond, tire: tire, cheer: cheer, tired: tired, team: team, off: off, closed: closed, skill: skill, speed: speed, cookHere: cookHere, working: working, tripStart: tripStart, restDay: restDay, night: night, morning: morning,
            praise: praise, meal: meal, face: face, blue: blue, people: people, open: open, applicants: applicants, opens: opens, hire: hire, fire: fire, leave: leave, freeStove: freeStove,
-           gearOf: gearOf, weaponOf: weaponOf, rec: rec, buyGear: buyGear, sellPrice: sellPrice, sellGear: sellGear, wear: wear, upMat: upMat, upgrade: upgrade, slips: slips, bills: bills, dueOn: dueOn, payDebt: payDebt };
+           gearOf: gearOf, weaponOf: weaponOf, rec: rec, buyGear: buyGear, sellPrice: sellPrice, sellGear: sellGear, wear: wear, upMat: upMat, upgrade: upgrade, slips: slips, bills: bills, dueOn: dueOn, payDebt: payDebt, payIn: payIn, owed: owed, interest: interest };
 })();

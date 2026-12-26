@@ -5,7 +5,7 @@ GB.scenes = GB.scenes || {};   // 화면들 (js/scenes/*.js 가 여기에 등록
 
 GB.config = {
   name: "은하 한 그릇",
-  version: "0.9.0-ch2",         // 밤 실험, 새 직원 셋, 자동 전투 멈춤 고침
+  version: "0.9.0-ch2",      // 2장 시험판(가지 claude/chapter2, 0.8.53 위). 0.8.53: 캠핑 스탭밀·커피, 가방 24칸, 자동 평타, 연체 이자, 시장 장바구니, 전투 중 재료 가방
   saveKey: "galaxyBowl.save.v0",
   settingsKey: "galaxyBowl.settings.v0",
   // 그림 파일을 찾을 폴더. 파일 이름 = 에셋 주문서의 ID (예: assets/chr_owner_stand.png)

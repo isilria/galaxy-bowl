@@ -17,7 +17,7 @@ GB.hunt = (function () {
   }
   function rows(list) { return group(list).map(function (g) { return GB.ui.el("div", { class: "list-item" + (g.star === 3 ? " hl" : "") }, [GB.ui.el("span", { text: g.name + (g.n > 1 ? " ×" + g.n : "") }), GB.ui.el("b", { class: "stars", text: starStr(g.star) })]); }); }
 
-  function room4() { return GB.state.bagSize() - (S().exp.items || []).length; }        // 물약이 한 칸씩 차지해요
+  function room4() { return GB.state.bagSize() + (GB.camp ? GB.camp.bag() : 0) - (S().exp.items || []).length; }      // 스탭밀 정동석 빵은 가방 +2칸        // 물약이 한 칸씩 차지해요
   // 가방에 넣기. 넘치면 무엇을 두고 올지 골라요 (덜 좋은 것부터 골라져 있음)
   function pack(loot, done) {
     var e = S().exp, all = e.bag.concat(loot), size = room4();

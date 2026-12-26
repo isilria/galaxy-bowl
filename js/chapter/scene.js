@@ -43,13 +43,14 @@
       o.push(["shut"]); me("normal", "가게 문은 닫네만, 장부는 두고 가겠네. 다시 펴 볼 마음이 들면 언제든 펴게."); o.push(["end"]); return o;
     }
     me("normal", "잘한 일마다 별 도장을 하나씩 찍어 주겠네. 모두 셋일세.");
-    me("normal", "먼저 빚일세. 어디 보자…"); o.push(["stamp", 0]); me("happy", (c.lates ? "한 번 늦기는 했네만, " : "") + won(GB.state.RULES.debtTotal) + ", 한 푼도 안 빠지고 다 들어왔네. 별 하나일세!");
+    me("normal", "먼저 빚일세. 어디 보자…"); if (c.stars[0]) { o.push(["stamp", 0]); me("happy", (c.lates ? "늦기는 했네만, " : "") + won(GB.state.RULES.debtTotal) + ", 한 푼도 안 빠지고 다 들어왔네. 별 하나일세!"); }
+    else { o.push(["miss", 0]); me("surprised", "아직 " + won(GB.state.RULES.debtTotal - c.repaid) + "이 남았군. 이 칸은 비워 두겠네. 가게는 계속 열게. 남은 빚과 연체 이자는 정산 때마다 받아 가겠네."); }
     o.push(["turn"]); me("normal", "다음은 금고일세."); o.push([c.stars[1] ? "stamp" : "miss", 1]);
     if (c.stars[1]) me("happy", "빚을 다 갚고도 " + won(c.cash) + "이 남았군. 살림을 잘했네!"); else me("surprised", won(c.cash) + "이라. " + won(C.cash(c) - c.cash) + "이 모자라는군. 여기는 비워 두겠네.");
     o.push(["turn"]); me("normal", "마지막은 손님들 마음일세. 이건 내가 직접 물어보고 다녔네."); o.push([c.stars[2] ? "stamp" : "miss", 2]);
     if (c.stars[2]) me("happy", "테란도 크라그도 루미나도 자네 가게 이야기만 하더군. 크흠, 나도 그중 하나일세."); else me("surprised", bad.join(", ") + " 손님들이 아직 고개를 갸웃하더군. 이 칸은 다음에 채우게.");
     o.push(["turn"]);
-    me(n === 1 ? "normal" : "happy", n === 3 ? "별 셋일세! 이런 장부는 나도 오랜만에 보네. 이 가게는 이제 온전히 자네들 것일세." : n === 2 ? "별 둘. 훌륭하네! 이 가게는 이제 온전히 자네들 것일세." : "별 하나. 그래도 제일 무거운 별일세. 이 가게는 이제 온전히 자네들 것이네.");
+    me(n <= 1 ? "normal" : "happy", n === 0 ? "올해는 별이 없네. 그래도 손님들 발길은 끊기지 않았지. 남은 빚만 다 갚으면 이 가게는 온전히 자네들 것일세." : n === 3 ? "별 셋일세! 이런 장부는 나도 오랜만에 보네. 이 가게는 이제 온전히 자네들 것일세." : n === 2 ? "별 둘. 훌륭하네! 이 가게는 이제 온전히 자네들 것일세." : "별 하나. 그래도 제일 무거운 별일세. 이 가게는 이제 온전히 자네들 것이네.");
     o.push(["end"]); return o;
   }
 
@@ -103,9 +104,9 @@
       if (Math.abs(sum - q.repaid) < 1 && sum) wk.forEach(function (v, k) { var y = 186 + k * 64; txt(c, k + 1 + "주차", X, y, 34); txt(c, v ? won(v) : "없음", R - 52, y, 36, v ? INK : "#8a7763", { a: "right" }); if (v) check(c, R - 40, y, 34); });
       else { txt(c, two ? "낼 계약금" : "갚을 빚", X, 196, 34); txt(c, won(T), R - 10, 196, 36, INK, { a: "right" }); }
       pen(c, INK, 3); c.beginPath(); c.moveTo(X, 424); c.lineTo(R, 424); c.moveTo(X, 431); c.lineTo(R, 431); c.stroke();
-      txt(c, two ? "낸 계약금" : "갚은 빚", X, 486, 36); txt(c, won(q.repaid), R - 4, 488, 46, q.fail ? RED : PEN, { a: "right" });
-      GB.sart.box(c, X, 516, R - X, 34, 17, "#eadcb8", 3.5, INK); c.save(); GB.assets.roundRect(c, X, 516, R - X, 34, 17); c.clip(); c.fillStyle = q.fail ? "#d9826b" : "#ee9a4a"; c.fillRect(X, 516, (R - X) * Math.min(1, q.repaid / T), 34); c.restore(); GB.assets.roundRect(c, X, 516, R - X, 34, 17); pen(c, INK, 3.5); c.stroke();
-      txt(c, q.fail && q.repaid < T ? (two ? "남은 계약금 " : "남은 빚 ") + won(T - q.repaid) : two ? "남은 계약금 없음" : "남은 빚 없음", (X + R) / 2, 608, 36, q.fail ? RED : INK, { a: "center" });
+      txt(c, two ? "낸 계약금" : "갚은 빚", X, 486, 36); txt(c, won(q.repaid), R - 4, 488, 46, q.repaid < T ? RED : PEN, { a: "right" });
+      GB.sart.box(c, X, 516, R - X, 34, 17, "#eadcb8", 3.5, INK); c.save(); GB.assets.roundRect(c, X, 516, R - X, 34, 17); c.clip(); c.fillStyle = q.repaid < T ? "#d9826b" : "#ee9a4a"; c.fillRect(X, 516, (R - X) * Math.min(1, q.repaid / T), 34); c.restore(); GB.assets.roundRect(c, X, 516, R - X, 34, 17); pen(c, INK, 3.5); c.stroke();
+      txt(c, q.repaid < T ? (two ? "남은 계약금 " : "남은 빚 ") + won(T - q.repaid) : two ? "남은 계약금 없음" : "남은 빚 없음", (X + R) / 2, 608, 36, q.repaid < T ? RED : INK, { a: "center" });
     } else if (n === 1) {
       var x0 = X + 4, x1 = R - 6, y0 = 440, y1 = 186, goal = C.cash(q), top = Math.max(goal * (goal > 1000 ? 1.12 : 1.6), q.cash, Math.max.apply(null, [0].concat(h.map(function (x) { return x.cash; })))), px = function (d) { return x0 + (d - 1) / Math.max(27, q.day - 1) * (x1 - x0); }, py = function (v) { return y0 - Math.max(0, v) / top * (y0 - y1); };
       if (h.length > 1) { c.beginPath(); c.moveTo(px(h[0].d), y0); h.forEach(function (x) { c.lineTo(px(x.d), py(x.cash)); }); c.lineTo(px(h[h.length - 1].d), y0); c.closePath(); c.fillStyle = "rgba(111,174,99,.28)"; c.fill(); c.beginPath(); h.forEach(function (x) { c.lineTo(px(x.d), py(x.cash)); }); pen(c, "#4d8a45", 6); c.stroke(); var e = h[h.length - 1]; c.beginPath(); c.arc(px(e.d), py(e.cash), 10, 0, 7); c.fillStyle = "#4d8a45"; c.fill(); }

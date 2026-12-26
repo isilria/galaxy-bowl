@@ -30,7 +30,7 @@ GB.pantry = (function () {
   }
   function cell(q, by, need) {
     var E = GB.ui.el, st = GB.state.starsOf(q.id), odd = by !== "star" && (st[1] || st[3]), cm = C.coming(q.id);
-    var c = E("div", { class: "bag-cell pan-cell" + (q.n ? "" : " zero") + (need[q.id] ? " need" : "") }, [E("b", { text: ING(q.id).name }), E("span", { class: "bag-in" }, [pic(q.id), E("b", { class: "pan-n", text: q.n + "개" })]),
+    var c = E("div", { class: "bag-cell pan-cell" + (q.n ? "" : " zero") + (need[q.id] ? " need" : "") }, [E("b", { text: ING(q.id).name }), E("span", { class: "bag-in" }, [pic(q.id), E("b", { class: "pan-n", text: q.n + GB.state.unitOf(q.id) })]),
       cm && by !== "star" ? E("i", { class: "pan-tag", text: "+" + cm + " 오는 중" }) : null, odd ? E("span", { class: "pan-st" }, [3, 2, 1].filter(function (k) { return st[k]; }).map(function (k) { return E("span", { text: "★" + k + " " + st[k] }); })) : null]);
     return GB.ui.hold(c, function (n) { uses(q.id, n); });
   }
@@ -58,7 +58,7 @@ GB.pantry = (function () {
     R.head = null; R.list = E("div", { class: "b-scroll" }, [E("div", { class: "pan-boss" }, [E("span", { class: "grow", text: q.shop.items.length ? "지점장: 손님 " + q.n + "명쯤 더 받으려면 " + q.shop.items.map(function (i) { return i.name + " " + i.n + "개"; }).join(", ") + "가 모자라요." : "지점장: 지금은 재료가 넉넉해요. 더 사 둬도 상하지 않아요." }), fill]), list,
       E("div", { class: "pan-sub2", text: "원정 재료는 배달이 안 돼요. 원정에서만 구할 수 있어요." })]);
     function paint() {
-      Object.keys(nums).forEach(function (id) { var n = cart[id] || 0, b = nums[id], cm = C.coming(id); b.textContent = n; b.classList.toggle("on", n > 0); b.sub.textContent = ui.won(b.g.price) + " · 창고 " + have(id) + "개" + (cm ? " · 오는 중 " + cm : "") + (need[id] === "reg" ? " · 단골 부탁" : ""); if (n) b.minus.removeAttribute("disabled"); else b.minus.setAttribute("disabled", ""); });
+      Object.keys(nums).forEach(function (id) { var n = cart[id] || 0, b = nums[id], cm = C.coming(id); b.textContent = n; b.classList.toggle("on", n > 0); b.sub.textContent = ui.won(b.g.price) + (GB.state.packOf(id) > 1 ? "(" + GB.state.packOf(id) + GB.state.unitOf(id) + ")" : "") + " · 창고 " + have(id) + GB.state.unitOf(id) + (cm ? " · 오는 중 " + cm : "") + (need[id] === "reg" ? " · 단골 부탁" : ""); if (n) b.minus.removeAttribute("disabled"); else b.minus.setAttribute("disabled", ""); });
       var p = C.price(cart), short = p.total - S().cash, wait = !C.canOrder();
       bill.innerHTML = ""; bill.appendChild(E("span", { text: p.n ? "재료 " + ui.won(p.base) + " + 배달비 " + ui.won(p.fee) : "시장 값에 배달비 " + Math.round(C.RULE.fee * 100) + "%가 붙어요" })); bill.appendChild(E("span", { text: "가진 돈 " + ui.won(S().cash) }));
       ok.textContent = C.closed() ? "오늘 장부는 끝났어요. 내일 시켜요" : wait ? "짐을 다 넣고 나면 또 시킬 수 있어요" : !p.n ? "재료를 골라 주세요" : short > 0 ? "돈이 " + ui.won(short) + " 모자라요" : "배달 시키기 " + ui.won(p.total);

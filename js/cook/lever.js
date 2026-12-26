@@ -70,7 +70,7 @@ GB.cookLever = (function () {
   function draw(c, X, m, t) {
     var lv = level(X), g = m.gate || m.lever, big = g && g.kind === "main" && !g.done ? g : null, sm = g && g.kind === "small" ? g : null; K.lever.burner = X.lv ? X.lv.burner : 2;
     function one(kind, q, on) { var p = spot(kind); if (q && q.nud > 0) p.x += Math.sin(q.nud * 26) * 7 * q.nud; knob(c, p, lv, q ? q.turn : on, q && q.on ? 1 - clamp((q.t - 0.1) / 0.4, 0, 1) : 0, t); }
-    one("small", sm, X.b.bg && X.b.bg.st === "soup" ? 1 : 0); one("main", big, X.lit && X.fire > 0.05 ? clamp(X.fire * 1.6, 0, 1) : 0);
+    if (!K.camp) one("small", sm, X.b.bg && X.b.bg.st === "soup" ? 1 : 0); one("main", big, X.lit && X.fire > 0.05 ? clamp(X.fire * 1.6, 0, 1) : 0);
   }
   function grill(c, X, m, t) {
     var g = m.gate, p = spot("grill"), G = K.S; if (g) m.cold = 1; m.dim = X.lit ? m.cold ? Math.max(0, 1 - m.t * 2.6) : 0 : 1;      // 불을 켜기 전엔 숯이 까맣게 식어 있어요

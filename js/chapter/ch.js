@@ -20,13 +20,13 @@ GB.ch = (function () {
   function chapSnap() { try { var r = localStorage.getItem((GB.config.saveKey || "gb") + "-ch2"); return r ? JSON.parse(r) : null; } catch (e) { return null; } }
   function backToChap() { var r = chapSnap(); if (!r) return false; try { localStorage.setItem(GB.config.saveKey, JSON.stringify(r)); localStorage.setItem(GB.config.weekKey, JSON.stringify(r)); } catch (e) {} return GB.state.load(); }
   // 1장을 마친 저장인가 (빚을 다 갚고 28일째 정산까지). 2장으로 넘어갈 수 있어요
-  function canGo() { var s = S(); return n() === 1 && s.chap && !s.chap.fail && GB.chap.over(); }
+  function canGo() { var s = S(); return n() === 1 && s.chap && !s.chap.fail && s.day >= 28 && s.settledDay === s.day && GB.crew.owed() <= 0; }      // 1장 빚(밀린 이자까지)을 다 갚아야 2장으로
   /* 2장으로: 하루를 넘기고, 1장 기록을 옮기고, 확장 공사 */
   function start() {
     var s = S(), R = GB.state.RULES; if (!canGo()) return false;
     if (s.settledDay === s.day) GB.state.newDay();
     s.ch1 = { repaid: s.repaid, chap: s.chap, best: s.best, lates: s.lates, endCash: s.cash, endDay: 28 };
-    s.ch = 2; s.repaid = 0; s.lates = 0; s.lateFee = 0; s.chap = null; s.best = null; s.failed = false; delete s.settledDay;
+    s.ch = 2; s.repaid = 0; s.lates = 0; s.lateFee = 0; s.overdue = 0; s.chap = null; s.best = null; s.failed = false; delete s.settledDay;
     if (s.day < 29) s.day = 29;
     ["maren", "vespa"].forEach(function (r) { if (s.rep[r] == null) s.rep[r] = GB.state.CH[2].newRep; });
     var fix = GB.state.CH[2].fix, lend = Math.max(0, fix - s.cash);
@@ -34,6 +34,5 @@ GB.ch = (function () {
     GB.state.addCash(-fix); s.today.facility = (s.today.facility || 0) + fix; s.ch2 = { fixDay: s.day, lend: lend, rival: null, books: {}, inter: null };
     s.did.ch2 = false; GB.state.save(); GB.state.snapWeek(); snap(); return { fix: fix, lend: lend, back: s.loan && s.loan.fix ? s.loan.amt : 0 };
   }
-  var LATE = 0.1;      // 2장 연체 이자: 못 낸 계약금의 10% (7일마다, 우리가 정함)
-  return { LATE: LATE, n: n, d: d, dt: dt, abs: abs, w: w, races: races, canGo: canGo, start: start, chapSnap: chapSnap, backToChap: backToChap };
+  return { n: n, d: d, dt: dt, abs: abs, w: w, races: races, canGo: canGo, start: start, chapSnap: chapSnap, backToChap: backToChap };
 })();

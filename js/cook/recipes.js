@@ -42,20 +42,18 @@ GB.cookRecipes = (function () {
     item_mushroom_potion: [["mince", "버섯 잘게 다지기", { k: "mushroom", out: "mushroom", word: "잘게 다졌어요!", chip: ["#b9a2d6", "#fff"] }], ["fill", "냄비에 넣기", { to: "pot", add: [{ k: "soup", n: 8, col: WATER }] }], ["boil", "진하게 달이기", { nopour: true, col: ["#d8c8ee", "#9a6ad0"] }]],
     item_snail_potion: [["twist", "달팽이 살살 꺼내기", {}], ["stir", "기름에 끈끈하게 젓기", { eat: true, a: "#f2d36b", b: "#b8733e", bits: "snail", laps: 3 }]],
   };
-  /* 2장 요리 열 가지: 조리 동작은 1장 요리 것을 빌리고 차례 이름만 바꿨어요 (그림은 1장 재료 그대로라 나중에 다듬을 것) */
-  var BORROW = {
-    dish_icefish_ferment: ["dish_honey_mushroom", ["얼음 물고기 저미기", "얼음판에 올리기", "살짝 숙성시켜 담기", "다시마 소스 늘어뜨리기"]],
-    dish_kelp_roll: ["dish_star_riceball", ["밥 꾹꾹 쥐기", "깊은 바다 다시마 두르기", "접시에 담기"]],
-    dish_shrimp_tempura: ["dish_pebble_fry", ["빛 새우 손질하기", "길쭉하게 펴기", "뜰채에 담기", "두 번 튀겨 바삭하게", "소금 솔솔"]],
-    dish_whale_aged: ["dish_salt_crab", ["소금 얼음으로 덮기", "차갑게 숙성시키기", "소금 얼음 깨기", "접시에 담기", "허브 뿌리기"]],
-    dish_spore_sour: ["dish_honey_mushroom", ["포자 버섯 썰기", "팬에 넣기", "새콤하게 볶아 긁어 담기", "산성 열매 소스 두르기"]],
-    dish_acid_sweet_meat: ["dish_pebble_croquette", ["고기 손질하기", "고기 다지기", "튀김옷 굴리기", "뜰채에 담기", "튀겨서 털어 담기", "새콤한 소스 물결"]],
-    dish_pollen_dumpling: ["dish_comet_dumpling", ["만두소 다지기", "동그랗게 집기", "찜통에 넣기", "뚜껑 덮어 두기", "꽃가루 소스 그리기", "찜통 열기", "접시에 담기"]],
-    dish_queen_pickle: ["dish_moon_jelly", ["꿀 절임물 섞기", "흔들어 재우기", "단지 두드려 빼기", "꿀 고리 그리기"]],
-    dish_whale_roast: ["dish_pipe_skewer", ["고래 고기 썰기", "꼬치에 꿰기", "나선 양념 바르기", "오븐에 굽기", "접시에 담기", "얼음 소금 뿌리기"]],
-    dish_queen_cake: ["dish_crystal_tart", ["케이크 반죽", "오븐에 넣어 두기", "꿀 열매 썰기", "케이크 꺼내기", "접시에 담기", "왕관처럼 올리기"]],
-  };
-  Object.keys(BORROW).forEach(function (k) { var b = BORROW[k], src = R[b[0]]; R[k] = src.map(function (x, i) { return x === SERVE ? x : [x[0], b[1][i] || x[1], x[2]]; }); });
+  /* 2장 요리 열 가지: 2장만의 손동작 (js/cook/steps2.js, 12-26). 끝나면 도마의 완성품을 접시로 */
+  function two(kind, name, say) { return [[kind, name, {}], ["dish", "접시에 담기", { say: say }], SERVE]; }
+  R.dish_icefish_ferment = two("s2_shave", "얇게 포 뜨고 다시마 덮기", "발효회를 접시로 옮겨요");
+  R.dish_kelp_roll = two("s2_maki", "밥 얹고 발로 단단히 말기", "해초 말이를 접시로 옮겨요");
+  R.dish_shrimp_tempura = two("s2_dip", "젓가락으로 담갔다 건지기", "튀김을 접시로 옮겨요");
+  R.dish_whale_aged = two("s2_chill", "숙성고 온도 붙잡기", "숙성회를 접시로 옮겨요");
+  R.dish_spore_sour = two("s2_puff", "포자 퐁퐁 터뜨리고 즙 똑똑", "볶음을 접시로 옮겨요");
+  R.dish_acid_sweet_meat = two("s2_pound", "양손 망치질, 탕수 소스 붓기", "탕수 고기를 접시로 옮겨요");
+  R.dish_pollen_dumpling = two("s2_bounce", "통통 튕겨 동그랗게", "경단을 접시로 옮겨요");
+  R.dish_queen_pickle = two("s2_cap", "벌집 칸 밀랍 덮기", "절임 단지를 접시로 옮겨요");
+  R.dish_whale_roast = two("s2_roast", "칼집 내고 육즙 끼얹어 굽기", "통구이를 접시로 옮겨요");
+  R.dish_queen_cake = two("s2_stack", "층 쌓고 꿀 왕관 달기", "케이크를 접시로 옮겨요");
   function steps(id) { return (R[id] || BREW[id] || R.dish_float_friedrice).map(function (x) { return { kind: x[0], name: x[1], opt: x[2] || {} }; }); }
   // 이 요리를 담을 그릇. 도중에 접시가 다른 그릇으로 바뀌어 보이지 않게 처음부터 이걸로 (정거장 정식 = 식판)
   function plate(id) { var t = null; steps(id).forEach(function (s) { t = t || (s.kind === "arrange" ? "ck_plate_set" : s.kind === "boil" && !s.opt.nopour ? s.opt.bowl : s.kind === "crank" ? "ck_ice_bowl" : null); }); return t || "ck_plate"; }
