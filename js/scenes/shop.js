@@ -511,17 +511,17 @@ GB.makeShop = function (show) {      // show: 시작 화면 뒤에서 저절로 
   function goTo(wk, cell) { wk.path = path({ gx: Math.round(wk.gx), gy: Math.round(wk.gy) }, cell); if (!wk.path.length) { wk.gx = cell.gx; wk.gy = cell.gy; } }
   function inKitchen(wk) { var z = zoneAt(Math.round(wk.gx), Math.round(wk.gy)); return z === "kitchen" || z === "storage"; }
 
-  function cookPlan(wk, list) {
-    var st = list[0].dish.st, spot = SPOT[st];
-    list.forEach(function (t) { t.st = "cook"; t.by = wk; t.t = 0; });
-    var dur = Math.max.apply(null, list.map(function (t) { return t.dish.time; })) / GB.crew.speed(wk.key) * (1 + 0.12 * (list.length - 1));
+  function cookPlan(wk, list, head) {      // head: 사장님이 하다 넘긴 만큼(0~1). 그만큼 앞에서 이어 만들어요
+    var st = list[0].dish.st, spot = SPOT[st]; head = Math.max(0, Math.min(0.9, head || 0));
+    list.forEach(function (t) { t.st = "cook"; t.by = wk; t.t = head; });
+    var dur = Math.max.apply(null, list.map(function (t) { return t.dish.time; })) / GB.crew.speed(wk.key) * (1 + 0.12 * (list.length - 1)) * (1 - head * 0.85);
     if (GB.eve) GB.eve.cookStart(wk, list);
     wk.plan = [
       { to: spot },
-      { wait: dur, onTick: function (p) { list.forEach(function (t) { t.t = p; }); if (GB.eve) GB.eve.cookTick(wk, p, dur, rt.speed); } },
+      { wait: dur, onTick: function (p) { list.forEach(function (t) { t.t = head + p * (1 - head); }); if (GB.eve) GB.eve.cookTick(wk, p, dur, rt.speed); } },
       { fn: function () {
         list.forEach(function (t) {
-          if (t.cancel) { GB.ui.toast("손님이 가 버려서 " + t.dish.name + "는 버렸어요", 1400); t.st = "done"; return; }
+          if (t.cancel) { GB.ui.toast("손님이 가 버려서 " + GB.ui.josa(t.dish.name, "은/는") + " 버렸어요", 1400); t.st = "done"; return; }
           t.st = "ready"; t.stars = roll(GB.crew.skill(wk.key), t.dish.id); if (t.dish.cook !== "any" && wk.info.race !== t.dish.cook) t.stars = Math.max(1, t.stars - 1);      // 책으로 배운 다른 종족 요리는 ★ 하나 낮게 t.amt = GB.cookAmt.staff(t.req, GB.crew.skill(wk.key), GB.state.familiar && GB.state.familiar(t.dish.id)); t.readyBy = wk; if (GB.eve) GB.eve.cookEnd(wk, t, rt);
         });
         snd("ready", 1, 1);
@@ -1268,7 +1268,7 @@ GB.makeShop = function (show) {      // show: 시작 화면 뒤에서 저절로 
         nodes.push(ui.el("div", { class: "boss-note" + (have < f.expect ? " warn" : "") }, [
           ui.el("div", { class: "who", text: "지점장" }),
           ui.el("div", { text: have < f.expect
-            ? "주인님, 오늘 손님은 " + f.expect + "명쯤 올 것 같은데 지금 재료로는 " + have + "접시밖에 못 만들어요." + (shop.items.length ? " " + shop.items.map(function (i) { return i.name + " " + i.n + "개"; }).join(", ") + "가 더 있으면 돼요." : "")
+            ? "주인님, 오늘 손님은 " + f.expect + "명쯤 올 것 같은데 지금 재료로는 " + have + "접시밖에 못 만들어요." + (shop.items.length ? " " + GB.ui.josa(shop.items.map(function (i) { return i.name + " " + i.n + "개"; }).join(", "), "이/가") + " 더 있으면 돼요." : "")
             : "주인님, 오늘 손님은 " + f.expect + "명쯤 올 것 같아요. 재료는 " + have + "접시 만들 만큼 있어요. 준비됐어요!" }),
           pantryBtn(have < f.expect),
         ]));
@@ -1580,7 +1580,24 @@ GB.makeShop = function (show) {      // show: 시작 화면 뒤에서 저절로 
     giveBack: function (id) { var t = GB.shopApi.ticket(id); if (t && t.st === "player") { t.st = t.cancel ? "done" : "queue"; rt.dirty = true; } },
     drop: function (id) { var t = GB.shopApi.ticket(id); if (t && t.st === "player") { t.st = "done"; rt.dirty = true; } },
     deliver: deliver,
+    // 요리 중 사건: 사장님을 부르는 사람(서빙 직원 먼저), 손이 남는 사람, 하던 요리 넘기기 (js/event/event.js, js/scenes/cook.js)
+    caller: caller, freeHand: freeHand, handOff: handOff,
   };
+  function idle(w) { return !w.cooking && !w.carry && !(w.plan && w.plan.some(function (p) { return !p.to; })); }
+  function caller() {
+    if (!rt || !rt.workers) return null; var L = rt.workers.filter(function (w) { return w.key !== "owner"; }), sv = L.filter(function (w) { return w.role === "서빙"; });
+    var w = sv.filter(idle)[0] || sv[0] || L.filter(idle)[0] || L[0] || rt.workers[0]; return w ? { key: w.key, name: w.info.name } : null;
+  }
+  function freeHand(id) {      // 하던 주문을 이어 받을 수 있는 사람: 요리사 → 지점장 → 그 밖에 만들 수 있는 사람
+    var t = GB.shopApi.ticket(id); if (!t || !rt.workers) return null;
+    var L = rt.workers.filter(function (w) { return w.role !== "호객" && idle(w) && canCook(w, t.dish) && (t.dish.st !== "bar" || w.station || w.key === "owner"); });
+    L.sort(function (a, b) { var k = function (w) { return w.info.role === "요리사" && w.key !== "owner" ? (w.station === t.dish.st ? 0 : 1) : w.key === "owner" ? 2 : 3; }; return k(a) - k(b); });
+    return L[0] || null;
+  }
+  function handOff(id, head) {
+    var t = GB.shopApi.ticket(id), wk = freeHand(id); if (!t || !wk || t.cancel) return null;
+    wk.plan = []; wk.path = []; cookPlan(wk, [t], head); rt.dirty = true; return { key: wk.key, name: wk.info.name };
+  }
 
   // 손님 사건(js/event/event.js)에 가게 도구를 빌려줘요
   if (!show && GB.evt) GB.evt.bind({ get rt() { return rt; }, get cam() { return cam; }, get SPOT() { return SPOT; }, get WORLD() { return WORLD; }, len: LEN, step: stepMove, path: path, leave: leave, rep: rep,

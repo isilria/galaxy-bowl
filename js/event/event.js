@@ -127,8 +127,8 @@ GB.evt = (function () {
     if (chN() === 1 && sf) L.push("게시판: " + (sf.cd - c) + "일 뒤 " + sf.name + "! 그날은 " + rname(sf.race) + " 손님이 두 배로 와요. " + J(rname(sf.race), "이/가") + " 좋아하는 재료를 미리 사냥해 두세요.");
     if (f) L.push((chN() === 1 ? "오늘은 " + f.name + "! " + rname(f.race) + " 손님이 두 배로 오고 평판도 두 배로 올라요. " : "") + "축제라서 시장에서 " + favText(f.race) + " 값이 50% 올랐어요. " + rname(f.race) + " 입맛에 딱 맞는 요리를 팔면 평판이 한 번 더 올라요.");
     if (wk) L.push("오늘 저녁은 주말 행사 '" + wk.name + "'! " + wk.text + ".");
-    if (ev.insp) L.push("오늘 저녁 위생 점검이 나와요. 점검원이 왔을 때 치우지 않은 자리가 " + (RULE.insp.ok ? RULE.insp.ok + "개 넘게" : "하나라도") + " 있으면 벌금 " + u.won(RULE.insp.fine) + "이에요. 걸레로 자리를 닦아 두세요.");
-    if (ev.am === "insp") L.push("게시판: 내일 저녁 정거장 위생 점검이 나온대요. 통과하면 모든 종족 평판이 조금 오르고, 떨어지면 벌금 " + u.won(RULE.insp.fine) + "이에요.");
+    if (ev.insp) L.push("오늘 저녁 위생 점검이 나와요. 점검원이 왔을 때 치우지 않은 자리가 " + (RULE.insp.ok ? RULE.insp.ok + "개 넘게" : "하나라도") + " 있으면 벌금 " + GB.ui.josa(u.won(RULE.insp.fine), "이에요/예요") + ". 걸레로 자리를 닦아 두세요.");
+    if (ev.am === "insp") L.push("게시판: 내일 저녁 정거장 위생 점검이 나온대요. 통과하면 모든 종족 평판이 조금 오르고, 떨어지면 벌금 " + GB.ui.josa(u.won(RULE.insp.fine), "이에요/예요") + ".");
     if (ev.am === "tv" && ev.tv) L.push("음식 방송인 '" + ev.tv + "'이 오늘 저녁 우리 가게에 들른대요. 만족하고 가면 사흘 동안 손님이 하루 " + RULE.tv.plus + "명씩 더 와요.");
     if (ev.am === "parcel" && ev.parcel) { var p = ev.parcel; L.push(J(D.STAFF[p.k].name, "에게") + " 고향에서 소포가 왔어요! " + J(D.ING[p.id].name + " " + p.n + "개", "을/를") + " 가게에 나눠 줬고, " + J(D.STAFF[p.k].name, "은/는") + " 기분이 좋아 보여요."); }
     if (ev.pop) L.push("복도 시장 옆에 이동상인 팝업스토어가 열렸어요! 원정에서만 나는 재료를 ★3으로 팔아요. 값은 조금 비싸고, 저녁 영업 전까지만 있어요.");
@@ -177,18 +177,18 @@ GB.evt = (function () {
   // 손님이 되어 자리에 앉을 때 (arriveDoor 뒤)
   function seated(g, w) {
     if (w.grp) { g.grp = true; g.patience *= RULE.group.pat; g.patienceMax = g.patience; }
-    if (w.evt === "tv") { g.evt = "tv"; g.bubble = { text: "📹 촬영해도 되죠?", t: 3 }; }
+    if (w.evt === "tv") { g.evt = "tv"; g.bubble = { text: "📹 촬영해도 되죠?", t: 3 }; if (cooking()) GB.cookCall.say("사장님! 음식 방송인이 자리에 앉았어요. 맛있게 부탁드려요"); }
   }
 
   // ── 문 앞 (shop.js arriveDoor 맨 앞). 사건 손님이면 여기서 다루고 true ──
   function door(w, rt, seat) {
     var s = S(), u = ui();
     if (w.evt === "insp") {
-      if (w.done) return true; w.done = true;
+      if (w.done) return true; w.done = true; if (cooking()) GB.cookCall.say("사장님! 위생 점검원이 오셨어요");
       var dirty = Object.keys(rt.dirtySeats).length, ok = dirty <= RULE.insp.ok;
       if (ok) { GB.ch.races().forEach(function (r) { H.rep(r, RULE.insp.rep); }); w.bubble = { text: "✔ 깨끗하네요! 통과", t: 3 }; H.snd("happy_terran", 0.9, 1); }
       else { GB.state.addCash(-RULE.insp.fine); s.today.evFine = (s.today.evFine || 0) + RULE.insp.fine; w.bubble = { text: "✘ 치울 자리가 " + dirty + "곳… 벌금이에요", t: 3.2 }; H.snd("sigh", 1, 1); }
-      rt.ev.insp = ok ? "ok" : "fail"; u.toast(ok ? "위생 점검 통과! 모든 종족 평판이 조금 올랐어요" : "위생 점검에서 떨어졌어요. 벌금 " + u.won(RULE.insp.fine) + "을 냈어요", 2200);
+      rt.ev.insp = ok ? "ok" : "fail"; u.toast(ok ? "위생 점검 통과! 모든 종족 평판이 조금 올랐어요" : "위생 점검에서 떨어졌어요. 벌금 " + GB.ui.josa(u.won(RULE.insp.fine), "을/를") + " 냈어요", 2200);
       out(w); return true;
     }
     if (w.evt === "kid") return true;      // 문 앞에서 울어요 (tick 이 다뤄요)
@@ -221,11 +221,12 @@ GB.evt = (function () {
   function tick(rt, dt) {
     if (!rt.ev) return; var s = S(), u = ui(), G = rt.ev.group, P = rt.ev.power;
     if (G && G.st === "wait" && rt.t >= G.t && rt.t < H.len() * 0.85) { G.st = "come"; H.spawn(true, false, { evt: "lead", race: RULE.group.race }); }
+    if (G && G.st === "ask" && !G.called) { G.called = true; call("group"); }
     if (G && G.st === "ask") { G.w.askT += dt; groupAsk(rt); if (G.w.askT > RULE.group.ask) { if (G.box) { G.box.close(); G.box = null; } G.st = "ask"; groupAnswer(false); G.w.bubble = { text: "자리가 없나 보네…", t: 2 }; } }
     // 같이 온 광부가 너무 오래 기다리면 돌아가요
     rt.walkers.forEach(function (w) { if (w.grp && w.state === "toDoor" && !w.path.length && (!w.lead || w.ok) && (w.waitT = (w.waitT || 0) + dt) > RULE.group.wait) { w.grp = false; s.today.missed++; w.bubble = { text: "💦 너무 오래 걸리네", t: 2 }; out(w); } });
     if (P) {
-      if (P.st === "wait" && rt.t >= P.t && rt.t < H.len()) { P.st = "on"; P.left = RULE.power.len; P.angry = s.today.angry; H.snd("sigh", 0.6, 1); u.toast("⚡ 전력이 흔들려요! " + RULE.power.len + "초 동안 화구·화덕·냉각대가 멈춰요. 음료와 다 된 요리로 버텨요", 2800); rt.dirty = true; }
+      if (P.st === "wait" && rt.t >= P.t && rt.t < H.len()) { P.st = "on"; P.left = RULE.power.len; P.angry = s.today.angry; H.snd("sigh", 0.6, 1); if (cooking()) call("power"); else u.toast("⚡ 전력이 흔들려요! " + RULE.power.len + "초 동안 화구·화덕·냉각대가 멈춰요. 음료와 다 된 요리로 버텨요", 2800); rt.dirty = true; }
       else if (P.st === "on") {
         P.left -= dt;
         if (P.left <= 0) {
@@ -239,6 +240,7 @@ GB.evt = (function () {
     rt.walkers.forEach(function (w) {
       if (w.evt !== "kid") return;
       if (w.state === "toDoor" && !w.path.length) {
+        if (!w.called) { w.called = true; call("kid", w); }
         w.kidT += dt; if (!w.bubble && !w.found) w.bubble = { text: pick(["😢 엄마…?", "😢 아빠 어디 있어요…", "😢 길을 잃었어요"]), t: 2.6 };
         if (w.found && w.kidT > w.found) { w.evt = "kidDone"; out(w); }
         else if (!w.found && w.kidT > RULE.kid.wait) { w.found = w.kidT + 1.5; w.bubble = { text: "엄마다!", t: 2 }; rt.ev.log.push("kid-self"); }
@@ -259,17 +261,35 @@ GB.evt = (function () {
   function tap(x, y, rt) {
     if (!rt.ev) return false; var cam = H.cam, best = null, bd = 1e9, list = rt.guests.filter(function (g) { return g.state === "dash"; }).concat(rt.walkers.filter(function (w) { return w.evt === "kid" && w.state === "toDoor" && !w.found; }));
     list.forEach(function (e) { var c = H.cellCenter(e.gx, e.gy), k = e.small || 1; if (Math.abs(x - c.x) < cam.tw * 0.42 && y < c.y + cam.tw * 0.25 && y > c.y - cam.tw * (1.1 * k + 0.2)) { var d = Math.abs(x - c.x) + Math.abs(y - c.y); if (d < bd) { bd = d; best = e; } } });
-    if (!best) return false; var u = ui(), s = S();
-    if (best.state === "dash") {
-      best.dashed = "caught"; best.state = "eating"; best.path = []; rt.ev.log.push("dash-caught"); H.snd("tap", 1, 1); GB.cookKit && GB.cookKit.buzz && GB.cookKit.buzz(16);
-      H.finish(best); best.bubble = { text: "😳 깜빡했어요, 죄송해요!", t: 2.4 }; u.toast("붙잡았어요! 접시 값을 받았어요", 1500); return true;
-    }
-    // 아이: 디저트 한 접시 (없으면 사탕)
+    if (!best) return false;
+    if (best.state === "dash") catchDash(best, rt); else kidHelp(best, rt); return true;
+  }
+  function catchDash(best, rt) {
+    var u = ui(); if (best.state !== "dash") return false;
+    best.dashed = "caught"; best.state = "eating"; best.path = []; rt.ev.log.push("dash-caught"); H.snd("tap", 1, 1); GB.cookKit && GB.cookKit.buzz && GB.cookKit.buzz(16);
+    H.finish(best); best.bubble = { text: "😳 깜빡했어요, 죄송해요!", t: 2.4 }; u.toast("붙잡았어요! 접시 값을 받았어요", 1500); return true;
+  }
+  // 아이: 디저트 한 접시 (없으면 사탕)
+  function kidHelp(best, rt) {
+    var u = ui(); if (best.evt !== "kid" || best.found) return false;
     var d = DESSERT.map(function (id) { return D.DISH[id]; }).filter(function (x) { return x && GB.state.unlocked(x) && GB.state.servings(x) > 0; }).sort(function (a, b) { return a.cost - b.cost; })[0];
     if (d) GB.state.takeFor(d);
     best.found = best.kidT + 2.6; best.bubble = { text: d ? "🍮 " + d.name + "! 고맙습니다" : "🍬 고맙습니다!", t: 2.4 };
     H.rep(best.race, RULE.kid.rep); rt.ev.log.push("kid-ok"); rt.ev.kidDish = d ? d.name : null; H.snd("happy_" + best.race, 0.9, 1);
     u.toast((d ? J(d.name, "을/를") + " 내주고 " : "사탕을 주고 ") + "서빙이 보호자를 찾아 줬어요. " + rname(best.race) + " 평판이 올랐어요", 2200); return true;
+  }
+
+  // ── 요리 중 사건 (0.9.3): 직접 조리하는 동안 사건이 생기면 직원이 "사장님! 사장님!" 하고 불러요. 대답은 js/scenes/cook.js 의 풍선창 ──
+  function cooking() { return GB.currentName === "cook" && GB.cookCall && GB.cookCall.on(); }
+  function call(kind, who) { if (cooking()) GB.cookCall(kind, who); }
+  // 부르는 말 (조리 화면에서 씀): who = 그 사건의 손님. 사장님 대답에 따라 do(true/false)
+  function callInfo(kind, who) {
+    var rt = H.rt; if (!rt || !rt.ev) return null; var G = rt.ev.group, P = rt.ev.power;
+    if (kind === "group") return G && G.st === "ask" ? { line: "크라그 광부 " + RULE.group.n + "명이 한꺼번에 왔어요! 받을까요? 받으면 매출이 크게 늘지만 자리를 오래 차지해요.", yes: RULE.group.n + "명 받고 마저 조리", no: "돌려보내고 마저 조리", act: function (y) { groupAnswer(y); } } : null;
+    if (kind === "power") return P && P.st === "on" ? { line: "전력이 흔들려요! " + Math.ceil(P.left) + "초 동안 화구·화덕·냉각대가 멈춰요. 음료랑 다 된 요리로 버텨 볼게요.", yes: "알겠어요, 마저 조리", act: function () {} } : null;
+    if (kind === "kid") return who && who.evt === "kid" && !who.found ? { line: "문 앞에서 " + rname(who.race) + " 아이가 울고 있어요. 길을 잃었나 봐요. 디저트 하나 주고 보호자를 찾아 줄까요?", yes: "달래 주고 마저 조리", act: function () { kidHelp(who, rt); } } : null;
+    if (kind === "dash") return who && who.state === "dash" ? { line: rname(who.race) + " 손님이 돈을 안 내고 문으로 가요! 붙잡을까요?", yes: "붙잡고 마저 조리", no: "그냥 두고 마저 조리", act: function (y) { if (y) catchDash(who, rt); } } : null;
+    return null;
   }
 
   // ── 다 먹었을 때 (shop.js finishMeal 맨 앞): 먹튀면 true (돈은 아직) ──
@@ -279,7 +299,7 @@ GB.evt = (function () {
     rt.ev.dashLeft--; g.dashed = true; g.state = "dash"; g.dashT = RULE.dash.run; g.seatFree = true; g.bubble = { text: "👣 (슬금슬금…)", t: 1.2 };
     rt.dirtySeats[g.seat.i] = true; rt.left[g.seat.i] = GB.meal.kind(t.dish.id);      // 일어난 자리에는 빈 그릇이 남아요
     g.path = H.path({ gx: Math.round(g.gx), gy: Math.round(g.gy) }, H.SPOT.doorIn).concat([H.SPOT.doorOut]);
-    H.snd("hurry", 1, 1); if (!S().tips.dash) { S().tips.dash = true; ui().toast("발자국이 보이는 손님을 톡 누르면 붙잡을 수 있어요!", 2600); }
+    H.snd("hurry", 1, 1); if (cooking()) { call("dash", g); return true; } if (!S().tips.dash) { S().tips.dash = true; ui().toast("발자국이 보이는 손님을 톡 누르면 붙잡을 수 있어요!", 2600); }
     return true;
   }
   // 만족도를 정한 뒤 (finishMeal): 축제 메뉴, 방송인
@@ -328,7 +348,7 @@ GB.evt = (function () {
     if (wk && wk.k === "check") L.push("정거장 관리 직원들이 팁을 두둑이 줬어요.");
     if (wk && wk.k === "miner" && (T.byRace.krag || 0)) L.push("광부의 날이라 크라그 손님들이 두 접시씩 먹고 갔어요.");
     if (ev.am === "tv") L.push(q.tv > T.evDay ? "방송인이 아주 만족했어요. 사흘 동안 손님이 하루 " + RULE.tv.plus + "명씩 더 올 거예요." : T.tvRes === "meh" ? "방송인은 무난하다고 하고 갔어요. 다음엔 입맛에 딱 맞는 요리로 대접해 봐요." : "방송인이 기다리다 그냥 갔나 봐요.");
-    if (T.evIns === "ok") L.push("위생 점검을 통과했어요!"); else if (T.evIns === "fail") L.push("위생 점검에서 떨어져 벌금 " + u.won(RULE.insp.fine) + "을 냈어요. 다음엔 먹고 간 자리를 바로 닦아요.");
+    if (T.evIns === "ok") L.push("위생 점검을 통과했어요!"); else if (T.evIns === "fail") L.push("위생 점검에서 떨어져 벌금 " + GB.ui.josa(u.won(RULE.insp.fine), "을/를") + " 냈어요. 다음엔 먹고 간 자리를 바로 닦아요.");
     var lg = T.evLog || [];
     if (lg.indexOf("group-yes") >= 0) L.push("광부 " + RULE.group.n + "명 단체 손님을 받았어요. 왁자지껄했지만 매출이 쏠쏠했어요.");
     if (lg.indexOf("power-ok") >= 0) L.push("전기가 나갔을 때 잘 버텨서 손님들이 박수를 쳐 줬어요.");
@@ -404,5 +424,5 @@ GB.evt = (function () {
 
   return { RULE: RULE, stall: stall, drawStall: drawStall, popOpen: popOpen, FEST1: FEST1, WEEK: WEEK, bind: function (h) { H = h; }, today: today, prices: prices, base: base, fest: fest, week: week, news: news, open: open, prepNote: prepNote, walker: walker, seated: seated,
     door: door, tick: tick, tap: tap, dash: dash, ate: ate, tipMul: tipMul, satMul: satMul, boost: boost, repMul: repMul, again: again, frozen: frozen, dark: dark, errand: errand, closed: closed, report: report, end: end, draw: draw,
-    pop: pop, popBuy: popBuy, groupAnswer: groupAnswer, _stock: stock, _H: function () { return H; } };
+    pop: pop, popBuy: popBuy, groupAnswer: groupAnswer, callInfo: callInfo, kidHelp: kidHelp, catchDash: catchDash, _stock: stock, _H: function () { return H; } };
 })();

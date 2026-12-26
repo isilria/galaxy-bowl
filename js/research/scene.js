@@ -12,7 +12,7 @@ GB.scenes.research = (function () {
   // 도마 위 재료: 조리 화면의 그림 그대로 (통째, 또는 작은 그릇에 담아)
   var LOOK = { ing_meat: "ck_whole_meat", ing_pipe_rat_meat: "ck_whole_rat", ing_crystal_fruit: "ck_whole_fruit", ing_pipe_moss: "ck_whole_moss", ing_lava_pepper: "ck_whole_pepper", ing_gravel_potato: "ck_whole_potato", ing_meteor_crab: "ck_crab_raw", ing_king_crab: "ck_king_body_raw", ing_rust_snail: "ck_snail_shell", ing_float_egg: "ck_egg", ing_ice_crystal: "ck_ice_cubes" };
   function thing(c, id, x, y, z) {
-    var a = LOOK[id], q = a && GB.cookNames.size(a), k; c.save(); c.translate(x, y); if (q) { k = z * (id === "ing_float_egg" ? 0.72 : 1.06) / Math.max(q[0], q[1]); c.scale(k, k); GB.cookArt.put(c, a, 0, 0); } else { k = z / 165; c.scale(k, k); GB.cookBench.stock(c, { k: X.BITS[id] || "soup", col: X.WET[id] }, 0, 0, 0); } c.restore();
+    var a = LOOK[id], N = GB.cookNames.size, q = a && (N[a] || N[a.replace(/_(raw|done|burnt)$/, "")]), k; c.save(); try { c.translate(x, y); if (q) { k = z * (id === "ing_float_egg" ? 0.72 : 1.06) / Math.max(q.w, q.h); c.scale(k, k); GB.cookArt.put(c, a, 0, 0); } else { k = z / 165; c.scale(k, k); GB.cookBench.stock(c, { k: X.BITS[id] || "soup", col: X.WET[id] }, 0, 0, 0); } } finally { c.restore(); }      // 그리다 틀려도 붓은 꼭 되돌려요
   }
   // 지점장 말풍선 (무대 위)
   function say(txt) { GB.ui.setOverlay([E("div", { class: "rs-bub", role: "status", text: txt })]); }
@@ -81,7 +81,7 @@ GB.scenes.research = (function () {
     var ui = GB.ui, L = X.of(), n = X.FIND.filter(X.knows).length;
     var cards = X.FIND.map(function (f) {
       var d = D.DISH[f.id], ok = X.knows(f), sure = L.named[f.id];
-      return E("div", { class: "rs-f" + (ok ? " ok" : "") }, [ok ? dishPic(f.id) : E("div", { class: "rs-q", text: "?" }), E("div", { class: "grow" }, [E("b", { text: ok ? d.name : "아직 못 찾은 요리" }), E("div", { text: ok ? f.set.map(nm).join(" + ") + " · " + X.METHOD[f.m].name + (X.cook(d) ? " (" + X.cook(d) + "가 있어야 팔아요)" : "") : f.clue }), sure && !ok ? E("div", { class: "rs-sure" }, [GB.bart.icon(sure, 24), document.createTextNode(nm(sure) + " 꼭 넣기")]) : null].filter(Boolean))]);
+      return E("div", { class: "rs-f" + (ok ? " ok" : "") }, [ok ? dishPic(f.id) : E("div", { class: "rs-q", text: "?" }), E("div", { class: "grow" }, [E("b", { text: ok ? d.name : "아직 못 찾은 요리" }), E("div", { text: ok ? f.set.map(nm).join(" + ") + " · " + X.METHOD[f.m].name + (X.cook(d) ? " (" + GB.ui.josa(X.cook(d), "이/가") + " 있어야 팔아요)" : "") : f.clue }), sure && !ok ? E("div", { class: "rs-sure" }, [GB.bart.icon(sure, 24), document.createTextNode(nm(sure) + " 꼭 넣기")]) : null].filter(Boolean))]);
     });
     var log = L.tries.slice(0, 12).map(function (t) { return E("div", { class: "rs-l" + (t.ok ? " ok" : "") }, [E("em", { text: GB.ch.d(t.day) + "일" }), E("div", { class: "grow" }, [E("b", { text: t.set.map(nm).join(" + ") + " · " + X.METHOD[t.m].name }), E("div", { text: t.ok ? D.DISH[t.id].name + " 찾음!" : t.say })])]); });
     GB.sfx.play("tap"); return ui.balloon({ title: "실험 노트 " + n + " / " + X.FIND.length, cls: "cream rs-box", content: E("div", { class: "b-scroll rs-note" }, [E("div", { class: "rs-fs" }, cards), log.length ? E("div", { class: "sec", text: "해 본 실험" }) : null].concat(log).filter(Boolean)), buttons: [{ label: "닫기", cls: "primary" }] });

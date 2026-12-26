@@ -18,7 +18,7 @@
     function me(m, t) { o.push(["say", m, t]); }
     me("normal", "스물여덟째 날일세. 관리공단 입점 심사 결과를 들고 왔네.");
     if (c.fail) {
-      if (c.repaid < GB.state.RULES.debtTotal) { me("normal", "먼저 계약금일세. …흠."); o.push(["miss", 0]); me("angry", "아직 " + won(GB.state.RULES.debtTotal - c.repaid) + "이 모자라는군. 공단은 기다려 주지 않네."); }
+      if (c.repaid < GB.state.RULES.debtTotal) { me("normal", "먼저 계약금일세. …흠."); o.push(["miss", 0]); me("angry", "아직 " + GB.ui.josa(won(GB.state.RULES.debtTotal - c.repaid), "이/가") + " 모자라는군. 공단은 기다려 주지 않네."); }
       else { o.push(["stamp", 0]); me("happy", "계약금은 다 들어왔네."); o.push(["turn"]); o.push(["miss", 1]); me("surprised", c.short.map(function (r) { return D.RACES[r].name; }).join("·") + " 손님들 평판이 아직일세. 심사관이 고개를 저었네."); }
       o.push(["shut"]); me("normal", "이번엔 안 됐네만, 마지막 주부터 다시 해 볼 수 있네. 장부는 두고 가겠네."); o.push(["end"]); return o;
     }
@@ -39,14 +39,14 @@
     function me(m, t) { o.push(["say", m, t]); }
     me("normal", pal ? "오늘은 저녁을 먹으러 온 게 아닐세. 스물여덟째 날, 관리인으로 왔네." : "스물여덟째 날일세. 약속대로 장부를 보러 왔네.");
     if (c.fail) {
-      me("normal", "먼저 빚일세. …흠."); o.push(["miss", 0]); me("angry", "아직 " + won(GB.state.RULES.debtTotal - c.repaid) + "이 남았군. 약속은 약속일세. 이 칸에는 도장을 찍을 수 없네.");
+      me("normal", "먼저 빚일세. …흠."); o.push(["miss", 0]); me("angry", "아직 " + GB.ui.josa(won(GB.state.RULES.debtTotal - c.repaid), "이/가") + " 남았군. 약속은 약속일세. 이 칸에는 도장을 찍을 수 없네.");
       o.push(["shut"]); me("normal", "가게 문은 닫네만, 장부는 두고 가겠네. 다시 펴 볼 마음이 들면 언제든 펴게."); o.push(["end"]); return o;
     }
     me("normal", "잘한 일마다 별 도장을 하나씩 찍어 주겠네. 모두 셋일세.");
     me("normal", "먼저 빚일세. 어디 보자…"); if (c.stars[0]) { o.push(["stamp", 0]); me("happy", (c.lates ? "늦기는 했네만, " : "") + won(GB.state.RULES.debtTotal) + ", 한 푼도 안 빠지고 다 들어왔네. 별 하나일세!"); }
-    else { o.push(["miss", 0]); me("surprised", "아직 " + won(GB.state.RULES.debtTotal - c.repaid) + "이 남았군. 이 칸은 비워 두겠네. 가게는 계속 열게. 남은 빚과 연체 이자는 정산 때마다 받아 가겠네."); }
+    else { o.push(["miss", 0]); me("surprised", "아직 " + GB.ui.josa(won(GB.state.RULES.debtTotal - c.repaid), "이/가") + " 남았군. 이 칸은 비워 두겠네. 가게는 계속 열게. 남은 빚과 연체 이자는 정산 때마다 받아 가겠네."); }
     o.push(["turn"]); me("normal", "다음은 금고일세."); o.push([c.stars[1] ? "stamp" : "miss", 1]);
-    if (c.stars[1]) me("happy", "빚을 다 갚고도 " + won(c.cash) + "이 남았군. 살림을 잘했네!"); else me("surprised", won(c.cash) + "이라. " + won(C.cash(c) - c.cash) + "이 모자라는군. 여기는 비워 두겠네.");
+    if (c.stars[1]) me("happy", "빚을 다 갚고도 " + GB.ui.josa(won(c.cash), "이/가") + " 남았군. 살림을 잘했네!"); else me("surprised", GB.ui.josa(won(c.cash), "이라/라") + ". " + GB.ui.josa(won(C.cash(c) - c.cash), "이/가") + " 모자라는군. 여기는 비워 두겠네.");
     o.push(["turn"]); me("normal", "마지막은 손님들 마음일세. 이건 내가 직접 물어보고 다녔네."); o.push([c.stars[2] ? "stamp" : "miss", 2]);
     if (c.stars[2]) me("happy", "테란도 크라그도 루미나도 자네 가게 이야기만 하더군. 크흠, 나도 그중 하나일세."); else me("surprised", bad.join(", ") + " 손님들이 아직 고개를 갸웃하더군. 이 칸은 다음에 채우게.");
     o.push(["turn"]);
@@ -229,11 +229,11 @@
   }
 
   // ── 다시 하기 ──
-  function redo(title, go) { ui.confirm(title, "지금 가게는 지워지고 그날 아침부터 다시 해요. 최고 기록 " + C.stars(S().best ? S().best.n : 0) + "은 그대로 남아요.", "다시 하기", go); }
+  function redo(title, go) { ui.confirm(title, "지금 가게는 지워지고 그날 아침부터 다시 해요. 최고 기록 " + GB.ui.josa(C.stars(S().best ? S().best.n : 0), "은/는") + " 그대로 남아요.", "다시 하기", go); }
   // 1장을 마치면 '2장으로' (확장 공사 ₵6,000. 모자라면 도크가 빌려줘요)
   function toCh2() {
     var s = S(), lend = Math.max(0, GB.state.CH[2].fix - s.cash);
-    ui.confirm("2장으로 넘어갈까요?", "광장 식당을 넓히는 확장 공사(수조석 둘, 베스파 홰대석 둘)에 " + won(GB.state.CH[2].fix) + "이 들어요." + (lend ? " 모자란 " + won(lend) + "은 도크가 빌려주고 2장 14일째에 20%를 붙여 받아요." : "") + " 1장 기록과 별은 그대로 남아요.", "2장으로", function () {
+    ui.confirm("2장으로 넘어갈까요?", "광장 식당을 넓히는 확장 공사(수조석 둘, 베스파 홰대석 둘)에 " + GB.ui.josa(won(GB.state.CH[2].fix), "이/가") + " 들어요." + (lend ? " 모자란 " + GB.ui.josa(won(lend), "은/는") + " 도크가 빌려주고 2장 14일째에 20%를 붙여 받아요." : "") + " 1장 기록과 별은 그대로 남아요.", "2장으로", function () {
       var r = GB.ch.start(); if (!r) return; GB.sfx.play("fanfare"); GB.go("day");
     });
   }

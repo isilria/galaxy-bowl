@@ -74,7 +74,7 @@ GB.scenes.day = (function () {
       tools: ["조리도구 가게", "화구와 오븐을 큰 걸로 바꾸면 한 번에 더 많이 만들어요. 산 도구는 이사할 때 가져가요. 들렀다가 다른 데도 갈 수 있어요.", [["화구", GB.shops.now("burner").name], ["가진 돈", ui.won(s.cash)]], "들어가기"],
       potion: ["물약 공방", "원정에 가져갈 물약을 만들고 도구를 챙겨요. 들렀다가 다른 데도 갈 수 있어요.", [["가진 것", items() + "개"], ["가진 돈", ui.won(s.cash)]], "들어가기"],
       gear: ["장비 공방", "무기와 방어구를 사서 갖추고, 사냥 재료로 강화해요. 들렀다가 다른 데도 갈 수 있어요.", [["가진 장비", s.gear.length + "개"], ["가진 돈", ui.won(s.cash)]], "들어가기"],
-      hire: ["고용 게시판", !GB.shops.get().hire ? "첫 가게는 좁아서 지점장 혼자 해요. " + GB.shops.LIST[2].name + "로 옮기면 직원을 구할 수 있어요." : hs.length ? ui.josa(hs.map(function (q) { return GB.data.STAFF[q].name; }).join("·"), "이/가") + " 지원했어요. 직원 칭찬과 식사도 여기서 챙겨요." : GB.state.hiredList().length ? "직원 피로와 사기를 보고 칭찬과 식사를 챙겨요. 새 지원자는 아직 없어요." : "아직 지원자가 없어요. 내일이면 나리가 지원할 거예요.", [["직원", GB.state.hiredList().length + "명"], ["지원자", hs.length + "명"]], "들어가기"],
+      hire: ["고용 게시판", !GB.shops.get().hire ? "첫 가게는 좁아서 지점장 혼자 해요. " + GB.ui.josa(GB.shops.LIST[2].name, "으로/로") + " 옮기면 직원을 구할 수 있어요." : hs.length ? ui.josa(hs.map(function (q) { return GB.data.STAFF[q].name; }).join("·"), "이/가") + " 지원했어요. 직원 칭찬과 식사도 여기서 챙겨요." : GB.state.hiredList().length ? "직원 피로와 사기를 보고 칭찬과 식사를 챙겨요. 새 지원자는 아직 없어요." : "아직 지원자가 없어요. 내일이면 나리가 지원할 거예요.", [["직원", GB.state.hiredList().length + "명"], ["지원자", hs.length + "명"]], "들어가기"],
       home: f.closed ? ["우리 " + GB.shops.get().name, "지점장이 많이 지쳐서 오늘은 가게 문을 못 열어요. 하루 푹 쉬고 내일 다시 열어요.", [["지점장 피로", String(fat)]], "하루 쉬기"] : ["우리 " + GB.shops.get().name, "낮에는 쉬고 바로 저녁 영업을 준비해요. 쉬면 모두 피로가 40 줄어요.", [["지점장 피로", String(fat)], ["오늘 손님", f.expect + "명쯤"], ["재료", f.have + "접시"]], "영업 준비하기"],
     }[k];
     box = ui.balloon({
@@ -93,9 +93,9 @@ GB.scenes.day = (function () {
     if (mode === "next") text = "예전에 우리가 있던 " + q.name + " 자리예요. 지금은 " + ui.josa(q.next, "이/가") + " 들어와 있어요.";
     else {
       facts = [["이사 비용", ui.won(q.move)], ["자리", me.n + 1 === n ? SH.seats(me.n) + " → " + SH.seats(n) + "석" : SH.seats(n) + "석"], ["임대료", "일주일 " + ui.won(q.rent)]];
-      if (n !== me.n + 1) text = "넓고 번듯한 자리지만 아직은 일러요. 먼저 " + SH.LIST[n - 1].name + "로 옮긴 다음에 와요.";
+      if (n !== me.n + 1) text = "넓고 번듯한 자리지만 아직은 일러요. 먼저 " + GB.ui.josa(SH.LIST[n - 1].name, "으로/로") + " 옮긴 다음에 와요.";
       else {
-        text = (n === 2 ? "직원을 구할 수 있고 손님이 더 와요. 2단 오븐도 놓을 수 있어요." : "냉각대가 딸려 있어서 루미나 손님이 좋아하는 차가운 요리를 낼 수 있어요. 손님이 훨씬 많이 와요.") + " " + (lack > 0 ? "돈이 " + ui.won(lack) + " 모자라요." : short > 0 ? "다만 옮기고 나면 " + d.day + "일차까지 " + ui.won(short) + "을 더 모아야 해요." : "옮겨도 " + d.day + "일차에 나갈 돈은 남아요.");
+        text = (n === 2 ? "직원을 구할 수 있고 손님이 더 와요. 2단 오븐도 놓을 수 있어요." : "냉각대가 딸려 있어서 루미나 손님이 좋아하는 차가운 요리를 낼 수 있어요. 손님이 훨씬 많이 와요.") + " " + (lack > 0 ? "돈이 " + ui.won(lack) + " 모자라요." : short > 0 ? "다만 옮기고 나면 " + d.day + "일차까지 " + GB.ui.josa(ui.won(short), "을/를") + " 더 모아야 해요." : "옮겨도 " + d.day + "일차에 나갈 돈은 남아요.");
         if (lack <= 0) btns = [{ label: "나중에", cls: "wood" }, { label: "이사하기", cls: "wood go", onClick: function () { moveTo(n); } }];
       }
     }
@@ -114,7 +114,7 @@ GB.scenes.day = (function () {
     var ui = GB.ui, q = GB.shops.LIST[n]; GB.sfx.play("fanfare"); GB.guide.plan(); scene.panel();
     var L = n === 2 ? ["자리가 " + GB.shops.seats(2) + "개로 늘었어요. 이제 고용 게시판에서 직원을 구할 수 있어요.", "쓰던 화구와 화덕은 그대로 가져왔어요. 조리도구 가게에 2단 오븐도 새로 들어왔어요."]
       : ["자리가 " + GB.shops.seats(3) + "개예요. 냉각대가 딸려 있어서 차가운 요리도 낼 수 있어요.", "가게가 번듯해서 같은 요리도 값을 더 받아요. 6구 화구와 3단 큰 오븐을 들이면 손님이 더 와요."].concat(GB.state.get().staff.ciel.hired && GB.state.get().staff.ciel.role === "냉각대" ? ["냉각대는 시엘이 맡았어요."] : []);
-    ui.balloon({ cls: "cream", title: q.name + "로 이사했어요!", content: ui.el("div", { class: "b-col" }, L.concat(["오늘 저녁에는 구경 온 손님이 조금 더 올 거예요."]).map(function (t) { return ui.el("div", { class: "place-text", text: t }); })), buttons: [{ label: "좋아요", cls: "wood go" }] });
+    ui.balloon({ cls: "cream", title: GB.ui.josa(q.name, "으로/로") + " 이사했어요!", content: ui.el("div", { class: "b-col" }, L.concat(["오늘 저녁에는 구경 온 손님이 조금 더 올 거예요."]).map(function (t) { return ui.el("div", { class: "place-text", text: t }); })), buttons: [{ label: "좋아요", cls: "wood go" }] });
   }
   function boxes(c) {                 // 배치도 좌표. 상자 여섯이 줄지어 가요
     for (var i = 0; i < 6; i++) { var e = Math.max(0, Math.min(1, (moving.t - i * 0.12) / 1.3)); if (e <= 0 || e >= 1) continue; e = e * e * (3 - 2 * e); GB.sart.prop.crate(c, moving.a.x + (moving.b.x - moving.a.x) * e, 264 - Math.abs(Math.sin(e * 34 + i)) * 7, 24, ["#cf9c62", "#7fa3a0", "#d9825f"][i % 3]); }

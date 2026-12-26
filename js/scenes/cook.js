@@ -56,6 +56,30 @@ GB.scenes.cook = (function () {
     count: function () { return Object.keys(parked).length; },
   };
 
+  /* 요리 중 사건 (0.9.3, 사용자 12-26 "요리 중에 이벤트 발생하면 사장님 사장님 하고 누가 말 걸어서 이벤트 확인하고 마저 조리하거나 손 남는 직원이 조리 이어가게")
+     js/event/event.js 가 사건이 생길 때 부르면, 서빙 직원(없으면 다른 직원, 혼자면 지점장)이 풍선창으로 불러요. 그동안 조리와 가게는 멈춰요
+     - [대답하고 마저 조리]: 그 자리에서 사건을 처리하고(받기·달래기·붙잡기) 하던 요리를 이어서
+     - [OO에게 맡기고 가게로]: 손이 남는 직원이 하던 데서부터 이어 만들고, 사장님은 가게 화면에서 사건을 직접 봐요(단체 손님 묻는 창, 아이·먹튀는 톡). 손 남는 사람이 없으면 [잠깐 두고 가게 보기](만들다 둔 요리로 남아요) */
+  var calls = [];
+  function callOn() { return !!(st && st.uid && !st.dead && !st.lab && !st.camp && api() && api().open()); }
+  GB.cookCall = function (kind, who) { if (!callOn()) return; if (calls.some(function (c) { return c.kind === kind && c.who === who; })) return; calls.push({ kind: kind, who: who }); };
+  GB.cookCall.on = callOn;
+  GB.cookCall.say = function (text) { if (!callOn()) return; var c = api().caller(); GB.sfx.play("notice"); GB.ui.toast((c ? c.name + ": " : "") + text, 2200); };
+  GB.cookCall.pending = function () { return calls.length; };
+  function showCall() {
+    var q = calls.shift(), I = q && GB.evt && GB.evt.callInfo(q.kind, q.who); if (!I || !callOn()) { calls.length = 0; return; }
+    var ui = GB.ui, A2 = api(), c = A2.caller() || { key: "owner", name: "지점장" }, me = st, helper = st.finished ? null : A2.freeHand(st.uid);
+    var head = st.steps.length ? st.results.length / st.steps.length : 0, done = function () { if (st === me) st.pause = false; };
+    st.pause = true; GB.sfx.hum(0); GB.sfx.bed(null); GB.sfx.play("hurry"); GB.cookKit.buzz && GB.cookKit.buzz(20);
+    var face = GB.bart.icon("", 46, c.key), btn = [{ label: I.yes, cls: "primary", onClick: function () { I.act(true); done(); } }];
+    if (I.no) btn.push({ label: I.no, onClick: function () { I.act(false); done(); } });
+    if (!st.finished) btn.push(helper
+      ? { label: GB.ui.josa(helper.info.name, "에게") + " 맡기고 가게로", onClick: function () { var h = A2.handOff(me.uid, head); if (h) { me.dead = true; GB.ui.toast(GB.ui.josa(h.name, "이/가") + " " + GB.ui.josa(me.name, "을/를") + " 이어서 만들어요", 1800); } GB.go("shop", {}); } }
+      : { label: "잠깐 두고 가게 보기", onClick: function () { GB.go("shop", {}); } });
+    ui.balloon({ title: "사장님! 사장님!", cls: "ev-ask ev-call", closable: false, buttons: btn,
+      content: ui.el("div", { class: "ev-who" }, [face, ui.el("div", { class: "grow" }, [ui.el("b", { text: c.name }), ui.el("div", { class: "place-text", text: I.line })])]) });
+  }
+
   function startStep(i) { st.i = i; st.gap = 0; st.snap = JSON.stringify(st.X.b); st.w0 = K.W; var s = st.steps[i], o = s.opt; if (o.eat) { if (st.X.b.onBoard || st.X.b.stock.length) { st.X.b.onBoard = null; st.X.b.stock = []; } } st.X.plateItem = null; E.start(st.X, s); scene.panel(); }
   function afterStep() {
     var r = st.X.m.res; if (st.X.m.short) st.short = 1; if (GB.eve && GB.eve.slip(st, r)) r = "삐끗"; st.results.push(r); if (st.X.m.why && r !== "삐끗") st.why.push({ kind: st.X.m.kind, n: st.steps[st.i].name, r: r, t: st.X.m.why }); if (r === "삐끗") { st.gap = GB.eve.DOZE; return; } if (r) { st.flash = { text: r, t: 0.9 }; if (r === "아쉬움") GB.sfx.play("miss"); }
@@ -159,7 +183,7 @@ GB.scenes.cook = (function () {
   var scene = {
     title: "", assetGroup: "cook",
     enter: function (p) {
-      p = p || {}; st = null; K.camp = p.camp || null; GB.cookSnd.ready(); GB.orderRail.reset(); scene._ov = false; scene._back = p.back || null; scene._lv = p.lv || null; GB.ui.setPanel([]); Art.preload();
+      p = p || {}; st = null; calls.length = 0; K.camp = p.camp || null; GB.cookSnd.ready(); GB.orderRail.reset(); scene._ov = false; scene._back = p.back || null; scene._lv = p.lv || null; GB.ui.setPanel([]); Art.preload();
       if (p.research) { useSt(labSt(), true); return; } if (p.uid && parked[p.uid]) { var x = parked[p.uid]; delete parked[p.uid]; useSt(x); return; }
       var tk = p.uid && api() ? api().ticket(p.uid) : null, ns = newSt(p.uid, p.brew || p.dish || "dish_float_friedrice", p.name, tk ? tk.req : p.req); if (p.camp) { ns.camp = true; ns.slipAt = -1; } useSt(ns, true);
     },
@@ -173,7 +197,8 @@ GB.scenes.cook = (function () {
       if (!st || dt <= 0.0005) return !!st; if (st.pause && !document.querySelector(".balloon")) st.pause = false;
       var fx = K.fx, X = st.X, A2 = api(), b = X.b; if (st.flash) { st.flash.t -= dt; if (st.flash.t <= 0) st.flash = null; }
       // 영업 중이면 가게 시간도 느리게 흘러요 (재료를 옮겨 담는 동안은 멈춤)
-      if (st.uid && A2 && A2.running() && !st.pause) {
+      if (calls.length && !document.querySelector(".balloon")) showCall();      // 요리 중 사건: 직원이 불러요
+      if (st.uid && A2 && A2.running() && !st.pause && !calls.length) {
         if (st.finished || X.m.kind !== "fill") A2.tick(dt * (relaxed() ? GB.state.RULES.cookFlowRelaxed : GB.state.RULES.cookFlow)); GB.cookPark.tick(dt); GB.nightPark.tick();
         if (!st.finished && !st.dead) { var tk = A2.ticket(st.uid); if (!tk || tk.cancel || tk.st !== "player") { st.dead = true; if (tk) A2.drop(st.uid); GB.ui.toast("손님이 기다리다 가셔서 " + GB.ui.josa(st.name, "은/는") + " 그만 만들었어요", 1800); goNextOrShop(); return true; } }
       }

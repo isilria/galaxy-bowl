@@ -33,7 +33,7 @@ GB.scenes.tools = (function () {
   function buy(k) {
     var ui = GB.ui, q = GB.shops.next(k), no = GB.shops.why(k), s = S(), d = GB.guide.due(), after = s.cash - q.cost, to = GB.shops.target();
     if (no) { ui.toast(no); return; }
-    var note = after < d.need ? "사고 나면 " + GB.ch.dt(d.day) + "까지 " + ui.won(d.need - after) + "을 더 모아야 해요." : to && s.cash >= to.move && after < to.move ? "사고 나면 " + to.name + "로 옮길 돈이 " + ui.won(to.move - after) + " 모자라요." : "";
+    var note = after < d.need ? "사고 나면 " + GB.ch.dt(d.day) + "까지 " + GB.ui.josa(ui.won(d.need - after), "을/를") + " 더 모아야 해요." : to && s.cash >= to.move && after < to.move ? "사고 나면 " + GB.ui.josa(to.name, "으로/로") + " 옮길 돈이 " + ui.won(to.move - after) + " 모자라요." : "";
     ui.confirm(q.name + " " + ui.won(q.cost), q.say + " 만들 수 있어요. 쓰던 " + ui.josa(GB.shops.now(k).name, "은/는") + " 가게에서 가져가요." + (note ? " " + note : ""), "사기", function () {
       if (!GB.shops.buy(k)) return; pick = k; pop = 1; GB.sfx.play("install"); ui.toast(ui.josa(q.name, "을/를") + " 들여놨어요! 이제 한 번에 " + q.n + "접시예요", 2400); redraw();
     }, "안 사기");
@@ -52,7 +52,7 @@ GB.scenes.tools = (function () {
           q && !free && !far ? ui.button(ui.won(q.cost), function () { pick = k; buy(k); }, "small" + (no ? "" : " primary")) : null]);
         row.addEventListener("click", function () { if (pick !== k) { pick = k; GB.sfx.play("tap"); redraw(); } }); return row;
       })));
-      if (to) nodes.push(ui.text(to.name + "로 옮기면 " + (to.n === 2 ? "2단 오븐을" : "6구 화구와 3단 큰 오븐을") + " 놓을 수 있어요."));
+      if (to) nodes.push(ui.text(GB.ui.josa(to.name, "으로/로") + " 옮기면 " + (to.n === 2 ? "2단 오븐을" : "6구 화구와 3단 큰 오븐을") + " 놓을 수 있어요."));
       if (GB.ch2) nodes.push(GB.ch2.interRows(redraw));      // 2장: 인테리어 공사
       ui.setPanel(nodes);
     },

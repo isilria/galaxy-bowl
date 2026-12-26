@@ -37,7 +37,7 @@ GB.cookAmt = (function () {
   function likes(k, race) { return ING[k][2].indexOf(race) >= 0 ? 1 : ING[k][3] && ING[k][3].indexOf(race) >= 0 ? -1 : 0; }
   function name(k) { return ING[k][0]; }
   function label(r) { return r ? name(r.k) + " " + LV[r.lv] : ""; }                                           // 달걀 많이
-  function say(r) { return r.lv === 3 ? name(r.k) + " 많이요!" : r.lv === 0 ? name(r.k) + "는 빼 주세요" : name(r.k) + " 조금만요"; }      // 손님 말풍선
+  function say(r) { return r.lv === 3 ? name(r.k) + " 많이요!" : r.lv === 0 ? GB.ui.josa(name(r.k), "은/는") + " 빼 주세요" : name(r.k) + " 조금만요"; }      // 손님 말풍선
   // 부탁하는 손님은 둘째 날부터 가끔, 날이 갈수록 늘어요 (10명에 1명 → 4명)
   function chance(day) { return day < 2 ? 0 : Math.min(0.42, 0.08 + 0.018 * day); }
   function request(dish, race, day, rnd) {
@@ -56,11 +56,11 @@ GB.cookAmt = (function () {
   }
   function review(race, req, j) {
     var n = req && name(req.k), J = GB.ui.josa; if (req && j.ok) return { terran: "부탁한 대로 해 주셨네요. " + n + " 양이 딱 좋아요!", krag: "크하하! " + J(n, "이/가") + " 내가 말한 그대로군!", lumina: "부탁을 기억해 주셨네요. 반짝여요 ✨", maren: "부탁한 그대로네요. 물결처럼 고요한 맛이에요.", vespa: "윙! " + J(n, "이/가") + " 딱 말한 만큼이에요!" }[race];
-    if (req) return { 3: J(n, "을/를") + " 많이 달라고 했는데 적었어요.", 1: J(n, "을/를") + " 조금만 달라고 했는데…", 0: J(n, "을/를") + " 빼 달라고 했는데 들어 있었어요." }[req.lv]; return j.more ? ING[j.more][1] + "이 진해서 좋았어요!" : null;
+    if (req) return { 3: J(n, "을/를") + " 많이 달라고 했는데 적었어요.", 1: J(n, "을/를") + " 조금만 달라고 했는데…", 0: J(n, "을/를") + " 빼 달라고 했는데 들어 있었어요." }[req.lv]; return j.more ? GB.ui.josa(ING[j.more][1], "이/가") + " 진해서 좋았어요!" : null;
   }
   // 직원이 만들 때: 솜씨가 좋을수록 부탁을 잘 지켜요 (못 지키면 보통으로 나가요)
   function staff(req, skill, familiar) { var a = {}; if (req) a[req.k] = Math.random() < Math.min(0.97, 0.55 + 0.4 * skill + (familiar ? 0.15 : 0)) ? req.lv : 2; return a; }
   // 완성 화면에 보여 줄 맛 한 줄
-  function flavor(dish, amt) { var hi = (DISH[dish] || []).filter(function (k) { return (amt || {})[k] === 3; }), lo = (DISH[dish] || []).filter(function (k) { return amt && amt[k] != null && amt[k] < 2; }); return hi.length ? hi.map(function (k) { return ING[k][1]; }).join(", ") + "이 진해요" : lo.length ? lo.map(name).join(", ") + (lo.length ? " 맛이 옅어요" : "") : ""; }
+  function flavor(dish, amt) { var hi = (DISH[dish] || []).filter(function (k) { return (amt || {})[k] === 3; }), lo = (DISH[dish] || []).filter(function (k) { return amt && amt[k] != null && amt[k] < 2; }); return hi.length ? GB.ui.josa(hi.map(function (k) { return ING[k][1]; }).join(", "), "이/가") + " 진해요" : lo.length ? lo.map(name).join(", ") + (lo.length ? " 맛이 옅어요" : "") : ""; }
   return { UNIT: UNIT, ING: ING, DISH: DISH, LV: LV, unit: unit, zone: zone, fit: fit, level: level, center: center, likes: likes, name: name, label: label, say: say, chance: chance, request: request, same: same, judge: judge, review: review, staff: staff, flavor: flavor };
 })();

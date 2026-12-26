@@ -62,7 +62,7 @@ GB.ch2 = (function () {
       return ui.el("div", { class: "list-item" + (mine ? " hl" : "") }, [sw(I), ui.el("span", { class: "grow" }, [ui.el("b", { text: I.name }), ui.el("div", { text: I.text })]),
         mine ? ui.el("b", { text: wait ? "공사 중" : "우리 가게" }) : ui.button(ui.won(I.cost), function () {
           if (!canBuild()) { ui.toast("공사는 원정이나 영업을 하지 않은 낮에만 할 수 있어요"); return; }
-          ui.confirm(I.name + " 공사 " + ui.won(I.cost), I.text + " 공사하는 오늘 저녁은 가게를 쉬어요." + (now ? " 지금 꾸민 " + INTER[now.k].name + "은 없어져요." : ""), "공사하기", function () { if (build(k)) { ui.toast("공사를 시작했어요. 내일부터 " + I.name + "이에요!", 2600); redraw(); } }, "안 하기");
+          ui.confirm(I.name + " 공사 " + ui.won(I.cost), I.text + " 공사하는 오늘 저녁은 가게를 쉬어요." + (now ? " 지금 꾸민 " + GB.ui.josa(INTER[now.k].name, "은/는") + " 없어져요." : ""), "공사하기", function () { if (build(k)) { ui.toast("공사를 시작했어요. 내일부터 " + GB.ui.josa(I.name, "이에요/예요") + "!", 2600); redraw(); } }, "안 하기");
         }, "small")]);
     })));
   }
@@ -92,7 +92,7 @@ GB.ch2 = (function () {
   // 아침 소식 (js/scenes/day.js)
   function news(s, L) {
     if (!on()) return; var c = cd(), J = GB.ui.josa;
-    if (c === 1) L.push("2장이 시작됐어요! 얼음 위성 노선이 열려서 광장에 마렌과 베스파 손님이 와요. 도크가 정식 입점 계약금 " + GB.ui.won(GB.state.RULES.debtTotal) + "을 28일째까지 내라고 했어요." + (s.ch2 && s.ch2.lend ? " 확장 공사비 가운데 " + GB.ui.won(s.ch2.lend) + "은 도크가 빌려줬어요. 14일째에 20%를 붙여 갚아요." : ""));
+    if (c === 1) L.push("2장이 시작됐어요! 얼음 위성 노선이 열려서 광장에 마렌과 베스파 손님이 와요. 도크가 정식 입점 계약금 " + GB.ui.josa(GB.ui.won(GB.state.RULES.debtTotal), "을/를") + " 28일째까지 내라고 했어요." + (s.ch2 && s.ch2.lend ? " 확장 공사비 가운데 " + GB.ui.josa(GB.ui.won(s.ch2.lend), "은/는") + " 도크가 빌려줬어요. 14일째에 20%를 붙여 갚아요." : ""));
     if (c === 2) L.push("고용 게시판에 마렌 요리사 해랑 씨가 왔대요. 수조석을 보고 찾아왔대요.");
     var r = rival(); if (r && r.day === s.day) L.push((c === RIVAL_FROM ? "광장 건너편에 경쟁 체인 '황금 포크'가 문을 열었어요. " : "") + "황금 포크가 이번 주에 " + J(D.DISH[r.dish].name, "을/를") + " 반값에 판대요. 그 요리는 주문이 좀 줄 거예요.");
     FEST.forEach(function (f) { var left = f.cd - c; if (left > 0 && left <= 3) L.push("게시판: " + left + "일 뒤 " + f.name + "! 그날은 " + D.RACES[f.race].name + " 손님이 두 배로 와요. " + D.RACES[f.race].name + " 입맛 요리와 재료를 미리 챙겨 두세요."); else if (!left) L.push("오늘은 " + f.name + "! " + D.RACES[f.race].name + " 손님이 두 배로 오고, 평판도 두 배로 올라요."); });

@@ -173,9 +173,15 @@ GB.ui = (function () {
   function won(n) { return "₵" + Math.round(n).toLocaleString("ko-KR"); }
   // 받침에 맞는 조사: josa("만두", "이/가") → "만두가"
   function josa(word, pair) {
-    var p = pair.split("/"), c = String(word).charCodeAt(String(word).length - 1);
-    var has = c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 > 0 && !(p[0] === "으로" && (c - 0xAC00) % 28 === 8);      // ㄹ 받침은 '칼로'
-    return word + (has ? p[0] : p[1]);
+    var w = word == null ? "" : String(word), p = String(pair || "").split("/");
+    if (p.length < 2) return w + p[0];                                              // "에게"처럼 하나뿐인 조사는 그대로 붙임
+    var t = w.replace(/[\s)\]}"'”’.,!?~…·♪]+$/, ""), c = t.charCodeAt(t.length - 1), jong = -1;
+    if (c >= 0xAC00 && c <= 0xD7A3) jong = (c - 0xAC00) % 28;
+    else if (c >= 48 && c <= 57) jong = [21, 8, 0, 16, 0, 0, 1, 8, 8, 0][c - 48];       // 숫자는 읽는 소리로(영·일·이·삼…)
+    else if (/[★☆]/.test(t.charAt(t.length - 1))) jong = 8;                          // 별
+    else if (/[a-zA-Z]/.test(t.charAt(t.length - 1))) jong = /[lrLR]$/.test(t) ? 8 : /[mnMN]$/.test(t) ? 4 : 0;
+    var has = jong > 0 && !(p[0] === "으로" && jong === 8);                          // ㄹ 받침은 '칼로'
+    return w + (has ? p[0] : p[1]);
   }
 
   return { el: el, button: button, choice: choice, setPanel: setPanel, setOverlay: setOverlay, rb: rb, utils: utils, title: title, text: text, row: row, stack: stack,

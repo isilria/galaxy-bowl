@@ -480,3 +480,8 @@ button { font-family: inherit; color: inherit; margin: 0; cursor: pointer; }
 .pop-foot { display: flex; align-items: center; gap: 10px; padding-top: 8px; font-size: 16px; font-weight: 700; } .pop-foot .grow { flex: 1 1 auto; }
 .short .pop-list { max-height: 38vh; } .short .pop-row { padding: 3px 6px; gap: 6px; } .short .pop-row .mk-pic { width: 34px; height: 34px; }
 #app .balloon.ev-ask { width: min(520px, calc(100% - var(--l) - var(--r) - 16px)); }
+#app .balloon.ev-call .ev-who { display: flex; gap: 12px; align-items: flex-start; }
+#app .balloon.ev-call .ev-who > canvas { flex: none; border-radius: 50%; }
+#app .balloon.ev-call .ev-who b { display: block; font-size: 17px; margin-bottom: 2px; }
+#app .balloon.ev-call .b-buttons { flex-wrap: wrap; }
+#app .balloon.ev-call .b-buttons .btn { flex: 1 1 auto; }

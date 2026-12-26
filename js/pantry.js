@@ -55,7 +55,7 @@ GB.pantry = (function () {
     });
     var bill = E("div", { class: "pan-bill" }), ok = ui.button("", function () { send(); }, "primary"), fill = null;
     if (q.shop.items.length) fill = ui.button("지점장 말대로 담기 (" + ui.won(C.price(q.shop.buy).total) + ")", function () { cart = Object.assign({}, q.shop.buy); GB.sfx.play("page"); paint(); }, "small");
-    R.head = null; R.list = E("div", { class: "b-scroll" }, [E("div", { class: "pan-boss" }, [E("span", { class: "grow", text: q.shop.items.length ? "지점장: 손님 " + q.n + "명쯤 더 받으려면 " + q.shop.items.map(function (i) { return i.name + " " + i.n + "개"; }).join(", ") + "가 모자라요." : "지점장: 지금은 재료가 넉넉해요. 더 사 둬도 상하지 않아요." }), fill]), list,
+    R.head = null; R.list = E("div", { class: "b-scroll" }, [E("div", { class: "pan-boss" }, [E("span", { class: "grow", text: q.shop.items.length ? "지점장: 손님 " + q.n + "명쯤 더 받으려면 " + GB.ui.josa(q.shop.items.map(function (i) { return i.name + " " + i.n + "개"; }).join(", "), "이/가") + " 모자라요." : "지점장: 지금은 재료가 넉넉해요. 더 사 둬도 상하지 않아요." }), fill]), list,
       E("div", { class: "pan-sub2", text: "원정 재료는 배달이 안 돼요. 원정에서만 구할 수 있어요." })]);
     function paint() {
       Object.keys(nums).forEach(function (id) { var n = cart[id] || 0, b = nums[id], cm = C.coming(id); b.textContent = n; b.classList.toggle("on", n > 0); b.sub.textContent = ui.won(b.g.price) + (GB.state.packOf(id) > 1 ? "(" + GB.state.packOf(id) + GB.state.unitOf(id) + ")" : "") + " · 창고 " + have(id) + GB.state.unitOf(id) + (cm ? " · 오는 중 " + cm : "") + (need[id] === "reg" ? " · 단골 부탁" : ""); if (n) b.minus.removeAttribute("disabled"); else b.minus.setAttribute("disabled", ""); });

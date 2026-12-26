@@ -78,11 +78,11 @@ GB.reg = (function () {
   // ── 다른 화면에 한 줄씩 ──
   function needText(k) { return lack(k).filter(function (q) { return q.have < q.need; }).map(function (q) { return q.name + " " + (q.need - q.have) + "개(" + q.where + ")"; }).join(", "); }
   function news(s, L) {
-    each(function (k) { var r = of(k), q = X[k]; if (r.st !== 3) return; var ok = ready(k); if (ok && !r.newsOk) { r.newsOk = true; L.push(q.name + "의 부탁 재료가 다 모였어요. 오늘 저녁에 " + ui.josa(q.name, "이/가") + " 와요!"); } else if (!ok && !r.newsNo) { r.newsNo = true; L.push(q.name + "의 부탁: " + ui.josa(dish(k).name, "을/를") + " 만들려면 " + needText(k) + "가 더 있어야 해요."); } });
+    each(function (k) { var r = of(k), q = X[k]; if (r.st !== 3) return; var ok = ready(k); if (ok && !r.newsOk) { r.newsOk = true; L.push(q.name + "의 부탁 재료가 다 모였어요. 오늘 저녁에 " + ui.josa(q.name, "이/가") + " 와요!"); } else if (!ok && !r.newsNo) { r.newsNo = true; L.push(q.name + "의 부탁: " + ui.josa(dish(k).name, "을/를") + " 만들려면 " + GB.ui.josa(needText(k), "이/가") + " 더 있어야 해요."); } });
   }
   function prepNote() {
     var k = X.ORDER.filter(function (q) { return X[q].open(S()) && ready(q); })[0], b = !k && X.ORDER.filter(function (q) { return of(q).st === 3; })[0]; if (!k && !b) return null;
-    return ui.el("div", { class: "boss-note reg-note" }, [ui.el("div", { class: "who", text: "단골 부탁" }), ui.el("div", { text: k ? "오늘 저녁 " + ui.josa(X[k].name, "이/가") + " " + ui.josa(dish(k).name, "을/를") + " 먹으러 와요. 직접 만들어 주세요!" : X[b].name + "의 부탁에 " + needText(b) + "가 모자라요." })]);
+    return ui.el("div", { class: "boss-note reg-note" }, [ui.el("div", { class: "who", text: "단골 부탁" }), ui.el("div", { text: k ? "오늘 저녁 " + ui.josa(X[k].name, "이/가") + " " + ui.josa(dish(k).name, "을/를") + " 먹으러 와요. 직접 만들어 주세요!" : X[b].name + "의 부탁에 " + GB.ui.josa(needText(b), "이/가") + " 모자라요." })]);
   }
   function todo() {      // 지점장 안내의 둘째 할 일
     var s = S(), k = X.ORDER.filter(function (q) { return of(q).st === 3; })[0]; if (!k) return null;

@@ -56,7 +56,7 @@ GB.scenes.market = {
     if (q.off.length) kids.push(E("div", { class: "sec", text: "아직 못 만드는 요리 " + q.off.length + "가지" }), E("div", { class: "list" }, q.off.map(row)));
     if (!kids.length) kids.push(ui.text("아직 이 재료를 쓰는 요리가 없어요."));
     if (GB.cookKit) GB.cookKit.buzz(12);
-    this.box = ui.balloon({ cls: "cream ing-box", title: (nm.charCodeAt(nm.length - 1) - 0xAC00) % 28 === 8 ? nm + "로 만드는 요리" : ui.josa(nm, "으로/로") + " 만드는 요리", spot: spot, content: E("div", { class: "b-scroll" }, kids), buttons: [{ label: "닫기" }], hold: 350, onClose: function () { self.box = null; } });
+    this.box = ui.balloon({ cls: "cream ing-box", title: (nm.charCodeAt(nm.length - 1) - 0xAC00) % 28 === 8 ? GB.ui.josa(nm, "으로/로") + " 만드는 요리" : ui.josa(nm, "으로/로") + " 만드는 요리", spot: spot, content: E("div", { class: "b-scroll" }, kids), buttons: [{ label: "닫기" }], hold: 350, onClose: function () { self.box = null; } });
   },
   cellAt: function (x, y) { return this.cells.filter(function (c) { return Math.abs(x - c.x) < c.w / 2 && Math.abs(y - c.y) < c.h / 2; })[0] || null; },
   holding: function (x, y) { var c = x == null ? null : this.cellAt(x, y); this.press = c ? { id: c.g.id, t: Date.now() } : null; },
@@ -75,7 +75,7 @@ GB.scenes.market = {
     var expect = GB.forecast ? GB.forecast().expect : 8, have = St.plates(), shop = St.shopping(expect), inCart = function (q) { return q.items.every(function (i) { return (self.cart[i.id] || 0) >= i.n; }); };
     var note = E("div", { class: "boss-note mk-boss" + (have < expect ? " warn" : "") }, [
       E("div", { class: "who", text: "지점장" }),
-      E("div", { text: have < expect ? "손님 " + expect + "명쯤에 지금 재료로는 " + have + "접시예요. " + shop.items.map(function (i) { return i.name + " " + i.n + "개"; }).join(", ") + "를 사면 넉넉해요." : "지금 재료로 " + have + "접시 만들 수 있어요. 오늘 손님 " + expect + "명쯤이면 충분해요." }),
+      E("div", { text: have < expect ? "손님 " + expect + "명쯤에 지금 재료로는 " + have + "접시예요. " + GB.ui.josa(shop.items.map(function (i) { return i.name + " " + i.n + "개"; }).join(", "), "을/를") + " 사면 넉넉해요." : "지금 재료로 " + have + "접시 만들 수 있어요. 오늘 손님 " + expect + "명쯤이면 충분해요." }),
       have < expect && shop.items.length ? ui.button(inCart(shop) ? "추천 재료 담았어요" : "추천대로 담기 (" + ui.won(shop.cost) + ")", function () {
         shop.items.forEach(function (i) { self.cart[i.id] = Math.max(self.cart[i.id] || 0, i.n); }); GB.sfx.play("page"); ui.toast("지점장 추천을 장바구니에 담았어요", 1100); self.tab = "cart"; self.panel(); GB.stage.requestDraw();
       }, "small primary" + (inCart(shop) ? " done" : "")) : null,

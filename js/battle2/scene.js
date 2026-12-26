@@ -8,7 +8,7 @@
 GB.scenes.battle2 = (function () {
   var R = GB.rules2, BD = GB.b2dex, M2 = GB.b2data, V = GB.b2view, FX = GB.b2fx, HT = GB.b2hit, b = null, g = V.g, dom = {}, CN = Object.assign({}, BD.COVER, M2.COVER, { ledge: "언덕", grass: "풀숲" });
   Object.keys(M2.GATH).forEach(function (k) { CN[k] = M2.GATH[k].name; });
-  var TTEXT = { gas: "둘레 여덟 칸 피해 " + R.RULE.tank.gas.dmg + ", 풀숲에 불이 붙어요", frost: "둘레 여덟 칸 피해 " + R.RULE.tank.frost.dmg + "와 걸음 −2, 물이 얼어요", volt: "둘레 여덟 칸 피해 " + R.RULE.tank.volt.dmg + ", 이어진 물에 선 모두에게 퍼져요" };
+  var TTEXT = { gas: "둘레 여덟 칸 피해 " + R.RULE.tank.gas.dmg + ", 풀숲에 불이 붙어요", frost: "둘레 여덟 칸 피해 " + GB.ui.josa(R.RULE.tank.frost.dmg, "과/와") + " 걸음 −2, 물이 얼어요", volt: "둘레 여덟 칸 피해 " + R.RULE.tank.volt.dmg + ", 이어진 물에 선 모두에게 퍼져요" };
   var DIRNAME = { front: "앞", side: "옆", back: "뒤" }, DIRCOL = { front: "#ffffff", side: "#ffd95a", back: "#ff6f80" };
   var EMO = { rat: "🐭", shroom: "🍄", snail: "🐌", toad: "🐸", crab: "🦀", dillo: "🥔", pepper: "🌶", rabbit: "🐰", jelly: "🪼", fish: "🐟", seal: "🦭", whale: "🐋", bee: "🐝", vine: "🌿", beetle: "🪲", queen: "👑" }, FACE = { owner: "지", nari: "나", rock: "바", ciel: "시" }, FCOL = { owner: "#f39a4c", nari: "#ff9a5c", rock: "#8d9a8a", ciel: "#5cb8e8" };
 

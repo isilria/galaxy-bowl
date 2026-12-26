@@ -25,7 +25,7 @@ GB.scenes.gear = (function () {
       ui.toast("돈이 " + ui.won(G.cost - s.cash) + " 모자라요"); return;
     }
     var after = s.cash - G.cost, box = ui.balloon({ title: G.name + " " + ui.won(G.cost), content: ui.el("div", { class: "b-col" }, [
-      ui.el("div", { class: "who-top" }, [G.out ? look(id) : GB.bart.icon(id, 60), ui.text(G.text)]), after < d.need ? ui.text("사고 나면 " + GB.ch.dt(d.day) + "까지 " + ui.won(d.need - after) + "을 더 모아야 해요.") : null, ui.text(G.out ? "누가 입을까요?" : "누가 쓸까요?"),
+      ui.el("div", { class: "who-top" }, [G.out ? look(id) : GB.bart.icon(id, 60), ui.text(G.text)]), after < d.need ? ui.text("사고 나면 " + GB.ch.dt(d.day) + "까지 " + GB.ui.josa(ui.won(d.need - after), "을/를") + " 더 모아야 해요.") : null, ui.text(G.out ? "누가 입을까요?" : "누가 쓸까요?"),
       ui.row(people().map(function (k) { return ui.button(BD.HERO[k].name, function () { box.close(); C.wear(C.buyGear(id), k); who = k; GB.sfx.play("buy"); ui.toast(ui.josa(BD.HERO[k].name, "이/가") + " " + ui.josa(G.name, "을/를") + " 갖췄어요!"); redraw(); }, "small primary"); }))]), buttons: [{ label: "안 사기" }], onClose: G.out ? GB.spr.trim : null });
   }
   function setTab(v) { if (tab === v) return; tab = v; GB.sfx.play("tap"); redraw(); }
@@ -37,7 +37,7 @@ GB.scenes.gear = (function () {
     var ui = GB.ui, s = S(), m = C.upMat(), cost = BD.UPCOST[g.lv], slot = BD.GEAR[g.id].slot;
     if (!m) { ui.toast("사냥 재료가 같은 걸로 2개 필요해요"); return; }
     if (s.cash < cost) { ui.toast("돈이 " + ui.won(cost - s.cash) + " 모자라요"); return; }
-    ui.confirm(gname(g) + " 강화", ui.won(cost) + "과 " + GB.data.ING[m].name + " 2개로 +" + (g.lv + 1) + "이 돼요. " + upText(slot) + ". 실패는 없어요.", "강화하기", function () { if (C.upgrade(g)) { GB.sfx.play("forge"); ui.toast(gname(g) + "이 됐어요!"); redraw(); } });
+    ui.confirm(gname(g) + " 강화", GB.ui.josa(ui.won(cost), "과/와") + " " + GB.data.ING[m].name + " 2개로 +" + GB.ui.josa((g.lv + 1), "이/가") + " 돼요. " + upText(slot) + ". 실패는 없어요.", "강화하기", function () { if (C.upgrade(g)) { GB.sfx.play("forge"); ui.toast(GB.ui.josa(gname(g), "이/가") + " 됐어요!"); redraw(); } });
   }
   function sell(g) {               // 실수로 팔지 않게 한 번 물어요
     var ui = GB.ui, G = BD.GEAR[g.id], v = C.sellPrice(g), nm = gname(g), on = g.on, H = on && BD.HERO[on];

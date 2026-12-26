@@ -23,7 +23,7 @@ GB.trip = (function () {
   function count() { var l = open(); return l.length > 1 ? l.length + "곳" : P.AREA.pipes.name; }
   function news(s, L) {
     var fresh = open().filter(function (a) { return a !== "pipes" && !s.tips["open_" + a]; }); if (!fresh.length) return; fresh.forEach(function (a) { s.tips["open_" + a] = true; });
-    var a = fresh[fresh.length - 1], A = P.AREA[a]; L.push("새 원정지가 열렸어요! " + (fresh.length > 1 ? fresh.map(function (q) { return P.AREA[q].name; }).join(", ") + "에 갈 수 있어요." : A.name + "까지 갈 수 있어요. " + A.desc + " 연료비는 " + ui.won(A.fuel) + "이에요."));
+    var a = fresh[fresh.length - 1], A = P.AREA[a]; L.push("새 원정지가 열렸어요! " + (fresh.length > 1 ? fresh.map(function (q) { return P.AREA[q].name; }).join(", ") + "에 갈 수 있어요." : A.name + "까지 갈 수 있어요. " + A.desc + " 연료비는 " + GB.ui.josa(ui.won(A.fuel), "이에요/예요") + "."));
   }
 
   // ── 저장 ──
@@ -161,7 +161,7 @@ GB.trip = (function () {
     nodes.push(E("div", { class: "spacer" }));
     nodes.push(E("div", { class: "sticky-bottom" }, [
       ui.button("원정 출발", function () {
-        if (H.canJoin("owner")) { ui.toast("지점장이 오늘은 쉬어야 해요"); return; } if (s.cash < A.fuel) { ui.toast("연료비 " + ui.won(A.fuel) + "이 모자라요"); return; }
+        if (H.canJoin("owner")) { ui.toast("지점장이 오늘은 쉬어야 해요"); return; } if (s.cash < A.fuel) { ui.toast("연료비 " + GB.ui.josa(ui.won(A.fuel), "이/가") + " 모자라요"); return; }
         var bring = []; Object.keys(carry).forEach(function (id) { for (var i = 0; i < carry[id]; i++) bring.push(id); }); start(at, party(), bring); carry = {}; GB.sfx.play("ship_fly"); if (GB.camp && GB.camp.plan(party())) GB.camp.next(); else go();
       }, "primary"),
       E("div", { class: "panel-row tr-b" }, [ui.button("연습", function () { practice("hunt"); }, "small"), ui.button("싸우는 법", function () { GB.scenes.battle2.help(); }, "small")])]));

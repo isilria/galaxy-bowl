@@ -89,7 +89,7 @@ GB.sfx = (function () {
   }
 
   // ── <audio> 로 내는 길 (tag). 소리 하나를 오프라인으로 그려 두고, 크기를 구워 넣은 WAV 를 틀어요
-  var RATE = 44100, POOL = 8, side = null, pool = [], pcm = {}, urls = {}, ready = false, blanks = {}, baking = null;
+  var RATE = 44100, POOL = 24, FIRST = 12, side = null, pool = [], pcm = {}, urls = {}, ready = false, blanks = {}, baking = null;
   function tag() { var a = document.createElement("audio"); a.preload = "auto"; a.setAttribute("playsinline", ""); a.setAttribute("x-webkit-airplay", "deny"); try { a.disableRemotePlayback = true; } catch (e) {} return a; }
   function wav(d, k) {
     var n = d.length, b = new ArrayBuffer(44 + n * 2), v = new DataView(b), i, x;
@@ -141,18 +141,19 @@ GB.sfx = (function () {
     talkNow = q;
   }
   function lift(e) { return !e || !e.type || e.type !== "pointerdown"; }      // 손을 떼는 때인가
+  // <audio> 는 손을 뗄 때 한 번씩 틀어 둬야 나중에도 나요. 처음엔 FIRST 개, 그 뒤로 누를 때마다 넷씩 늘려 POOL 개까지 (0.9.3)
+  function prime(L) { L.forEach(function (p) { p.el.src = p.url = blank(0.05); var r = p.el.play(); if (r && r.catch) r.catch(function (x) { if (x && x.name === "NotAllowedError") { ready = false; note = x.name; } }); }); }
   function openTags(e) {
-    bakeAll(); if (ready || !lift(e)) return;
-    ready = true; while (pool.length < POOL) pool.push({ el: tag(), at: 0, url: "" });
+    bakeAll(); if (!lift(e)) return;
+    if (ready) { if (pool.length < POOL) { var add = []; while (add.length < 4 && pool.length < POOL) { var q = { el: tag(), at: 0, url: "" }; pool.push(q); add.push(q); } prime(add); } return; }
+    ready = true; while (pool.length < FIRST) pool.push({ el: tag(), at: 0, url: "" });
     while (bedEls.length < 3) bedEls.push({ el: tag(), at: 0, url: "", n: 0 });
     while (talkEls.length < 2) talkEls.push({ el: tag(), at: 0, url: "", n: 0 });
-    every().forEach(function (p) {
-      p.el.src = p.url = blank(0.05); var r = p.el.play();
-      if (r && r.catch) r.catch(function (x) { if (x && x.name === "NotAllowedError") { ready = false; note = x.name; } });
-    });
+    prime(every()); setTimeout(preload, 400);
   }
   // 크기를 1.5dB 칸으로 맞춰서, 구워 둔 파일을 다시 쓰게 해요
-  function step(x) { return x < 0.012 ? 0 : +Math.pow(10, Math.round(Math.log(x) / Math.LN10 * 20 / 1.5) * 1.5 / 20).toFixed(3); }
+  // 0.9.3: 3dB 칸. 크기마다 따로 구운 파일이라, 칸이 잘면 거의 매번 새 파일을 <audio> 에 싣느라(아이폰에서 0.1~0.3초) 늦게 났어요
+  function step(x) { return x < 0.012 ? 0 : +Math.pow(10, Math.floor(Math.log(x) / Math.LN10 * 20 / 3 + 0.2) * 3 / 20).toFixed(3); }      // 칸은 아래로 (겹쳐도 안 찢어지게)
   var kept = [];
   function keepUrl(key) {      // 구운 파일은 240개까지만
     var i = kept.indexOf(key); if (i >= 0) kept.splice(i, 1); kept.push(key); if (kept.length <= 240) return;
@@ -163,18 +164,32 @@ GB.sfx = (function () {
     if (isReg(name)) make(name);
     if (!pcm[name]) { bake(name, function () { if (performance.now() - late < LATE && vol() && !document.hidden) playTag(name, gain, late); }); return; }
     var u = urls[key] || (urls[key] = wav(pcm[name], k)), b = null, i, p, r, now = performance.now(), len = pcm[name].length / RATE * 1000; keepUrl(key); if (isReg(name) && len > 600) delete pcm[name];      // 긴 것은 다시 빚으면 돼요
-    for (i = 0; i < pool.length; i++) { p = pool[i]; r = p.el.paused || p.el.ended ? 1e9 + (p.url === u ? 1e8 : 0) - p.at / 1e3 : now - (p.end || 0); if (!b || r > b.r) b = { r: r, p: p }; }      // 쉬는 것 중 같은 소리를 물고 있던 것부터. 다 바쁘면 거의 끝난 것
+    used[u] = now;
+    for (i = 0; i < pool.length; i++) { p = pool[i]; r = p.el.paused || p.el.ended ? 1e9 + (p.url === u ? 1e8 : 0) - (used[p.url] || 0) / 1e3 : now - (p.end || 0); if (!b || r > b.r) b = { r: r, p: p }; }      // 쉬는 것 중 같은 소리를 물고 있던 것부터, 아니면 가장 오래 안 쓴 소리를 물고 있던 것. 다 바쁘면 거의 끝난 것
     if (!b) return; p = b.p; p.at = now; p.end = now + len; p.name = name.split("#")[0];
     try { if (p.url !== u) { p.el.src = p.url = u; } else p.el.currentTime = 0; } catch (e) {}
     r = p.el.play();
     if (r && r.catch) r.catch(function (x) { note = x && x.name; if (x && x.name === "NotAllowedError") { ready = false; if (wait.length < 5) wait.push({ name: name, gain: gain, at: late }); } });
   }
 
+  // 이 화면에서 자주 나는 짧은 소리를 쉬는 <audio> 에 미리 실어 둬요 (부를 때 새 파일을 싣지 않게). 가장 오래 안 쓴 것부터 바꿔요
+  var used = {}, preQ = [];
+  function preload() {
+    if (way() !== "tag" || !ready || !vol()) return; var k = step(vol() * 1.25), now = performance.now();
+    preQ.slice(-POOL).forEach(function (key) {
+      if (!pcm[key] || pcm[key].length / RATE > 0.6) return; var uk = key + "@" + k, u = urls[uk] || (urls[uk] = wav(pcm[key], k)); keepUrl(uk);
+      if (pool.some(function (p) { return p.url === u; })) return;
+      var idle = pool.filter(function (p) { return (p.el.paused || p.el.ended) && now - (used[p.url] || 0) > 4000 && preQ.every(function (q) { return !urls[q + "@" + k] || urls[q + "@" + k] !== p.url; }); }).sort(function (a, b) { return (used[a.url] || 0) - (used[b.url] || 0); })[0];
+      if (!idle) return; try { idle.el.src = idle.url = u; idle.el.load(); } catch (e) {} used[u] = used[u] || 1;
+    });
+  }
+
   // ── 숫자로 빚은 소리(js/cook/snd.js)와 이어지는 소리
   var REG = {}, SEG = 2600, FADE = 450, lastV = {}, bufs = {}, bedEls = [], bedUrl = {}, bd = null, warmQ = [], warming = false;
   function isReg(key) { return !!REG[key.split("#")[0]]; }
   function make(key) { var p = key.split("#"); return pcm[key] || (pcm[key] = REG[p[0]].gen(+p[1] || 0)); }
-  function vary(name) { var n = REG[name].n || 1, v = Math.floor(Math.random() * n); if (n > 1 && v === lastV[name]) v = (v + 1) % n; lastV[name] = v; return name + "#" + v; }
+  // <audio> 길은 모양 셋까지만 (새 파일을 덜 싣게, 0.9.3)
+  function vary(name) { var n = REG[name].n || 1; if (way() === "tag" && n > 3) n = 3; var v = Math.floor(Math.random() * n); if (n > 1 && v === lastV[name]) v = (v + 1) % n; lastV[name] = v; return name + "#" + v; }
   function bufOf(key) { if (!bufs[key]) { var d = make(key), b = ac.createBuffer(1, d.length, RATE); b.getChannelData(0).set(d); bufs[key] = b; delete pcm[key]; } return bufs[key]; }
   function playBuf(key, gain) { var s = ac.createBufferSource(), g = ac.createGain(); s.buffer = bufOf(key); g.gain.value = vol() * (gain == null ? 1 : gain) * 1.25 / LOUD; s.connect(g); g.connect(master); s.start(); return shots[key.split("#")[0]] = { s: s, g: g }; }
   // 나던 소리 하나 끊기 (화면을 먼저 떠날 때). <audio> 는 아이폰에서 크기를 못 줄여서 바로 멈춰요
@@ -217,8 +232,8 @@ GB.sfx = (function () {
   }
   // 조리 화면에 들어올 때 틈틈이 미리 빚어 둬요
   function warm(names) {
-    names.forEach(function (n) { for (var v = 0; v < (REG[n].n || 1); v++) warmQ.push(n + "#" + v); }); if (warming) return; warming = true;
-    (function next() { var k = warmQ.shift(); if (!k) { warming = false; return; } if (vol()) { try { if (way() === "tag") { if (REG[k.split("#")[0]].bed) bedWav(k); else make(k); } else if (ac) bufOf(k); else make(k); } catch (e) {} } setTimeout(next, 25); })();
+    names.forEach(function (n) { for (var v = 0; v < (REG[n].n || 1); v++) warmQ.push(n + "#" + v); }); names.forEach(function (n) { for (var v = 0; v < Math.min(3, REG[n].n || 1); v++) preQ.push(n + "#" + v); }); preQ = preQ.slice(-60); if (warming) return; warming = true;
+    (function next() { var k = warmQ.shift(); if (!k) { warming = false; preload(); return; } if (vol()) { try { if (way() === "tag") { if (REG[k.split("#")[0]].bed) bedWav(k); else make(k); } else if (ac) bufOf(k); else make(k); } catch (e) {} } setTimeout(next, 25); })();
   }
 
   // 소리 바꿔 끼우기 (js/snd/real.js). 먼저 만들어 둔 것은 버리고, 미리 빚어 뒀던 것은 다시 빚어요
@@ -300,7 +315,8 @@ GB.sfx = (function () {
     var tg = way() === "tag", now = tg ? performance.now() / 1000 : ac.currentTime, v = vol(); if (!v) return;
     if (last[name] != null && now - last[name] < (REG[name] && REG[name].gap || 0.05)) return;
     last[name] = now;
-    var Q = REG[name], c = Q ? crowd(Q) : 1; if (!c) return; gain = (gain == null ? 1 : gain) * c; act.push({ at: performance.now(), end: performance.now() + 380 });
+    var Q = REG[name], c = Q ? crowd(Q) : 1; if (!c) return; if (tg) c = c >= 0.95 ? 1 : c >= 0.7 ? 0.7 : 0.5;      // <audio> 길은 크기를 3dB 칸 셋으로만 (파일 종류를 줄여요)
+    gain = (gain == null ? 1 : gain) * c; act.push({ at: performance.now(), end: performance.now() + 380 });
     if (REG[name]) { name = vary(name); if (!tg) { try { playBuf(name, gain); } catch (e) {} return; } }
     if (tg) { playTag(name, gain, late || performance.now()); return; }
     out = ac.createGain(); out.gain.value = v * gain; out.connect(master);

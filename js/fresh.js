@@ -12,7 +12,7 @@
     if (document.hidden || !GB.ui || Date.now() - last < 60000) return; last = Date.now();
     GB.newest(function (v) {
       if (num(v) <= num(GB.config.version) || asked === v || GB.currentName !== "title") return; asked = v;
-      GB.ui.confirm("새 버전이 있어요", "지금은 " + GB.config.version + ", 새 버전은 " + v + "이에요. 하던 저장은 그대로예요.", "새로 열기", GB.refresh, "나중에");
+      GB.ui.confirm("새 버전이 있어요", "지금은 " + GB.config.version + ", 새 버전은 " + GB.ui.josa(v, "이에요/예요") + ". 하던 저장은 그대로예요.", "새로 열기", GB.refresh, "나중에");
     });
   }
   if (GB.ui) { window.addEventListener("load", function () { setTimeout(check, 1500); }); document.addEventListener("visibilitychange", check); }
