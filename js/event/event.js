@@ -15,7 +15,7 @@
    값은 거의 모두 우리가 정한 것(사용자가 고른 것 아님): RULE 한 곳. 기획서에 있던 것: 아침 40%·영업 중 50%, 단체 6명, 전력 30초, 방송 3일 +3명, 위생 벌금 ₵50, 두리 1장 네 번 */
 GB.evt = (function () {
   var RULE = {
-    am: 0.4, pm: 0.5, from: 3,
+    am: 0.4, pm: 0.5, from: 3, calm: 0.3,      // calm: 사건이 하나도 없는 평온한 날 (사용자 12-26 "이벤트 없이 평온한 날도 좀 넣어줘", 30%는 우리가 정함)
     pop: { from: 5, chance: 0.2, gap: 7, mul: 1.5, kinds: 3, n: [3, 5], rare: 0.25, rareN: [1, 2] },
     group: { n: 6, race: "krag", ask: 25, wait: 50, pat: 1.3, at: [0.2, 0.5] },
     power: { len: 30, rep: 2, at: [0.3, 0.65] },
@@ -66,24 +66,30 @@ GB.evt = (function () {
   function favText(r) { return (FAV[r] || []).map(function (id) { return D.ING[id].name; }).join("·"); }
 
   // ── 하루에 한 번 정하기 ──
+  function FORCE() { var L = (window.location && window.location.search) || "", e = /[?&]ev=([a-z]+)/.exec(L), p = /[?&]pop=1/.test(L); return { ev: e && e[1], pop: p, any: !!(e || p) }; }
   function today() {
     var s = S(), T = s.today; if (T.ev) return T.ev;
     var ev = { am: null, pm: null, pop: null, duri: false }, c = cd(), q = E(), f = fest(), wk = week();
     if (q.insp === s.day) ev.insp = true;
-    if (c >= RULE.from && !f && !wk && !GB.crew.closed()) {
+    if (chN() === 1) {      // 두리 (1장): 주마다 하루 (그 주 3~6일째 가운데)
+      if (!q.duri.days || !q.duri.days.length) q.duri.days = [0, 1, 2, 3].map(function (w) { return w * 7 + 3 + Math.floor(Math.random() * 4); });
+      ev.duri = q.duri.days.indexOf(c) >= 0 && !GB.crew.closed();
+    }
+    // 평온한 날: 아침 사건·영업 중 사건·이동상인 모두 없음 (점검 날, 두리 오는 날, 주말 행사·축제 날은 빼고)
+    var force = FORCE();
+    ev.calm = c >= RULE.from && !f && !wk && !ev.insp && !ev.duri && !GB.crew.closed() && !force.any && Math.random() < RULE.calm;
+    if (c >= RULE.from && !f && !wk && !GB.crew.closed() && !ev.calm) {
       if (Math.random() < RULE.am) {
         var am = AM.filter(function (k) { return k !== "parcel" || GB.state.hiredList().length; }).filter(function (k) { return k !== "insp" || (!ev.insp && !week(s.day + 1) && !fest(s.day + 1) && cd(s.day + 1) <= 28); });
         ev.am = am.length ? pick(am) : null;
       }
       if (!ev.insp && Math.random() < RULE.pm) ev.pm = pick(PM);
     }
-    // 이동상인: 정해진 날부터, 한동안 안 왔으면 꼭
-    if (c >= RULE.pop.from && !GB.crew.closed() && (s.day - (q.popLast || 0) >= RULE.pop.gap || Math.random() < RULE.pop.chance)) { ev.pop = stock(); q.popLast = s.day; }
-    // 두리 (1장): 주마다 하루 (그 주 3~6일째 가운데)
-    if (chN() === 1) {
-      if (!q.duri.days || !q.duri.days.length) q.duri.days = [0, 1, 2, 3].map(function (w) { return w * 7 + 3 + Math.floor(Math.random() * 4); });
-      ev.duri = q.duri.days.indexOf(c) >= 0 && !GB.crew.closed();
-    }
+    // 이동상인: 정해진 날부터, 한동안 안 왔으면 꼭 (평온한 날이면 다음 날로)
+    if (!ev.calm && c >= RULE.pop.from && !GB.crew.closed() && (s.day - (q.popLast || 0) >= RULE.pop.gap || Math.random() < RULE.pop.chance)) { ev.pop = stock(); q.popLast = s.day; }
+    // 시험용 주소: ?pop=1 이동상인, ?ev=tv·parcel·insp(오늘 점검)·group·power·kid·dash
+    if (force.pop && !GB.crew.closed()) { ev.pop = stock(); q.popLast = s.day; }
+    if (force.ev) { if (AM.indexOf(force.ev) >= 0 && force.ev !== "insp") ev.am = force.ev; else if (force.ev === "insp") ev.insp = true; else if (PM.indexOf(force.ev) >= 0) ev.pm = force.ev; }
     if (ev.am === "insp") q.insp = s.day + 1;
     if (ev.am === "parcel") ev.parcel = parcel();
     if (ev.am === "tv") ev.tv = pick(TV);
@@ -118,7 +124,7 @@ GB.evt = (function () {
   // ── 아침 소식 (js/scenes/day.js) ──
   function news(s, L) {
     var ev = today(), q = E(), c = cd(), f = fest(), sf = soonFest(), wk = week(), u = ui();
-    if (chN() === 1 && sf) L.push("게시판: " + (sf.cd - c) + "일 뒤 " + sf.name + "! 그날은 " + rname(sf.race) + " 손님이 두 배로 와요. " + rname(sf.race) + "이 좋아하는 재료를 미리 사냥해 두세요.");
+    if (chN() === 1 && sf) L.push("게시판: " + (sf.cd - c) + "일 뒤 " + sf.name + "! 그날은 " + rname(sf.race) + " 손님이 두 배로 와요. " + J(rname(sf.race), "이/가") + " 좋아하는 재료를 미리 사냥해 두세요.");
     if (f) L.push((chN() === 1 ? "오늘은 " + f.name + "! " + rname(f.race) + " 손님이 두 배로 오고 평판도 두 배로 올라요. " : "") + "축제라서 시장에서 " + favText(f.race) + " 값이 50% 올랐어요. " + rname(f.race) + " 입맛에 딱 맞는 요리를 팔면 평판이 한 번 더 올라요.");
     if (wk) L.push("오늘 저녁은 주말 행사 '" + wk.name + "'! " + wk.text + ".");
     if (ev.insp) L.push("오늘 저녁 위생 점검이 나와요. 점검원이 왔을 때 치우지 않은 자리가 " + (RULE.insp.ok ? RULE.insp.ok + "개 넘게" : "하나라도") + " 있으면 벌금 " + u.won(RULE.insp.fine) + "이에요. 걸레로 자리를 닦아 두세요.");
@@ -131,6 +137,7 @@ GB.evt = (function () {
     if (plus) L.push("어제 두리 이야기를 들은 이웃이 오늘 " + plus + "명쯤 더 온대요.");
     if (chN() === 1 && c === 28 && q.duri.fed >= RULE.duri.n && !q.duri.pic) { q.duri.pic = s.day; L.push("두리가 하층 보호소 선생님과 함께 감사 인사를 왔어요. 보호소 아이들이 그린 우리 가게 그림을 벽에 걸었어요. 테란 손님이 조금 더 좋아해요."); }
     if (chN() === 2 && c === 1 && q.duri.fed >= RULE.duri.n) L.push("두리가 심부름 도우미로 왔어요! 이번 장에는 재료 배달비를 안 받아요.");
+    if (ev.calm && !L.length) L.push(pick(["오늘은 게시판도 조용하고 별다른 소식이 없어요. 평온한 하루가 될 것 같아요.", "오늘은 정거장이 한산해요. 별일 없는 느긋한 하루예요.", "특별한 소식은 없어요. 오늘은 평소처럼 차분히 장사하면 돼요."]));
   }
 
   // ── 가게 문을 열 때 (js/scenes/shop.js openShop) ──

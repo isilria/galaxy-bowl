@@ -101,5 +101,11 @@ console.log("13. 2장 저녁에 사건마다");
 fresh(9, 3); st.get().ch = 2; st.get().day = 44; const p2 = E._stock(); ok(p2.items.every(i => GB.data.ING[i.id].where), "2장 이동상인: " + p2.items.map(i => GB.data.ING[i.id].name).join(", "));
 st.get().ch = 1;
 
+console.log("14. 평온한 날");
+fresh(9, 2); let calm = 0, none = 0, n14 = 0; for (let d = 3; d <= 27; d++) { if (d % 7 === 0 || d === 11) continue; for (let k = 0; k < 20; k++) { const s = st.get(); s.day = d; delete s.today.ev; if (s.ev) s.ev.insp = 0; const e = E.today(); n14++; if (e.calm) { calm++; if (e.am || e.pm || e.pop) none = -999; } if (!e.am && !e.pm && !e.pop && !e.insp && !e.duri) none++; } }
+ok(calm / n14 > 0.2 && calm / n14 < 0.35 && none > 0, "평온한 날 " + Math.round(calm / n14 * 100) + "%, 아무 일 없는 날 모두 " + Math.round(none / n14 * 100) + "%");
+const s14 = st.get(); s14.day = 9; delete s14.today.ev; E.RULE.calm = 1; const e14 = E.today(); E.RULE.calm = 0.3; L = []; s14.today.news = false; E.news(s14, L);
+s14.day = 16; delete s14.today.ev; E.RULE.calm = 1; E.today(); E.RULE.calm = 0.3; L = []; E.news(s14, L); ok(e14.calm && L.some(x => /평온|한산|특별한 소식/.test(x)), "평온한 날 아침 소식: " + L[0]);
+
 const er = GB.stage.errs || []; ok(!er.length, "화면 틀 오류 없음" + (er.length ? ": " + er[0] : ""));
 console.log(fails ? "실패 " + fails : "모두 통과"); process.exit(fails ? 1 : 0);
