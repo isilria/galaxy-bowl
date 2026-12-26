@@ -9,7 +9,7 @@ GB.night.data = (function () {
     soda: { n: "톡톡수", col: "#bfe9ff", v: { fresh: 1 } },
   };
   var FLV = { sweet: "달콤", fresh: "상큼", soft: "부드러움", hot: "매콤", strong: "독함" }, FA = { sweet: "달콤한", fresh: "상큼한", soft: "부드러운", hot: "매콤한", strong: "독한" };
-  var TASTE = { terran: { fresh: 1.2, soft: 0.7, sweet: 0.5, hot: 0.1, strong: 0.2 }, krag: { hot: 1.2, strong: 1, fresh: 0.2, sweet: -0.4, soft: -0.3 }, lumina: { sweet: 1.2, soft: 1, fresh: 0.8, hot: -0.8, strong: -0.3 } };
+  var TASTE = { terran: { fresh: 1.2, soft: 0.7, sweet: 0.5, hot: 0.1, strong: 0.2 }, krag: { hot: 1.2, strong: 1, fresh: 0.2, sweet: -0.4, soft: -0.3 }, lumina: { sweet: 1.2, soft: 1, fresh: 0.8, hot: -0.8, strong: -0.3 }, maren: { fresh: 1.2, strong: 0.8, soft: 0.4, sweet: -0.2, hot: -0.4 }, vespa: { sweet: 1.0, fresh: 1.0, hot: 0.4, soft: -0.2, strong: -0.5 } };
   // mix = 셰이커에 넣는 칸 수 (한 칸 = 유리 셰이커 눈금 하나, 모두 네 칸까지). soda 는 흔들지 않고 마지막에
   var C = function (id, name, mix, top, glass, g, like, price, col) { return { id: id, kind: "cocktail", name: name, mix: mix, soda: top, glass: glass, g: g, like: like, price: price, col: col }; };
   var COCK = [
@@ -26,7 +26,7 @@ GB.night.data = (function () {
   var S = function (id, name, on, sauce, like, price) { return { id: id, kind: "skewer", name: name, on: on, sauce: sauce, like: like, price: price }; };
   var SKEW = [S("sk_meat", "파고기 꼬치", ["meat", "leek", "meat"], "tare", "terran", 54), S("sk_mush", "버섯 고추 꼬치", ["mushroom", "pepper", "mushroom"], "salt", "krag", 46), S("sk_snail", "달팽이 꼬치", ["snail", "leek", "snail"], "tare", "krag", 52), S("sk_fruit", "꿀과일 꼬치", ["fruit", "potato", "fruit"], "honey", "lumina", 50)];
   var ALL = {}; [DRINK, COCK, SKEW].forEach(function (L) { L.forEach(function (q) { ALL[q.id] = q; }); });
-  var GUEST = { terran: { n: "나리", pic: "face_nari_", q: 288, h: 288 }, krag: { n: "도크", pic: "reg_dok_", q: 620, h: 685 }, lumina: { n: "오팔", pic: "reg_opal_", q: 620, h: 685 } };
+  var GUEST = { terran: { n: "나리", pic: "face_nari_", q: 288, h: 288 }, krag: { n: "도크", pic: "reg_dok_", q: 620, h: 685 }, lumina: { n: "오팔", pic: "reg_opal_", q: 620, h: 685 }, maren: { n: "소라 할머니", pic: "reg_sora_", q: 620, h: 685 }, vespa: { n: "레노", pic: "reg_leno_", q: 620, h: 685 } };
   var GLASS = { tall: "glass_tall", coupe: "glass_coupe", mug: "glass_mug", rock: "glass_rock" }, GAR = { fruit: "결정 조각", star: "별사탕", leaf: "이끼 잎", pepper: "용암 고추" };
 
   // 섞은 것(칸 수)의 맛. 독한 술만 있으면 독하고, 두 가지 넘게 어울리면 좋아져요

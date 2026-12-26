@@ -71,7 +71,8 @@ GB.ch2 = (function () {
   var FEST = [{ cd: 12, race: "maren", name: "바다 등불 축제" }, { cd: 19, race: "vespa", name: "꿀비 축제" }];
   function fest(day) { if (!on()) return null; var c = cd(day); return FEST.filter(function (f) { return f.cd === c; })[0] || null; }
   function boost(r) { if (!on()) return 1; var f = fest(), I = interior(); return (f && f.race === r ? 2 : 1) * (I && I.races.indexOf(r) >= 0 ? 1.2 : 1); }
-  function repMul(r) { var f = fest(); return f && f.race === r ? 2 : 1; }
+  // 새 종족은 처음 보는 가게라 별 3(평판 50)이 될 때까지 좋은 평이 1.5배로 쌓여요 (호기심, 우리가 정한 것)
+  function repMul(r) { var f = fest(), s = S(), k = (r === "maren" || r === "vespa") && (s.rep[r] || 0) < 50 ? 1.5 : 1; return (f && f.race === r ? 2 : 1) * k; }
 
   // ── 황금 포크 ──
   var RIVAL_FROM = 8, CUT = 0.7;

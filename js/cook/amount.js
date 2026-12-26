@@ -23,6 +23,8 @@ GB.cookAmt = (function () {
     dish_gravity_noodle: ["topmeat", "topmoss"], dish_moss_bibimbap: ["pepper", "moss", "rice"], dish_pebble_croquette: ["sauce"], dish_comet_dumpling: ["sauce"], dish_snail_butter: ["butter", "herb"], dish_pipe_skewer: ["chili"],
     dish_pebble_fry: ["salt"], dish_geode_bread: ["gem"], dish_lava_stew: ["meat", "potato", "pepper"], dish_salt_crab: ["herb"], dish_moon_jelly: ["cream"], dish_cloud_candy: ["sugar"], dish_crystal_tart: ["fruit"], dish_nebula_ice: ["fruit", "honey"], dish_king_crab_steam: ["sauce"], dish_honey_mushroom: ["honey"], dish_salt_sherbet: ["fruit", "salt"],
   };
+  // 2장 요리: 빌린 조리 차례와 같은 부탁
+  [["dish_icefish_ferment", "dish_honey_mushroom"], ["dish_kelp_roll", "dish_star_riceball"], ["dish_shrimp_tempura", "dish_pebble_fry"], ["dish_whale_aged", "dish_salt_crab"], ["dish_spore_sour", "dish_honey_mushroom"], ["dish_acid_sweet_meat", "dish_pebble_croquette"], ["dish_pollen_dumpling", "dish_comet_dumpling"], ["dish_queen_pickle", "dish_moon_jelly"], ["dish_whale_roast", "dish_pipe_skewer"], ["dish_queen_cake", "dish_crystal_tart"]].forEach(function (p) { if (DISH[p[1]]) DISH[p[0]] = DISH[p[1]].filter(function (k) { return k !== "rice" && k !== "plum"; }); });
   var ONLY_MORE = { rice: "dish_star_riceball", plum: "dish_star_riceball" }, CAN_SKIP = { leek: 1 }, LV = ["빼고", "조금", "보통", "많이"];
   function unit(k) { return UNIT[k] || UNIT.dust; }
   function level(k, n) { var q = unit(k); return n <= 0 ? 0 : n < q.lo ? 1 : n <= q.hi ? 2 : 3; }
@@ -51,7 +53,7 @@ GB.cookAmt = (function () {
     }); out.f *= Math.max(0.8, Math.min(1.08, f)); return out;
   }
   function review(race, req, j) {
-    var n = req && name(req.k), J = GB.ui.josa; if (req && j.ok) return { terran: "부탁한 대로 해 주셨네요. " + n + " 양이 딱 좋아요!", krag: "크하하! " + J(n, "이/가") + " 내가 말한 그대로군!", lumina: "부탁을 기억해 주셨네요. 반짝여요 ✨" }[race];
+    var n = req && name(req.k), J = GB.ui.josa; if (req && j.ok) return { terran: "부탁한 대로 해 주셨네요. " + n + " 양이 딱 좋아요!", krag: "크하하! " + J(n, "이/가") + " 내가 말한 그대로군!", lumina: "부탁을 기억해 주셨네요. 반짝여요 ✨", maren: "부탁한 그대로네요. 물결처럼 고요한 맛이에요.", vespa: "윙! " + J(n, "이/가") + " 딱 말한 만큼이에요!" }[race];
     if (req) return { 3: J(n, "을/를") + " 많이 달라고 했는데 적었어요.", 1: J(n, "을/를") + " 조금만 달라고 했는데…", 0: J(n, "을/를") + " 빼 달라고 했는데 들어 있었어요." }[req.lv]; return j.more ? ING[j.more][1] + "이 진해서 좋았어요!" : null;
   }
   // 직원이 만들 때: 솜씨가 좋을수록 부탁을 잘 지켜요 (못 지키면 보통으로 나가요)
