@@ -198,6 +198,7 @@ GB.scenes.day = (function () {
       this.panel();
       if (!first && fresh.length) setTimeout(function () { if (GB.current === scene) GB.sfx.play("learn", 0.8), GB.ui.toast("오늘부터 " + GB.ui.josa(fresh.slice(0, 3).map(function (id) { return GB.data.DISH[id].name; }).join(", ") + (fresh.length > 3 ? " 등 " + fresh.length + "가지" : ""), "을/를") + " 낼 수 있어요!", 2600); }, 500);
       news(s);
+      if (/[?&]pop=1/.test(window.location.search) && popOn()) setTimeout(function () { if (GB.current === scene && !box && !waiting && !document.querySelector(".balloon")) pick("popup"); }, 1400);      // 시험용 주소: 이동상인 가게를 바로 열어 봐요
     },
     leave: function () { if (flying && !flying.gone) GB.sfx.cut("ship_go"); flying = null; waiting = null; },
     panel: function () {
