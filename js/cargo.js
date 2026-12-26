@@ -14,7 +14,7 @@ GB.cargo = (function () {
   function goods() { return GB.scenes.market.goods(); }
   function price(cart) {
     var n = 0, base = 0; Object.keys(cart).forEach(function (id) { n += cart[id]; base += cart[id] * GB.data.ING[id].price; });
-    var fee = base ? Math.max(1, Math.round(base * RULE.fee)) : 0; return { n: n, base: base, fee: fee, total: base + fee };
+    var fee = base && !(GB.evt && GB.evt.errand()) ? Math.max(1, Math.round(base * RULE.fee)) : 0; return { n: n, base: base, fee: fee, total: base + fee };      // 2장: 두리가 심부름하면 배달비 없음 (js/event/event.js)
   }
   function coming(id) { var q = S().ship; return q ? q.it[id] || 0 : 0; }
   function busy() { return !!S().ship; }

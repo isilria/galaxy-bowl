@@ -5,16 +5,17 @@
    시장과 원정 준비도 뒤로 가기로 돌아올 수 있고(0.8.20), 원정을 떠나거나 우리 가게(쉬기)를 고르면 저녁으로 이어져요.
    가게 자리 셋(shop1~3)은 늘 보여요. 다음에 옮겨 갈 가게는 '임대' 간판이 붙어 있고, 누르면 여기서 이사해요. */
 GB.scenes.day = (function () {
-  var NAME = { home: "우리 가게", tools: "조리도구 가게", market: "시장", potion: "물약 공방", dock: "도킹 스테이션", hire: "고용 게시판", gear: "장비 공방" };
+  var NAME = { home: "우리 가게", tools: "조리도구 가게", market: "시장", potion: "물약 공방", dock: "도킹 스테이션", hire: "고용 게시판", gear: "장비 공방", popup: "이동상인" };
   var ORDER = ["market", "dock", "tools", "potion", "gear", "hire", "home"], VISIT = { tools: 1, potion: 1, gear: 1, hire: 1 };
-  var PLATEY = { gear: 0.05 };           // 장비 공방 이름표는 방 위쪽에 (옆 고용 게시판 것과 안 겹치게)
+  var PLATEY = { gear: 0.05, popup: 1.0 };           // 장비 공방 이름표는 방 위쪽에 (옆 고용 게시판 것과 안 겹치게)
   var cam = { x: 0, y: 0, k: 1 }, move = null, sized = "", view = { w: 0, h: 0 }, tags = [], plates = [], fly = 0, from = null, flying = null, box = null, waiting = null, bg = null, moving = null;
 
   function nameOf(k) { return lot(k) ? GB.shops.LIST[lot(k)].name : NAME[k]; }
   function world() { return GB.station.world(); }
   function lot(k) { var m = /^shop(\d)$/.exec(k); return m ? +m[1] : 0; }                     // "shop2" → 2 (가게 자리)
-  function place(k) { return lot(k) ? world().shops[lot(k)] : world().go[k]; }
-  function keys() { var to = GB.shops.target(); return ORDER.concat(to ? ["shop" + to.n] : []); }      // 이름표가 붙는 곳: 갈 곳들 + 다음에 옮겨 갈 가게
+  function place(k) { return k === "popup" ? GB.evt.stall() : lot(k) ? world().shops[lot(k)] : world().go[k]; }
+  function popOn() { return !!(GB.evt && GB.evt.pop()); }      // 오늘 이동상인 팝업스토어가 왔나 (js/event/event.js)
+  function keys() { var to = GB.shops.target(); return ORDER.concat(popOn() ? ["popup"] : [], to ? ["shop" + to.n] : []); }      // 이름표가 붙는 곳: 갈 곳들 + 다음에 옮겨 갈 가게
   function ready() { var to = GB.shops.target(); return !!to && GB.state.get().cash >= to.move; }
   function fit() { var w = world(); return Math.min(view.w / w.w, view.h / w.h); }
   // 아래 쪽지 줄만큼 남기고 정거장이 위아래로 꽉 차게
@@ -38,7 +39,7 @@ GB.scenes.day = (function () {
     if (GB.crew.closed()) return { expect: 0, have: have, lack: 0, hot: "home", closed: true };
     return { expect: expect, have: have, lack: lack, hot: lack > 0 && s.cash >= 5 ? "market" : "dock" };
   }
-  function sub(k, f) { return lot(k) ? GB.shops.seats(lot(k)) + "석 · 옮겨 갈 곳" : k === "tools" ? toolSub() : k === "market" ? (f.lack ? f.lack + "접시 모자라요" : "재료는 넉넉해요") : k === "dock" ? "원정 나가기" : k === "potion" ? (items() ? "물약·도구 " + items() + "개" : "물약 만들기") : k === "gear" ? "장비 사고 강화" : k === "hire" ? hireSub() : f.closed ? "오늘은 쉬는 날" : "바로 저녁 영업"; }
+  function sub(k, f) { return lot(k) ? GB.shops.seats(lot(k)) + "석 · 옮겨 갈 곳" : k === "tools" ? toolSub() : k === "market" ? (f.lack ? f.lack + "접시 모자라요" : "재료는 넉넉해요") : k === "dock" ? "원정 나가기" : k === "popup" ? "원정 재료 " + GB.evt.pop().items.length + "가지" : k === "potion" ? (items() ? "물약·도구 " + items() + "개" : "물약 만들기") : k === "gear" ? "장비 사고 강화" : k === "hire" ? hireSub() : f.closed ? "오늘은 쉬는 날" : "바로 저녁 영업"; }
   function items() { var s = GB.state.get(); return Object.keys(s.items).reduce(function (a, id) { return a + GB.state.itemCount(id); }, 0); }
   function toolSub() { return ["burner", "oven", "cold"].some(function (t) { var q = GB.shops.next(t); return q && q.cost && !GB.shops.why(t); }) ? "살 수 있는 게 있어요" : "화구·오븐 키우기"; }
   function hireSub() { if (!GB.shops.get().hire) return "다음 가게부터"; var b = GB.crew.blue().length, n = GB.crew.applicants().length; return b ? "고민 있는 직원 " + b + "명" : n ? "지원자 " + n + "명" : "직원 " + GB.state.hiredList().length + "명"; }
@@ -64,6 +65,7 @@ GB.scenes.day = (function () {
   }
   function open(k) {
     if (GB.current !== scene) return;
+    if (k === "popup") { box = GB.evt.popOpen(rectOf("popup"), function () { box = null; }); return; }
     var ui = GB.ui, s = GB.state.get(), f = info(), r = rectOf(k);
     var no = GB.hunt.canJoin("owner"), fat = GB.crew.cond("owner").fat, hs = GB.crew.applicants();
     var T = {
@@ -178,6 +180,7 @@ GB.scenes.day = (function () {
     GB.trip.news(s, L);
     if (GB.reg) GB.reg.news(s, L);
     if (GB.ch2) GB.ch2.news(s, L);
+    if (GB.evt) GB.evt.news(s, L);      // 손님 사건·주말 행사·축제·이동상인
     if (off.length) L.push(J(off.map(nm).join("·"), "은/는") + " 오늘 하루 쉬어요." + (off.indexOf("owner") >= 0 ? " 지점장 피로가 100까지 쌓여서 오늘은 가게도 원정도 쉬어요. '우리 가게'로 가서 하루를 마쳐요." : ""));
     if (b) L.push(J(nm(b), "이/가") + " “그만둘까…” 하고 중얼거려요. 고용 게시판에서 칭찬이나 직원 식사를 챙겨 주세요.");
     GB.state.save();
@@ -232,6 +235,7 @@ GB.scenes.day = (function () {
       c.save(); c.translate(w / 2 - cam.x * cam.k, h / 2 - cam.y * cam.k); c.scale(cam.k, cam.k);
       c.drawImage(img, 0, 0, W.w, W.h);
       GB.station.live(c, W, t, { hot: box || waiting || flying ? null : f.hot, fly: fly });
+      if (GB.evt) GB.evt.drawStall(c, t);      // 이동상인 가판대
       if (moving) boxes(c);
       c.restore();
       if (!flying && !moving) labels(c, f);
@@ -246,6 +250,7 @@ GB.scenes.day = (function () {
       if (box || waiting || flying || moving) return;
       for (var i = tags.length - 1; i >= 0; i--) if (hit(tags[i], x, y, 4)) { GB.sfx.play("whoosh"); panTo(center(tags[i].k)); return; }
       for (i = 0; i < plates.length; i++) if (hit(plates[i], x, y, 2)) { pick(plates[i].k); return; }
+      if (popOn() && hit(rectOf("popup"), x, y, 4)) { pick("popup"); return; }
       for (i = 0; i < ORDER.length; i++) if (hit(rectOf(ORDER[i]), x, y, 0)) { pick(ORDER[i]); return; }
       for (i = 1; i <= 3; i++) if (hit(rectOf("shop" + i), x, y, 0)) { pick("shop" + i); return; }
     },

@@ -17,6 +17,7 @@ GB.scenes.settle = (function () {
     if (s.today.ads) rows.push({ name: "입간판·광고", v: -s.today.ads });
     if (GB.sg && GB.sg.cost(s.today)) rows.push({ name: "SG씨 기타 연주", v: -GB.sg.cost(s.today) });
     if (s.today.facility) rows.push({ name: "시설", v: -s.today.facility });
+    if (s.today.evFine) rows.push({ name: "위생 벌금", v: -s.today.evFine });
     var sold = s.today.sold || 0; if (s.today.gear + sold) rows.push({ name: "장비", v: -(s.today.gear + sold) });
     if (sold) rows.push({ name: "장비 판 돈", v: sold });
     if (s.today.items) rows.push({ name: "물약·도구", v: -s.today.items });
@@ -60,7 +61,7 @@ GB.scenes.settle = (function () {
     s.today.gone = gone;
     s.today.paid = { bills: sum.bills, slips: sum.slips, debt: sum.debt, fee: sum.fee, due: sum.due, week: sum.week, paidDue: sum.paidDue, late: !!sum.late, interest: sum.interest || 0 };
     var T = s.today, bill = function (f) { return sum.bills.filter(f).reduce(function (a, b) { return a + b.v; }, 0); };
-    s.hist = (s.hist || []).filter(function (h) { return h.d !== s.day; }).concat([{ d: s.day, inn: T.sales + T.tips, ing: T.ingredient, trip: T.fuel, etc: T.ads + T.facility + (GB.sg ? GB.sg.cost(T) : 0), gear: T.gear + T.items, pay: bill(function (b) { return b.slip; }) + (T.fired || 0), rent: bill(function (b) { return !b.slip; }), debt: sum.paidDue + (T.extraPay || 0), cash: s.cash, repaid: s.repaid }]);
+    s.hist = (s.hist || []).filter(function (h) { return h.d !== s.day; }).concat([{ d: s.day, inn: T.sales + T.tips, ing: T.ingredient, trip: T.fuel, etc: T.ads + T.facility + (T.evFine || 0) + (GB.sg ? GB.sg.cost(T) : 0), gear: T.gear + T.items, pay: bill(function (b) { return b.slip; }) + (T.fired || 0), rent: bill(function (b) { return !b.slip; }), debt: sum.paidDue + (T.extraPay || 0), cash: s.cash, repaid: s.repaid }]);
     s.settledDay = s.day;
     s.phase = "정산";
     GB.state.save();
@@ -94,6 +95,7 @@ GB.scenes.settle = (function () {
     if (GB.ch.n() === 2 && sum.due && !sum.late) L.push("계약금을 모두 냈어요!");
     if (GB.ch.n() === 2 && s.day >= R.lastDay && s.repaid >= R.debtTotal && GB.chap.short(s.rep).length) L.push(GB.chap.short(s.rep).map(function (r) { return D.RACES[r].name; }).join("·") + " 손님 평판이 별 " + GB.chap.GOAL2.pass + "개가 안 돼서 입점 심사가 보류됐어요. 별 " + GB.chap.GOAL2.pass + "개가 되는 날 다시 심사해요.");
     var ch2 = GB.ch2 && GB.ch2.report(T); if (ch2) L.push(ch2);
+    if (GB.evt) GB.evt.report(T).forEach(function (x) { L.push(x); });      // 손님 사건·축제·두리·이동상인
     if (!sum.due && sum.interest) L.push("밀린 빚 " + won(s.overdue || 0) + "에 오늘 밤 연체 이자 " + won(sum.interest) + "이 붙었어요. 지금까지 쌓인 이자는 " + won(s.lateFee || 0) + "이에요.");
     if (sum.week && sum.slips.length) L.push("직원 급여는 " + sum.slips.map(function (x) { return x.name + " " + won(x.sum); }).join(", ") + " 나갔어요. 명세서는 장부 '이번 주'에 있어요.");
     if (gone.length) L.push(GB.ui.josa(gone.join("·"), "이/가") + " 마음이 많이 지쳐서 가게를 떠났어요. 칭찬과 직원 식사를 챙겨 주시면 이런 일이 없을 거예요.");

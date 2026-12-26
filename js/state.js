@@ -143,6 +143,7 @@ GB.state = (function () {
         }
         if (!old.reg && GB.reg) GB.reg.fromOld();           // 0.7.x 저장: 이미 팔던 특별 요리는 그대로 두고 단골 이야기만 처음부터
         if (!old.hist && !weekSnap()) snapWeek();           // 0.3.2 저장: 지금부터 '이번 주 다시' 자리를 만들어 둠
+        if (GB.evt) GB.evt.prices();
         return true;
       }
     } catch (e) {}
@@ -172,6 +173,7 @@ GB.state = (function () {
     s.today = freshToday();
     if (GB.crew) GB.crew.morning();
     if (GB.ch2) GB.ch2.morning();      // 2장: 황금 포크가 이번 주 반값 요리를 골라요
+    if (GB.evt) GB.evt.prices();       // 축제 날 시장 값 (js/event/event.js)
     save();
     if (s.day % 7 === 1 && s.day <= RULES.lastDay) snapWeek();      // 장이 끝난 뒤에는 마지막 주 첫날을 그대로 둬요 (별을 보고 다시 할 때)
   }
