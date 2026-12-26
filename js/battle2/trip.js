@@ -19,7 +19,7 @@ GB.trip = (function () {
   function open() { var d = S().day; return P.LIST.filter(function (a) { return P.AREA[a].day <= d; }); }
 
   // ── 다른 화면이 물어보는 말 ──
-  function where(s) { var n = P.LIST.filter(function (a) { return P.AREA[a].day > s.day; })[0]; return "맵 하나에서 싸우고 재료를 따요. " + (n ? ui.josa(P.AREA[n].name, "은/는") + " " + P.AREA[n].day + "일차에 열려요." : "다섯 곳이 모두 열렸어요."); }
+  function where(s) { var n = P.LIST.filter(function (a) { return P.AREA[a].day > s.day; })[0]; return "맵 하나에서 싸우고 재료를 따요. " + (n ? ui.josa(P.AREA[n].name, "은/는") + " " + GB.ch.dt(P.AREA[n].day) + "에 열려요." : "다섯 곳이 모두 열렸어요."); }
   function count() { var l = open(); return l.length > 1 ? l.length + "곳" : P.AREA.pipes.name; }
   function news(s, L) {
     var fresh = open().filter(function (a) { return a !== "pipes" && !s.tips["open_" + a]; }); if (!fresh.length) return; fresh.forEach(function (a) { s.tips["open_" + a] = true; });
@@ -127,7 +127,7 @@ GB.trip = (function () {
     var s = S(), A = P.AREA[at], need = H.need(at), first = !s.trips, t = P.power(GB.state.week(), levels(party())), nodes = [ui.title("원정 나갈 준비")];
     nodes.push(E("div", { class: "area2 tr-a" }, P.LIST.map(function (k) {
       var Q = P.AREA[k], shut = Q.day > s.day, b = E("button", { type: "button", class: "party-card" + (k === at ? " on" : "") + (shut ? " off" : "") }, [E("b", { text: Q.nick || Q.name }), E("span", {}, shut ? [Q.day + "일차", E("i", { text: "에 열려요" })] : [E("i", { text: "연료비 " }), (Q.fuel ? ui.won(Q.fuel) : "없음") ])]);
-      b.addEventListener("click", function () { if (shut) { ui.toast(ui.josa(Q.name, "은/는") + " " + Q.day + "일차에 열려요"); return; } at = k; GB.sfx.play("tap"); repaint(); GB.stage.requestDraw(); }); return b;
+      b.addEventListener("click", function () { if (shut) { ui.toast(ui.josa(Q.name, "은/는") + " " + GB.ch.dt(Q.day) + "에 열려요"); return; } at = k; GB.sfx.play("tap"); repaint(); GB.stage.requestDraw(); }); return b;
     })));
     nodes.push(ui.text(A.desc)); var bs = s.roomStars["map/" + at]; if (bs) nodes.push(ui.text("최고 기록 " + H.starStr(bs) + "☆".repeat(3 - bs) + (bs >= 3 ? " · 자동을 쓸 수 있어요" : " · 별 3개면 자동이 열려요")));
     if (first && at === "pipes") nodes.push(E("div", { class: "boss-note" }, [E("div", { class: "who", text: "지점장" }), E("div", { text: (Object.keys(s.roomStars).length ? "원정이 넓은 맵 하나로 바뀌었어요. 처음 한 번은 약한 몬스터만 있는 길로 갈게요." : "첫 원정이라 약한 몬스터만 있는 길로 갈게요.") + " 하나씩 알려 드릴게요." })]));

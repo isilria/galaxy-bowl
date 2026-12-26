@@ -18,7 +18,7 @@ GB.reg = (function () {
     var I = D.ING[id], P = GB.b2plan; if (I.market) return "시장"; if (!GB.trip || !P) return I.where;
     var M = GB.b2data, X2 = GB.b2dex, l = P.LIST.filter(function (a) {      // 처음부터 꼭 나는 곳만 (자갈 들판의 게처럼 나중 주에나 나오는 곳은 빼요)
       var T = M.THEME[a]; return ["T", "B", "P"].some(function (c) { return M.GATH[T[c]].ing === id; }) || T.mons[0].some(function (q) { return q.some(function (k) { return X2.MON[k].loot[0].id === id; }); }); }), on = l.filter(function (a) { return P.AREA[a].day <= S().day; }); if (!l.length) return I.where;
-    return on.length ? on.slice(0, 2).map(function (a) { return P.AREA[a].nick || P.AREA[a].name; }).join("·") : P.AREA[l[0]].name + " " + P.AREA[l[0]].day + "일차부터";
+    return on.length ? on.slice(0, 2).map(function (a) { return P.AREA[a].nick || P.AREA[a].name; }).join("·") : P.AREA[l[0]].name + " " + GB.ch.dt(P.AREA[l[0]].day) + "부터";
   }
   function lockText(id) { var k = X.ORDER.filter(function (q) { return X[q].dish === id; })[0]; return "단골 " + X[k].name + "의 부탁을 들어주면"; }
   function lack(k) { var s = S(), d = dish(k); return Object.keys(d.need).map(function (id) { return { id: id, name: D.ING[id].name, have: s.stock[id] || 0, need: d.need[id], where: where(id) }; }); }
@@ -59,7 +59,7 @@ GB.reg = (function () {
   // 다 먹었을 때. 돌려주는 말이 나가면서 하는 말풍선이 돼요
   function ate(g, t, band) {
     if (band === "bad" && t.stars >= 2) band = "ok";      // 바쁜 날 오래 기다려도 ★2 이상이면 맛있게 먹은 걸로 (안 그러면 큰 가게에서는 거의 안 쌓여요)
-    var k = g.reg, q = X[k], r = of(k), s = S(); r.last = s.day;
+    var k = g.reg, q = X[k], r = of(k), s = S(); r.last = s.day; if (GB.leno) GB.leno.ate(k, t);      // 2장: 레노가 먹은 별 (js/chapter/ch2.js)
     if (t.gift) {
       if (t.stars >= X.PASS) { r.held = null; r.st = 4; GB.sfx.play("heart"); return "💜 " + q.yes; }
       r.tries++; ui.toast("별 두 개부터예요. 재료는 그대로 남겨 뒀으니 다음에 다시 만들어 봐요", 3000); return q.no;

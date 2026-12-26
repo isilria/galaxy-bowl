@@ -9,7 +9,14 @@ GB.data = (function () {
               persona: { calm: 0.4, hasty: 0.3, rude: 0.3 }, cus: ["cus_krag_01", "cus_krag_02", "cus_krag_03"] },
     lumina: { name: "루미나", share: 0.15, patience: 60, color: "#8fe3f0", likes: "달고 차가운 맛",
               persona: { calm: 0.7, hasty: 0.25, rude: 0.05 }, cus: ["cus_lumina_01", "cus_lumina_02", "cus_lumina_03"] },
+    // 2장 (기획서 '종족', '2장: 광장 입점 심사'). 기다림·성격·손님 몫은 우리가 정함
+    maren:  { name: "마렌", share: 0, patience: 75, color: "#7fd0c8", likes: "날것과 발효", ch: 2,
+              persona: { calm: 0.6, hasty: 0.2, rude: 0.2 }, cus: ["cus_maren_01", "cus_maren_02"] },
+    vespa:  { name: "베스파", share: 0, patience: 55, color: "#e8c25a", likes: "시큼하고 톡 쏘는 맛", ch: 2,
+              persona: { calm: 0.3, hasty: 0.55, rude: 0.15 }, cus: ["cus_vespa_01", "cus_vespa_02"] },
   };
+  var SHARE2 = { terran: 0.36, krag: 0.22, lumina: 0.12, maren: 0.15, vespa: 0.15 };      // 2장 손님 몫 (우리가 정함)
+  function share(r) { return GB.state && GB.state.chN() === 2 ? SHARE2[r] || 0 : RACES[r].share; }
   var PERSONA = { calm: { name: "온순", icon: "🙂", patience: 1.15 }, hasty: { name: "급함", icon: "⏱", patience: 0.65 }, rude: { name: "시비", icon: "💢", patience: 0.9 } };
 
   // 식재료 17개 (시장 8개는 살 수 있음, 나머지는 사냥 재료 — 원가는 비교용)
@@ -31,6 +38,15 @@ GB.data = (function () {
     ing_lava_pepper:    { name: "용암 고추", price: 6, where: "소행성대" },
     ing_meteor_crab:    { name: "운석 갑각 살", price: 12, where: "소행성대" },
     ing_king_crab:      { name: "철갑 대왕게 살", price: 40, where: "소행성대 보스" },
+    // 2장 재료 (기획서 '2장 몬스터' 표). 값은 우리가 정함
+    ing_ice_fish:       { name: "얼음 물고기", price: 10, where: "얼음 위성 바다", ch: 2 },
+    ing_deep_kelp:      { name: "심해 해초", price: 7, where: "얼음 위성 바다", ch: 2 },
+    ing_glow_shrimp:    { name: "발광 새우", price: 9, where: "얼음 위성 바다", ch: 2 },
+    ing_frost_whale:    { name: "서리 고래 살", price: 45, where: "얼음 위성 바다 우두머리", ch: 2 },
+    ing_acid_fruit:     { name: "산성 열매", price: 7, where: "벌집 하층", ch: 2 },
+    ing_pollen:         { name: "꽃가루 덩이", price: 8, where: "벌집 하층", ch: 2 },
+    ing_queen_honey:    { name: "여왕벌 꿀", price: 45, where: "벌집 하층 우두머리", ch: 2 },
+    ing_shine_shell:    { name: "반짝 등껍질", price: 20, where: "벌집 하층", ch: 2, gearOnly: true },
   };
 
   /* 요리 21가지
@@ -65,7 +81,26 @@ GB.data = (function () {
     D("dish_nebula_ice", "성운꿀 결정 빙수", 3, { ing_ice_crystal: 1, ing_nebula_honey: 1, ing_crystal_fruit: 1 }, "cold", "lumina", 31, 85, { terran: 1, krag: 0, lumina: 2 }, { cook: "lumina", cold: true }, 15),
 
     D("dish_king_crab_steam", "철갑 대왕게 통찜", 4, { ing_king_crab: 2, ing_mineral_salt: 1, ing_lava_pepper: 1 }, "oven", "krag", 91, 220, { terran: 2, krag: 2, lumina: 1 }, { ing: "ing_king_crab", cook: "krag" }, 22),
+    // ── 2장 요리 열 가지 (기획서 '2장: 광장 입점 심사'). 마렌 넷·베스파 넷·특선 둘. 값·입맛·시간은 우리가 정함
+    //    book: 레시피북으로도 배워요(js/chapter/ch2.js). 책으로 배운 요리는 그 종족 요리사가 없어도 다른 요리사가 ★ 하나 낮게 만들어요
+    D("dish_icefish_ferment", "얼음 물고기 발효회", 3, { ing_ice_fish: 2, ing_deep_kelp: 1 }, "cold", "maren", 27, 78, { terran: 1, krag: 0, lumina: 1, maren: 2, vespa: 0 }, { ing: "ing_ice_fish", cook: "maren" }, 16),
+    D("dish_kelp_roll", "심해 해초 말이", 3, { ing_deep_kelp: 2, ing_star_rice: 1 }, "burner", "maren", 18, 58, { terran: 2, krag: 0, lumina: 1, maren: 2, vespa: 1 }, { ing: "ing_deep_kelp", cook: "maren", book: "sea" }, 14),
+    D("dish_shrimp_tempura", "발광 새우 튀김", 3, { ing_glow_shrimp: 2, ing_oil: 1 }, "burner", "maren", 21, 64, { terran: 2, krag: 2, lumina: 0, maren: 2, vespa: 1 }, { ing: "ing_glow_shrimp", cook: "maren", book: "sea" }, 13),
+    D("dish_whale_aged", "서리 고래 숙성회", 3, { ing_frost_whale: 1, ing_deep_kelp: 1 }, "cold", "maren", 52, 140, { terran: 1, krag: 1, lumina: 1, maren: 2, vespa: 0 }, { ing: "ing_frost_whale", cook: "maren" }, 18),
+    D("dish_spore_sour", "포자버섯 새콤 볶음", 3, { ing_spore_mushroom: 2, ing_acid_fruit: 1, ing_oil: 1 }, "burner", "vespa", 22, 62, { terran: 1, krag: 1, lumina: 0, maren: 0, vespa: 2 }, { ing: "ing_acid_fruit", cook: "vespa" }, 13),
+    D("dish_acid_sweet_meat", "산성 열매 탕수 고기", 3, { ing_meat: 1, ing_acid_fruit: 1, ing_oil: 1 }, "burner", "vespa", 18, 60, { terran: 2, krag: 1, lumina: 1, maren: 0, vespa: 2 }, { ing: "ing_acid_fruit", cook: "vespa", book: "hive" }, 15),
+    D("dish_pollen_dumpling", "꽃가루 경단", 3, { ing_pollen: 1, ing_star_rice: 1, ing_nebula_honey: 1 }, "cold", "vespa", 23, 62, { terran: 1, krag: 0, lumina: 2, maren: 0, vespa: 2 }, { ing: "ing_pollen", cook: "vespa", book: "hive" }, 12),
+    D("dish_queen_pickle", "여왕벌 꿀 산미 절임", 3, { ing_queen_honey: 1, ing_acid_fruit: 1 }, "cold", "vespa", 52, 140, { terran: 1, krag: 0, lumina: 2, maren: 1, vespa: 2 }, { ing: "ing_queen_honey", cook: "vespa" }, 16),
+    D("dish_whale_roast", "서리 고래 통구이", 4, { ing_frost_whale: 2, ing_mineral_salt: 1 }, "oven", "any", 95, 230, { terran: 2, krag: 2, lumina: 1, maren: 2, vespa: 1 }, { ing: "ing_frost_whale" }, 22),
+    D("dish_queen_cake", "여왕벌 꿀 벌집 케이크", 4, { ing_queen_honey: 1, ing_star_rice: 1, ing_tube_milk: 1 }, "oven", "any", 70, 210, { terran: 2, krag: 0, lumina: 2, maren: 1, vespa: 2 }, { ing: "ing_queen_honey" }, 20),
   ];
+  // 1장 요리의 마렌·베스파 입맛 [마렌, 베스파] (우리가 정함. 다른 데서 더한 요리는 js/chapter/ch2.js 가 채워요)
+  var TASTE2 = { dish_star_riceball: [1, 0], dish_float_friedrice: [0, 1], dish_tube_soup: [1, 0], dish_zero_g_omelet: [0, 0], dish_nebula_toast: [0, 1], dish_station_set: [1, 1],
+    dish_gravity_noodle: [1, 1], dish_moss_bibimbap: [1, 2], dish_pebble_croquette: [0, 1], dish_comet_dumpling: [1, 1], dish_snail_butter: [1, 0], dish_pipe_skewer: [0, 1],
+    dish_pebble_fry: [0, 1], dish_geode_bread: [0, 0], dish_lava_stew: [0, 1], dish_salt_crab: [2, 0], dish_moon_jelly: [1, 0], dish_cloud_candy: [0, 1], dish_crystal_tart: [0, 2], dish_nebula_ice: [1, 1],
+    dish_king_crab_steam: [2, 1], dish_honey_mushroom: [0, 1], dish_salt_sherbet: [1, 2] };
+  function taste2(d) { if (d.taste.maren == null) { var t = TASTE2[d.id] || [0, 0]; d.taste.maren = t[0]; d.taste.vespa = t[1]; } }
+  DISHES.forEach(taste2);
   var DISH = {}; DISHES.forEach(function (d) { DISH[d.id] = d; });
   var STATION = { burner: "화구", oven: "화덕", cold: "냉각대" };
 
@@ -83,6 +118,11 @@ GB.data = (function () {
              need: { day: 11, rep: ["krag", 64] }, hello: "느려도 접시는 안 깨뜨려!", perk: "크라그 손님이 15% 더 기다려 줘요 · 가게 일만", calm: "krag" },
     ciel:  { name: "시엘", race: "lumina", cookId: "chr_ciel_cook", walkId: "chr_ciel_stand", speed: 1.0, skill: 0.7, wage: 450, role: "요리사", fight: true, like: "dish_nebula_toast",
              need: { day: 15, rep: ["lumina", 60] }, hello: "디저트라면 저예요! 앗, 접시…", perk: "달콤한 요리 솜씨 · 원정에서 치유" },
+    // 2장 요리사 둘 (사용자 12-26 이름 "좋아, 그대로"). 오는 날·주급·솜씨는 우리가 정함. need.ch = 그 장부터
+    haerang: { name: "해랑", race: "maren", cookId: "chr_haerang_cook", walkId: "chr_haerang_stand", speed: 0.95, skill: 0.75, wage: 480, role: "요리사", fight: true, like: "dish_icefish_ferment",
+             need: { day: 30, ch: 2 }, hello: "회는 칼끝이 반이에요. 원정도 따라갈게요.", perk: "회·발효 요리 솜씨 · 원정에서 작살창" },
+    wingka:  { name: "윙카", race: "vespa", cookId: "chr_wingka_cook", walkId: "chr_wingka_stand", speed: 1.3, skill: 0.6, wage: 480, role: "요리사", fight: true, like: "dish_acid_sweet_meat", dual: true,
+             need: { day: 37, ch: 2, seen: "ing_pollen" }, hello: "윙! 두 손으로 두 접시! 원정에선 날아다녀요.", perk: "요리 두 개를 한꺼번에 · 원정에서 날아서 이동" },
     bandi: { name: "반디", race: "lumina", cookId: "chr_bandi_stand", walkId: "chr_bandi_stand", speed: 1.5, skill: 0.3, wage: 340, role: "서빙", like: "dish_nebula_toast",
              need: { day: 18, rep: ["lumina", 66] }, hello: "제 머리칼 빛나죠? 손님도 금방 모여요.", perk: "제일 빨라요 · 들어오는 손님 +1%p · 가게 일만", lure: 0.01 },
   };
@@ -98,7 +138,13 @@ GB.data = (function () {
     lumina: { good: ["달콤해서 머리칼이 반짝여요 ✨", "차갑고 고와요. 행복해요."],
               ok: ["예쁘게 나왔네요.", "조금만 더 달면 좋겠어요."],
               bad: ["뜨겁고 짜서 힘들었어요…", "기다리다 빛이 꺼질 뻔했어요."] },
+    maren:  { good: ["바다 냄새가 나요. 아가미가 웃어요.", "숙성이 딱 좋네요. 고향 생각나요."],
+              ok: ["깔끔하게 먹었어요.", "조금 더 날것이었으면 해요."],
+              bad: ["너무 익어서 바다가 안 느껴져요.", "물 밖에서 너무 오래 기다렸어요."] },
+    vespa:  { good: ["톡 쏘는 게 날개까지 찌릿해요!", "새콤해서 겹눈이 다 반짝여요!"],
+              ok: ["먹을 만해요. 윙.", "조금만 더 시큼했으면!"],
+              bad: ["밍밍해요… 윙윙.", "너무 느려요! 벌써 세 바퀴는 날았어요."] },
   };
 
-  return { RACES: RACES, PERSONA: PERSONA, ING: ING, DISHES: DISHES, DISH: DISH, STATION: STATION, STAFF: STAFF, REVIEW: REVIEW };
+  return { RACES: RACES, SHARE2: SHARE2, share: share, taste2: taste2, PERSONA: PERSONA, ING: ING, DISHES: DISHES, DISH: DISH, STATION: STATION, STAFF: STAFF, REVIEW: REVIEW };
 })();

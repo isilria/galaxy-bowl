@@ -82,7 +82,7 @@ GB.scenes.market = {
     ]);
     ui.setPanel([
       ui.title("장보기"),
-      note, GB.reg ? GB.reg.prepNote() : null,
+      note, GB.reg ? GB.reg.prepNote() : null, GB.ch2 ? GB.ch2.bookRows(function () { self.panel(); GB.layout.refreshHud(); }) : null,
       ui.text("오늘 쓴 돈 " + ui.won(s.today.ingredient) + ". 노란 줄은 배운 요리에 들어가는 재료예요."),
       ui.el("div", { class: "hold-tip" }, [GB.icon("hand", 24), ui.el("span", { text: "재료를 꾹 누르면 그 재료로 만드는 요리가 나와요" })]),
       list,

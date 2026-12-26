@@ -16,7 +16,7 @@ GB.scenes.gear = (function () {
     var want = ["gear_laser_sword", "gear_vest", "gear_boost_boots", "gear_heat_pistol", "gear_aim_goggles"].filter(function (id) { return !own(id); });
     var pick = want.filter(function (id) { return BD.GEAR[id].cost <= free; })[0];
     if (pick) return { id: pick, text: "갚을 돈을 빼고도 여유가 있어요. " + GB.ui.josa(BD.GEAR[pick].name, "을/를") + " 먼저 사는 게 좋겠어요." };
-    return { id: null, text: "장비는 급하지 않아요. " + GB.guide.due().day + "일차에 나갈 돈부터 모으고 천천히 사도 돼요." };
+    return { id: null, text: "장비는 급하지 않아요. " + GB.ch.dt(GB.guide.due().day) + "에 나갈 돈부터 모으고 천천히 사도 돼요." };
   }
   function buy(id) {
     var ui = GB.ui, G = BD.GEAR[id], s = S(), d = GB.guide.due();
@@ -25,7 +25,7 @@ GB.scenes.gear = (function () {
       ui.toast("돈이 " + ui.won(G.cost - s.cash) + " 모자라요"); return;
     }
     var after = s.cash - G.cost, box = ui.balloon({ title: G.name + " " + ui.won(G.cost), content: ui.el("div", { class: "b-col" }, [
-      ui.el("div", { class: "who-top" }, [G.out ? look(id) : GB.bart.icon(id, 60), ui.text(G.text)]), after < d.need ? ui.text("사고 나면 " + d.day + "일차까지 " + ui.won(d.need - after) + "을 더 모아야 해요.") : null, ui.text(G.out ? "누가 입을까요?" : "누가 쓸까요?"),
+      ui.el("div", { class: "who-top" }, [G.out ? look(id) : GB.bart.icon(id, 60), ui.text(G.text)]), after < d.need ? ui.text("사고 나면 " + GB.ch.dt(d.day) + "까지 " + ui.won(d.need - after) + "을 더 모아야 해요.") : null, ui.text(G.out ? "누가 입을까요?" : "누가 쓸까요?"),
       ui.row(people().map(function (k) { return ui.button(BD.HERO[k].name, function () { box.close(); C.wear(C.buyGear(id), k); who = k; GB.sfx.play("buy"); ui.toast(ui.josa(BD.HERO[k].name, "이/가") + " " + ui.josa(G.name, "을/를") + " 갖췄어요!"); redraw(); }, "small primary"); }))]), buttons: [{ label: "안 사기" }], onClose: G.out ? GB.spr.trim : null });
   }
   function setTab(v) { if (tab === v) return; tab = v; GB.sfx.play("tap"); redraw(); }

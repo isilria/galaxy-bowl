@@ -149,9 +149,10 @@ GB.makeShop = function (show) {      // show: 시작 화면 뒤에서 저절로 
   function snd(n, g, big) { if (show || !n) return; if (GB.current !== scene) { if (!big) return; g = (g || 1) * 0.4; } GB.sfx.play(n, g); }
   function forecast(plain) {      // plain: 이사한 날 구경 손님과 전단은 빼고
     var s = GB.state.get(), R = GB.state.RULES;
-    var avg = (s.rep.terran * 0.55 + s.rep.krag * 0.3 + s.rep.lumina * 0.15);
+    var avg = GB.ch.races().reduce(function (a, r) { return a + (s.rep[r] || 0) * D.share(r); }, 0);
     var repBonus = Math.round(Math.max(0, Math.min(1, (avg - 50) / 40)) * R.repBonusMax);
-    var base = R.baseGuests + GB.shops.guests() + R.guestsPerDay * (s.day - 1) + repBonus;
+    var grow = GB.ch.n() === 2 ? 9 + 0.2 * (GB.ch.d() - 1) : R.guestsPerDay * (s.day - 1);      // 2장은 1장 끝 무렵 손님 수에서 천천히 (우리가 정함)
+    var base = R.baseGuests + GB.shops.guests() + grow + repBonus;
     var F = Math.round(base / R.walkInRate);
     var mix = raceMix();
     var rate = 0;
@@ -161,7 +162,7 @@ GB.makeShop = function (show) {      // show: 시작 화면 뒤에서 저절로 
   }
   function raceMix() {
     var s = GB.state.get(), m = {}, tot = 0;
-    Object.keys(D.RACES).forEach(function (r) { m[r] = D.RACES[r].share * (0.7 + 0.6 * s.rep[r] / 100); tot += m[r]; });
+    GB.ch.races().forEach(function (r) { m[r] = D.share(r) * (0.7 + 0.6 * s.rep[r] / 100) * (GB.ch2 ? GB.ch2.boost(r) : 1); tot += m[r]; });      // 축제·인테리어 (js/chapter/ch2.js)
     Object.keys(m).forEach(function (r) { m[r] /= tot; });
     return m;
   }
@@ -331,7 +332,7 @@ GB.makeShop = function (show) {      // show: 시작 화면 뒤에서 저절로 
       var taste = d.taste[g.race], face = faceFor(m.rate, taste, g.persona);
       s.priceBook[m.dish] = { rate: m.rate, face: face.k, icon: face.icon };
       if (face.k === "no") { sawPrice = true; return; }
-      list.push({ m: m, d: d, taste: taste, face: face, w: (taste === 1 && d.tier === 1 ? BASIC_W : TASTE_W[taste]) * FACE_W[face.k] / (1 + 0.25 * (sold[m.dish] || 0)) });
+      list.push({ m: m, d: d, taste: taste, face: face, w: (taste === 1 && d.tier === 1 ? BASIC_W : TASTE_W[taste]) * FACE_W[face.k] / (1 + 0.25 * (sold[m.dish] || 0)) * (GB.ch2 ? GB.ch2.rivalCut(m.dish) : 1) });      // 황금 포크가 반값에 파는 요리는 덜 시켜요
     });
     if (list.some(function (q) { return q.taste > 0; })) list = list.filter(function (q) { return q.taste > 0; });
     var ad = list.filter(function (q) { return q.d.id === s.sign && q.taste > 0; })[0];
@@ -340,6 +341,7 @@ GB.makeShop = function (show) {      // show: 시작 화면 뒤에서 저절로 
       list.forEach(function (q) { sum += q.w; }); var x = Math.random() * sum;
       for (var i = 0; i < list.length && !best; i++) { x -= list[i].w; if (x < 0 || i === list.length - 1) best = list[i]; }
     }
+    if (best && GB.ch2) GB.ch2.order(g, best.d);      // 축제 메뉴·레노 기록
     if (best) best.like = best.taste === 1 && list.some(function (q) { return q.taste > 1; }) ? 2 : best.taste;      // 더 맞는 요리가 있는데도 고른 보통 요리는 오늘 그게 당긴 것이라 좋아해요(만족도와 팁). 골고루 시켜도 벌이가 줄지 않게
     return { best: best, sawPrice: sawPrice };
   }
@@ -394,7 +396,7 @@ GB.makeShop = function (show) {      // show: 시작 화면 뒤에서 저절로 
     g.again = true; g.warned = false; g.patience = g.patienceMax; newTicket(g, pick, null);
     g.bubble = { text: pick.best.d.kind === "skewer" ? "안주도 하나요!" : "한 잔 더요!", t: 2.6 }; return true;
   }
-  function rep(race, n) { var s = GB.state.get(); s.today.repDelta[race] = (s.today.repDelta[race] || 0) + n; }
+  function rep(race, n) { var s = GB.state.get(); if (n > 0 && GB.ch2) n *= GB.ch2.repMul(race); s.today.repDelta[race] = (s.today.repDelta[race] || 0) + n; }      // 축제 날 그 종족 평판은 두 배로 올라요
 
   function leave(g, bubbleText) {
     if (bubbleText) g.bubble = { text: bubbleText, t: 2.4 };
@@ -460,9 +462,9 @@ GB.makeShop = function (show) {      // show: 시작 화면 뒤에서 저절로 
 
   // ── 일꾼(지점장·직원) 할 일 고르기 ─────────
   // 한 사람이 한 번에 만드는 접시 수는 조리도구가 정해요 (shops.js TOOLS). 바위돌은 화덕에 한 접시 더
-  function hands(wk, st) { return GB.shops.hands(st) + (st === "oven" && (wk.info.batch || 1) > 1 ? wk.info.batch - 1 : 0); }
+  function hands(wk, st) { return GB.shops.hands(st) + (st === "oven" && (wk.info.batch || 1) > 1 ? wk.info.batch - 1 : 0) + (wk.info.dual && st !== "oven" && st !== "bar" ? 1 : 0); }      // 윙카는 화구·냉각대에서 한 접시 더
   function room(wk, st) { return hands(wk, st) - rt.tickets.filter(function (t) { return t.st === "cook" && t.dish.st === st; }).length; }      // 그 조리대에 남은 자리
-  function canCook(wk, d) { return d.cook === "any" || (wk.info.race === d.cook && wk.info.role === "요리사"); }
+  function canCook(wk, d) { return d.cook === "any" || (wk.info.race === d.cook && wk.info.role === "요리사") || !!(GB.ch2 && GB.ch2.bookOf(d) && (wk.info.role === "요리사" || wk.key === "owner")); }      // 레시피북으로 배운 요리는 누구든
   function stationFree(st, except) { return !rt.workers.some(function (w) { return w !== except && w.station === st; }); }
   function hasServer() { return rt.workers.some(function (w) { return w.role === "서빙" && w.key !== "owner"; }); }
 
@@ -511,7 +513,7 @@ GB.makeShop = function (show) {      // show: 시작 화면 뒤에서 저절로 
       { fn: function () {
         list.forEach(function (t) {
           if (t.cancel) { GB.ui.toast("손님이 가 버려서 " + t.dish.name + "는 버렸어요", 1400); t.st = "done"; return; }
-          t.st = "ready"; t.stars = roll(GB.crew.skill(wk.key), t.dish.id); t.amt = GB.cookAmt.staff(t.req, GB.crew.skill(wk.key), GB.state.familiar && GB.state.familiar(t.dish.id)); t.readyBy = wk; if (GB.eve) GB.eve.cookEnd(wk, t, rt);
+          t.st = "ready"; t.stars = roll(GB.crew.skill(wk.key), t.dish.id); if (t.dish.cook !== "any" && wk.info.race !== t.dish.cook) t.stars = Math.max(1, t.stars - 1);      // 책으로 배운 다른 종족 요리는 ★ 하나 낮게 t.amt = GB.cookAmt.staff(t.req, GB.crew.skill(wk.key), GB.state.familiar && GB.state.familiar(t.dish.id)); t.readyBy = wk; if (GB.eve) GB.eve.cookEnd(wk, t, rt);
         });
         snd("ready", 1, 1);
         wk.cooking = null;
@@ -949,7 +951,7 @@ GB.makeShop = function (show) {      // show: 시작 화면 뒤에서 저절로 
   }
   function tasteDots(d) {
     var ui = GB.ui;
-    return ui.el("span", { class: "dots" }, Object.keys(D.RACES).map(function (r) {
+    return ui.el("span", { class: "dots" }, GB.ch.races().map(function (r) {
       var t = d.taste[r];
       return ui.el("span", { class: "dot t" + t, text: D.RACES[r].name + (t === 2 ? " ♥" : t === 1 ? " ○" : " ✕") });
     }));
@@ -1031,7 +1033,7 @@ GB.makeShop = function (show) {      // show: 시작 화면 뒤에서 저절로 
     var ui = GB.ui, s = GB.state.get();
     var box;
     var items = GB.state.menu().map(function (m) {
-      var d = D.DISH[m.dish], fans = Object.keys(D.RACES).filter(function (r) { return d.taste[r] >= 2; }).map(function (r) { return D.RACES[r].name; });
+      var d = D.DISH[m.dish], fans = GB.ch.races().filter(function (r) { return d.taste[r] >= 2; }).map(function (r) { return D.RACES[r].name; });
       return ui.choice("🪧", d.name, "손님들이 더 자주 시켜요" + (fans.length ? " · " + fans.join("·") + " 손님 +3%p" : ""), function () { s.sign = m.dish; box.close(); if (after) after(); else scene.panel(); GB.stage.requestDraw(); });
     });
     box = ui.balloon({ title: "입간판에 적을 오늘의 메뉴", content: ui.el("div", { class: "choices one" }, items), buttons: [] });
@@ -1155,7 +1157,7 @@ GB.makeShop = function (show) {      // show: 시작 화면 뒤에서 저절로 
   }
   function overlay() {
     var ui = GB.ui, s = GB.state.get();
-    refs.plate = ui.el("button", { type: "button", class: "plate", onclick: function () { ui.toast(GB.dayClock.left(rt.t / LEN()) + " · " + statsText(), 3000); } }, [refs.dial = GB.dayClock.el(), ui.el("span", { text: s.day + "일차" + (rt.late ? " 심야" : "") }), refs.clock = ui.el("span", { class: "ck", text: "6:00" }), refs.cash = ui.el("b", { text: ui.won(s.cash) })]);
+    refs.plate = ui.el("button", { type: "button", class: "plate", onclick: function () { ui.toast(GB.dayClock.left(rt.t / LEN()) + " · " + statsText(), 3000); } }, [refs.dial = GB.dayClock.el(), ui.el("span", { text: GB.ch.dt() + (rt.late ? " 심야" : "") }), refs.clock = ui.el("span", { class: "ck", text: "6:00" }), refs.cash = ui.el("b", { text: ui.won(s.cash) })]);
     refs.combo = ui.el("div", { class: "combo" });
     refs.row = GB.slide.row(); refs.list = ui.el("div", { class: "rail" }, [refs.row.bar, refs.row.el]);
     refs.call = ui.rb("hand", "손 흔들기", function () {
@@ -1240,15 +1242,16 @@ GB.makeShop = function (show) {      // show: 시작 화면 뒤에서 저절로 
       app.classList.toggle("shop-open", now);
       if (!now) ui.setOverlay([]);
       if (rt.phase === "prep" && GB.crew.closed()) {      // 지점장이 앓아누운 날: 가게를 못 열어요
-        nodes.push(ui.title(s.day + "일차 쉬는 날"));
-        nodes.push(ui.el("div", { class: "boss-note warn" }, [ui.el("div", { class: "who", text: "지점장" }), ui.el("div", { text: "주인님… 몸이 안 움직여요. 오늘은 가게 문을 못 열겠어요. 푹 자고 내일 다시 열게요." })]));
-        nodes.push(ui.text("피로가 100까지 쌓이면 다음 날 가게를 쉬어요. 쉬고 나면 피로가 많이 풀려요."));
+        var bd = s.today.build && GB.ch2 && GB.ch2.INTER[s.today.build];
+        nodes.push(ui.title(GB.ch.dt() + (bd ? " 공사하는 날" : " 쉬는 날")));
+        nodes.push(ui.el("div", { class: "boss-note" + (bd ? "" : " warn") }, [ui.el("div", { class: "who", text: "지점장" }), ui.el("div", { text: bd ? "주인님, 오늘은 " + bd.name + " 공사 날이에요. 망치 소리가 요란하네요! 내일 새 가게로 문을 열어요." : "주인님… 몸이 안 움직여요. 오늘은 가게 문을 못 열겠어요. 푹 자고 내일 다시 열게요." })]));
+        if (!bd) nodes.push(ui.text("피로가 100까지 쌓이면 다음 날 가게를 쉬어요. 쉬고 나면 피로가 많이 풀려요."));
         nodes.push(ui.el("div", { class: "spacer" }));
-        nodes.push(ui.button("하루 푹 쉬기", function () { rt = null; GB.go("settle"); }, "primary"));
+        nodes.push(ui.button(bd ? "공사 마치고 하루 끝내기" : "하루 푹 쉬기", function () { rt = null; GB.go("settle"); }, "primary"));
       } else if (rt.phase === "prep") {
         var f = forecast(), have = GB.state.plates(), shop = GB.state.shopping(f.expect);
         var ownerRole = s.ownerRole || "화구", staffN = GB.state.hiredList().length;
-        nodes.push(ui.title(s.day + "일차 저녁 영업"));
+        nodes.push(ui.title(GB.ch.dt() + " 저녁 영업"));
         nodes.push(ui.el("div", { class: "boss-note" + (have < f.expect ? " warn" : "") }, [
           ui.el("div", { class: "who", text: "지점장" }),
           ui.el("div", { text: have < f.expect
@@ -1279,7 +1282,7 @@ GB.makeShop = function (show) {      // show: 시작 화면 뒤에서 저절로 
       } else if (rt.phase === "open") {
       } else {
         var L = s.today.late, paid = s.settledDay === s.day, why = paid ? null : GB.late.why(), lab = paid ? null : GB.research.why(), did = s.today.lab && s.today.lab.st === "done" ? s.today.lab : null, wait = !paid && !s.today.told && GB.reg && GB.reg.pending();      // 단골 이야기(하루에 하나)를 먼저 듣고, 그다음에 심야영업을 물어요
-        nodes.push(ui.title(s.day + "일차 " + (L ? "심야영업 끝" : "영업 끝")));
+        nodes.push(ui.title(GB.ch.dt() + " " + (L ? "심야영업 끝" : "영업 끝")));
         nodes.push(ui.text("손님 " + s.today.served + "명 · 매출 " + ui.won(s.today.sales) + (s.today.tips ? " · 팁 " + ui.won(s.today.tips) : "")));
         if (L) nodes.push(ui.text("그중 심야: 손님 " + (L.served || 0) + "명 · 매출 " + ui.won(L.sales || 0) + (L.tips ? " · 팁 " + ui.won(L.tips) : "")));
         // 밤에 하는 일은 셋 중 하나만: 심야영업, 밤 실험(js/research/), 그냥 자기

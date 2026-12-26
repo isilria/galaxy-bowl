@@ -18,7 +18,7 @@ GB.carry = (function () {
       if (!ok(o.s)) throw new Error("저장이 아니에요"); if (o.w && !ok(o.w)) delete o.w; return o;
     });
   }
-  function say(s) { return s.day + "일차 · " + GB.ui.won(s.cash); }
+  function say(s) { return (s.ch === 2 ? "2장 " + (s.day - 28) : s.day) + "일차 · " + GB.ui.won(s.cash); }
 
   function give() {
     var ui = GB.ui; if (!GB.state.hasSave()) { ui.toast("아직 저장이 없어요"); return; }

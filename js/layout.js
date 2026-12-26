@@ -73,7 +73,7 @@ GB.layout = (function () {
 
   function refreshHud() {
     var s = GB.state.get();
-    document.getElementById("hud-day").textContent = s.day + "일차" + (S.H < 540 ? "" : " · " + s.phase);
+    document.getElementById("hud-day").textContent = (GB.ch && GB.ch.n() === 2 ? "2장 " : "") + (GB.ch ? GB.ch.dt() : s.day + "일차") + (S.H < 540 ? "" : " · " + s.phase);
     document.getElementById("hud-cash").textContent = GB.ui.won(s.cash);
     if (GB.guide) GB.guide.refresh();
   }

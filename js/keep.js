@@ -7,7 +7,7 @@ GB.keep = (function () {
   function now() { return { at: Date.now(), s: localStorage.getItem(SAVE), w: localStorage.getItem(WEEK) }; }
   function read(k) { try { var o = JSON.parse(localStorage.getItem(k)); return o && o.s && JSON.parse(o.s).day >= 1 ? o : null; } catch (e) { return null; } }
   try { if (on && !localStorage.getItem(K)) localStorage.setItem(K, JSON.stringify(now())); } catch (e) {}      // 자리가 없으면 다음에 열 때 다시 해 봐요
-  function say(o) { var s = JSON.parse(o.s); return s.day + "일차 · " + GB.ui.won(s.cash); }
+  function say(o) { var s = JSON.parse(o.s); return (s.ch === 2 ? "2장 " + (s.day - 28) : s.day) + "일차 · " + GB.ui.won(s.cash); }
   function put(o) {
     var before = now();
     try { if (before.s) localStorage.setItem(K2, JSON.stringify(before)); localStorage.setItem(SAVE, o.s); if (o.w) localStorage.setItem(WEEK, o.w); else localStorage.removeItem(WEEK); } catch (e) { GB.ui.toast("저장할 자리가 없어요"); return false; }

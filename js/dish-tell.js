@@ -56,7 +56,7 @@ GB.dishTell = (function () {
     kids.push(E("div", { class: "tl-t", text: words(d) }));
     kids.push(row("가격", [E("b", { text: won(price) }), pct !== 100 ? small("기본값 " + won(base) + "의 " + pct + "%로 정해 둔 값이에요") : null, pb && pb.rate === m.rate ? small("지난 손님 얼굴 " + pb.icon) : null]));
     kids.push(row("재료", [E("div", { class: "dt-need" }, Object.keys(d.need).map(function (k) { var have = s.stock[k] || 0; return E("span", { class: have < d.need[k] ? "low" : "" }, [E("b", { text: D.ING[k].name + " " + d.need[k] }), document.createTextNode(" 창고 " + have)]); })), small(n > 0 ? "지금 " + n + "접시 만들 수 있어요" : "재료가 모자라서 지금은 품절이에요")]));
-    kids.push(row("입맛", [E("div", { class: "dots" }, Object.keys(D.RACES).map(function (r) { var t = d.taste[r]; return E("span", { class: "dot t" + t, text: D.RACES[r].name + (t === 2 ? " ♥" : t === 1 ? " ○" : " ✕") }); }))]));
+    kids.push(row("입맛", [E("div", { class: "dots" }, GB.ch.races().map(function (r) { var t = d.taste[r]; return E("span", { class: "dot t" + t, text: D.RACES[r].name + (t === 2 ? " ♥" : t === 1 ? " ○" : " ✕") }); }))]));
     kids.push(row("만들기", [E("b", { text: D.STATION[d.st] + (d.cook !== "any" ? " · " + D.RACES[d.cook].name + " 요리사" : "") }), small(St.familiar(d.id) ? "★ 손에 익어서 맡겨도 ★2 이상이에요" : d.kit ? "" : "직접 ★3 " + ((s.mastery || {})[d.id] || 0) + "/" + St.RULES.familiarAt + "번. 다 채우면 손에 익어요")].filter(function (q) { return q.textContent; })));
     if (s.sign === d.id) kids.push(E("div", { class: "tl-n", text: "🪧 오늘 입간판에 적힌 메뉴예요. 손님들이 더 자주 시켜요" }));
     var tag = d.kind === "drink" ? "음료" : d.kind === "cocktail" ? "칵테일" : d.kind === "skewer" ? "꼬치" : d.tier >= 4 ? "특선 요리" : "요리";

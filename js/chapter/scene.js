@@ -4,7 +4,7 @@
    장면 = 할 일 목록(script): open 표지 열기 · say 말 · stamp 도장 · miss 못 찍음 · turn 다음 장 · shut 덮기 · end 끝 */
 (function () {
   var C = GB.chap, D = GB.data, ui = GB.ui, E = ui.el, BW = 1010, BH = 780, MID = 505, INK = "#4a2c1a", RED = "#c62f2a", PEN = "#2f4a86", PENCIL = "#5f5a66";
-  var RACE = { terran: ["cus_terran_01", "#f6c99a"], krag: ["cus_krag_01", "#b8c4bb"], lumina: ["cus_lumina_01", "#b5eaf2"] }, IMG = {}, st = null, say = null, L = null, stampPic = null;
+  var RACE = { terran: ["cus_terran_01", "#f6c99a"], krag: ["cus_krag_01", "#b8c4bb"], lumina: ["cus_lumina_01", "#b5eaf2"], maren: ["cus_maren_01", "#a9e2dc"], vespa: ["cus_vespa_01", "#f4dc8a"] }, IMG = {}, st = null, say = null, L = null, stampPic = null;
   function S() { return GB.state.get(); }
   function won(n) { return ui.won(n); }
   function img(n) { var r = IMG[n]; if (!r) { r = IMG[n] = { ok: false, img: new Image() }; r.img.onload = function () { r.ok = true; if (st) st.buf = {}; GB.stage.requestDraw(); }; r.img.src = GB.config.assetDir + "chap/" + n + ".webp?v=" + GB.config.version; } return r; }
@@ -12,7 +12,29 @@
   function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
 
   // ── 할 일 목록과 도크의 말 ──
+  // 2장: 관리공단 입점 심사 결과를 도크가 들고 와요. 셋째 장은 정거장 신문에 실린 레노의 리뷰 (말은 우리가 지은 것)
+  function lines2(c) {
+    var o = [["open"]], n = C.count(c), bad = C.low(c.rep).map(function (r) { return D.RACES[r].name; }), L = c.leno || { stars: 0 };
+    function me(m, t) { o.push(["say", m, t]); }
+    me("normal", "스물여덟째 날일세. 관리공단 입점 심사 결과를 들고 왔네.");
+    if (c.fail) {
+      if (c.repaid < GB.state.RULES.debtTotal) { me("normal", "먼저 계약금일세. …흠."); o.push(["miss", 0]); me("angry", "아직 " + won(GB.state.RULES.debtTotal - c.repaid) + "이 모자라는군. 공단은 기다려 주지 않네."); }
+      else { o.push(["stamp", 0]); me("happy", "계약금은 다 들어왔네."); o.push(["turn"]); o.push(["miss", 1]); me("surprised", c.short.map(function (r) { return D.RACES[r].name; }).join("·") + " 손님들 평판이 아직일세. 심사관이 고개를 저었네."); }
+      o.push(["shut"]); me("normal", "이번엔 안 됐네만, 마지막 주부터 다시 해 볼 수 있네. 장부는 두고 가겠네."); o.push(["end"]); return o;
+    }
+    me("normal", "이번에도 잘한 일마다 별 도장일세. 모두 셋.");
+    me("normal", "먼저 계약금일세."); o.push(["stamp", 0]); me("happy", won(GB.state.RULES.debtTotal) + ", 계약금이 다 들어왔네. 별 하나일세!");
+    o.push(["turn"]); me("normal", "다음은 손님들 마음일세. 이제 다섯 종족이니 더 꼼꼼히 물어봤네."); o.push([c.stars[1] ? "stamp" : "miss", 1]);
+    if (c.stars[1]) me("happy", "테란, 크라그, 루미나, 마렌, 베스파. 다섯이 다 자네 가게 편일세!"); else me("surprised", bad.join(", ") + " 손님들은 아직 마음을 다 열지 않았더군.");
+    o.push(["turn"]); me("normal", "마지막은… 오늘 정거장 신문을 보게. 리뷰가 하나 실렸네."); o.push([c.stars[2] ? "stamp" : "miss", 2]);
+    if (c.stars[2]) me("happy", "쓴 사람이 레노일세. 구석 자리에서 국물부터 맛보던 그 손님이 평론가였다네! 별 " + L.stars + "개, 대단하군."); else me("surprised", "레노라는 평론가가 썼군. 구석 자리 그 손님일세. 별 " + L.stars + "개라… 다음엔 더 받을 걸세.");
+    o.push(["turn"]);
+    me(n === 1 ? "normal" : "happy", n === 3 ? "별 셋일세! 광장 한가운데 이 가게는 이제 정식으로 자네들 것일세." : n === 2 ? "별 둘. 정식 입점일세, 축하하네!" : "별 하나지만 통과는 통과일세. 정식 입점, 축하하네.");
+    me("normal", "그리고 레노가 한마디 남겼네. 다음엔 별 셋짜리 가게를 찾으러 다닌다더군. 크흠, 기대하겠네.");
+    o.push(["end"]); return o;
+  }
   function lines(c) {
+    if (c.ch === 2) return lines2(c);
     var pal = GB.reg && S().reg && S().reg.dok && S().reg.dok.st >= 2, o = [["open"]], n = C.count(c), bad = C.low(c.rep).map(function (r) { return D.RACES[r].name; });
     function me(m, t) { o.push(["say", m, t]); }
     me("normal", pal ? "오늘은 저녁을 먹으러 온 게 아닐세. 스물여덟째 날, 관리인으로 왔네." : "스물여덟째 날일세. 약속대로 장부를 보러 왔네.");
@@ -72,33 +94,43 @@
   }
   // 넘길 때마다 새 장. 0 빚 · 1 남은 돈 · 2 평판 · 3 별 모음
   function left(c, n) {
-    var q = st.c, X = 74, R = 458, h = (S().hist || []).filter(function (x) { return x.d <= q.day; }), T = GB.state.RULES.debtTotal, i;
-    if (n < 3) txt(c, ["빚", "남은 돈", "손님 평판"][n], X, 112, 46, PEN);
+    var q = st.c, two = q.ch === 2, off = two ? 28 : 0, X = 74, R = 458, h = (S().hist || []).filter(function (x) { return x.d <= q.day && x.d > off; }), T = GB.state.RULES.debtTotal, i;
+    if (n < 3) txt(c, (two ? ["계약금", "손님 평판", "레노 리뷰"] : ["빚", "남은 돈", "손님 평판"])[n], X, 112, 46, PEN);
+    if (two && n === 1) n = 2.5;      // 2장: 둘째 장은 평판, 셋째 장은 리뷰
+    else if (two && n === 2) n = 4;
     if (n === 0) {
-      var wk = [0, 0, 0, 0], sum = 0; h.forEach(function (x) { wk[Math.min(3, Math.ceil(x.d / 7) - 1)] += x.debt || 0; sum += x.debt || 0; });
+      var wk = [0, 0, 0, 0], sum = 0; h.forEach(function (x) { wk[Math.min(3, Math.ceil((x.d - off) / 7) - 1)] += x.debt || 0; sum += x.debt || 0; });
       if (Math.abs(sum - q.repaid) < 1 && sum) wk.forEach(function (v, k) { var y = 186 + k * 64; txt(c, k + 1 + "주차", X, y, 34); txt(c, v ? won(v) : "없음", R - 52, y, 36, v ? INK : "#8a7763", { a: "right" }); if (v) check(c, R - 40, y, 34); });
-      else { txt(c, "갚을 빚", X, 196, 34); txt(c, won(T), R - 10, 196, 36, INK, { a: "right" }); }
+      else { txt(c, two ? "낼 계약금" : "갚을 빚", X, 196, 34); txt(c, won(T), R - 10, 196, 36, INK, { a: "right" }); }
       pen(c, INK, 3); c.beginPath(); c.moveTo(X, 424); c.lineTo(R, 424); c.moveTo(X, 431); c.lineTo(R, 431); c.stroke();
-      txt(c, "갚은 빚", X, 486, 36); txt(c, won(q.repaid), R - 4, 488, 46, q.fail ? RED : PEN, { a: "right" });
+      txt(c, two ? "낸 계약금" : "갚은 빚", X, 486, 36); txt(c, won(q.repaid), R - 4, 488, 46, q.fail ? RED : PEN, { a: "right" });
       GB.sart.box(c, X, 516, R - X, 34, 17, "#eadcb8", 3.5, INK); c.save(); GB.assets.roundRect(c, X, 516, R - X, 34, 17); c.clip(); c.fillStyle = q.fail ? "#d9826b" : "#ee9a4a"; c.fillRect(X, 516, (R - X) * Math.min(1, q.repaid / T), 34); c.restore(); GB.assets.roundRect(c, X, 516, R - X, 34, 17); pen(c, INK, 3.5); c.stroke();
-      txt(c, q.fail ? "남은 빚 " + won(T - q.repaid) : "남은 빚 없음", (X + R) / 2, 608, 36, q.fail ? RED : INK, { a: "center" });
+      txt(c, q.fail && q.repaid < T ? (two ? "남은 계약금 " : "남은 빚 ") + won(T - q.repaid) : two ? "남은 계약금 없음" : "남은 빚 없음", (X + R) / 2, 608, 36, q.fail ? RED : INK, { a: "center" });
     } else if (n === 1) {
       var x0 = X + 4, x1 = R - 6, y0 = 440, y1 = 186, goal = C.cash(q), top = Math.max(goal * (goal > 1000 ? 1.12 : 1.6), q.cash, Math.max.apply(null, [0].concat(h.map(function (x) { return x.cash; })))), px = function (d) { return x0 + (d - 1) / Math.max(27, q.day - 1) * (x1 - x0); }, py = function (v) { return y0 - Math.max(0, v) / top * (y0 - y1); };
       if (h.length > 1) { c.beginPath(); c.moveTo(px(h[0].d), y0); h.forEach(function (x) { c.lineTo(px(x.d), py(x.cash)); }); c.lineTo(px(h[h.length - 1].d), y0); c.closePath(); c.fillStyle = "rgba(111,174,99,.28)"; c.fill(); c.beginPath(); h.forEach(function (x) { c.lineTo(px(x.d), py(x.cash)); }); pen(c, "#4d8a45", 6); c.stroke(); var e = h[h.length - 1]; c.beginPath(); c.arc(px(e.d), py(e.cash), 10, 0, 7); c.fillStyle = "#4d8a45"; c.fill(); }
       pen(c, INK, 4); c.beginPath(); c.moveTo(x0, y1 - 14); c.lineTo(x0, y0); c.lineTo(x1, y0); c.stroke(); c.save(); pen(c, RED, 3.5); c.setLineDash([12, 10]); c.beginPath(); c.moveTo(x0, py(goal)); c.lineTo(x1, py(goal)); c.stroke(); c.restore(); txt(c, won(goal), x0 + 10, py(goal) - 9, 28, RED);
       [7, 14, 21, 28].forEach(function (d) { txt(c, d + "일", px(d), y0 + 34, 28, INK, { a: d === 28 ? "right" : "center" }); });
       txt(c, "빚을 갚고 남은 돈", X, 538, 34); txt(c, won(q.cash), R - 4, 612, 60, PEN, { a: "right" }); under(c, R - 250, R, 628, PEN);
-    } else if (n === 2) Object.keys(D.RACES).forEach(function (r, k) {
+    } else if (n === 2.5) GB.state.races(2).forEach(function (r, k) {      // 2장: 다섯 종족을 좁게
+      var y = 184 + k * 96, v = C.repStar(q.rep[r]), a; head(c, r, X + 38, y, 38); txt(c, D.RACES[r].name, X + 92, y - 6, 32); for (a = 0; a < 5; a++) { star(c, X + 214 + a * 36, y - 14, 16); c.fillStyle = a < v ? "#f2b531" : "#efe2c2"; c.fill(); pen(c, INK, 2.6); c.stroke(); } if (v >= C.GOAL.rep) check(c, R - 24, y, 28); else if ((r === "maren" || r === "vespa") && v >= C.GOAL2.pass) txt(c, "통과", R - 6, y + 6, 24, PEN, { a: "right" }); });
+    else if (n === 4) {      // 레노의 리뷰: 정거장 신문 한 귀퉁이
+      var L = q.leno || { stars: 0, lines: [] }; GB.sart.box(c, X - 6, 150, R - X + 12, 470, 14, "#f6efdc", 3, INK); txt(c, "정거장 신문 · 맛집 칸", X + 14, 196, 28, PENCIL);
+      for (i = 0; i < 5; i++) { star(c, X + 40 + i * 58, 254, 24); c.fillStyle = i < L.stars ? "#f2b531" : "#efe2c2"; c.fill(); pen(c, INK, 3); c.stroke(); }
+      (L.lines || []).forEach(function (t, k) { txt(c, t, X + 14, 330 + k * 52, 30, INK, { max: R - X - 28 }); });
+      txt(c, "— 레노", R - 16, 590, 32, PEN, { a: "right" });
+    }
+    else if (n === 2) Object.keys(D.RACES).filter(function (r) { return GB.state.races(1).indexOf(r) >= 0; }).forEach(function (r, k) {
       var y = 214 + k * 148, v = C.repStar(q.rep[r]), a; head(c, r, X + 50, y, 52); txt(c, D.RACES[r].name, X + 122, y - 12, 38); for (a = 0; a < 5; a++) { star(c, X + 136 + a * 43, y + 28, 21); c.fillStyle = a < v ? "#f2b531" : "#efe2c2"; c.fill(); pen(c, INK, 3); c.stroke(); } if (v >= C.GOAL.rep) check(c, R - 30, y + 38, 32); });
     else {
-      txt(c, "1장 빚 갚기", X, 112, 46, PEN); for (i = 0; i < 3; i++) { var sx = X + 62 + i * 130; if (q.stars[i]) ink(c, i, sx, 226, 59); else slot(c, sx, 226, 58); txt(c, ["빚", "남은 돈", "평판"][i], sx, 326, 32, INK, { a: "center" }); }
-      var row = [["28일 동안 번 돈", q.inn ? won(q.inn) : "모름"], ["최고의 날", q.top ? q.top.d + "일차 " + won(q.top.v) : "모름"], ["남은 돈", won(q.cash)], ["최고 기록", C.stars((S().best || { n: C.count(q) }).n)]]; row.forEach(function (z, k) { var y = 402 + k * 64; txt(c, z[0], X, y, 32); txt(c, z[1], R - 4, y, 34, k === 3 ? "#c07a12" : PEN, { a: "right", max: 214 }); });
+      txt(c, two ? "2장 입점 심사" : "1장 빚 갚기", X, 112, 46, PEN); for (i = 0; i < 3; i++) { var sx = X + 62 + i * 130; if (q.stars[i]) ink(c, i, sx, 226, 59); else slot(c, sx, 226, 58); txt(c, (two ? ["계약금", "평판", "레노"] : ["빚", "남은 돈", "평판"])[i], sx, 326, 32, INK, { a: "center" }); }
+      var row = [["28일 동안 번 돈", q.inn ? won(q.inn) : "모름"], ["최고의 날", q.top ? (q.top.d - off) + "일차 " + won(q.top.v) : "모름"], ["남은 돈", won(q.cash)], ["최고 기록", C.stars((S().best || { n: C.count(q) }).n)]]; row.forEach(function (z, k) { var y = 402 + k * 64; txt(c, z[0], X, y, 32); txt(c, z[1], R - 4, y, 34, k === 3 ? "#c07a12" : PEN, { a: "right", max: 214 }); });
     }
   }
   function right(c, n) {
     var q = st.c, x = SLOT.x; if (n < 3) {
       txt(c, C.names(q)[n], x, 112, 42, PEN, { a: "center", max: 400 }); slot(c, x, SLOT.y, SLOT.r, st.done[n] === 0); if (st.done[n] === 1) ink(c, n, x, SLOT.y, SLOT.r);
-      if (st.done[n] === 0) { c.save(); c.translate(x, SLOT.y); c.rotate(-0.09); var t = n === 0 ? won(GB.state.RULES.debtTotal - q.repaid) + " 남음" : n === 1 ? won(C.cash(q) - q.cash) + " 모자람" : C.low(q.rep).map(function (r) { return D.RACES[r].name + " " + C.repStar(q.rep[r]) + "개"; }).join(", "); txt(c, t, 0, 4, 40, PENCIL, { a: "center", max: 250 }); txt(c, n === 0 ? "아직일세" : "다음엔 꼭!", 0, 52, 34, PENCIL, { a: "center" }); c.restore(); }
+      if (st.done[n] === 0) { c.save(); c.translate(x, SLOT.y); c.rotate(-0.09); var t = q.ch === 2 ? (n === 0 ? won(GB.state.RULES.debtTotal - q.repaid) + " 남음" : n === 1 ? (q.fail ? q.short : C.low(q.rep)).map(function (r) { return D.RACES[r].name + " " + C.repStar(q.rep[r]) + "개"; }).join(", ") : "별 " + (q.leno ? q.leno.stars : 0) + "개") : n === 0 ? won(GB.state.RULES.debtTotal - q.repaid) + " 남음" : n === 1 ? won(C.cash(q) - q.cash) + " 모자람" : C.low(q.rep).map(function (r) { return D.RACES[r].name + " " + C.repStar(q.rep[r]) + "개"; }).join(", "); txt(c, t, 0, 4, 40, PENCIL, { a: "center", max: 250 }); txt(c, n === 0 ? "아직일세" : "다음엔 꼭!", 0, 52, 34, PENCIL, { a: "center" }); c.restore(); }
       txt(c, st.done[n] === 1 ? "합격" : "", x, 610, 46, RED, { a: "center" }); return; }
     var m = C.count(q), t2 = m === 3 ? ["빈칸이 하나도 없군.", "잘했네!"] : m === 2 ? ["한 칸만 더 채우면", "별 셋일세."] : ["빈칸 둘은 다음에", "채우러 오게."]; txt(c, "관리인의 말", 548, 112, 46, PEN); t2.forEach(function (s, i) { txt(c, s, 552, 188 + i * 54, 38); }); txt(c, "도크", 930, 312, 42, PEN, { a: "right" }); under(c, 838, 936, 326, PEN);
   }
@@ -119,7 +151,7 @@
     pen(c, INK, 2.5); c.beginPath(); c.moveTo(MID + dir * W, y0 - 25 * sn); c.lineTo(MID + dir * W, y1 + 12 * sn); c.stroke();
   }
   function coverPic(c) {
-    var r = img("cover"); if (r.ok) c.drawImage(r.img, MID - 17, 15, 530, 690); txt(c, "우리 가게 장부", 780, 278, 40, PEN, { a: "center", max: 250 }); txt(c, "1일 ~ 28일", 780, 326, 32, INK, { a: "center" });
+    var r = img("cover"); if (r.ok) c.drawImage(r.img, MID - 17, 15, 530, 690); txt(c, "우리 가게 장부", 780, 278, 40, PEN, { a: "center", max: 250 }); txt(c, st.c.ch === 2 ? "2장 · 1일 ~ 28일" : "1일 ~ 28일", 780, 326, 32, INK, { a: "center" });
   }
   // q: 0 덮임 → 1 다 펴짐
   function book(c, q) {
@@ -197,11 +229,19 @@
 
   // ── 다시 하기 ──
   function redo(title, go) { ui.confirm(title, "지금 가게는 지워지고 그날 아침부터 다시 해요. 최고 기록 " + C.stars(S().best ? S().best.n : 0) + "은 그대로 남아요.", "다시 하기", go); }
+  // 1장을 마치면 '2장으로' (확장 공사 ₵6,000. 모자라면 도크가 빌려줘요)
+  function toCh2() {
+    var s = S(), lend = Math.max(0, GB.state.CH[2].fix - s.cash);
+    ui.confirm("2장으로 넘어갈까요?", "광장 식당을 넓히는 확장 공사(수조석 둘, 베스파 홰대석 둘)에 " + won(GB.state.CH[2].fix) + "이 들어요." + (lend ? " 모자란 " + won(lend) + "은 도크가 빌려주고 2장 14일째에 20%를 붙여 받아요." : "") + " 1장 기록과 별은 그대로 남아요.", "2장으로", function () {
+      var r = GB.ch.start(); if (!r) return; GB.sfx.play("fanfare"); GB.go("day");
+    });
+  }
   function buttons() {
-    var s = S(), w = GB.state.weekSnap(), wk = w && w.day <= GB.state.RULES.lastDay && !w.failed && !w.chap ? w : null;
-    return [ui.button("계속 영업하기", function () { if (s.settledDay === s.day) GB.state.newDay(); GB.go("day"); }, "wood go"),
-      wk ? ui.button(wk.day + "일차부터", function () { redo(wk.day + "일차부터 다시 할까요?", function () { GB.state.backToWeek(); GB.go("day"); }); }, "wood", "다시 하기") : null,
-      ui.button("1일차부터", function () { redo("1일차부터 다시 할까요?", function () { GB.state.reset(); GB.go("day"); }); }, "wood", "다시 하기"), ui.button("처음 화면으로", function () { GB.go("title"); }, "wood")].filter(Boolean);
+    var s = S(), two = s.ch === 2, w = GB.state.weekSnap(), wk = w && w.day <= GB.state.RULES.lastDay && !w.failed && !w.chap && (w.ch || 1) === GB.ch.n() ? w : null, go2 = GB.ch.canGo();
+    return [go2 ? ui.button("2장으로", toCh2, "wood go") : null, ui.button("계속 영업하기", function () { if (s.settledDay === s.day) GB.state.newDay(); GB.go("day"); }, go2 ? "wood" : "wood go"),
+      wk ? ui.button(GB.ch.dt(wk.day) + "부터", function () { redo(GB.ch.dt(wk.day) + "부터 다시 할까요?", function () { GB.state.backToWeek(); GB.go("day"); }); }, "wood", "다시 하기") : null,
+      two ? ui.button("2장 1일차부터", function () { redo("2장 1일차부터 다시 할까요?", function () { GB.ch.backToChap(); GB.go("day"); }); }, "wood", "다시 하기")
+        : ui.button("1일차부터", function () { redo("1일차부터 다시 할까요?", function () { GB.state.reset(); GB.go("day"); }); }, "wood", "다시 하기"), ui.button("처음 화면으로", function () { GB.go("title"); }, "wood")].filter(Boolean);
   }
 
   GB.scenes.chapter = {
@@ -217,7 +257,7 @@
       say = { tx: E("div", { class: "chap-tx" }), go: E("div", { class: "chap-go", text: "눌러서 계속" }) }; say.go.style.visibility = "hidden";
       kids = [E("button", { type: "button", class: "chap-say", style: px(q.say), onclick: tap }, [E("div", { class: "reg-nm", text: "도크" }), say.tx, say.go]),
         E("div", { class: "chap-skip", style: "left:" + Math.max(b.x + 8, f.tlx) + "px;top:" + (b.y + 8) + "px" }, [E("button", { type: "button", class: "btn small", onclick: function (e) { e.stopPropagation(); if (!st.over) finish(); else { st.c.seen = false; GB.scenes.chapter.enter(); } } }, [st.over ? "다시 보기" : "건너뛰기"])])];
-      if (st.over && !st.c.fail) { var bt = buttons(); kids.push(E("div", { class: "chap-btns" + (bt.length < 4 ? " two" : ""), style: px({ x: q.bx + 536 * q.k, y: q.by + 340 * q.k, w: 412 * q.k, h: 306 * q.k }) }, bt)); } if (st.over && st.c.fail) kids.pop();
+      if (st.over && !st.c.fail) { var bt = buttons(); kids.push(E("div", { class: "chap-btns" + (bt.length < 4 ? " two" : bt.length > 4 ? " five" : ""), style: px({ x: q.bx + 536 * q.k, y: q.by + 340 * q.k, w: 412 * q.k, h: 306 * q.k }) }, bt)); } if (st.over && st.c.fail) kids.pop();
       ui.setOverlay(kids); type();
     },
     resize: function () {},

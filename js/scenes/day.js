@@ -177,6 +177,7 @@ GB.scenes.day = (function () {
     var ui = GB.ui, C = GB.crew, L = [], b = C.blue()[0], off = C.team().filter(C.off), J = ui.josa, nm = function (k) { return GB.data.STAFF[k].name; };
     GB.trip.news(s, L);
     if (GB.reg) GB.reg.news(s, L);
+    if (GB.ch2) GB.ch2.news(s, L);
     if (off.length) L.push(J(off.map(nm).join("·"), "은/는") + " 오늘 하루 쉬어요." + (off.indexOf("owner") >= 0 ? " 지점장 피로가 100까지 쌓여서 오늘은 가게도 원정도 쉬어요. '우리 가게'로 가서 하루를 마쳐요." : ""));
     if (b) L.push(J(nm(b), "이/가") + " “그만둘까…” 하고 중얼거려요. 고용 게시판에서 칭찬이나 직원 식사를 챙겨 주세요.");
     GB.state.save();
@@ -203,7 +204,7 @@ GB.scenes.day = (function () {
       var note = ui.el("button", { type: "button", class: "note", "aria-label": "지점장 안내", onclick: function () { if (!box && !waiting && !flying) G.open(); } }, [ui.el("div", { class: "nf" }, [G.face(), ui.el("b", { text: td.filter(function (q) { return q.done; }).length + "/3" })]), list]);
       ui.setPanel([]);
       ui.setOverlay([
-        ui.el("div", { class: "plate" }, [ui.el("span", { text: s.day + "일차 낮" }), ui.el("b", { text: ui.won(s.cash) })]), regBook(ui.utils(false, GB.status.button(function () { return box || waiting || flying || moving ? null : {}; }))),
+        ui.el("div", { class: "plate" }, [ui.el("span", { text: GB.ch.dt() + " 낮" }), ui.el("b", { text: ui.won(s.cash) })]), regBook(ui.utils(false, GB.status.button(function () { return box || waiting || flying || moving ? null : {}; }))),
         ui.el("div", { class: "corner-l" }, [note]),
         ui.el("div", { class: "corner-r" }, [ui.rb(f.closed ? "door" : f.hot === "market" ? "market" : "ship", f.closed ? "하루 쉬기" : f.hot === "market" ? "시장으로 가기" : "원정 나가기", function () { if (box || waiting) return; go(f.hot); }, "wide or", 34)]),
       ]);

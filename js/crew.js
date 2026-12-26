@@ -23,7 +23,7 @@ GB.crew = (function () {
   function tripStart(party) { party.forEach(function (k) { if (k === "owner" || S().staff[k].hired) tire(k, R().fat.trip); }); }
   function restDay() { team().forEach(function (k) { tire(k, R().fat.rest); }); }
   // 지점장이 너무 지쳐서 오늘은 가게 문을 못 여는 날
-  function closed() { return off("owner"); }
+  function closed() { return off("owner") || !!S().today.build; }      // 2장: 인테리어 공사하는 날도 (js/chapter/ch2.js)
   // 영업이 끝난 밤: 피로, 사기, 팁 나눔 몫
   function night() {
     var s = S(), f = R().fat, m = R().mor, L = s.today.late ? s.today.late.crew || [] : [], w = closed() ? [] : s.today.worked || working(), help = w.filter(function (k) { return k !== "owner"; });
@@ -53,7 +53,7 @@ GB.crew = (function () {
   function blue() { return GB.state.hiredList().filter(function (k) { return cond(k).mor < R().mor.low; }); }
 
   // ── 고용 게시판 ──
-  function open(k) { var s = S(), n = D(k).need || {}; if (!GB.shops.get().hire) return false; return s.day >= (n.day || 0) || !!(n.rep && s.rep[n.rep[0]] >= n.rep[1]); }
+  function open(k) { var s = S(), n = D(k).need || {}; if (!GB.shops.get().hire) return false; if (n.ch && GB.state.chN() < n.ch) return false; if (n.seen && s.seen[n.seen]) return true; return s.day >= (n.day || 0) || !!(n.rep && s.rep[n.rep[0]] >= n.rep[1]); }      // 2장 요리사는 2장부터 (윙카는 꽃가루를 처음 얻은 날에도)
   function people() { return Object.keys(GB.data.STAFF).filter(function (k) { return k !== "owner"; }); }
   function applicants() { return people().filter(function (k) { return !S().staff[k].hired && open(k) && !(S().staff[k].leftDay >= S().day); }); }
   function opens(k) { var d = D(k); return d.role === "요리사" ? GB.data.DISHES.filter(function (x) { return x.unlock.cook === d.race && (!x.unlock.cold || S().cold) && !x.unlock.ing && !(GB.reg && GB.reg.locks(x.id)); }) : []; }
@@ -102,13 +102,14 @@ GB.crew = (function () {
     if (day % 7 === 0) {
       out.push({ name: "이번 주 임대료", v: GB.shops.get().rent });
       var w = slips().reduce(function (a, x) { return a + x.sum; }, 0); if (w) out.push({ name: "직원 급여 (주급 + 팁 나눔)", v: w, slip: true });
-      if (s.loan && s.loan.day <= day) out.push({ name: "도크에게 빌린 급전", v: s.loan.amt, loan: true });
+      if (s.loan && s.loan.day <= day) out.push({ name: s.loan.fix ? "확장 공사 외상 (도크)" : "도크에게 빌린 급전", v: s.loan.amt, loan: true });
     }
     return out;
   }
   function dueOn(day) {             // 그날 갚을 빚 { debt: 원금, fee: 연체료 }
     var s = S(), left = R().debtTotal - s.repaid;
     if (left <= 0) return { debt: 0, fee: 0 };
+    if (GB.state.chN() === 2) return day >= R().lastDay && (day - R().lastDay) % 7 === 0 ? { debt: left, fee: s.lateFee || 0 } : { debt: 0, fee: 0 };      // 2장: 28일째, 못 내면 그 뒤 7일마다
     if (day >= R().lastDay) return { debt: left, fee: s.lateFee || 0 };
     if (R().dueDays.indexOf(day) >= 0) return { debt: Math.min(left, R().duePay[day]), fee: s.lateFee || 0 };
     return { debt: 0, fee: 0 };

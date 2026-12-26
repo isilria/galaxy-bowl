@@ -21,7 +21,7 @@ GB.scenes.settle = (function () {
     if (sold) rows.push({ name: "장비 판 돈", v: sold });
     if (s.today.items) rows.push({ name: "물약·도구", v: -s.today.items });
     if (s.today.fired) rows.push({ name: "나간 직원 급여", v: -s.today.fired });
-    if (s.today.extraPay) rows.push({ name: "빚 미리 갚기", v: -s.today.extraPay });
+    if (s.today.extraPay) rows.push({ name: GB.ch.w("early"), v: -s.today.extraPay });
     var last = s.day >= R.lastDay;
     if (s.settledDay === s.day && s.today.paid) return Object.assign({ rows: rows, last: last }, s.today.paid);      // 이미 정산한 날은 적어 둔 대로
     var d = C.dueOn(s.day), slips = s.day % 7 === 0 ? C.slips() : [];
@@ -30,7 +30,7 @@ GB.scenes.settle = (function () {
   function billSum() { return sum.bills.reduce(function (a, b) { return a + b.v; }, 0); }
 
   // 갚는 날 돈이 모자라면 도크에게 급전을 빌릴지 먼저 물어봐요 (1장에서 한 번)
-  function needAsk() { var s = GB.state.get(); return s.settledDay !== s.day && sum.due > 0 && s.cash - billSum() < sum.due && !s.loan && !sum.last; }
+  function needAsk() { var s = GB.state.get(); return s.settledDay !== s.day && sum.due > 0 && s.cash - billSum() < sum.due && !s.loan && !sum.last && GB.ch.n() === 1; }
   function askLoan(done) {
     var s = GB.state.get(), R = GB.state.RULES, ui = GB.ui, short = sum.due - (s.cash - billSum()), can = short <= R.loanGet;
     ui.balloon({ title: "갚을 돈이 " + ui.won(short) + " 모자라요", closable: false, content: GB.spr.hasFace("dok") ? ui.el("img", { class: "dok-face", src: GB.config.assetDir + "face_dok_normal.webp", alt: "도크" }) : null,
@@ -48,7 +48,11 @@ GB.scenes.settle = (function () {
     s.cash -= billSum();
     sum.bills.forEach(function (b) { if (b.loan) s.loan.amt = 0, s.loan.day = 99; });
     sum.paidDue = 0;
-    if (sum.due) {
+    if (sum.due && GB.ch.n() === 2) {      // 2장: 있는 만큼 내고, 남은 계약금에는 다음 내는 날까지 연체 이자 10% (이율은 우리가 정함)
+      var pay = Math.max(0, Math.min(s.cash - (s.cash >= sum.due ? 0 : 500), sum.due)),      // 다 못 낼 땐 내일 장 볼 ₵500은 남겨요 (우리가 정함)
+       fee = Math.min(pay, sum.fee); s.cash -= pay; s.lateFee = Math.max(0, (s.lateFee || 0) - fee); s.repaid += pay - fee; sum.paidDue = pay;
+      var left2 = R.debtTotal - s.repaid; if (left2 > 0) { sum.late = true; s.lates = (s.lates || 0) + 1; s.lateFee = (s.lateFee || 0) + Math.round(left2 * GB.ch.LATE / 10) * 10; }
+    } else if (sum.due) {
       if (s.cash >= sum.due) { s.cash -= sum.due; s.repaid += sum.debt; s.lateFee = 0; sum.paidDue = sum.due; }
       else if (sum.last || s.lates) { sum.late = true; s.failed = true; }                         // 두 번째 연체, 28일째에 모자람 → 실패
       else { sum.late = true; s.lates = 1; s.lateFee = (s.lateFee || 0) + R.lateFee; }
@@ -64,12 +68,14 @@ GB.scenes.settle = (function () {
     GB.state.save();
     GB.layout.refreshHud();
   }
-  // 가게를 잃었을 때: 이번 주 첫날이나 1일차부터 다시
+  // 가게를 잃었을 때: 이번 주 첫날이나 1일차부터 다시. 2장은 마지막 주 첫날(22일차)이나 2장 1일차부터
   function failBalloon() {
-    var s = GB.state.get(), ui = GB.ui, w = GB.state.weekSnap(), R = GB.state.RULES;
-    if (w && (w.day > s.day || w.failed)) w = null;
-    ui.balloon({ title: "가게를 잃었어요", closable: false, text: (sum.last ? "28일째에 남은 빚 " + ui.won(R.debtTotal - s.repaid) + "을 다 못 갚았어요." : "빚을 두 번 못 갚아서 도크가 가게 문을 닫았어요.") + " 지점장은 아직 포기 안 했어요. 어디서부터 다시 할까요?",
-      buttons: [{ label: "1일차부터", onClick: function () { GB.state.reset(); GB.go("day"); } }].concat(w ? [{ label: w.day + "일차부터", cls: "primary", onClick: function () { GB.state.backToWeek(); GB.go("day"); } }] : []) });
+    var s = GB.state.get(), ui = GB.ui, w = GB.state.weekSnap(), R = GB.state.RULES, two = GB.ch.n() === 2;
+    if (w && (w.day > s.day || w.failed || (w.ch || 1) !== GB.ch.n())) w = null;
+    var sh = two ? GB.chap.short(s.rep) : [], why = two ? (s.repaid < R.debtTotal ? "28일째에 계약금 " + ui.won(R.debtTotal - s.repaid) + "을 다 못 냈어요." : sh.map(function (r) { return D.RACES[r].name; }).join("·") + " 손님 평판이 별 " + GB.chap.GOAL2.pass + "개에 못 미쳐서 입점 심사에서 떨어졌어요.")
+      : sum.last ? "28일째에 남은 빚 " + ui.won(R.debtTotal - s.repaid) + "을 다 못 갚았어요." : "빚을 두 번 못 갚아서 도크가 가게 문을 닫았어요.";
+    ui.balloon({ title: two ? "입점 심사에서 떨어졌어요" : "가게를 잃었어요", closable: false, text: why + " 지점장은 아직 포기 안 했어요. 어디서부터 다시 할까요?",
+      buttons: (two ? [{ label: "2장 1일차부터", onClick: function () { GB.ch.backToChap(); GB.go("day"); } }] : [{ label: "1일차부터", onClick: function () { GB.state.reset(); GB.go("day"); } }]).concat(w ? [{ label: GB.ch.dt(w.day) + "부터", cls: "primary", onClick: function () { GB.state.backToWeek(); GB.go("day"); } }] : []) });
   }
 
   function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
@@ -79,14 +85,17 @@ GB.scenes.settle = (function () {
   function report() {
     var s = GB.state.get(), R = GB.state.RULES, T = s.today, L = [];
     var earn = T.sales + T.tips, late = T.late;
-    if (GB.crew.closed() && !T.sales) L.push("주인님, 오늘은 가게를 쉬었어요. 푹 잤더니 몸이 한결 가벼워요. 다음부터는 이렇게 지치기 전에 쉴게요."); else L.push("주인님, " + s.day + "일차 보고드려요. 손님 " + T.served + "명이 드시고 가셨고, " + GB.ui.won(earn) + " 벌었어요." +
+    if (GB.crew.closed() && !T.sales) L.push(T.build ? "주인님, 오늘은 공사 날이라 가게 문을 닫았어요. 망치 소리를 들으며 푹 쉬었어요." : "주인님, 오늘은 가게를 쉬었어요. 푹 잤더니 몸이 한결 가벼워요. 다음부터는 이렇게 지치기 전에 쉴게요."); else L.push("주인님, " + (GB.ch.n() === 2 ? "2장 " : "") + GB.ch.dt() + " 보고드려요. 손님 " + T.served + "명이 드시고 가셨고, " + GB.ui.won(earn) + " 벌었어요." +
       (T.bestCombo >= 2 ? " 오늘 최고 연속은 " + T.bestCombo + "번이에요." : "") +
       (T.huntDishes ? " 사냥해 온 재료로 만든 요리는 " + T.huntDishes + "접시 나갔어요." : ""));
     if (late) L.push("그중 심야영업은 손님 " + (late.served || 0) + "명에 " + GB.ui.won((late.sales || 0) + (late.tips || 0)) + "이에요. 늦게까지 서 있었더니 피로가 안 풀렸어요. 지금 제 피로는 " + C.cond("owner").fat + "이에요." + (C.cond("owner").fat >= 100 ? " …내일은 못 일어날 것 같아요." : ""));
     if (!(GB.crew.closed() && !T.sales)) { var b = bottleneck(s, T); L.push(b.problem); L.push(b.fix); }
     // 돈이 오간 큰일만 덧붙임 (빚 갚는 날·마지막 날)
     var won = GB.ui.won;
-    if (sum.due) L.push(s.failed ? "그리고… 돈이 모자라서 빚 " + won(sum.due) + "을 못 갚았어요. 죄송해요, 주인님." : sum.late ? "돈이 모자라서 오늘 빚 " + won(sum.debt) + "을 못 갚았어요. 도크가 이번 한 번은 봐준대요. 다음 갚는 날에 연체료 " + won(R.lateFee) + "이 붙어요." : "그리고 빚 " + won(sum.debt) + "을 갚았어요." + (sum.fee ? " 연체료 " + won(sum.fee) + "도 냈어요." : "") + (s.repaid >= R.debtTotal ? " 빚을 모두 갚았어요!" : " 이제 " + won(R.debtTotal - s.repaid) + " 남았어요."));
+    if (sum.due && GB.ch.n() === 2) L.push(sum.late ? "그리고… 계약금을 " + won(sum.paidDue || 0) + "밖에 못 냈어요. 남은 " + won(R.debtTotal - s.repaid) + "에는 다음 내는 날(" + GB.ch.dt(s.day + 7) + ")까지 연체 이자 " + won(s.lateFee || 0) + "이 붙어요. 영업은 그대로 해요. 장부에서 언제든 미리 낼 수 있어요." : "그리고 계약금을 모두 냈어요!");
+    if (GB.ch.n() === 2 && s.day >= R.lastDay && s.repaid >= R.debtTotal && GB.chap.short(s.rep).length) L.push(GB.chap.short(s.rep).map(function (r) { return D.RACES[r].name; }).join("·") + " 손님 평판이 별 " + GB.chap.GOAL2.pass + "개가 안 돼서 입점 심사가 보류됐어요. 별 " + GB.chap.GOAL2.pass + "개가 되는 날 다시 심사해요.");
+    else if (sum.due) L.push(s.failed ? "그리고… 돈이 모자라서 빚 " + won(sum.due) + "을 못 갚았어요. 죄송해요, 주인님." : sum.late ? "돈이 모자라서 오늘 빚 " + won(sum.debt) + "을 못 갚았어요. 도크가 이번 한 번은 봐준대요. 다음 갚는 날에 연체료 " + won(R.lateFee) + "이 붙어요." : "그리고 빚 " + won(sum.debt) + "을 갚았어요." + (sum.fee ? " 연체료 " + won(sum.fee) + "도 냈어요." : "") + (s.repaid >= R.debtTotal ? " 빚을 모두 갚았어요!" : " 이제 " + won(R.debtTotal - s.repaid) + " 남았어요."));
+    var ch2 = GB.ch2 && GB.ch2.report(T); if (ch2) L.push(ch2);
     if (sum.week && sum.slips.length) L.push("직원 급여는 " + sum.slips.map(function (x) { return x.name + " " + won(x.sum); }).join(", ") + " 나갔어요. 명세서는 장부 '이번 주'에 있어요.");
     if (gone.length) L.push(GB.ui.josa(gone.join("·"), "이/가") + " 마음이 많이 지쳐서 가게를 떠났어요. 칭찬과 직원 식사를 챙겨 주시면 이런 일이 없을 거예요.");
     if (GB.sg && GB.sg.cost(T)) L.push("SG씨 기타 소리에 손님들 얼굴이 환했어요. 연주비로 " + won(GB.sg.cost(T)) + " 드렸어요.");
@@ -96,8 +105,9 @@ GB.scenes.settle = (function () {
     var care = GB.state.hiredList().concat(["owner"]).filter(function (k) { return C.tired(k); })[0], blue = C.blue()[0];
     if (ev && care === "owner" && (T.slips || T.burntTired)) ; else if (care && s.day % 7) L.push(care === "owner" ? "사실 저도 좀 지쳤어요. 피로가 " + C.cond("owner").fat + "이라 손이 굼떠요. 낮에 하루 쉬면 나아져요." : D.STAFF[care].name + " 피로가 " + C.cond(care).fat + "이에요. 하루 '쉬기' 자리로 빼 주세요.");
     else if (blue) L.push(GB.ui.josa(D.STAFF[blue].name, "이/가") + " 그만둘까 고민하나 봐요. 고용 게시판의 '우리 직원'에서 칭찬해 주세요.");
-    else if (s.day === 21 && !s.failed) L.push("일주일 뒤면 1장 마지막 날이에요. 그날 도크가 장부를 넘겨 보면서 별 도장을 셋까지 찍어 준대요. 빚을 갚고도 " + GB.ui.won(GB.chap.GOAL.cash) + "이 남으면 그중 하나래요. 나머지는 장부 '1장 전체'에 적어 뒀어요.");
-    else if (s.day === 7 && !s.failed) L.push("첫 주를 버텼어요! 내일은 소금 바다까지 갈 수 있어요." + (s.staff.rock.hired ? "" : " 바위돌도 고용 게시판에 와 있을 거예요."));
+    else if (GB.ch.n() === 2 && GB.ch.d() === 21 && !s.failed) L.push("일주일 뒤면 입점 심사날이에요. 계약금 " + GB.ui.won(R.debtTotal) + "을 내고 마렌·베스파 평판이 별 3개면 통과래요. 레노 씨 리뷰도 별 하나가 걸려 있어요. 장부 '2장 전체'에 적어 뒀어요.");
+    else if (GB.ch.n() === 1 && s.day === 21 && !s.failed) L.push("일주일 뒤면 1장 마지막 날이에요. 그날 도크가 장부를 넘겨 보면서 별 도장을 셋까지 찍어 준대요. 빚을 갚고도 " + GB.ui.won(GB.chap.GOAL.cash) + "이 남으면 그중 하나래요. 나머지는 장부 '1장 전체'에 적어 뒀어요.");
+    else if (GB.ch.n() === 1 && s.day === 7 && !s.failed) L.push("첫 주를 버텼어요! 내일은 소금 바다까지 갈 수 있어요." + (s.staff.rock.hired ? "" : " 바위돌도 고용 게시판에 와 있을 거예요."));
     return L;
   }
 
@@ -151,10 +161,10 @@ GB.scenes.settle = (function () {
     var k = ["burner", "oven"].filter(function (x) { var q = GB.shops.next(x); return q && !GB.shops.why(x) && s.cash >= q.cost + 200; })[0], q = k && GB.shops.next(k);
     return q ? q.name + "(" + GB.ui.won(q.cost) + ")" + GB.ui.josa(q.name, "을/를").slice(q.name.length) + " 들이면 한 번에 " + q.n + "접시씩 만들 수 있어요. 낮에 조리도구 가게에서 살 수 있어요." : null;
   }
-  var RACE_TIP = { terran: "따뜻한 국물 요리를 내면 좋아하실 거예요.", krag: "짜고 바삭한 요리가 있으면 좋아하실 거예요.", lumina: "달고 차가운 요리를 찾으세요." };
+  var RACE_TIP = { terran: "따뜻한 국물 요리를 내면 좋아하실 거예요.", krag: "짜고 바삭한 요리가 있으면 좋아하실 거예요.", lumina: "달고 차가운 요리를 찾으세요.", maren: "날것이나 발효한 요리를 좋아하세요. 해랑 씨가 오면 회를 낼 수 있어요.", vespa: "시큼하고 톡 쏘는 맛을 찾으세요. 산성 열매 요리가 딱이에요." };
   function leastHappyRace(s, T) {
     var best = null;
-    Object.keys(D.RACES).forEach(function (r) {
+    GB.ch.races().forEach(function (r) {
       var good = GB.state.menu().filter(function (m) { return D.DISH[m.dish].taste[r] === 2; }).length;
       var sc = good - (T.byRace[r] || 0) * 0.1;
       if (best === null || sc < best.sc) best = { r: r, sc: sc };
@@ -186,7 +196,7 @@ GB.scenes.settle = (function () {
     sum.rows.forEach(function (r) { list.appendChild(line(r.name, r.v)); });
     if (s.today.loan) list.appendChild(line("도크에게 빌린 돈", s.today.loan));
     sum.bills.forEach(function (b) { list.appendChild(line(b.name, -b.v)); });
-    if (sum.due) list.appendChild(line(sum.late ? "빚 갚기 (못 냄)" : "빚 갚기" + (sum.fee ? " + 연체료" : ""), -(sum.paidDue || 0)));
+    if (sum.due) list.appendChild(line(GB.ch.w("debt") + " " + GB.ch.w("pay") + (sum.late ? " (못 냄)" : sum.fee ? " + 연체료" : ""), -(sum.paidDue || 0)));
     list.appendChild(total("남은 돈", s.cash));
     var H = s.today.hand; if (H && H.n) list.appendChild(ui.el("div", { class: "small-text", style: "font-size:16px;font-weight:700", text: "직접 만든 요리 " + H.n + "접시로 " + ui.won(H.inn) + "을 벌었어요." + (H.tip ? " 그중 ★3 손맛 팁이 " + ui.won(H.tip) + "이에요." : "") }));
     if (s.today.shared) list.appendChild(ui.el("div", { class: "small-text", text: "오늘 팁 가운데 " + ui.won(s.today.shared) + "은 직원 몫이에요. 7일째에 급여와 같이 나가요." }));
@@ -198,20 +208,20 @@ GB.scenes.settle = (function () {
     var out = function (x) { return x.ing + x.trip + x.etc + x.gear + x.pay + x.rent + x.debt; }, max = Math.max.apply(null, [100].concat(h.map(function (x) { return Math.max(x.inn, out(x)); })));
     box.appendChild(ui.el("div", { class: "wk" }, [1, 2, 3, 4, 5, 6, 7].map(function (i) {
       var d = (wk - 1) * 7 + i, x = h.filter(function (q) { return q.d === d; })[0], bar = function (v, c) { return ui.el("i", { class: c, style: "height:" + (x ? Math.max(3, v / max * 100) : 0) + "%" }); };
-      return ui.el("div", { class: d === s.day ? "on" : "" }, [ui.el("div", { class: "bars" }, x ? [bar(x.inn, "in"), bar(out(x), "out")] : []), ui.el("span", { text: d + "일" })]);
+      return ui.el("div", { class: d === s.day ? "on" : "" }, [ui.el("div", { class: "bars" }, x ? [bar(x.inn, "in"), bar(out(x), "out")] : []), ui.el("span", { text: GB.ch.d(d) + "일" })]);
     })));
     box.appendChild(ui.el("div", { class: "wk-key" }, [ui.el("i", { class: "in" }), "들어온 돈", ui.el("i", { class: "out" }), "나간 돈"]));
     var add = function (f) { return h.reduce(function (a, x) { return a + f(x); }, 0); };
     box.appendChild(line("매출과 팁", add(function (x) { return x.inn; })));
-    [["재료비·연료비", function (x) { return x.ing + x.trip; }], ["광고·시설", function (x) { return x.etc; }], ["장비·물약", function (x) { return x.gear; }], ["직원 급여", function (x) { return x.pay; }], ["임대료·급전", function (x) { return x.rent; }], ["빚", function (x) { return x.debt; }]].forEach(function (q) { var v = add(q[1]); if (v) box.appendChild(line(q[0], -v)); });
+    [["재료비·연료비", function (x) { return x.ing + x.trip; }], ["광고·시설", function (x) { return x.etc; }], ["장비·물약", function (x) { return x.gear; }], ["직원 급여", function (x) { return x.pay; }], ["임대료·급전", function (x) { return x.rent; }], [GB.ch.w("debt"), function (x) { return x.debt; }]].forEach(function (q) { var v = add(q[1]); if (v) box.appendChild(line(q[0], -v)); });
     if (sum.week) {
       if (sum.slips.length) box.appendChild(ui.el("div", { class: "sec", text: "급여 명세서" }));
       sum.slips.forEach(function (x) { box.appendChild(slip(x)); });
     } else {
       var day = wk * 7, g = GB.guide.due();
-      box.appendChild(ui.el("div", { class: "sec", text: day + "일차에 나갈 돈" }));
+      box.appendChild(ui.el("div", { class: "sec", text: GB.ch.dt(day) + "에 나갈 돈" }));
       C.bills(day).forEach(function (b) { box.appendChild(line(b.name, -b.v)); });
-      var d = C.dueOn(day); if (d.debt) box.appendChild(line("빚" + (d.fee ? " + 연체료" : ""), -(d.debt + d.fee)));
+      var d = C.dueOn(day); if (d.debt) box.appendChild(line(GB.ch.w("debt") + (d.fee ? " + 연체료" : ""), -(d.debt + d.fee)));
       box.appendChild(ui.el("div", { class: "list-item total" }, [ui.el("span", { text: g.more ? "더 모을 돈" : "준비됐어요" }), ui.el("span", { text: g.more ? ui.won(g.more) : "✓" })]));
     }
     return box;
@@ -220,16 +230,16 @@ GB.scenes.settle = (function () {
     var ui = GB.ui;
     return ui.el("div", { class: "slip" }, [GB.bart.icon("", 40, x.k), ui.el("div", { class: "grow" }, [ui.el("b", { text: x.name }), ui.el("div", { text: "기본 주급" + (x.part ? "(일한 날만큼)" : "") + " " + ui.won(x.base) }), ui.el("div", { text: "팁 나눔 " + ui.won(x.tips) })]), ui.el("b", { class: "sum", text: ui.won(x.sum) })]);
   }
-  // 1장 전체: 갚은 빚과 가진 돈 선 그래프, 미리 갚기
+  // 1장(2장) 전체: 갚은 빚(낸 계약금)과 가진 돈 선 그래프, 미리 갚기
   function allTab() {
-    var ui = GB.ui, s = GB.state.get(), RU = GB.state.RULES, h = s.hist || [], box = ui.el("div", { class: "list" }), W = 300, H = 130;
-    var top = Math.max(RU.debtTotal, Math.max.apply(null, [0].concat(h.map(function (x) { return x.cash; })))), X = function (d) { return 8 + (d - 1) / Math.max(27, s.day - 1) * (W - 16); }, Y = function (v) { return H - 18 - Math.max(0, v) / top * (H - 30); };
+    var ui = GB.ui, s = GB.state.get(), RU = GB.state.RULES, off = GB.state.CH[GB.ch.n()].off, h = (s.hist || []).filter(function (x) { return x.d > off; }), box = ui.el("div", { class: "list" }), W = 300, H = 130;
+    var top = Math.max(RU.debtTotal, Math.max.apply(null, [0].concat(h.map(function (x) { return x.cash; })))), X = function (d) { d -= off; return 8 + (d - 1) / Math.max(27, s.day - off - 1) * (W - 16); }, Y = function (v) { return H - 18 - Math.max(0, v) / top * (H - 30); };
     var path = function (f, c) { return '<polyline fill="none" stroke="' + c + '" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" points="' + h.map(function (x) { return X(x.d).toFixed(1) + "," + Y(f(x)).toFixed(1); }).join(" ") + '"/>' + (h.length ? '<circle r="5" fill="' + c + '" cx="' + X(h[h.length - 1].d) + '" cy="' + Y(f(h[h.length - 1])) + '"/>' : ""); };
-    box.appendChild(ui.el("div", { class: "allchart", html: '<svg viewBox="0 0 ' + W + " " + H + '">' + RU.dueDays.concat([RU.lastDay]).map(function (d) { return '<line x1="' + X(d) + '" x2="' + X(d) + '" y1="8" y2="' + (H - 18) + '" stroke="#ff9aa6" stroke-dasharray="4 5" stroke-width="1.5"/><text x="' + X(d) + '" y="' + (H - 3) + '" fill="#fff" font-size="13" text-anchor="' + (d === 28 ? "end" : "middle") + '">' + d + "일</text>"; }).join("") + path(function (x) { return x.repaid; }, "#ffc98a") + path(function (x) { return x.cash; }, "#8be8a8") + "</svg>" }));
-    box.appendChild(ui.el("div", { class: "wk-key" }, [ui.el("i", { style: "background:#ffc98a" }), "갚은 빚", ui.el("i", { style: "background:#8be8a8" }), "가진 돈"]));
-    box.appendChild(ui.el("div", { class: "list-item" }, [ui.el("span", { text: "남은 빚" }), ui.el("b", { text: ui.won(RU.debtTotal - s.repaid) })]));
+    box.appendChild(ui.el("div", { class: "allchart", html: '<svg viewBox="0 0 ' + W + " " + H + '">' + RU.dueDays.concat([RU.lastDay]).map(function (d) { return '<line x1="' + X(d) + '" x2="' + X(d) + '" y1="8" y2="' + (H - 18) + '" stroke="#ff9aa6" stroke-dasharray="4 5" stroke-width="1.5"/><text x="' + X(d) + '" y="' + (H - 3) + '" fill="#fff" font-size="13" text-anchor="' + (d === RU.lastDay ? "end" : "middle") + '">' + GB.ch.d(d) + "일</text>"; }).join("") + path(function (x) { return x.repaid; }, "#ffc98a") + path(function (x) { return x.cash; }, "#8be8a8") + "</svg>" }));
+    box.appendChild(ui.el("div", { class: "wk-key" }, [ui.el("i", { style: "background:#ffc98a" }), GB.ch.w("paid"), ui.el("i", { style: "background:#8be8a8" }), "가진 돈"]));
+    box.appendChild(ui.el("div", { class: "list-item" }, [ui.el("span", { text: GB.ch.w("left") }), ui.el("b", { text: ui.won(RU.debtTotal - s.repaid) })]));
     box.appendChild(ui.el("div", { class: "list-item" }, [ui.el("span", { text: "남은 날" }), ui.el("b", { text: Math.max(0, RU.lastDay - s.day) + "일" })]));
-    if (s.repaid < RU.debtTotal && !s.failed && s.cash >= 100) box.appendChild(ui.button("빚 미리 갚기", function () { GB.guide.payBox(function () { scene.panel(); }); }, "small"));
+    if (s.repaid < RU.debtTotal && !s.failed && s.cash >= 100) box.appendChild(ui.button(GB.ch.w("early"), function () { GB.guide.payBox(function () { scene.panel(); }); }, "small"));
     GB.chap.box().forEach(function (n) { box.appendChild(n); });
     return box;
   }
@@ -243,13 +253,13 @@ GB.scenes.settle = (function () {
       var sv = GB.state.get(); if (GB.cargo.flush()) { sv.today.shipLate = true; GB.state.save(); }      // 문 닫고도 안 온 배달은 지점장이 받아서 창고에 넣어 둬요
       var self = this; sum = compute(); rep = null; view = { i: 0, shown: 0 }; tab = "day";
       function go() { var s0 = GB.state.get().settledDay !== GB.state.get().day; apply(); rep = report(); if (sum.week) tab = "week"; if (s0) GB.sfx.play(sum.late ? "lose" : sum.paidDue ? "stamp" : "page"); if (s0 && sum.paidDue) GB.sfx.play("coin", 0.7); talk(s0 ? sum.late || sum.paidDue ? 550 : 200 : 0); self.panel(); GB.stage.requestDraw(); }
-      if (needAsk()) { GB.ui.setPanel([GB.ui.title(GB.state.get().day + "일차 정산"), GB.ui.text("돈을 세는 중이에요…")]); askLoan(go); } else go();
+      if (needAsk()) { GB.ui.setPanel([GB.ui.title(GB.ch.dt() + " 정산"), GB.ui.text("돈을 세는 중이에요…")]); askLoan(go); } else go();
     },
     panel: function () {
       var ui = GB.ui, s = GB.state.get(), R = GB.state.RULES;
       if (!rep) return;
       var list = tab === "day" ? dayTab() : tab === "week" ? weekTab() : allTab();
-      var reps = ui.el("div", { class: "list" }, Object.keys(D.RACES).map(function (r) {
+      var reps = ui.el("div", { class: "list" }, GB.ch.races().map(function (r) {
         var dlt = s.today.repDelta[r] || 0;
         return ui.el("div", { class: "list-item" }, [ui.el("span", { text: D.RACES[r].name + " 평판 " + stars(s.rep[r]) }),
           ui.el("span", { class: dlt > 0 ? "pos" : dlt < 0 ? "neg" : "", text: (dlt > 0 ? "+" : "") + Math.round(dlt * 10) / 10 })]);
@@ -257,10 +267,10 @@ GB.scenes.settle = (function () {
       var revs = s.today.reviews.slice(-3).reverse().map(function (r) {
         return ui.el("div", { class: "list-item col" }, [ui.el("div", { class: "small-text", text: (r.who ? "단골 " + r.who : D.RACES[r.race].name + " 손님") + " · " + (r.dish || "") + (r.angry ? " · 화나서 감" : "") }), ui.el("div", { text: "\"" + r.text + "\"" })]);
       });
-      var done = view.i >= rep.length - 1, judged = sum.last && !s.chap;
+      var done = view.i >= rep.length - 1, judged = (GB.ch.n() === 2 ? GB.chap.over() : sum.last) && !s.chap;
       ui.setPanel([
-        ui.title(s.day + "일차 장부"),
-        ui.segmented([{ label: "오늘", value: "day" }, { label: "이번 주", value: "week" }, { label: "1장 전체", value: "all" }], tab, function (v) { tab = v; scene.panel(); }),
+        ui.title(GB.ch.dt() + " 장부"),
+        ui.segmented([{ label: "오늘", value: "day" }, { label: "이번 주", value: "week" }, { label: GB.ch.n() + "장 전체", value: "all" }], tab, function (v) { tab = v; scene.panel(); }),
         list,
         tab === "day" ? ui.el("div", { class: "sec", text: "종족별 평판" }) : null,
         tab === "day" ? reps : null,
@@ -320,19 +330,20 @@ GB.scenes.settle = (function () {
       if (portrait) { mw = w * 0.52; }
       if (tiny) { mw = w * 0.56; mx = w * 0.38; my = h * 0.82; }
       GB.sart.box(ctx, mx - 10, my - 34, mw + 20, h - my + 34, 16, "#fff8ea", 3, "#5b3620");      // 그림 위에서도 숫자가 잘 보이게
-      ctx.fillStyle = "#3a2010"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.font = GB.font(15); ctx.fillText("갚은 빚 " + GB.ui.won(s.repaid) + " / " + GB.ui.won(R.debtTotal), mx + mw / 2, my - 15, mw);
+      ctx.fillStyle = "#3a2010"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.font = GB.font(15); ctx.fillText(GB.ch.w("paid") + " " + GB.ui.won(s.repaid) + " / " + GB.ui.won(R.debtTotal), mx + mw / 2, my - 15, mw);
       ctx.fillStyle = "#e4cfa9"; A.roundRect(ctx, mx, my, mw, 16, 8); ctx.fill();
       ctx.fillStyle = "#ee8a3c"; A.roundRect(ctx, mx, my, Math.max(16, mw * s.repaid / R.debtTotal), 16, 8); ctx.fill();
-      if (tiny) { var due = R.dueDays.concat([R.lastDay]).filter(function (d) { return d >= s.day; })[0]; A.label(ctx, s.day + "일차" + (due == null ? "" : due === s.day ? " · 오늘이 갚는 날" : " · 다음 갚는 날 " + due + "일차"), mx + mw / 2, my + 34, 14); return; }
+      if (tiny) { var due = R.dueDays.concat([R.lastDay]).filter(function (d) { return d >= s.day; })[0]; A.label(ctx, GB.ch.dt() + (due == null ? "" : due === s.day ? " · 오늘이 " + GB.ch.w("payDay") : " · 다음 " + GB.ch.w("payDay") + " " + GB.ch.dt(due)), mx + mw / 2, my + 34, 14); return; }
       var cell = Math.min(mw / 7.4, (h - my - 40) / 4.6), ox = mx + (mw - cell * 7.2) / 2, oy = my + 30;
-      for (var d = 1; d <= 28; d++) {
-        var c = (d - 1) % 7, r = Math.floor((d - 1) / 7), x = ox + c * cell * 1.03, y = oy + r * cell * 1.03;
+      var off = GB.state.CH[GB.ch.n()].off;
+      for (var d = 1 + off; d <= 28 + off; d++) {
+        var c = (d - off - 1) % 7, r = Math.floor((d - off - 1) / 7), x = ox + c * cell * 1.03, y = oy + r * cell * 1.03;
         ctx.fillStyle = d < s.day ? "#bfe3b8" : d === s.day ? "#ffb55e" : "#f0dfbf";
         A.roundRect(ctx, x, y, cell, cell, 6); ctx.fill();
         if (R.dueDays.indexOf(d) >= 0 || d === R.lastDay) { ctx.strokeStyle = "#d9583f"; ctx.lineWidth = 2.5; ctx.stroke(); }
         ctx.fillStyle = "#3a2010"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
         ctx.font = GB.font(Math.max(11, cell * 0.38));
-        ctx.fillText(String(d), x + cell / 2, y + cell / 2);
+        ctx.fillText(String(d - off), x + cell / 2, y + cell / 2);
       }
     },
     tap: function () { if (rep) nextLine(); },

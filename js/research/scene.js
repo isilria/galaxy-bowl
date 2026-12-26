@@ -28,7 +28,7 @@ GB.scenes.research = (function () {
   }
   function hintLine() {
     var L = X.of(), a = pick.length >= 2 && X.already(pick), t = way && pick.length >= 2 && X.tried(pick, way);
-    if (t) return t.ok ? "이건 벌써 찾은 요리예요." : "이건 " + t.day + "일째 밤에 해 봤어요. 하나만 바꿔 볼까요?";
+    if (t) return t.ok ? "이건 벌써 찾은 요리예요." : "이건 " + GB.ch.d(t.day) + "일째 밤에 해 봤어요. 하나만 바꿔 볼까요?";
     if (a) return "이 재료는 이미 파는 " + a.name + " 재료예요.";
     if (!pick.length) return L.tries.length ? "오늘은 뭘 섞어 볼까요? 지난 힌트는 실험 노트에 있어요." : "창고 재료를 두세 가지 섞어 봐요. 맛은 제가 볼게요!";
     if (pick.length === 1) return GB.ui.josa(nm(pick[0]), "이랑/랑") + " 어울리는 걸 하나 더 골라 주세요.";
@@ -64,7 +64,7 @@ GB.scenes.research = (function () {
   function donePanel() {
     var ui = GB.ui, t = res, kids; say(t.ok ? t.say : t.sc === 3 ? "솜씨는 완벽했어요. 이제 맛만 찾으면 돼요!" : "한 입 더 먹어 보니 알 것 같기도 하고요…"); if (t.ok) {
       var d = D.DISH[t.id], who = X.cook(d), n = X.FIND.filter(function (f) { return X.knows(f); }).length;
-      kids = [E("div", { class: "rs-new", text: "새 요리를 찾았어요!" }), E("div", { class: "rs-card" }, [dishPic(t.id), E("div", { class: "grow" }, [E("b", { class: "rs-name", text: d.name }), E("div", { class: "place-text", text: GB.dishTell.words(d) }), E("div", { class: "rs-p" }, [E("span", { class: "tag fam", text: ui.won(Math.round(d.price * (GB.shops.get().pay || 1))) })].concat(Object.keys(D.RACES).filter(function (r) { return d.taste[r] === 2; }).map(function (r) { return E("span", { class: "tag", text: D.RACES[r].name + " ♥" }); })))])]),
+      kids = [E("div", { class: "rs-new", text: "새 요리를 찾았어요!" }), E("div", { class: "rs-card" }, [dishPic(t.id), E("div", { class: "grow" }, [E("b", { class: "rs-name", text: d.name }), E("div", { class: "place-text", text: GB.dishTell.words(d) }), E("div", { class: "rs-p" }, [E("span", { class: "tag fam", text: ui.won(Math.round(d.price * (GB.shops.get().pay || 1))) })].concat(GB.ch.races().filter(function (r) { return d.taste[r] === 2; }).map(function (r) { return E("span", { class: "tag", text: D.RACES[r].name + " ♥" }); })))])]),
         ui.text((who ? ui.josa(who, "이/가") + " 있어야 낼 수 있어요. 고용하면 바로 메뉴에 올라가요." : d.unlock.cold && !S().cold ? "냉각대가 있는 큰 가게로 옮기면 메뉴에 올라가요." : "내일부터 메뉴에 올라가요. 재료: " + Object.keys(d.need).map(function (k) { return nm(k) + " " + d.need[k]; }).join(", ") + ".") + (t.sc === 3 ? " ★3으로 만들어서 손에 익기도 한 번 채웠어요." : "")),
         E("div", { class: "rs-fat", text: "1장에서 찾은 요리 " + n + " / " + X.FIND.length })];
     } else {
@@ -83,7 +83,7 @@ GB.scenes.research = (function () {
       var d = D.DISH[f.id], ok = X.knows(f), sure = L.named[f.id];
       return E("div", { class: "rs-f" + (ok ? " ok" : "") }, [ok ? dishPic(f.id) : E("div", { class: "rs-q", text: "?" }), E("div", { class: "grow" }, [E("b", { text: ok ? d.name : "아직 못 찾은 요리" }), E("div", { text: ok ? f.set.map(nm).join(" + ") + " · " + X.METHOD[f.m].name + (X.cook(d) ? " (" + X.cook(d) + "가 있어야 팔아요)" : "") : f.clue }), sure && !ok ? E("div", { class: "rs-sure" }, [GB.bart.icon(sure, 24), document.createTextNode(nm(sure) + " 꼭 넣기")]) : null].filter(Boolean))]);
     });
-    var log = L.tries.slice(0, 12).map(function (t) { return E("div", { class: "rs-l" + (t.ok ? " ok" : "") }, [E("em", { text: t.day + "일" }), E("div", { class: "grow" }, [E("b", { text: t.set.map(nm).join(" + ") + " · " + X.METHOD[t.m].name }), E("div", { text: t.ok ? D.DISH[t.id].name + " 찾음!" : t.say })])]); });
+    var log = L.tries.slice(0, 12).map(function (t) { return E("div", { class: "rs-l" + (t.ok ? " ok" : "") }, [E("em", { text: GB.ch.d(t.day) + "일" }), E("div", { class: "grow" }, [E("b", { text: t.set.map(nm).join(" + ") + " · " + X.METHOD[t.m].name }), E("div", { text: t.ok ? D.DISH[t.id].name + " 찾음!" : t.say })])]); });
     GB.sfx.play("tap"); return ui.balloon({ title: "실험 노트 " + n + " / " + X.FIND.length, cls: "cream rs-box", content: E("div", { class: "b-scroll rs-note" }, [E("div", { class: "rs-fs" }, cards), log.length ? E("div", { class: "sec", text: "해 본 실험" }) : null].concat(log).filter(Boolean)), buttons: [{ label: "닫기", cls: "primary" }] });
   }
 
