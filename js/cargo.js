@@ -29,7 +29,7 @@ GB.cargo = (function () {
   }
   // 영업 중에는 저장하지 않아요 (영업 중 껐다 켜면 그날 저녁을 처음부터 해요. 돈과 재료, 주문이 같이 돌아가야 해서)
   function keep() { if (!GB.shopApi.open()) GB.state.save(); }
-  function put(s) { Object.keys(s.ship.it).forEach(function (id) { GB.state.addStock(id, s.ship.it[id]); }); s.ship = null; }
+  function put(s) { Object.keys(s.ship.it).forEach(function (id) { GB.state.addStock(id, s.ship.it[id] * GB.state.packOf(id)); }); s.ship = null; }      // 원두는 한 봉지에 12잔
   // 남은 주문을 창고에 바로 넣기. 넣은 것이 있으면 true
   function flush() { var s = S(), had = !!s.ship; if (had) put(s); A = null; return had; }
   // 재고에 오는 중인 재료까지 더해서 셈하기

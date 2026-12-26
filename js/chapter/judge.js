@@ -20,10 +20,10 @@ GB.chap = (function () {
   function over() { var s = S(); return s.settledDay === s.day && s.day >= R().lastDay; }
   function measure() {
     var s = S(), h = s.hist || [], top = h.reduce(function (a, x) { return !a || x.inn > a.v ? { d: x.d, v: x.inn } : a; }, null);
-    return { day: s.day, fail: !!s.failed || s.repaid < R().debtTotal, repaid: s.repaid, cash: s.cash, rep: Object.assign({}, s.rep), lates: s.lates || 0, inn: h.reduce(function (a, x) { return a + x.inn; }, 0), top: top, goal: GOAL.cash,
-             stars: [s.repaid >= R().debtTotal, s.cash >= GOAL.cash, !low(s.rep).length].map(Number) };
+    return { day: s.day, fail: !!s.failed, repaid: s.repaid, cash: s.cash, rep: Object.assign({}, s.rep), lates: s.lates || 0, inn: h.reduce(function (a, x) { return a + x.inn; }, 0), top: top, goal: GOAL.cash,
+             stars: [s.repaid >= R().debtTotal, s.repaid >= R().debtTotal && s.cash >= GOAL.cash, !low(s.rep).length].map(Number) };      // 0.8.53: 빚이 남아도 가게는 계속 (fail 은 예전에 가게를 잃은 저장만)
   }
-  // 별 매기기. 빚을 못 갚았으면 가게를 잃은 거라 적어 두지 않아요
+  // 별 매기기. 예전 규칙으로 가게를 잃은 저장(s.failed)만 적어 두지 않아요. 0.8.53부터는 빚이 남아도 빚 별만 비고 이어서 영업해요
   function judge() {
     var s = S(); if (s.chap) return s.chap; var c = measure(); if (c.fail) { c.stars = [0, 0, 0]; return c; }
     s.chap = c; if (!s.best || count(c) > s.best.n) s.best = { n: count(c), stars: c.stars.slice() }; GB.state.save(); return c;

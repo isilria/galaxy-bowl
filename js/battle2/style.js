@@ -18,7 +18,7 @@
     ".nz-f.elite{border-color:#ffb92e}",
     ".b2-map{width:calc(96px*var(--u));min-width:78px;height:calc(56px*var(--u));min-height:46px;padding:2px;background:rgba(18,16,44,.86);border:3px solid var(--ink);border-radius:14px;box-shadow:0 0 0 2px #fff inset}",
     ".b2-map canvas{width:100%;height:100%;object-fit:contain;display:block}",
-    ".at-battle .bt-util .b2-turn{position:absolute;min-width:56px;right:calc(66px*var(--u));top:calc(100% + 8px)}",".at-battle .bt-util .b2-st{position:absolute;right:0;top:calc(100% + 8px)}",
+    ".at-battle .bt-util .b2-turn{position:absolute;min-width:56px;right:calc(66px*var(--u));top:calc(100% + 8px)}",".at-battle .bt-util .b2-st{position:absolute;right:0;top:calc(100% + 8px)}",".at-battle .bt-util .b2-bag{position:absolute;min-width:56px;right:calc(66px*var(--u) + max(56px*var(--u),56px) + 8px);top:calc(100% + 8px)}",
     ".b2-t.on{background:#8fdcff}",
     "#app.b2.short .nz-b{width:52px}",
     "#app.b2 .bt-main .sub{white-space:pre-line;line-height:1.15}",

@@ -100,10 +100,10 @@ GB.rules2 = (function () {
   }
   /* 원정 전 캠핑 스탭밀(js/camp/): 같이 먹은 일행에게 그날 원정 내내 붙는 효과. f = GB.camp.fx() 가 만든 값
      hp 체력·최대 체력 / atkP 공격 % / def 방어 / ki 기력 / mv 걸음 / mvT 처음 몇 차례만 걸음 +1 / ap1 첫 차례 행동력 / regen 차례마다 회복 / noSleep 졸림 안 걸림
-     hit 명중 / cover 엄폐 뒤에서 덜 맞음 / watch 경계 사격 감점 없음 / crit 치명타 / water 물(얼음) 기술 % */
+     hit 명중 / dodge 회피(몬스터가 덜 맞힘) / cover 엄폐 뒤에서 덜 맞음 / watch 경계 사격 감점 없음 / crit 치명타 / water 물(얼음) 기술 % */
   function eat(S, f) {
     alive(S, 0).forEach(function (u) {
-      var m = u.meal = { regen: f.regen || 0, noSleep: !!f.noSleep, hit: f.hit || 0, cover: f.cover || 0, watch: !!f.watch, mvT: f.mvT || 0 };
+      var m = u.meal = { regen: f.regen || 0, noSleep: !!f.noSleep, hit: f.hit || 0, dodge: f.dodge || 0, cover: f.cover || 0, watch: !!f.watch, mvT: f.mvT || 0 };
       if (f.hp) { u.max += f.hp; u.hp += f.hp; } if (f.atkP) u.atk = Math.round(u.atk * (1 + f.atkP) * 10) / 10; if (f.def) u.def += f.def; if (f.ki) u.ki = Math.min(u.kiMax, u.ki + f.ki);
       if (f.mv) u.mv += f.mv; if (m.mvT) u.mv += 1; if (f.ap1) u.ap += f.ap1; if (f.crit) u.critUp = (u.critUp || 0) + f.crit; if (f.water) { u.elUp = Object.assign({}, u.elUp || {}); u.elUp.water = (u.elUp.water || 0) + f.water; }
     });
@@ -389,7 +389,7 @@ GB.rules2 = (function () {
     var D = dist(p, t), spell = spec.magic && !a.side, cv = spell ? null : coverOf(S, p, t); if (cv && (spec.over || spec.lob) && cv.kind === "half") cv = null; else if (cv && spec.lob) cv = Object.assign({}, cv, { kind: "half" }); var dir = cv || spell ? "front" : sideOf(p, t), R = RULE[dir];      // 마법은 방향과 엄폐를 안 타요. 포물선은 낮은 엄폐는 안 타고 바위 엄폐는 반만
     var hit = a.side ? RULE.hitMon : (spec.weapon && a.gun && D > 1 ? RULE.hitGun : RULE.hitMelee);
     if (S.nx && !a.side) { if (spec.weapon && a.gun) hit -= NX.far * Math.max(0, D - Math.max(a.min ? a.min + 1 : 0, NX.farFrom)); } else if (spec.weapon && a.gun && !a.min && D === a.rng) hit -= 0.10;
-    hit += R.hit + a.streak * RULE.streak + (a.pot.hit || 0) + (a.meal ? a.meal.hit : 0); if (spec.weapon && a.acc) hit += a.acc; if (a.side && t.parry && D === 1 && !t.sleep) hit -= t.parry;      // 낫은 덜 맞고, 장검은 바로 옆 공격을 쳐내요
+    hit += R.hit + a.streak * RULE.streak + (a.pot.hit || 0) + (a.meal ? a.meal.hit : 0); if (spec.weapon && a.acc) hit += a.acc; if (a.side && t.parry && D === 1 && !t.sleep) hit -= t.parry; if (a.side && t.meal && t.meal.dodge && !t.sleep) hit -= t.meal.dodge;      // 커피: 몬스터가 덜 맞혀요(회피)      // 낫은 덜 맞고, 장검은 바로 옆 공격을 쳐내요
     var claw = t.side && !spec.crack && B.MON[t.key].claw && dir === "front" && !cv && !t.sleep;      // 바위게 집게 = 스스로 반 엄폐
     if (cv) hit -= (cv.kind === "full" ? RULE.full : RULE.half) + (t.meal ? t.meal.cover : 0); else if (claw) hit -= RULE.half;
     if (S.fog[key(p.x, p.y)] || S.fog[key(t.x, t.y)]) hit -= RULE.fog;
@@ -956,6 +956,10 @@ GB.rules2 = (function () {
   function doneAll(S) { return alive(S, 0).every(function (u) { return (u.ap <= 0 || S.nx && u.acted && u.ap < unit(u)) && !(quiet(S) && stepsLeft(S, u) > 0) || u.sleep; }); }
 
   // ── 자동 전투 (한 사람의 다음 행동 하나를 골라 줌) ─────────
+  /* 자동이 기력을 얼마나 아끼나 (0.8.53, 사용자 12-26 "평타공격도 적절히 쓰게"): 기력 한 칸의 값. 남는 기력이 적을수록 비싸고, 가득 차서 다음 차례에 넘칠 때는 싸요.
+     예전에는 한 칸에 2.5로 싸서, 기력이 차례마다 1씩 차는 동안 거의 늘 스킬을 썼어요. 숫자는 우리가 정함 */
+  var KI = { base: 6, scarce: 4, full: 2.5 };
+  function kiVal(u, c) { if (!c) return 0; var left = Math.max(0, u.ki - c), w = KI.base + KI.scarce * (1 - left / Math.max(1, u.kiMax)); if (u.ki >= u.kiMax) w -= KI.full; return c * w; }
   function aiScore(S, u, apCap, prey) {
     var foes = prey || alive(S, 1).filter(function (m) { return m.awake; }), out = [], steps = Math.max(0, Math.min(apCap == null ? u.ap : apCap, u.mv - (apCap == null ? u.moved : 0))), ap = apCap == null ? u.ap : apCap;
     if (S.nx) steps = apCap == null ? stepsLeft(S, u) : Math.floor(apCap / NX.step); if (u.still || !foes.length) steps = 0;
@@ -977,14 +981,14 @@ GB.rules2 = (function () {
       tanks.forEach(function (t) { if (inRange(S, p, t.q, crateSpec(S, u, t.k))) out.push({ s: t.v - (t.cs.indexOf(k) >= 0 ? t.d * 1.6 : 0) - risk, k: k, act: "tank", q: t.q }); });
       foes.forEach(function (m) {
         [null].concat(u.skills.concat(u.magics).filter(function (id) { return B.SKILL[id].to === "foe" && u.ki >= kiCost(u, id); })).forEach(function (id) {
-          var sp = id ? skillSpec(id) : weaponSpec(u); if (!id && left < atkCost(u)) return;
+          var sp = id ? skillSpec(id) : weaponSpec(u); if (left < (id ? apCost(u, id) : atkCost(u))) return;      // 스킬도 행동력이 모자라면 못 써요 (예전에는 안 셈 → 걷고 나서 못 쓸 스킬을 골라 차례를 버리기도)
           if (!inRange(S, p, m, sp)) return;
           var ev = calc(S, u, m, p, sp).ev, tot = Math.min(m.hp, ev), kill = ev >= m.hp; if (sp.multi) splash(S, u, m, sp, p).forEach(function (v) { var e2 = calc(S, u, v, p, sp).ev; tot += Math.min(v.hp, e2) + (e2 >= v.hp ? 8 : 0); }); if (!id && u.din) tot -= u.din * 1.5;
-          out.push({ s: tot * (1 + 0.4 * m.atk / 8) + (kill ? 12 : 0) - (id ? kiCost(u, id) * 2.5 : 0) - risk * (kill ? 0.6 : 1), k: k, act: "foe", id: id, t: m.uid });
+          out.push({ s: tot * (1 + 0.4 * m.atk / 8) + (kill ? 12 : 0) - (id ? kiVal(u, kiCost(u, id)) : 0) - risk * (kill ? 0.6 : 1), k: k, act: "foe", id: id, t: m.uid });
         });
       });
       u.magics.forEach(function (id) {            // 넓은 마법: 적이나 동료 자리를 가운데로
-        var K = B.SKILL[id]; if (K.at !== "cell" && K.at !== "self" || K.wall || u.ki < kiCost(u, id)) return; var cost = kiCost(u, id) * 2.5 + (K.noise || 0) * 1.5, sp = skillSpec(id);
+        var K = B.SKILL[id]; if (K.at !== "cell" && K.at !== "self" || K.wall || u.ki < kiCost(u, id)) return; var cost = kiVal(u, kiCost(u, id)) + (K.noise || 0) * 1.5, sp = skillSpec(id);
         if (K.dim) { var nf = foes.filter(function (m) { return dist(m, p) <= 4; }).length; if (nf >= 3) out.push({ s: nf * 2.5 - cost - risk * 0.6, k: k, act: "spell", id: id, q: p }); return; }
         (K.at === "self" ? [p] : K.heal ? alive(S, 0).map(function (v) { return v === u ? p : v; }) : foes).forEach(function (c) {
           if (!spellOk(S, u, id, c, p)) return; var s = 0;

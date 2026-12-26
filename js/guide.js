@@ -90,13 +90,13 @@ GB.guide = (function () {
     ui.balloon({ cls: "cream", title: "지점장 안내", content: ui.el("div", { class: "b-col" }, [
       ui.el("div", { class: "guide-sub", text: S().day + "일차 할 일" }), todoList(), goalList(),
       ui.el("div", { class: "guide-note", text: d.day + "일차에는 " + (d.debt ? "빚 " + ui.won(d.debt) + (d.fee ? "(연체료 " + ui.won(d.fee) + " 더)" : "") + ", " : "") + d.bills.map(function (b) { return b.name.replace("이번 주 ", "").replace(" (주급 + 팁 나눔)", "") + " " + ui.won(b.v); }).join(", ") + "이 나가요." }),
-    ]), buttons: (S().repaid < GB.state.RULES.debtTotal && S().cash >= 100 ? [{ label: "빚 미리 갚기", cls: "wood", onClick: function () { payBox(); } }] : []).concat([{ label: "알겠어요", cls: "wood go" }]) });
+    ]), buttons: (GB.crew.owed() > 0 && S().cash >= 100 ? [{ label: "빚 미리 갚기", cls: "wood", onClick: function () { payBox(); } }] : []).concat([{ label: "알겠어요", cls: "wood go" }]) });
   }
   // 빚은 언제든 더 갚아도 돼요 (이자가 없어서 손해는 없고, 손에 돈이 줄어요)
   function payBox(done) {
-    var ui = GB.ui, s = S(), left = GB.state.RULES.debtTotal - s.repaid, d = due();
+    var ui = GB.ui, s = S(), left = GB.crew.owed(), d = due(), od = (s.overdue || 0) + (s.lateFee || 0);      // 연체 이자가 있으면 이자부터 갚아요
     var amts = [100, 500, 1000, 3000].filter(function (n) { return n <= s.cash && n <= left; }); if (left <= s.cash && amts.indexOf(left) < 0) amts.push(left);
-    var box = ui.balloon({ title: "빚 미리 갚기", content: ui.el("div", { class: "b-col" }, [ui.text("이자가 없어서 일찍 갚아도 손해는 없어요. 다만 " + d.day + "일차에 " + ui.won(d.need) + "이 꼭 필요하니 그만큼은 남겨 두세요. 가진 돈은 " + ui.won(s.cash) + "이에요."), ui.row(amts.map(function (n) { return ui.button(ui.won(n), function () { box.close(); GB.crew.payDebt(n); ui.toast("빚 " + ui.won(n) + "을 갚았어요. 이제 " + ui.won(GB.state.RULES.debtTotal - s.repaid) + " 남았어요", 2200); GB.sfx.play("stamp"); GB.sfx.play("coin", 0.7); refresh(); if (done) done(); }, "small primary"); }))]), buttons: [{ label: "안 갚기" }] });
+    var box = ui.balloon({ title: "빚 미리 갚기", content: ui.el("div", { class: "b-col" }, [ui.text((od ? "밀린 빚 " + ui.won(s.overdue || 0) + "에 밤마다 연체 이자가 붙는 중이에요(쌓인 이자 " + ui.won(s.lateFee || 0) + "). 갚으면 이자부터 빠져요. " : "이자가 없어서 일찍 갚아도 손해는 없어요. ") + "다만 " + d.day + "일차에 " + ui.won(d.need) + "이 꼭 필요하니 그만큼은 남겨 두세요. 가진 돈은 " + ui.won(s.cash) + "이에요."), ui.row(amts.map(function (n) { return ui.button(ui.won(n), function () { box.close(); GB.crew.payDebt(n); ui.toast("빚 " + ui.won(n) + "을 갚았어요. 이제 " + ui.won(GB.crew.owed()) + " 남았어요", 2200); GB.sfx.play("stamp"); GB.sfx.play("coin", 0.7); refresh(); if (done) done(); }, "small primary"); }))]), buttons: [{ label: "안 갚기" }] });
   }
   // 지점장 얼굴 단추: 왼쪽 위 정보표 옆(#btn-guide)과 떠 있는 화면(영업·낮)에서 써요
   function button() {

@@ -1,4 +1,4 @@
-/* 원정 캠핑 스탭밀 (0.8.53, 가지에만) — 원정지에 내려서 그 땅에서 캠핑 장비로 밥이나 모카포트 커피를 직접 만들어 다 같이 먹어요
+/* 원정 캠핑 스탭밀 (0.8.53 본편) — 원정지에 내려서 그 땅에서 캠핑 장비로 밥이나 모카포트 커피를 직접 만들어 다 같이 먹어요
    - 고르는 곳: 원정 준비 화면(js/battle2/trip.js prep)의 '출발 전 스탭밀' 칸. 밥만 · 커피만 · 둘 다 · 안 먹기
    - 흐름: [원정 출발] → 도착 → 직접 조리 화면을 캠핑 그림으로(js/scenes/cook.js 의 camp, art.js CAMP, kit.js floor) → 커피(js/camp/moka.js) → 다 같이 먹기 → 맵으로
    - 재료는 같이 가는 사람 수만큼(최대 3인분). 다 만든 순간 창고에서 빠져요. 그만두면 안 빠져요
@@ -22,7 +22,7 @@ GB.camp = (function () {
     dish_salt_crab: { def: 3, t: "방어 +3" }, dish_moon_jelly: { mv: 1, t: "걸음 +1" }, dish_cloud_candy: { watch: 1, t: "경계 사격 명중 감점 없음" },
     dish_crystal_tart: { crit: 0.05, t: "치명타 확률 +5%" }, dish_nebula_ice: { water: 0.2, t: "얼음(물) 기술 +20%" }, dish_king_crab_steam: { hp: 30, def: 2, t: "체력 +30, 방어 +2" },
     dish_honey_mushroom: { hp: 12, t: "체력 +12" }, dish_salt_sherbet: { water: 0.1, t: "얼음(물) 기술 +10%" },      // 숨은 요리 둘은 표에 없어서 우리가 정함
-    camp_coffee: { hit: 0.05, noSleep: 1, t: "명중 +5%, 졸림에 안 걸림" },      // 커피도 우리가 정함: 정신이 번쩍
+    camp_coffee: { hit: 0.10, dodge: 0.10, noSleep: 1, rest: 0.5, t: "명중 +10%, 회피 +10%, 졸림에 안 걸림, 원정 피로 절반" },      // 사용자 12-26: 명중·회피를 더 높이고 전투 피로는 반만. 숫자(+10%)는 우리가 정함
   };
   var COFFEE = { id: "camp_coffee", name: "모카포트 커피", bean: "ing_star_bean" };
   var ON = { noSleep: 1, watch: 1 };          // 켜지고 꺼지는 효과는 ★2부터
@@ -66,16 +66,19 @@ GB.camp = (function () {
   function cooked(what, sc) {
     var m = meal(); if (!m) return;
     if (what === "food") { var d = D.DISH[m.dish]; for (var i = 0; i < m.n; i++) if (GB.state.servings(d) > 0) GB.state.takeFor(d); m.sc = sc; m.stage = m.coffee ? "coffee" : "eat"; }
-    else { GB.state.get().stock[COFFEE.bean] = Math.max(0, beans() - m.n * RULE.beanPerCup); m.csc = sc; m.stage = "eat"; }
+    else { GB.state.get().stock[COFFEE.bean] = Math.max(0, beans() - m.n * RULE.beanPerCup); m.csc = sc; m.stage = "eat"; rested(); }
     GB.state.save();
   }
+  // 커피를 마신 일행: 원정 출발 때 쌓인 피로를 절반 돌려줘요 (15 → 7). 한 원정에 한 번
+  function rested() { var e = S().exp, m = meal(); if (!e || !m || m.rested) return; m.rested = true; var back = Math.ceil(GB.state.RULES.fat.trip * FX.camp_coffee.rest); (e.party || []).forEach(function (k) { if (k === "owner" || S().staff[k] && S().staff[k].hired) GB.crew.tire(k, -back); }); }
+  function coffee() { var m = meal(); return !!(m && m.coffee && m.csc); }      // 오늘 원정에서 커피를 마셨나
   function skip() { var m = meal(); if (m) { m.stage = "skip"; GB.state.save(); } }
 
   // 같이 먹은 효과 하나로 모으기 (전투에 넘겨요)
   function scaled(f, sc) {
     var k = RULE.star[sc] || 0.7, o = {};
     Object.keys(f).forEach(function (key) {
-      if (key === "t") return; var v = f[key];
+      if (key === "t") return; var v = f[key]; if (key === "rest") { o[key] = v; return; }      // 커피의 피로 절반은 별과 상관없이
       if (ON[key]) { if (sc >= RULE.onOffFrom) o[key] = 1; return; }
       if (key === "mvT" || key === "mv" || key === "ap1" || key === "ki" || key === "bag") { o[key] = sc >= 2 ? v : 0; if (key === "mvT" && sc < 3 && sc >= 2) o[key] = Math.max(1, v - 1); return; }      // 칸·차례로 세는 것은 ★2부터, ★2면 처음 2차례
       o[key] = typeof v === "number" && v < 1 ? Math.round(v * k * 1000) / 1000 : Math.max(1, Math.round(v * k));
@@ -94,7 +97,7 @@ GB.camp = (function () {
     if (!f) return []; var l = [];
     if (f.hp) l.push("체력 +" + f.hp); if (f.atkP) l.push("공격 +" + Math.round(f.atkP * 100) + "%"); if (f.def) l.push("방어 +" + f.def); if (f.regen) l.push("차례마다 체력 " + f.regen + " 회복");
     if (f.ap1) l.push("첫 차례 행동력 +" + f.ap1); if (f.ki) l.push("기력 " + f.ki + "칸 찬 채로"); if (f.mvT) l.push("처음 " + f.mvT + "차례 걸음 +1"); if (f.mv) l.push("걸음 +" + f.mv);
-    if (f.noSleep) l.push("졸림에 안 걸림"); if (f.hit) l.push("명중 +" + Math.round(f.hit * 100) + "%"); if (f.cover) l.push("엄폐 뒤에서 덜 맞음 " + Math.round(f.cover * 100) + "%"); if (f.bag) l.push("가방 +" + f.bag + "칸");
+    if (f.noSleep) l.push("졸림에 안 걸림"); if (f.hit) l.push("명중 +" + Math.round(f.hit * 100) + "%"); if (f.dodge) l.push("회피 +" + Math.round(f.dodge * 100) + "%"); if (f.rest) l.push("원정 피로 절반"); if (f.cover) l.push("엄폐 뒤에서 덜 맞음 " + Math.round(f.cover * 100) + "%"); if (f.bag) l.push("가방 +" + f.bag + "칸");
     if (f.watch) l.push("경계 사격 감점 없음"); if (f.crit) l.push("치명타 +" + Math.round(f.crit * 100) + "%"); if (f.water) l.push("얼음 기술 +" + Math.round(f.water * 100) + "%");
     return l;
   }
@@ -126,7 +129,7 @@ GB.camp = (function () {
       })));
     }
     if (p.mode === "coffee" || p.mode === "both") {
-      var ok = coffeeOk(n); rows.push(E("div", { class: "list" }, [E("div", { class: "list-item" + (ok ? " hl" : " off") }, [GB.bart.icon ? icon(COFFEE.bean) : null, E("span", { class: "grow" }, [E("b", { text: "모카포트 커피 " + n + "잔" }), E("div", { text: FX.camp_coffee.t + " · 별빛 원두 " + n + "개 (창고에 " + beans() + "개)" + (ok ? "" : " · 시장에서 사요") })])].filter(Boolean))]));
+      var ok = coffeeOk(n); rows.push(E("div", { class: "list" }, [E("div", { class: "list-item" + (ok ? " hl" : " off") }, [GB.bart.icon ? icon(COFFEE.bean) : null, E("span", { class: "grow" }, [E("b", { text: "모카포트 커피 " + n + "잔" }), E("div", { text: FX.camp_coffee.t + " · 원두 " + n + "잔 몫 (창고에 " + beans() + "잔)" + (ok ? "" : " · 시장에서 한 봉지 ₵" + GB.data.ING[COFFEE.bean].price + "에 12잔") })])].filter(Boolean))]));
     }
     if (p.mode !== "none") rows.push(E("div", { class: "small-text", text: "별이 낮으면 효과가 줄어요(★3 그대로, ★2 70%, ★1 40%). 재료는 다 만들었을 때 빠져요." }));
     return rows;
@@ -135,5 +138,5 @@ GB.camp = (function () {
   function icon(id) { var c = GB.ui.el("canvas", { width: 84, height: 84, class: "cm-pic" }), go = function () { var x = c.getContext("2d"); x.clearRect(0, 0, 84, 84); GB.bart.ing(x, id, 42, 42, 74); }; go(); GB.assets.when && GB.assets.when(id, go); return c; }
 
   var st = document.createElement("style"); st.textContent = ".cm-faces{display:flex;justify-content:center;gap:16px;margin:4px 0 8px}.cm-face{display:flex;flex-direction:column;align-items:center;gap:2px}.cm-face b{color:#fff;background:#6b3f2a;border-radius:12px;padding:1px 10px;font-size:15px}.cm-pic{width:42px;height:42px;flex:0 0 42px}.cm-list .off,.list-item.off{opacity:.55}"; document.head.appendChild(st);
-  return { RULE: RULE, FX: FX, COFFEE: COFFEE, campable: campable, menu: menu, count: count, choice: choice, set: set, plan: plan, meal: meal, pending: pending, next: next, cooked: cooked, skip: skip, fx: fx, bag: bag, words: words, scaled: scaled, prepRows: prepRows, eat: eat, beans: beans };
+  return { RULE: RULE, FX: FX, COFFEE: COFFEE, campable: campable, menu: menu, count: count, choice: choice, set: set, plan: plan, meal: meal, pending: pending, next: next, cooked: cooked, skip: skip, fx: fx, bag: bag, words: words, scaled: scaled, prepRows: prepRows, eat: eat, beans: beans, coffee: coffee };
 })();

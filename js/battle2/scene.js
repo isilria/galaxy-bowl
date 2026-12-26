@@ -672,7 +672,8 @@ GB.scenes.battle2 = (function () {
     if (w) b.camT = V.target(w.cells[0].x, w.cells[0].y);
     ui.balloon({ title: w ? "발소리가 들려요" : "소란 " + S.noise + " / " + R.need(S), content: ui.el("div", { class: "b-scroll" }, kids), buttons: [{ label: "닫기" }] });
   }
-  function bagTag(n, m) { var e = dom.bag; if (!e || e.parentNode !== dom.home) dom.home.appendChild(e = dom.bag = GB.ui.el("em", { class: "bg" })); e.textContent = n + "/" + m; e.classList.toggle("full", n >= m); }
+  function bagCtx() { var S = b.S, e = b.params.trip && GB.state.get().exp, had = e && e.bag || []; return { now: S.loot.slice(), had: had.slice(), room: b.params.room4 ? b.params.room4 + had.length : 0, items: (S.items || []).slice() }; }
+  function bagTag(n, m) { if (dom.bagBtn) { dom.bagBtn.tag(n, m); var o = dom.bag; if (o && o.parentNode) o.parentNode.removeChild(o); dom.bag = null; return; } var e = dom.bag; if (!e || e.parentNode !== dom.home) dom.home.appendChild(e = dom.bag = GB.ui.el("em", { class: "bg" })); e.textContent = n + "/" + m; e.classList.toggle("full", n >= m); }
   function goHome() {                 // 돌아가기 단추
     if (b.busy || b.auto || b.S.over) return; var ui = GB.ui, S = b.S, can = R.canLeave(S), left = Object.keys(S.gath).reduce(function (n, k) { return n + S.gath[k].n; }, 0);
     b.pend = null; b.mode = null; refresh();
@@ -760,6 +761,7 @@ GB.scenes.battle2 = (function () {
         dom.home = ui.rb("ship", "돌아가기", goHome, "sq b2-t", 20); dom.util.appendChild(dom.home);
         dom.map = ui.el("button", { type: "button", class: "b2-map", "aria-label": "맵 전체 보기" }, [dom.mapc = ui.el("canvas", { width: 210, height: 116 })]); dom.map.addEventListener("click", function () { overview(!b.over); GB.sfx.play("tap"); }); dom.util.appendChild(dom.map);
         var tn = ui.rb("mapturn", "돌리기", turnMap, "sq b2-turn", 22); tn.setAttribute("aria-label", "맵 돌리기"); dom.util.appendChild(tn);
+        if (GB.b2bag) { dom.bagBtn = GB.b2bag.button(bagCtx); dom.util.appendChild(dom.bagBtn); }      // 0.8.53 재료 가방 (늘 보여요)
         dom.util.appendChild(ui.rb("gear", "", function () { GB.layout.openSettings(); }, "sq", 27));
         dom.util.appendChild(GB.status.button(function () { var su = sel(), o = mateCtx(); o.k = su && su.key; return o; }, "sq b2-st", 24));
       }
@@ -776,7 +778,7 @@ GB.scenes.battle2 = (function () {
       if (!b) return;
       if (!dom.st) return;
       var ui = GB.ui, u = sel(), S = b.S, f = GB.layout.safe(), n = 0; b.cast = b.mode && BD.SKILL[b.mode] && BD.SKILL[b.mode].to === "foe" && BD.SKILL[b.mode].re && u ? castCells(u, b.mode) : null;
-      dom.home.classList.toggle("on", !b.busy && !!R.canLeave(S)); if (b.params.room4) bagTag(S.loot.length, b.params.room4); if (b.busy || b.auto) dom.home.setAttribute("disabled", ""); else dom.home.removeAttribute("disabled");
+      dom.home.classList.toggle("on", !b.busy && !!R.canLeave(S)); if (b.params.room4) bagTag(S.loot.length, b.params.room4); else if (dom.bagBtn) dom.bagBtn.tag(S.loot.length, 0); if (b.busy || b.auto) dom.home.setAttribute("disabled", ""); else dom.home.removeAttribute("disabled");
       if (GB.layout.u() !== b.u) { b.u = GB.layout.u(); hud(); }                       // 접거나 펴면 얼굴 크기도
       function pips(n, m, k) { var a = []; for (var i = 0; i < Math.max(n, m); i++) a.push(ui.el("i", { class: (k || "") + (i < n ? " on" : "") })); return a; }
       dom.st.innerHTML = "";
@@ -812,7 +814,7 @@ GB.scenes.battle2 = (function () {
       V.resize(w, h, { l: f.l + 60 * f.u + 8, r: f.r + Math.max(126, 156 * f.u) + 8, t: f.t + 46 * f.u + 4, b: f.b + 54 * f.u + 8 }, g.S === b.S && b.sized === g.mode); b.sized = g.mode;
     },
     update: function (dt, t) {
-      if (!b) return false; if (GB.status.isOpen()) return true;      // 상태창을 보는 동안은 멈춤
+      if (!b) return false; if (GB.status.isOpen() || GB.b2bag && GB.b2bag.isOpen()) return true;      // 상태창·가방을 보는 동안은 멈춤
       if (b.ring) { b.ring.t += dt; if (b.ring.t > 1.05) { b.ring.t = 9; ringTap(); } return true; }
       if (b.stop > 0) { b.stop -= dt; return true; }
       var sp = rate(), left = dt * sp;

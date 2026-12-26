@@ -5,6 +5,7 @@ GB.icon = (function () {
     card: '<rect x="2.500" y="4.500" width="19" height="15" rx="3" fill="currentColor" fill-opacity=".18"/><circle cx="8.500" cy="10" r="2.300"/><path d="M5 16.200c.8-2.600 6.200-2.600 7 0M15 9.500h3.500M15 14h3.500"/>',
     drum: '<circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="12" r="1.6"/><g fill="currentColor"><circle cx="12" cy="6.2" r="1.9"/><circle cx="17" cy="9.1" r="1.9"/><circle cx="17" cy="14.9" r="1.9"/><circle cx="12" cy="17.8" r="1.9"/><circle cx="7" cy="14.9" r="1.9"/><circle cx="7" cy="9.1" r="1.9"/></g>',
     left: '<path d="M14.5 5l-7 7 7 7" stroke-width="3.4"/>',
+    bag: '<path fill="currentColor" fill-opacity=".22" d="M5 9.500c0-2 1.400-3 3.400-3h7.200c2 0 3.400 1 3.400 3V19a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z"/><path d="M9 6.500V5.200C9 3.900 10.300 3 12 3s3 .9 3 2.200v1.300M5 12.500h14M10 12.500v2.400h4v-2.400"/>',
     mapturn: '<path d="M12 6.4l6 3.8-6 3.8-6-3.8z"/><path d="M3.4 13.2c.6 3.4 4.200 5.600 8.600 5.600 3.400 0 6.300-1.300 7.700-3.400"/><path d="M20.600 19.200v-4.200h-4.200"/>',
     back: '<path d="M10 5l-6 6 6 6M4 11h10a6 6 0 0 1 6 6v2"/>',
     sword: '<path d="M20 3l-9.5 9.5M20 3l-1 5-7 7-3-3 7-7zM8 11l5 5M5.5 13.5l5 5M8 16l-4 4"/>',

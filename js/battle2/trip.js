@@ -67,7 +67,7 @@ GB.trip = (function () {
       if (res.hp[q] <= 0) e.fell[q] = 1; var a = s.party[q].lv; if (!GB.state.gainXp(q, res.xp)) return; var b = s.party[q].lv, h = X.HERO[q];
       ups.push({ k: q, lv: b, ap: NX.on ? NX.apOf(q, b, 0) - NX.apOf(q, a, 0) : 0, learn: h.magic.concat(h.skills).filter(function (m) { return m.lv > a && m.lv <= b; }).map(function (m) { return m.id; }) });
     });
-    if (!won) GB.crew.tire("owner", GB.state.RULES.fat.fell);
+    if (!won) GB.crew.tire("owner", Math.round(GB.state.RULES.fat.fell * (GB.camp && GB.camp.coffee() ? 0.5 : 1)));      // 커피를 마신 날은 쓰러져도 피로 절반
     if (res.win) { res.best = res.stars >= 3 && !(s.roomStars[k] >= 3) && !res.auto; if (!res.auto) s.roomStars[k] = Math.max(s.roomStars[k] || 0, res.stars); }
     res.ups = ups; delete res.hp;
   }
@@ -83,7 +83,9 @@ GB.trip = (function () {
     (r.ups || []).forEach(function (u) { body.push(E("div", { class: "list-item total", text: "🎉 " + X.HERO[u.k].name + " 레벨 " + u.lv + "!" + (u.ap ? " 행동력 +" + u.ap + "." : "") + (u.learn.length ? " 새로 배움: " + u.learn.map(function (id) { return X.SKILL[id].name; }).join(", ") : "") })); });
     body.push(E("div", { class: "small-text", text: e.party.map(function (q) { var p = S().party[q]; return X.HERO[q].name + " Lv" + p.lv + (p.lv < NX.maxLv ? " (" + p.xp + "/" + NX.need(p.lv) + ")" : " (끝)"); }).join(" · ") }));
     if (r.best) body.push(ui.text("별 3개! 이제 이곳에서 '자동'을 쓸 수 있어요. 자동은 재료 ★이 하나 낮아요."));
-    body = body.concat(r.loot.length ? H.rows(r.loot) : [ui.text("얻은 재료가 없어요.")]);
+    if (GB.b2bag) { var had = e.bag || [], room = H.room4(), all = had.concat(r.loot); body.push(E("div", { class: "bb-sec" }, [E("b", { text: "이번에 얻은 재료" }), E("span", { text: r.loot.length + "개" })]), GB.b2bag.grid(r.loot));      // 0.8.53: 그림 칸으로 얻은 것과 가방 전체
+      body.push(E("div", { class: "bb-sec" }, [E("b", { text: "가방 전체" }), E("span", { text: all.length + " / " + room + "칸" })]), GB.b2bag.grid(all, GB.b2bag.countOf(r.loot))); if (all.length > room) body.push(E("div", { class: "bb-warn", text: "칸보다 " + (all.length - room) + "개 많아요. 다음 창에서 두고 갈 재료를 골라요." })); }
+    else body = body.concat(r.loot.length ? H.rows(r.loot) : [ui.text("얻은 재료가 없어요.")]);
     ui.balloon({ title: r.win ? "무사히 돌아왔어요!" : r.smoke ? "연막탄으로 돌아왔어요" : r.quit ? "포기하고 돌아왔어요" : "모두 쓰러졌어요", closable: false, content: E("div", { class: "b-scroll" }, body), buttons: [{ label: "가방에 넣기", cls: "primary", onClick: fin }] });
   }
 
