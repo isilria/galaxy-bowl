@@ -79,6 +79,7 @@ GB.scenes.battle2 = (function () {
   function logLine(t) { b.log.push(t); }
   function nm(uid) { var u = R.get(b.S, uid); return u ? u.name : ""; }
   // 소리: 무기마다 휘두르는(쏘는) 소리와 맞는 소리, 몬스터 울음, 딴딴한 채집물
+  var SP = GB.sndSpell || { has: function () { return false; }, play: function () { return false; }, lead: function () { return 0; } };      // 마법마다 시전·맞음 소리 (js/snd/spell.js). 아직 못 받았으면 has 가 false 라 예전 소리
   var HSND = { slash: "hit_cut", blunt: "hit_fist", fire: "hit_fire", water: "hit_ice", wind: "hit_cut", earth: "hit_rock", dark: "hit_fist" };
   var HIT = { blade: "hit_cut", sword: "hit_saber", whip: "hit_whip", knuckle: "hit_knuckle", fist: "hit_fist", claw: "hit_claw", pistol: "hit_fire", ember: "hit_fire", cryo: "hit_ice", frost: "hit_ice", sniper: "hit_snipe", stone: "hit_rock", tray: "hit_tray", steam: "hit_fire",
     longsword: "hit_saber", scythe: "hit_saber", dagger: "hit_cut", spear: "hit_saber", hammer: "hit_rock", shotgun: "hit_fire", rapid: "hit_fire", bow: "hit_cut", launcher: "boom", shadow: "hit_snipe" };
@@ -103,7 +104,7 @@ GB.scenes.battle2 = (function () {
       case "face": v.fx = e.fx; v.fy = e.fy; break;
       case "pose": b.pose = e; e.pp = 0; e.snd = false; if (e.P.k === "mon") v.roared = roar(e.u); else GB.sfx.play("pose_in", 0.8); break;
       case "skill": pop(e.u, BD.SKILL[e.id].icon + " " + BD.SKILL[e.id].name, "#ffe08a"); GB.sfx.play({ taunt: "taunt", cheer: "cheer", heal: "heal", bite: "heal", cleanse: "heal", veil: "buff", sauce: "buff", cover: "buff", brace: "buff" }[e.id] || "whoosh"); logLine(J(nm(e.u), "이/가") + " " + J(BD.SKILL[e.id].name, "을/를") + " 썼어요"); break;
-      case "magic": pop(e.u, BD.SKILL[e.id].name, BD.EL[e.el].lite, true); b.mag = e; if (e.fx != null) { v.fx = e.fx; v.fy = e.fy; } if (e.x != null && !V.visible(xy(e.x, e.y), g.w * 0.75)) b.camT = V.target(e.x, e.y); GB.sfx.play(BD.SKILL[e.id].heal ? "heal" : "cast_" + e.el); cry(e.u, "m", BD.SKILL[e.id].heal ? 0.6 : 1); logLine(J(nm(e.u), "이/가") + " " + BD.EL[e.el].name + " 마법 " + J(BD.SKILL[e.id].name, "을/를") + " 썼어요"); break;
+      case "magic": pop(e.u, BD.SKILL[e.id].name, BD.EL[e.el].lite, true); b.mag = e; if (e.fx != null) { v.fx = e.fx; v.fy = e.fy; } if (e.x != null && !V.visible(xy(e.x, e.y), g.w * 0.75)) b.camT = V.target(e.x, e.y); e.cst = e.hsd = false; if (!SP.has(e.id, "c")) GB.sfx.play(BD.SKILL[e.id].heal ? "heal" : "cast_" + e.el); cry(e.u, "m", BD.SKILL[e.id].heal ? 0.6 : 1); logLine(J(nm(e.u), "이/가") + " " + BD.EL[e.el].name + " 마법 " + J(BD.SKILL[e.id].name, "을/를") + " 썼어요"); break;
       case "clearfog": e.ks.forEach(function (k) { delete b.fog[k]; }); break;
       case "text": pop(e.uid, e.text, e.c); break;
       case "tink": b.puffs.push({ x: e.x, y: e.y, t: 0, c: e.gas ? "#fff0a8" : "#e8d2ac", r: 0.7, spark: true }); GB.sfx.play(e.gas ? "guard" : /crate|box|barrel/.test(e.id) ? "crate" : "hit_rock"); if (e.gas) { b.floats.push({ x: e.x, y: e.y, text: "안 터졌어요", c: "#ffe08a", t: 0, big: true }); logLine(J2(CN["cover_" + e.gas], "이/가") + " 맞았지만 안 터졌어요"); } break;
@@ -164,7 +165,7 @@ GB.scenes.battle2 = (function () {
     var way = e.dir === "front" ? "" : DIRNAME[e.dir] + "! ";
     pop(e.u, e.kind === "graze" ? "스침 " + e.dmg : (e.kind === "crit" ? "치명타 " : way) + e.dmg, e.kind === "graze" ? "#e8ecff" : e.kind === "crit" ? "#ff8f6b" : e.dir === "back" ? "#ff9aa6" : "#ffe08a", e.kind !== "graze");
     if (e.kind !== "graze" && (e.weak || e.soft)) pop(e.u, e.weak ? "▲ 상성!" : "▼ 잘 안 통해요", e.weak ? "#ffb86b" : "#d3dcf5", false, -0.45);
-    if (e.ex) { } else if (e.kind === "graze") GB.sfx.play("whiff"); else { var hs = !e.mg && e.P && HIT[e.P.st] || HSND[e.el] || HSND[e.kind0] || "hit_fist"; if (e.kind === "crit") GB.sfx.play("crit", 0.9); GB.sfx.play(hs, e.kind === "crit" ? 0.45 : e.mg ? 0.7 : 1); }
+    if (e.ex) { } else if (e.kind === "graze") GB.sfx.play("whiff"); else { var hs = !e.mg && e.P && HIT[e.P.st] || HSND[e.el] || HSND[e.kind0] || "hit_fist", body = e.mg && e.skill && SP.has(e.skill, "h"); if (e.kind === "crit") GB.sfx.play("crit", 0.9); if (!(body && SP.play("plain", "h", e.kind === "crit" ? 0.45 : e.mg ? 0.55 : 1))) GB.sfx.play(hs, e.kind === "crit" ? 0.45 : e.mg ? 0.7 : 1); }
     if (e.kind !== "graze" || e.hp <= 0) ouch(e.u, e.hp);
     if (!e.mg && !e.ex && e.kind === "hit") { b.stop = 0.045 / Math.max(1, rate()); b.quake = Math.max(b.quake, e.P && /hammer|launcher/.test(e.P.st) ? 0.26 : /sniper|fist|knuckle|shotgun/.test(e.P.st) ? 0.13 : 0.07); }
     if (e.kind === "crit") { b.stop = 0.1 / Math.max(1, rate() * 0.7); b.quake = 0.28; if (navigator.vibrate) navigator.vibrate(18); }
@@ -176,7 +177,7 @@ GB.scenes.battle2 = (function () {
     if (v) {                        // 움직임 그림(js/sprites.js)에 지금 하는 동작을 알려 줘요
       if (e.t === "move") v.act = { k: "m", p: (p * e.path.length * 0.55) % 1 };
       else if (e.t === "pose") { e.pp = p; v.act = { k: "p", p: p, pose: e.P.k, bare: e.P.k === "magic", aim: e.P.k === "snipe" ? poseAim(v) : null }; if (p > 0.3 && !e.snd) { e.snd = true; if (e.P.k !== "mon") GB.sfx.play({ sword: "pose_blade", gun: "gun_up", snipe: "gun_up", fist: "pose_fist", whip: "whip", magic: "pose_magic" }[e.P.k], 0.9); } }
-      else if (e.t === "magic") { v.act = e.held && p < 0.28 ? { k: "p", pose: "magic", p: 0.7, bare: true } : { k: "t", p: Math.min(1, p * 1.3), bare: !!e.held }; e.pp = p; var big = BD.SKILL[e.id].ki > 2; if (p > (e.id === "meteor" ? 0.62 : 0.5) && !e.boomed) { e.boomed = true; if (big) { b.quake = 0.4; GB.sfx.play("boom", 0.7); if (navigator.vibrate) navigator.vibrate(30); } if (BD.SKILL[e.id].mult || BD.SKILL[e.id].wall) GB.sfx.play(BD.SKILL[e.id].wall ? "wall" : BD.SKILL[e.id].re === "ice" ? "m_ice" : "m_" + e.el); } }
+      else if (e.t === "magic") { v.act = e.held && p < 0.28 ? { k: "p", pose: "magic", p: 0.7, bare: true } : { k: "t", p: Math.min(1, p * 1.3), bare: !!e.held }; e.pp = p; var big = BD.SKILL[e.id].ki > 2, pb = e.id === "meteor" ? 0.62 : 0.5, own = SP.has(e.id, "h"), sec = rate() / (e.d || 1); if (!e.cst && SP.has(e.id, "c") && p >= (e.held ? 0.28 : 0) - SP.lead(e.id, "c") * sec) { e.cst = true; SP.play(e.id, "c"); } if (own && !e.hsd && p >= pb - SP.lead(e.id, "h") * sec) { e.hsd = true; SP.play(e.id, "h"); } if (p > pb && !e.boomed) { e.boomed = true; if (big) { b.quake = 0.4; if (!own) GB.sfx.play("boom", 0.7); if (navigator.vibrate) navigator.vibrate(30); } if (!own && (BD.SKILL[e.id].mult || BD.SKILL[e.id].wall)) GB.sfx.play(BD.SKILL[e.id].wall ? "wall" : BD.SKILL[e.id].re === "ice" ? "m_ice" : "m_" + e.el); } }
       else if (e.t === "skill" && CAST[e.id]) v.act = { k: "t", p: p };
       else if (e.t === "spore" || e.t === "curl") v.act = { k: e.t, p: p };
       else if (e.t === "ko") v.act = { k: "h", p: p * 0.7 };

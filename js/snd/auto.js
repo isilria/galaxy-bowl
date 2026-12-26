@@ -15,7 +15,7 @@ GB.sndAuto = (function () {
   // 화면에 들어갈 때 그 화면의 짧은 소리를 틈틈이 미리 빚어 둬요 (긴 것은 부를 때 바로 빚어도 돼요)
   var SET = { day: "ui", shop: "shop", battle2: "battle" }, did = {};
   function warm(scene) {
-    if (scene === "hunt" || scene === "battle2") GB.sndCry.load();      // 기합과 신음은 싸우러 갈 때만 받아요
+    if (scene === "hunt" || scene === "battle2") GB.sndCry.load(); if (GB.sndSpell) GB.sndSpell.load();      // 기합과 신음은 싸우러 갈 때만 받아요
     var g = SET[scene]; if (!g || did[g] || !GB.sfx.level("fx")) return; did[g] = 1;
     setTimeout(function () { var R = GB.sfx._debug().reg; GB.sfx.warm(GB.sndKit.sets[g].filter(function (k) { return !R[k].bed && R[k].len <= 0.6; })); }, 900);
   }
