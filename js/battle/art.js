@@ -250,7 +250,7 @@ GB.bart = (function () {
     if (GB.spr && GB.spr.battle(ctx, u, x, y, s, t, Object.assign({ weapon: w, out: o.bare ? null : GB.wear.unit(u) }, o))) { ctx.restore(); return; }      // 3D로 빚은 움직임 그림
     rec = GB.assets.load(u.id);
     if (rec.ok) GB.assets.draw(ctx, u.id, x, y, s * 0.95, s * 1.05, { anchor: "bottom", fit: true, showId: false, flip: o.vx < 0 });
-    else if (u.side) MON[u.key](ctx, x, y, s, t, o);
+    else if (u.side) (MON[u.key] || MON.rat)(ctx, x, y, s, t, o);
     else hero(ctx, u.key, x, y, s, t, Object.assign({ weapon: w }, o));
     if (o.flash > 0) { ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = o.flash * 0.6; ell(ctx, x, y - s * 0.35, s * 0.3, s * 0.35, "#fff"); }
     ctx.restore();

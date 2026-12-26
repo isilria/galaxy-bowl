@@ -102,7 +102,7 @@ GB.rules2 = (function () {
   // ── 땅 ───────────────────────────
   function ht(S, p) { return S.h[key(p.x, p.y)] || 0; }
   function ter(S, p) { var k = key(p.x, p.y); return S.ice[k] ? "ice" : S.burn[k] ? "burn" : S.ter[k] || null; }      // 지금 모습 (언 물, 불붙은 풀숲)
-  var SWIM = { crab: 1, toad: 1 };          // 물에서 안 느려지는 몬스터
+  var SWIM = { crab: 1, toad: 1, jelly: 1, fish: 1, seal: 1, whale: 1 };          // 물에서 안 느려지는 몬스터
   function stepCost(S, a, b, u) {           // 옆 칸으로 한 걸음 값 (못 가면 Infinity)
     var dh = ht(S, b) - ht(S, a), t = ter(S, b);
     if (Math.abs(dh) >= 2 || t === "deep") return Infinity;
@@ -740,7 +740,7 @@ GB.rules2 = (function () {
   // 몬스터마다 조금씩 다른 취향 (운이 아니라 정해진 값)
   function quirk(m, u) { var s = m.uid + u.uid, h = 7; for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 997; return h / 997 * 1.4; }
   function monSpec(m) { return weaponSpec(m); }
-  function sporeNext(m) { return m.key === "shroom" && (m.clock + 1) % 3 === 2; }
+  function sporeNext(m) { return (m.key === "shroom" || !!(B.MON[m.key] || {}).spore) && (m.clock + 1) % 3 === 2; }
   function plan(S, m) {
     var foes = alive(S, 0);
     if (m.taunt) { var tt = get(S, m.taunt); if (tt && tt.hp > 0) foes = [tt]; }

@@ -119,10 +119,10 @@ GB.data = (function () {
     ciel:  { name: "시엘", race: "lumina", cookId: "chr_ciel_cook", walkId: "chr_ciel_stand", speed: 1.0, skill: 0.7, wage: 450, role: "요리사", fight: true, like: "dish_nebula_toast",
              need: { day: 15, rep: ["lumina", 60] }, hello: "디저트라면 저예요! 앗, 접시…", perk: "달콤한 요리 솜씨 · 원정에서 치유" },
     // 2장 요리사 둘 (사용자 12-26 이름 "좋아, 그대로"). 오는 날·주급·솜씨는 우리가 정함. need.ch = 그 장부터
-    haerang: { name: "해랑", race: "maren", cookId: "chr_haerang_cook", walkId: "chr_haerang_stand", speed: 0.95, skill: 0.75, wage: 480, role: "요리사", fight: true, like: "dish_icefish_ferment",
-             need: { day: 30, ch: 2 }, hello: "회는 칼끝이 반이에요. 원정도 따라갈게요.", perk: "회·발효 요리 솜씨 · 원정에서 작살창" },
-    wingka:  { name: "윙카", race: "vespa", cookId: "chr_wingka_cook", walkId: "chr_wingka_stand", speed: 1.3, skill: 0.6, wage: 480, role: "요리사", fight: true, like: "dish_acid_sweet_meat", dual: true,
-             need: { day: 37, ch: 2, seen: "ing_pollen" }, hello: "윙! 두 손으로 두 접시! 원정에선 날아다녀요.", perk: "요리 두 개를 한꺼번에 · 원정에서 날아서 이동" },
+    haerang: { name: "해랑", race: "maren", cookId: "chr_haerang_cook", walkId: "chr_haerang_stand", speed: 0.95, skill: 0.75, wage: 480, role: "요리사", fight: false, like: "dish_icefish_ferment",
+             need: { day: 30, ch: 2 }, hello: "회는 칼끝이 반이에요. 얼음 바다 생선은 저한테 맡기세요.", perk: "회·발효 요리 솜씨 · 마렌 손님 단골 만들기" },
+    wingka:  { name: "윙카", race: "vespa", cookId: "chr_wingka_cook", walkId: "chr_wingka_stand", speed: 1.3, skill: 0.6, wage: 480, role: "요리사", fight: false, like: "dish_acid_sweet_meat", dual: true,
+             need: { day: 37, ch: 2, seen: "ing_pollen" }, hello: "윙! 두 손으로 두 접시! 바쁜 저녁은 저한테 맡겨요.", perk: "화구 요리 두 개를 한꺼번에" },
     bandi: { name: "반디", race: "lumina", cookId: "chr_bandi_stand", walkId: "chr_bandi_stand", speed: 1.5, skill: 0.3, wage: 340, role: "서빙", like: "dish_nebula_toast",
              need: { day: 18, rep: ["lumina", 66] }, hello: "제 머리칼 빛나죠? 손님도 금방 모여요.", perk: "제일 빨라요 · 들어오는 손님 +1%p · 가게 일만", lure: 0.01 },
   };

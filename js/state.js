@@ -56,7 +56,7 @@ GB.state = (function () {
   function freshStaff() {
     var o = {}; Object.keys(GB.data.STAFF).forEach(function (k) { if (k !== "owner") o[k] = { hired: false, role: k === "rock" ? "화덕" : GB.data.STAFF[k].role === "서빙" ? "서빙" : "화구" }; }); return o;
   }
-  var PARTY = ["owner", "nari", "rock", "ciel", "haerang", "wingka"];      // 해랑·윙카는 2장 요리사 (원정에도 가요)
+  var PARTY = ["owner", "nari", "rock", "ciel"];
   function freshParty() {
     var p = {}; PARTY.forEach(function (k) { p[k] = { lv: 1, xp: 0, traits: {} }; }); return p;
   }

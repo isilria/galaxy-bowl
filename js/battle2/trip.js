@@ -16,10 +16,10 @@ GB.trip = (function () {
   H.from = from;
   function places(id) { return P.LIST.filter(function (a) { return from(id, a); }).map(function (a) { return P.AREA[a].name; }); }      // 이 재료가 나는 원정지 이름들
   Object.keys(D.ING).forEach(function (id) { var l = D.ING[id].where ? places(id) : []; if (l.length) D.ING[id].where = l.slice(0, 2).join("·"); });      // data.js 의 where(예전 두 곳 이름)를 새 원정지 이름으로. 글이 길어지지 않게 가까운 두 곳만 (모두는 places)
-  function open() { var d = S().day; return P.LIST.filter(function (a) { return P.AREA[a].day <= d; }); }
+  function open() { var d = S().day; return P.list().filter(function (a) { return P.AREA[a].day <= d; }); }
 
   // ── 다른 화면이 물어보는 말 ──
-  function where(s) { var n = P.LIST.filter(function (a) { return P.AREA[a].day > s.day; })[0]; return "맵 하나에서 싸우고 재료를 따요. " + (n ? ui.josa(P.AREA[n].name, "은/는") + " " + GB.ch.dt(P.AREA[n].day) + "에 열려요." : "다섯 곳이 모두 열렸어요."); }
+  function where(s) { var n = P.list().filter(function (a) { return P.AREA[a].day > s.day; })[0]; return "맵 하나에서 싸우고 재료를 따요. " + (n ? ui.josa(P.AREA[n].name, "은/는") + " " + GB.ch.dt(P.AREA[n].day) + "에 열려요." : "원정지가 모두 열렸어요."); }
   function count() { var l = open(); return l.length > 1 ? l.length + "곳" : P.AREA.pipes.name; }
   function news(s, L) {
     var fresh = open().filter(function (a) { return a !== "pipes" && !s.tips["open_" + a]; }); if (!fresh.length) return; fresh.forEach(function (a) { s.tips["open_" + a] = true; });
@@ -125,8 +125,8 @@ GB.trip = (function () {
   function repaint() { var p = document.getElementById("panel"), y = p.scrollTop; scene.panel(); p.scrollTop = y; }
   function prep() {
     var s = S(), A = P.AREA[at], need = H.need(at), first = !s.trips, t = P.power(GB.state.week(), levels(party())), nodes = [ui.title("원정 나갈 준비")];
-    nodes.push(E("div", { class: "area2 tr-a" }, P.LIST.map(function (k) {
-      var Q = P.AREA[k], shut = Q.day > s.day, b = E("button", { type: "button", class: "party-card" + (k === at ? " on" : "") + (shut ? " off" : "") }, [E("b", { text: Q.nick || Q.name }), E("span", {}, shut ? [Q.day + "일차", E("i", { text: "에 열려요" })] : [E("i", { text: "연료비 " }), (Q.fuel ? ui.won(Q.fuel) : "없음") ])]);
+    nodes.push(E("div", { class: "area2 tr-a" }, P.list().map(function (k) {
+      var Q = P.AREA[k], shut = Q.day > s.day, b = E("button", { type: "button", class: "party-card" + (k === at ? " on" : "") + (shut ? " off" : "") }, [E("b", { text: Q.nick || Q.name }), E("span", {}, shut ? [GB.ch.d(Q.day) + "일차", E("i", { text: "에 열려요" })] : [E("i", { text: "연료비 " }), (Q.fuel ? ui.won(Q.fuel) : "없음") ])]);
       b.addEventListener("click", function () { if (shut) { ui.toast(ui.josa(Q.name, "은/는") + " " + GB.ch.dt(Q.day) + "에 열려요"); return; } at = k; GB.sfx.play("tap"); repaint(); GB.stage.requestDraw(); }); return b;
     })));
     nodes.push(ui.text(A.desc)); var bs = s.roomStars["map/" + at]; if (bs) nodes.push(ui.text("최고 기록 " + H.starStr(bs) + "☆".repeat(3 - bs) + (bs >= 3 ? " · 자동을 쓸 수 있어요" : " · 별 3개면 자동이 열려요")));
