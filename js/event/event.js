@@ -107,7 +107,7 @@ GB.evt = (function () {
     items.forEach(function (it) { it.price = Math.ceil(D.ING[it.id].price * RULE.pop.mul); it.left = it.n; });
     return { items: items, bought: 0 };
   }
-  function pop() { var s = S(), ev = s.today && s.today.ev; return ev && ev.pop && !s.today.eveDone && s.settledDay !== s.day ? ev.pop : null; }
+  function pop() { var s = S(), ev = s.today && (s.today.ev || (s.phase === "낮" && !s.today.eveDone ? today() : null)); return ev && ev.pop && !s.today.eveDone && s.settledDay !== s.day ? ev.pop : null; }
   function popBuy(it, k) {
     var s = S(), cost = it.price * k; if (k <= 0 || k > it.left) return false; if (s.cash < cost) { ui().toast("돈이 모자라요"); return false; }
     GB.state.addCash(-cost); GB.state.addStock(it.id, k, 3); it.left -= k; s.today.ingredient += cost; s.today.ev.pop.bought += cost; s.today.popGot = (s.today.popGot || 0) + k;
