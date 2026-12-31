@@ -40,7 +40,7 @@
     };
     m.update = function (dt) { if (st === "cut") ph += dt * sp; else { fire += dt * 3.1; fl = Math.pow((Math.sin(fire) + 1) / 2, 2); } };
     m.win = function () { m.qs = [1]; end(m, X, "octo", ""); };
-    m.hint = function () { return st === "cut" ? "꿈틀대는 다리의 빨간 표시가 칼 밑에 올 때 톡 (" + n + " / 6)" : "웍 불꽃이 가장 크게 솟을 때 톡 (" + fn + " / 3)"; };
+    m.hint = function () { return st === "cut" ? "꿈틀대는 다리의 빨간 표시가 칼 밑에 오면 톡 (" + n + " / 6)" : "웍 불꽃이 가장 크게 솟을 때 톡 (" + fn + " / 3)"; };
     m.under = function (c, t) {
       if (st === "cut") { var off = Math.sin(ph) * 220; c.save(); c.translate(C.x + off, C.y + 20); c.beginPath(); for (var i = 0; i <= 20; i++) { var x = -230 + i * 23; c.lineTo(x, Math.sin(i * 0.6 + t * 6) * 18); } c.lineWidth = 70; c.lineCap = "round"; c.strokeStyle = INK; c.stroke(); c.lineWidth = 58; c.strokeStyle = "#f2876a"; c.stroke(); for (var k = 0; k < 8; k++) U.ell(c, -200 + k * 55, 18 + Math.sin(k * 0.6 + t * 6) * 18, 9, 7, "#ffe0cc"); U.box(c, -6, -44, 12, 88, 6, "#ff3a3a"); c.restore(); cuts.forEach(function (q, i) { tent(c, C.x - 220 + i * 70, C.y + 160, 26, i); }); }
       else { U.ell(c, C.x, C.y + 40, 240, 150, "#3a3a44", lw(1.4), INK); U.ell(c, C.x, C.y + 30, 200, 120, "#2a2a30"); c.save(); c.translate(C.x, C.y + 20); DRAW.octo(c); c.restore(); var h = 60 + fl * 220; c.save(); c.globalAlpha = 0.8; U.ell(c, C.x, C.y - 40 - h / 2, 70 + fl * 50, h / 2, "rgba(255,140,50,.7)"); U.ell(c, C.x, C.y - 30 - h / 3, 40 + fl * 30, h / 3, "rgba(255,230,120,.8)"); c.restore(); }
@@ -95,7 +95,7 @@
     function fin() { var all = []; P.forEach(function (z) { all = all.concat(z.side); }); var sd = Math.sqrt(avg(all.map(function (v) { var mu = avg(all); return (v - mu) * (v - mu); }))); m.qs.push(clamp(1 - sd * 1.6, 0.35, 1)); P.forEach(function (z) { if (z.burn > 0) m.qs.push(0.4); }); end(m, X, "ember", "한쪽만 너무 익었어요"); }
     m.update = function (dt) { P.forEach(function (q, i) { q.heat += dt * (0.32 + i * 0.05); if (q.heat > 1.3) { q.burn++; q.heat = 0.6; q.side[q.cur] = 1.2; meh(q.x, C.y - 150, "탔어요!"); } }); };
     m.win = function () { m.qs = [1]; end(m, X, "ember", ""); };
-    m.hint = function () { return "숯에 닿은 쪽이 빨갛게 달아오르면 그 고구마를 톡 눌러 굴려요. 네 면을 고루"; };
+    m.hint = function () { return "숯에 닿은 쪽이 빨개지면 그 고구마를 톡 눌러 굴려요. 네 면 고루"; };
     m.under = function (c, t) { U.box(c, C.x - 280, C.y + 60, 560, 110, 30, "#3a2a2a", lw(1.2), INK); for (var i = 0; i < 14; i++) U.ell(c, C.x - 250 + i * 38, C.y + 110 + Math.sin(i * 2) * 20, 18, 12, K.mix("#5a2a1a", "#ff7a2a", 0.4 + 0.4 * Math.sin(t * 3 + i))); P.forEach(function (q) { c.save(); c.translate(q.x, C.y); c.rotate(q.rot * 0.15); U.box(c, -75, -45, 150, 90, 45, "#8a3a6e", lw(1.3), INK); U.box(c, -60, 20, 120, 22, 11, K.mix("#8a3a6e", "#ff4a2a", clamp(q.heat, 0, 1))); c.restore(); for (var k = 0; k < 4; k++) U.box(c, q.x - 44 + k * 23, C.y - 85, 18, 14, 5, q.side[k] > 1.05 ? "#3a2020" : K.mix("#8a3a6e", "#ffc23a", clamp(q.side[k] / 0.8, 0, 1)), lw(0.5), INK); }); };
   };
 
@@ -107,7 +107,7 @@
     m.up = function () { ang = null; if (st === "pull" && drag) { var L = drag.y0 - drag.y; drag = null; if (L < 60) return; var s = L > 240 && L < 380 ? 1 : L > 160 ? 0.7 : 0.4; if (L >= 380) { s = 0.45; meh(C.x, C.y - 220, "툭 끊겼어요"); } else if (s === 1) good(C.x, C.y - 220, "쭈욱~"); else K.word("짧아요", C.x, C.y - 220, "#fff", 0.75); m.qs.push(s); pulls++; sfx("blup", 0.6); if (pulls >= 3) end(m, X, "candy", "시럽이 탔거나 꿀 실이 짧아요"); } };
     m.update = function (dt) { if (st !== "stir") return; col += dt * 0.11; scorch += dt * (ang == null ? 0.35 : 0.05); if (scorch > 1) { scorch = 0.4; m.qs.push(0.4); meh(C.x, C.y - 220, "눌어붙어요!"); } if (col >= 1) { m.qs.push(laps >= 5 ? 1 : 0.7); st = "pull"; sfx("whoosh"); } };
     m.win = function () { m.qs = [1]; end(m, X, "candy", ""); };
-    m.hint = function () { return st === "stir" ? "냄비를 동그랗게 계속 저어 호박색이 될 때까지 (" + Math.round(col * 100) + "%)" : "고구마 조각을 위로 끌어 올려 꿀 실을 길게 뽑고, 끊어지기 전에 손을 떼요 (" + pulls + " / 3)"; };
+    m.hint = function () { return st === "stir" ? "냄비를 동그랗게 계속 저어 호박색이 될 때까지 (" + Math.round(col * 100) + "%)" : "고구마를 끌어 꿀 실을 뽑고, 끊기기 전에 손을 떼요 (" + pulls + " / 3)"; };
     m.under = function (c, t) {
       if (st === "stir") { U.ell(c, C.x, C.y + 10, 230, 170, "#8a8f9c", lw(1.4), INK); U.ell(c, C.x, C.y, 200, 145, K.mix("#fff2c0", "#d88a2a", col)); if (scorch > 0.5) U.ell(c, C.x, C.y + 60, 120 * scorch, 30 * scorch, "rgba(60,30,10,.6)"); bar(c, C.x, C.y - 220, 300, scorch, 0, 0.5, "#ff7a5a"); }
       else { c.save(); c.translate(C.x, C.y + 60); DRAW.candy(c); c.restore(); if (drag) { var L = Math.max(0, drag.y0 - drag.y); U.line(c, [[C.x, C.y + 40], [C.x, C.y + 40 - L]], lw(L > 380 ? 0.2 : 0.5), "#ffcc4a"); c.save(); c.translate(C.x, C.y + 40 - L); U.box(c, -30, -24, 60, 48, 12, "#f0a03a", lw(1), INK); c.restore(); U.box(c, C.x + 200, C.y + 40 - 380, 30, 380 - 160, 10, "rgba(255,255,255,.18)", lw(0.6), INK); U.box(c, C.x + 200, C.y + 40 - 380, 30, 140, 10, "rgba(155,224,168,.6)"); } }
@@ -175,7 +175,7 @@
       else if (pour) { lvl = Math.min(1.1, lvl + dt * 0.34); if (Math.random() < dt * 8) sfx("pour", 0.25); if (lvl >= 1.1) { pour = 0; m.qs.push(0.35); end(m, X, "jelly", "젤리 물이 넘쳤어요"); } }
     };
     m.win = function () { m.qs = [1]; end(m, X, "jelly", ""); };
-    m.hint = function () { return st === "catch" ? "틀을 좌우로 끌어 금빛 꿀방울을 받아요. 초록 시큼 열매는 피하기 (" + got + " / 6)" : "누르고 있으면 젤리 물이 부어져요. 눈금 초록 칸에서 손을 떼요"; };
+    m.hint = function () { return st === "catch" ? "틀을 좌우로 끌어 금빛 꿀방울 받기. 초록 열매는 피하기 (" + got + " / 6)" : "누르고 있으면 젤리 물이 부어져요. 눈금 초록 칸에서 손을 떼요"; };
     m.under = function (c, t) {
       D.forEach(function (d) { if (!d.gone) U.ell(c, d.x, d.y, 18, 22, d.sour ? "#a8e05a" : "#ffc23a", lw(0.8), INK); });
       var x = st === "catch" ? mx : C.x; U.box(c, x - 100, C.y + 100, 200, 110, 30, "rgba(214,240,138,.35)", lw(1.3), INK); c.save(); c.beginPath(); c.rect(x - 98, C.y + 210 - 108 * clamp(lvl, 0, 1), 196, 108 * clamp(lvl, 0, 1)); c.clip(); U.box(c, x - 98, C.y + 102, 196, 106, 28, "rgba(214,240,138,.9)"); c.restore(); for (var i = 0; i < got; i++) U.ell(c, x - 70 + (i % 3) * 70, C.y + 160 + Math.floor(i / 3) * 30, 12, 12, "#ffc23a", lw(0.6), INK);

@@ -38,16 +38,16 @@
     var o = [["open"]], had = c.late.had || [0, 0, 0], nw = c.late.idx, n = C.count(c), i;
     function me(m, t) { o.push(["say", m, t]); }
     for (i = 0; i < 3; i++) if (had[i]) o.push(["had", i]);
-    me("normal", GB.ch.dt(c.late.day) + "일세. 장부를 다시 넘겨 보다가, 비워 둔 칸이 마음에 걸려서 들렀네.");
-    var tx = [["happy", "빚이 다 들어왔군. 늦었어도 약속은 끝까지 지켰네. 별 하나일세!"], ["happy", "금고에 " + GB.ui.josa(won(c.cash), "이/가") + " 있군. 이제야 이 칸이 차는구먼!"], ["happy", "크라그도 테란도 루미나도 이제 다 자네 편이더군. 이 칸도 채워 주지!"]];
+    me("normal", GB.ch.dt(c.late.day) + "일세. 장부를 다시 넘기다 비워 둔 칸이 마음에 걸려 들렀네.");
+    var tx = [["happy", "빚이 다 들어왔군. 늦어도 약속은 끝까지 지켰네. 별 하나일세!"], ["happy", "금고에 " + GB.ui.josa(won(c.cash), "이/가") + " 있군. 이제야 이 칸이 차는구먼!"], ["happy", "크라그도 테란도 루미나도 다 자네 편이더군. 이 칸도 채워 주지!"]];
     for (i = 0; i < 3; i++) {
       if (i) o.push(["turn"]);
       if (nw.indexOf(i) >= 0) { o.push(["stamp", i]); me(tx[i][0], tx[i][1]); }
       else if (had[i]) me("normal", ["빚 칸은 지난번에 찍었지.", "금고 칸은 지난번에 찍었지.", "손님 칸은 지난번에 찍었지."][i]);
-      else me("normal", ["빚 칸은 아직 비어 있군.", "금고 칸은 아직일세. " + GB.ui.josa(won(C.cash(c)), "이/가") + " 기준일세.", "손님 칸은 아직일세. " + C.low(c.rep).map(function (r) { return D.RACES[r].name; }).join(", ") + " 손님들이 조금 더 남았네."][i]);
+      else me("normal", ["빚 칸은 아직 비어 있군.", "금고 칸은 아직일세. 기준은 " + won(C.cash(c)) + "일세.", "손님 칸은 아직일세. " + C.low(c.rep).map(function (r) { return D.RACES[r].name; }).join(", ") + " 손님이 조금 더 남았네."][i]);
     }
     o.push(["turn"]);
-    me("happy", n === 3 ? "이제 빈칸이 하나도 없군. 별 셋일세! 광장 쪽 일이 궁금하면 언제든 말하게." : "아직 빈칸이 남았네만, 오늘 찍은 도장은 자네가 번 걸세. 또 채우면 또 오지.");
+    me("happy", n === 3 ? "이제 빈칸이 하나도 없군. 별 셋일세! 광장 일이 궁금하면 언제든 말하게." : "아직 빈칸이 남았네만, 오늘 찍은 도장은 자네가 번 걸세. 또 채우면 또 오지.");
     o.push(["end"]); return o;
   }
   function lines(c) {

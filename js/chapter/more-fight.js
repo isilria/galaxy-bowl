@@ -9,28 +9,28 @@
     octo:   { name: "배관 문어", id: "mon_pipe_octo", hp: 34, atk: 6, def: 1, spd: 5, mv: 2, rng: 1, shape: "man", xp: 16, fog: true, ink: true,
               loot: [{ id: "ing_pipe_octo", min: 1, max: 2 }], tip: "치고 나면 앞쪽 3칸에 먹물을 뿜어요. 먹물 속은 명중 −20%. 옆이나 뒤로 가세요." },
     quail:  { name: "구름 메추리", id: "mon_cloud_quail", hp: 24, atk: 5, def: 0, spd: 9, mv: 4, rng: 1, shape: "man", xp: 12, shy: true,
-              loot: [{ id: "ing_quail_egg", min: 2, max: 2 }, { id: "ing_nebula_honey", min: 1, max: 1, p: 0.2 }], tip: "겁이 많아서 두 차례 안에 못 잡으면 날아서 달아나요. 풀숲에 숨어서 다가가세요." },
+              loot: [{ id: "ing_quail_egg", min: 2, max: 2 }, { id: "ing_nebula_honey", min: 1, max: 1, p: 0.2 }], tip: "겁이 많아 두 차례 안에 못 잡으면 날아서 달아나요. 풀숲에 숨어 다가가세요." },
     clam:   { name: "소금 대합", id: "mon_salt_clam", hp: 40, atk: 6, def: 3, spd: 2, mv: 1, rng: 2, shape: "line", xp: 20, shell: true,
-              loot: [{ id: "ing_salt_clam", min: 1, max: 2 }, { id: "ing_mineral_salt", min: 1, max: 1, p: 0.3 }], tip: "껍데기를 닫으면 앞과 옆은 무기가 잘 안 들어요. 앞쪽 2칸에 물총을 쏴요. 뒤로 가거나 마법을 쓰세요." },
+              loot: [{ id: "ing_salt_clam", min: 1, max: 2 }, { id: "ing_mineral_salt", min: 1, max: 1, p: 0.3 }], tip: "껍데기를 닫으면 앞과 옆은 무기가 잘 안 들어요. 앞쪽 2칸엔 물총을 쏘니 뒤나 마법으로 맞서세요." },
     mole:   { name: "모래 두더지", id: "mon_sand_mole", hp: 34, atk: 7, def: 1, spd: 6, mv: 3, rng: 1, shape: "man", xp: 18, burrow: true,
-              loot: [{ id: "ing_ember_potato", min: 2, max: 2 }], tip: "두 차례에 한 번 땅속으로 숨었다가 누군가의 바로 옆에서 튀어나와 쳐요. 혼자 떨어져 있지 마세요." },
+              loot: [{ id: "ing_ember_potato", min: 2, max: 2 }], tip: "두 차례에 한 번 땅속에 숨었다가 누군가 바로 옆에서 튀어나와 쳐요. 혼자 떨어져 있지 마세요." },
     goat:   { name: "결정 산양", id: "mon_crystal_goat", hp: 46, atk: 9, def: 2, spd: 5, mv: 3, rng: 1, shape: "man", xp: 22, high: 1.5, hike: true,
               loot: [{ id: "ing_goat_milk", min: 1, max: 2 }, { id: "ing_crystal_fruit", min: 1, max: 1, p: 0.3 }], tip: "비탈을 잘 타요. 높은 데서 들이받으면 1.5배로 아파요. 같은 높이나 더 높은 데에 서세요." },
     urchin: { name: "서리 성게", id: "mon_frost_urchin", hp: 50, atk: 10, def: 3, spd: 3, mv: 2, rng: 1, shape: "man", xp: 26, thorn: 0.3,
-              loot: [{ id: "ing_frost_roe", min: 1, max: 1 }, { id: "ing_ice_crystal", min: 1, max: 1, p: 0.4 }], tip: "바로 옆에서 무기로 치면 가시에 찔려 준 피해의 30%를 돌려받아요. 총이나 마법으로 떨어져서 치세요." },
+              loot: [{ id: "ing_frost_roe", min: 1, max: 1 }, { id: "ing_ice_crystal", min: 1, max: 1, p: 0.4 }], tip: "바로 옆에서 무기로 치면 가시에 찔려 준 피해의 30%를 돌려받아요. 총이나 마법으로 떨어져 치세요." },
     ant:    { name: "꿀단지 개미", id: "mon_honey_ant", hp: 50, atk: 9, def: 2, spd: 4, mv: 2, rng: 1, shape: "man", xp: 26, goo: true,
               loot: [{ id: "ing_honey_drop", min: 2, max: 2 }, { id: "ing_nebula_honey", min: 1, max: 1, p: 0.3 }], tip: "맞으면 꿀단지가 터져 둘레 칸이 끈적해져요. 끈적한 칸은 걸음이 1 더 들어요(3차례)." },
   };
   var MX = { octo: { elm: "water", mag: 0, res: 2, luk: 5 }, quail: { elm: "wind", mag: 0, res: 3, luk: 9 }, clam: { elm: "earth", mag: 0, res: 3, luk: 3 }, mole: { elm: "fire", mag: 0, res: 2, luk: 6 },
              goat: { elm: "water", mag: 0, res: 3, luk: 5 }, urchin: { elm: "water", mag: 0, res: 4, luk: 4 }, ant: { elm: "earth", mag: 0, res: 3, luk: 4 } };
   var SP = {
-    octo:   [["먹물 뿜기", "치고 나면 앞쪽 3칸이 먹물로 덮여요. 먹물 속은 명중 −20%.", "옆이나 뒤에 서세요. 바람 마법은 먹물을 걷어요."]],
-    quail:  [["날아 달아나기", "알아챈 다음 두 차례 안에 못 잡으면 날아가 사라져요.", "풀숲에 숨어서 다가가 먼저 치세요."]],
+    octo:   [["먹물 뿜기", "치고 나면 앞쪽 3칸이 먹물로 덮여요. 먹물 속에서는 명중 −20%예요.", "옆이나 뒤에 서세요. 바람 마법은 먹물을 걷어요."]],
+    quail:  [["날아 달아나기", "알아챈 뒤 두 차례 안에 못 잡으면 날아가 사라져요.", "풀숲에 숨어서 다가가 먼저 치세요."]],
     clam:   [["껍데기 닫기", "앞과 옆에서 무기로 치면 피해가 절반도 안 돼요.", "뒤로 돌아가거나 마법, 광선 너클을 쓰세요."], ["물총", "앞쪽 일자로 2칸까지 물을 쏴요.", "비스듬한 칸에 서세요."]],
-    mole:   [["땅속 숨기", "두 차례에 한 번 땅속으로 숨었다가 누군가의 바로 옆에서 튀어나와요.", "서로 붙어 서면 튀어나올 자리가 줄어요."]],
-    goat:   [["벼랑 들이받기", "자기보다 낮은 데 선 사람을 들이받으면 1.5배로 아파요.", "같은 높이나 더 높은 데에 서세요."], ["비탈 타기", "높은 데로 올라가도 걸음이 안 줄어요.", "높은 데를 먼저 차지하세요."]],
+    mole:   [["땅속 숨기", "두 차례에 한 번 땅속에 숨었다가 누군가 바로 옆에서 튀어나와요.", "서로 붙어 서면 튀어나올 자리가 줄어요."]],
+    goat:   [["벼랑 들이받기", "자기보다 낮은 데 선 사람을 들이받으면 1.5배로 아파요.", "같은 높이나 더 높은 데에 서세요."], ["비탈 타기", "높은 데로 올라가도 걸음이 줄지 않아요.", "높은 데를 먼저 차지하세요."]],
     urchin: [["가시 되받기", "바로 옆에서 무기로 치면 준 피해의 30%를 돌려받아요.", "총·활·마법으로 떨어져서 치세요."]],
-    ant:    [["꿀단지 터짐", "맞을 때마다 자기 칸과 둘레 네 칸이 3차례 동안 끈적해져요. 그 칸은 걸음이 1 더 들어요.", "먼저 둘레를 비우고 떨어져서 치세요."]],
+    ant:    [["꿀단지 터짐", "맞을 때마다 자기 칸과 둘레 네 칸이 3차례 끈적해져요. 그 칸은 걸음 +1.", "먼저 둘레를 비우고 떨어져서 치세요."]],
   };
   Object.keys(MON).forEach(function (k) { B.MON[k] = MON[k]; X.MON[k] = o(MON[k], MX[k], { sp: SP[k] }); });
   NX.MV.clam = NX.MV.urchin = 1;
@@ -48,14 +48,14 @@
   Object.keys(MIX).forEach(function (t) { if (M.THEME[t]) M.THEME[t].mons = MIX[t]; });
   // 메뉴 설명
   if (GB.dishTell && GB.dishTell.TEXT) Object.assign(GB.dishTell.TEXT, {
-    dish_octo_stirfry: "배관 문어 다리를 먹기 좋게 썰어 센 불에 휘리릭 볶았어요. 쫄깃쫄깃 씹을수록 고소해요.",
+    dish_octo_stirfry: "배관 문어 다리를 먹기 좋게 썰어 센 불에 휘리릭 볶았어요. 쫄깃하고 씹을수록 고소해요.",
     dish_quail_skewer: "구름 메추리알을 꼬치에 꿰어 노릇하게 튀겼어요. 겉은 바삭, 속은 몽글몽글해요.",
-    dish_clam_noodle: "반죽을 얇게 밀어 썬 면을 소금 대합 국물에 끓였어요. 바다 냄새가 시원해요.",
+    dish_clam_noodle: "얇게 밀어 썬 면을 소금 대합 국물에 끓였어요. 바다 냄새가 시원하게 나요.",
     dish_ember_potato: "불씨 고구마를 화덕 숯불에 데굴데굴 굴려 구웠어요. 껍질을 까면 김이 모락모락 나요.",
     dish_potato_candy: "불씨 고구마를 튀겨 성운꿀에 버무린 맛탕이에요. 꿀이 실처럼 쭉 늘어나요.",
-    dish_goat_icecream: "결정 산양유와 얼음 결정을 차갑게 휘저어 만든 아이스크림이에요. 산꼭대기처럼 하얗고 고와요.",
+    dish_goat_icecream: "결정 산양유와 얼음 결정을 차갑게 휘저은 아이스크림이에요. 산꼭대기처럼 하얗고 고와요.",
     dish_roe_bowl: "별쌀밥 위에 다시마를 깔고 서리 성게알을 듬뿍 올린 덮밥이에요. 마렌 손님이 눈을 반짝여요.",
-    dish_roe_risotto: "튜브 우유로 별쌀을 천천히 저어 익히고 서리 성게알을 녹여 낸 크림 리조또예요.",
+    dish_roe_risotto: "튜브 우유에 별쌀을 천천히 저어 익히고 서리 성게알을 녹여 낸 크림 리조또예요.",
     dish_drop_jelly: "톡톡 꿀방울과 산성 열매즙을 굳힌 젤리예요. 씹으면 꿀방울이 입안에서 톡 터져요.",
     dish_drop_gangjeong: "바삭하게 튀긴 고기를 톡톡 꿀방울 소스에 버무린 강정이에요. 달콤하고 살짝 새콤해요.",
   });
