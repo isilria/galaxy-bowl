@@ -10,7 +10,7 @@ GB.scenes.battle2 = (function () {
   Object.keys(M2.GATH).forEach(function (k) { CN[k] = M2.GATH[k].name; });
   var TTEXT = { gas: "둘레 여덟 칸 피해 " + R.RULE.tank.gas.dmg + ", 풀숲에 불이 붙어요", frost: "둘레 여덟 칸 피해 " + GB.ui.josa(R.RULE.tank.frost.dmg, "과/와") + " 걸음 −2, 물이 얼어요", volt: "둘레 여덟 칸 피해 " + R.RULE.tank.volt.dmg + ", 이어진 물에 선 모두에게 퍼져요" };
   var DIRNAME = { front: "앞", side: "옆", back: "뒤" }, DIRCOL = { front: "#ffffff", side: "#ffd95a", back: "#ff6f80" };
-  var EMO = { rat: "🐭", shroom: "🍄", snail: "🐌", toad: "🐸", crab: "🦀", dillo: "🥔", pepper: "🌶", rabbit: "🐰", jelly: "🪼", fish: "🐟", seal: "🦭", whale: "🐋", bee: "🐝", vine: "🌿", beetle: "🪲", queen: "👑" }, FACE = { owner: "지", nari: "나", rock: "바", ciel: "시" }, FCOL = { owner: "#f39a4c", nari: "#ff9a5c", rock: "#8d9a8a", ciel: "#5cb8e8" };
+  var EMO = { rat: "🐭", shroom: "🍄", snail: "🐌", toad: "🐸", crab: "🦀", dillo: "🥔", pepper: "🌶", rabbit: "🐰", jelly: "🪼", fish: "🐟", seal: "🦭", whale: "🐋", bee: "🐝", vine: "🌿", beetle: "🪲", queen: "👑", octo: "🐙", quail: "🐦", clam: "🦪", mole: "🐹", goat: "🐐", urchin: "🦔", ant: "🐜" }, FACE = { owner: "지", nari: "나", rock: "바", ciel: "시", haerang: "해", wingka: "윙" }, FCOL = { owner: "#f39a4c", nari: "#ff9a5c", rock: "#8d9a8a", ciel: "#5cb8e8", haerang: "#2f7f9a", wingka: "#f0b83c" };
 
   function xy(x, y) { return V.xy(x, y); }
   function pref(k, d) { var v = GB.layout.settings()[k]; return v == null ? d : v; }
@@ -25,7 +25,7 @@ GB.scenes.battle2 = (function () {
       v.x = u.x; v.y = u.y; v.hp = u.hp; v.fx = u.fx; v.fy = u.fy; if (u.hp <= 0 && !v.dying) v.alpha = 0;
       v.sleep = u.sleep > 0 || u.dozing; v.veil = u.veil; v.guard = u.guard < 1; v.dim = u.dim > 0; v.free = u.free > 0; v.over = u.over; v.taunt = !!u.taunt; v.buff = u.buff > 0 || u.pot.atkT > 0 || u.pot.defT > 0 || u.pot.hit > 0; v.curl = u.roll ? 1 : 0; v.dizzy = !!u.dizzy; v.slow = u.slowT > 0; v.awake = !!u.awake;
     });
-    b.cover = JSON.parse(JSON.stringify(b.S.cover)); b.fog = Object.assign({}, b.S.fog); b.gath = JSON.parse(JSON.stringify(b.S.gath));
+    b.cover = JSON.parse(JSON.stringify(b.S.cover)); b.fog = Object.assign({}, b.S.fog); b.ink = Object.assign({}, b.S.ink || {}); b.goo = Object.assign({}, b.S.goo || {}); b.gath = JSON.parse(JSON.stringify(b.S.gath));
     b.T = Object.assign({}, b.S.ter); Object.keys(b.S.ash).forEach(function (k) { b.T[k] = "ash"; }); Object.keys(b.S.ice).forEach(function (k) { b.T[k] = "ice"; }); Object.keys(b.S.burn).forEach(function (k) { b.T[k] = "burn"; }); V.g.T = b.T;
     b.wave = b.S.wave; b.nz = { noise: b.S.noise, need: R.need(b.S), stage: b.S.stage };
   }
@@ -54,7 +54,7 @@ GB.scenes.battle2 = (function () {
       case "move": return far(e) ? 0.02 : 0.11 * e.path.length + 0.04; case "moves": return 0.075 * Math.max.apply(null, e.list.map(function (m) { return m.path.length; })) + 0.05; case "lost": return 0.3;
       case "pose": return e.d; case "magic": return 0.72 + 0.14 * BD.SKILL[e.id].ki; case "clearfog": return 0.1;
       case "hit": if (e.ex) return e.done ? 0.02 : 0.2; if (e.mg) return 0.2; e.P = HT.plan(e, R.get(b.S, e.a)); return e.P.d; case "crate": e.P = HT.plan(e, R.get(b.S, e.u)); return e.P.d; case "scar": return e.dead ? 0.8 : 0.5;
-      case "ko": return 0.45; case "phase": return e.calm ? 0.25 : 0.62; case "spore": return 0.5; case "fog": return 0.4; case "skill": return CAST[e.id] ? 0.46 : 0.32;
+      case "ko": return 0.45; case "phase": return e.calm ? 0.25 : 0.62; case "spore": return 0.5; case "fog": return 0.4; case "dig": return 0.62; case "goo": return 0.3; case "skill": return CAST[e.id] ? 0.46 : 0.32;
       case "heal": return 0.42; case "text": return 0.18; case "tink": return 0.22; case "aware": return 0.5; case "gather": return 0.5; case "geyser": return 0.75; case "boom": return 0.55; case "burn": return 0.36; case "clear": return 0.5; case "item": return 0.42; case "flee": return 0.5; case "curl": return 0.4; case "crash": return 0.5; case "wall": case "bait": return 0.3; case "push": return 0.14; case "sleep": return 0.35; case "noise": return 0.1; case "steps": return 0.9; case "arrive": return 0.7; case "ignite": case "freeze": return 0.4; case "melt": case "douse": return 0.25; case "ash": return 0.12; case "over": return 0.7;
       default: return 0.04;
     }
@@ -110,9 +110,11 @@ GB.scenes.battle2 = (function () {
       case "tink": b.puffs.push({ x: e.x, y: e.y, t: 0, c: e.gas ? "#fff0a8" : "#e8d2ac", r: 0.7, spark: true }); GB.sfx.play(e.gas ? "guard" : /crate|box|barrel/.test(e.id) ? "crate" : "hit_rock"); if (e.gas) { b.floats.push({ x: e.x, y: e.y, text: "안 터졌어요", c: "#ffe08a", t: 0, big: true }); logLine(J2(CN["cover_" + e.gas], "이/가") + " 맞았지만 안 터졌어요"); } break;
       case "heal": v.hp = e.hp; pop(e.u, "+" + e.n, "#9df5b5", true); logLine(nm(e.u) + " 체력 +" + e.n); break;
       case "push": e.sx = v.x; e.sy = v.y; break;
+      case "dig": e.sx = v.x; e.sy = v.y; pop(e.u, "땅속으로!", "#ffb86b", true); GB.sfx.play("whoosh", 0.6); logLine(J(nm(e.u), "이/가") + " 땅속으로 숨었다가 튀어나왔어요"); break;
+      case "goo": e.cells.forEach(function (c) { b.goo[R.key(c.x, c.y)] = 3; }); GB.sfx.play("squish", 0.7); pop(e.u, "꿀이 터졌어요!", "#ffd060", true); break;
       case "spore": b.puffs.push({ x: e.x, y: e.y, t: 0, c: "#d9a6f2", r: 1.5 }); GB.sfx.play("spore"); break;
       case "sleep": v.sleep = true; GB.sfx.play("yawn", 0.8); pop(e.u, "💤 잠들었어요", "#e6c8ff"); logLine(J(nm(e.u), "이/가") + " 포자에 잠들었어요"); break;
-      case "fog": e.cells.forEach(function (c) { b.fog[R.key(c.x, c.y)] = 2; }); GB.sfx.play("steam", 0.8); break;
+      case "fog": e.cells.forEach(function (c) { b.fog[R.key(c.x, c.y)] = 2; if (e.ink) b.ink[R.key(c.x, c.y)] = 1; }); GB.sfx.play(e.ink ? "squish" : "steam", 0.8); break;
       case "gather": v.fx = e.fx; v.fy = e.fy; b.shakeG = { k: e.k, v: 1 }; if (!hard(e)) GB.sfx.play("rustle"); break;
       case "geyser": b.erupt = { cells: e.cells, p: 0 }; b.quake = 0.18; GB.sfx.play("geyser"); logLine("불샘이 솟았어요"); break;
       case "boom": delete b.cover[R.key(e.x, e.y)]; b.quake = 0.35; b.puffs.push({ x: e.x, y: e.y, t: 0, c: TCOL[e.kind][0], r: 1.7 }, { x: e.x, y: e.y, t: 0, c: TCOL[e.kind][1], r: 1, spark: true }); if (e.kind === "volt") b.zap = { ks: e.ks, p: 0 }; GB.sfx.play("boom"); if (e.kind !== "gas") GB.sfx.play(e.kind === "volt" ? "zap" : "m_ice", 0.8); logLine(J(CN["cover_" + e.kind], "이/가") + " 터졌어요"); if (navigator.vibrate) navigator.vibrate(30); break;
@@ -210,6 +212,7 @@ GB.scenes.battle2 = (function () {
       if (!e.hold && (to.x !== fr.x || to.y !== fr.y)) { v.fx = to.x - fr.x; v.fy = to.y - fr.y; }
       if (i + 1 > e.n) { e.n = i + 1; GB.sfx.play("step_" + b.S.theme); }
     } else if (e.t === "push") { v.x = e.sx + (e.x - e.sx) * p; v.y = e.sy + (e.y - e.sy) * p; }
+    else if (e.t === "dig") { var lo = p < 0.5; v.x = lo ? e.sx : e.x; v.y = lo ? e.sy : e.y; v.alpha = Math.min(1, Math.abs(1 - p * 2) * 1.4); if (!lo) { v.fx = e.fx; v.fy = e.fy; } v.hop = lo ? 0 : Math.sin((p - 0.5) * 2 * Math.PI) * 0.3; }
     else if (e.t === "hit" || e.t === "crate") {
       var a = b.V[e.a || e.u], to = e.t === "hit" ? b.V[e.u] : e, ux = to.x - a.x, uy = to.y - a.y, ul = Math.hypot(ux, uy) || 1, B = HT.body(e.P, e, p, 0.42); ux /= ul; uy /= ul;
       a.lx = ux * B.a; a.ly = uy * B.a; if (e.t === "hit") { v.lx = ux * B.h - uy * B.side; v.ly = uy * B.h + ux * B.side; }
@@ -229,6 +232,7 @@ GB.scenes.battle2 = (function () {
     if (e.t === "boom") b.zap = null; if (e.t === "magic") b.mag = null;
     if (e.t === "flee") { v.alpha = 0; v.dying = false; }
     if (e.t === "push") { v.x = e.x; v.y = e.y; }
+    if (e.t === "dig") { v.x = e.x; v.y = e.y; v.alpha = 1; v.hop = 0; v.fx = e.fx; v.fy = e.fy; }
     if (e.t === "hit" || e.t === "crate") { if (!e.done) impact(e); var a = b.V[e.a || e.u]; a.lx = a.ly = 0; if (e.t === "hit") { v.lx = v.ly = 0; if (e.dodge) v.hop = v.lean = v.ghost = 0; } b.act = null; }
     if (e.t === "ko") {
       v.alpha = 0; v.dying = false;
@@ -1080,7 +1084,8 @@ GB.scenes.battle2 = (function () {
       for (; oi < objs.length && objs[oi].d <= d; oi++) objs[oi].f();
       i = j;
     }
-    Object.keys(b.fog).forEach(function (k) { var q = R.un(k), c = V.xy(q.x, q.y); ctx.save(); for (var i = 0; i < 3; i++) { ctx.globalAlpha = 0.34; ctx.fillStyle = "#eef4ff"; ctx.beginPath(); ctx.ellipse(c.x + s * (-0.24 + i * 0.24) + Math.sin(t + i + q.x) * 3, c.y - s * (0.08 + (i % 2) * 0.18), s * 0.36, s * 0.22, 0, 0, 7); ctx.fill(); } ctx.restore(); });
+    Object.keys(b.goo || {}).forEach(function (k) { var q = R.un(k), c = V.xy(q.x, q.y); ctx.save(); ctx.globalAlpha = 0.55; ctx.fillStyle = "#f0a830"; ctx.beginPath(); ctx.ellipse(c.x, c.y, s * 0.42, s * 0.22, 0, 0, 7); ctx.fill(); ctx.globalAlpha = 0.7; ctx.fillStyle = "#ffe08a"; ctx.beginPath(); ctx.ellipse(c.x - s * 0.12, c.y - s * 0.05, s * 0.12, s * 0.05, 0, 0, 7); ctx.fill(); ctx.restore(); });
+    Object.keys(b.fog).forEach(function (k) { var q = R.un(k), c = V.xy(q.x, q.y), ink = b.ink && b.ink[k]; ctx.save(); for (var i = 0; i < 3; i++) { ctx.globalAlpha = ink ? 0.42 : 0.34; ctx.fillStyle = ink ? "#3a3150" : "#eef4ff"; ctx.beginPath(); ctx.ellipse(c.x + s * (-0.24 + i * 0.24) + Math.sin(t + i + q.x) * 3, c.y - s * (0.08 + (i % 2) * 0.18), s * 0.36, s * 0.22, 0, 0, 7); ctx.fill(); } ctx.restore(); });
 
     if (b.over) { if (b.wave) b.wave.cells.forEach(function (q, i) { foot(ctx, q, b.wave.list[i], t); }); markers(ctx, t); ctx.restore(); return; }
     S.units.forEach(function (x) { var v = b.V[x.uid]; if (!v || v.alpha <= 0 || x.hp <= 0 || !behind(Math.round(v.x), Math.round(v.y))) return; ctx.save(); ctx.globalAlpha = 0.5; drawUnit(ctx, x, v, uxy(v, true), t, false, 0.5); ctx.restore(); });      // 언덕에 가려진 사람

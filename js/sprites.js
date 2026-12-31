@@ -51,7 +51,7 @@ GB.spr = (function () {
   var SCALE = 0.52;      // 1단위 = 바닥 칸 너비의 0.52배 (3D 방을 만들 때도 이 비율)
 
   // ── 전투 ───────────────────────────
-  var HERO = { owner: 1, nari: 1, rock: 1, ciel: 1 };
+  var HERO = { owner: 1, nari: 1, rock: 1, ciel: 1, haerang: 1, wingka: 1 };      // 0.9.4 해랑·윙카
   var AT = { hero: [0.16, 0.32, 0.43, 0.5, 0.6, 0.76, 0.9], mon: [0.12, 0.26, 0.36, 0.42, 0.5, 0.62, 0.78, 0.92] }, HIT = { hero: 0.5, mon: 0.42 };
   function near(a, t) { var b = 0; a.forEach(function (q, i) { if (Math.abs(q - t) < Math.abs(a[b] - t)) b = i; }); return b; }
   var hand = {}, KIND = { gear_laser_sword: "sword", gear_beam_whip: "whip", gear_beam_knuckle: "knuckle", gear_heat_pistol: "pistol", gear_cryo_rifle: "cryo", gear_sniper_rifle: "sniper",
@@ -75,7 +75,7 @@ GB.spr = (function () {
   /* act = { k: m 이동 · a 공격 · h 맞음 · t 기술 · j 신남 · spore · curl, p 0~1, el } */
   function battle(ctx, u, x, y, s, t, o) {
     var who = u.key, hero = !u.side && HERO[who]; if (u.side ? who in HERO : !hero) return false;
-    var set = o.iso && has(who, "d") ? "d" : "b";         // d = 마름모 전투의 비스듬한 두 방향
+    var set = (o.iso || !has(who, "b")) && has(who, "d") ? "d" : "b";      // 0.9.4: 마름모 그림만 있는 사람(해랑·윙카)은 어디서나 d         // d = 마름모 전투의 비스듬한 두 방향
     var art = who, dr = hero && o.out && dressed(who, o.out); if (dr) { art = dr; set = "d"; }      // art = 그림 이름 (옷을 입었으면 그 옷)
     if (!ready(art, set)) return waiting(art, set);
     var v = o.vy > 0 || (!o.vx && !o.vy) ? "d" : o.vy < 0 ? "u" : "s", flip = v === "s" && o.vx < 0, a = o.act || {}, p = a.p || 0, f, sy = 1, S = D.who[art][set], fd = set === "d" ? "se" : "d", w = o.weapon, still = false;       // fd = 앞모습
@@ -196,12 +196,12 @@ GB.spr = (function () {
     var m = frame(who, st, st === "d" ? "r_se_0" : "r_d_0"), im = load(who, st).img, z = (D.who[who].f || [0, -60, 60]), k = r / z[2];
     c.save(); c.beginPath(); c.arc(x, y, r, 0, 7); c.clip(); c.imageSmoothingQuality = "high"; c.drawImage(im, m[0], m[1], m[2], m[3], x + (m[4] - z[0]) * k, y + (m[5] - z[1]) * k, m[2] * k, m[3] * k); c.restore(); return true;
   }
-  var SETS = { shop: ["owner", "nari", "rock", "ciel", "dodam", "pebble", "bandi"], battle: ["owner", "nari", "rock", "ciel"] };
+  var SETS = { shop: ["owner", "nari", "rock", "ciel", "dodam", "pebble", "bandi"], battle: ["owner", "nari", "rock", "ciel", "haerang", "wingka"] };
   function preload(group) {
     var s = GB.state && GB.state.get && GB.state.get();
     if (group === "shop") { SETS.shop.forEach(function (k) { if (k === "owner" || (s && s.staff && s.staff[k] && s.staff[k].hired)) load(k, "s"); }); Object.keys(D.who).forEach(function (k) { if (/^cus_/.test(k)) { load(k, "s"); if (has(k, "k")) load(k, "k"); } }); }
     // 전투 그림은 커서 데려가는 사람과 이번 원정에 나오는 몬스터만
-    if (group === "hunt" || group === "gear") SETS.battle.forEach(function (k) { if (k === "owner" || k === "nari" || (s && s.staff && s.staff[k] && s.staff[k].hired)) load(k, "b"); });
+    if (group === "hunt" || group === "gear") SETS.battle.forEach(function (k) { if (k === "owner" || k === "nari" || (s && s.staff && s.staff[k] && s.staff[k].hired)) load(k, has(k, "b") ? "b" : "d"); });
     if (group === "hunt" || group === "gear") SETS.battle.forEach(function (k) { var q = s && GB.wear.on(k); if (q) table(k, q); });
     if (group === "hunt" && s && s.exp && s.exp.rooms) s.exp.rooms.forEach(function (r) { (r.mons || []).forEach(function (m) { load(m.k || m, "b"); }); });
     if (group === "station") load("owner", "b");

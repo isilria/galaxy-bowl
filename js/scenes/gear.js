@@ -4,7 +4,7 @@
 GB.scenes.gear = (function () {
   var BD = GB.bdata, C = GB.crew, who = "owner", tab = "w", spots = [];
   function S() { return GB.state.get(); }
-  function people() { return ["owner", "nari", "rock", "ciel"].filter(function (k) { return k === "owner" || k === "nari" || S().staff[k].hired; }); }
+  function people() { return ["owner", "nari", "rock", "ciel", "haerang", "wingka"].filter(function (k) { return k === "owner" || k === "nari" || S().staff[k].hired; }); }
   function gname(g) { return BD.GEAR[g.id].name + (g.lv ? " +" + g.lv : ""); }
   function upText(slot) { return { w: "공격 +1", a: "방어 +1", s: "민첩 +1", x: "체력 +6" }[slot]; }
   function baseName(k, slot) { return slot === "w" ? BD.HERO[k].weapon + " (기본)" : "비어 있음"; }
@@ -20,12 +20,13 @@ GB.scenes.gear = (function () {
   }
   function buy(id) {
     var ui = GB.ui, G = BD.GEAR[id], s = S(), d = GB.guide.due();
+    var ms = C.matShort ? C.matShort(id) : []; if (ms.length) { ui.toast(ms.map(function (m) { return GB.data.ING[m.id].name + " " + (m.need - m.have) + "개"; }).join(", ") + "가 더 있어야 해요"); return; }      // 0.9.4 재료도 드는 장비
     if (s.cash < G.cost) {
       if (G.out) { ui.balloon({ title: G.name + " " + ui.won(G.cost), content: ui.el("div", { class: "who-top" }, [look(id), ui.el("div", {}, [ui.text(G.text), ui.text("돈이 " + ui.won(G.cost - s.cash) + " 모자라요.")])]), onClose: GB.spr.trim }); return; }      // 옷은 돈이 모자라도 입은 모습을 볼 수 있어요
       ui.toast("돈이 " + ui.won(G.cost - s.cash) + " 모자라요"); return;
     }
     var after = s.cash - G.cost, box = ui.balloon({ title: G.name + " " + ui.won(G.cost), content: ui.el("div", { class: "b-col" }, [
-      ui.el("div", { class: "who-top" }, [G.out ? look(id) : GB.bart.icon(id, 60), ui.text(G.text)]), after < d.need ? ui.text("사고 나면 " + GB.ch.dt(d.day) + "까지 " + GB.ui.josa(ui.won(d.need - after), "을/를") + " 더 모아야 해요.") : null, ui.text(G.out ? "누가 입을까요?" : "누가 쓸까요?"),
+      ui.el("div", { class: "who-top" }, [G.out ? look(id) : GB.bart.icon(id, 60), ui.text(G.text)]), G.mat ? ui.text("재료 " + C.matText(id) + "도 같이 들어요.") : null, after < d.need ? ui.text("사고 나면 " + GB.ch.dt(d.day) + "까지 " + GB.ui.josa(ui.won(d.need - after), "을/를") + " 더 모아야 해요.") : null, ui.text(G.out ? "누가 입을까요?" : "누가 쓸까요?"),
       ui.row(people().map(function (k) { return ui.button(BD.HERO[k].name, function () { box.close(); C.wear(C.buyGear(id), k); who = k; GB.sfx.play("buy"); ui.toast(ui.josa(BD.HERO[k].name, "이/가") + " " + ui.josa(G.name, "을/를") + " 갖췄어요!"); redraw(); }, "small primary"); }))]), buttons: [{ label: "안 사기" }], onClose: G.out ? GB.spr.trim : null });
   }
   function setTab(v) { if (tab === v) return; tab = v; GB.sfx.play("tap"); redraw(); }
@@ -92,11 +93,11 @@ GB.scenes.gear = (function () {
         box.push(ui.el("div", { class: "list" }, mine.map(mineRow)));
       }
       sec("살 수 있는 " + word);
-      var ids = Object.keys(BD.GEAR).filter(function (id) { return BD.GEAR[id].slot === tab; });
+      var ids = Object.keys(BD.GEAR).filter(function (id) { return BD.GEAR[id].slot === tab && (BD.GEAR[id].ch || 1) <= GB.ch.n(); });      // 0.9.4 ch 2 장비는 2장부터
       (tab === "w" ? ["근접", "총"] : tab === "a" ? ["", "옷"] : [""]).forEach(function (kd) {
         if (kd) box.push(ui.el("div", { class: "g-sub" }, [ui.el("i", { class: "g-tag" + (kd === "총" ? " gun" : ""), text: kd === "총" ? "총과 활" : kd }), ui.el("span", { text: kd === "옷" ? "입으면 원정에서 모습이 달라져요" : kd === "총" ? "멀리서 쏴요. 활과 유탄포는 바위를 넘겨 쏴요" : "바로 옆이나 2칸 앞까지 닿아요" })]));
         box.push(ui.el("div", { class: "list" }, ids.filter(function (id) { return tab === "w" ? !!BD.GEAR[id].gun === (kd === "총") : kind(id) === kd; }).map(function (id) {
-          var G = BD.GEAR[id], n = s.gear.filter(function (q) { return q.id === id; }).length, r = row(id, G.name + (n ? " (" + n + "개 있음)" : ""), G.text, function () { buy(id); }, ui.won(G.cost), id === ad.id ? "추천" : ""); if (id === ad.id) r.classList.add("hl"); if (s.cash < G.cost) r.classList.add("poor"); return r;
+          var G = BD.GEAR[id], n = s.gear.filter(function (q) { return q.id === id; }).length, r = row(id, G.name + (n ? " (" + n + "개 있음)" : ""), G.text + (G.mat ? " · 재료 " + C.matText(id) : ""), function () { buy(id); }, ui.won(G.cost), id === ad.id ? "추천" : (G.ch === 2 ? "새것" : "")); if (id === ad.id) r.classList.add("hl"); if (s.cash < G.cost || G.mat && C.matShort(id).length) r.classList.add("poor"); return r;
         })));
       });
       if (tab === "x") { var RB = GB.state.RULES, now = GB.state.bagSize(), cost = GB.state.bagCost(); sec("원정 가방"); box.push(ui.el("div", { class: "list" }, [ui.el("div", { class: "list-item" + (cost && s.cash < cost ? " poor" : "") }, [ui.el("span", { class: "gi empty", text: "🎒" }), ui.el("span", { class: "grow" }, [ui.el("b", { text: cost ? "가방 넓히기" : "가방이 제일 커요" }), ui.el("div", { text: cost ? now + "칸 → " + (now + RB.bagPlus) + "칸 (" + RB.bagMax + "칸까지)" : now + "칸" })]), cost ? ui.button(ui.won(cost), function () { var c = GB.state.bagCost(); if (!c) return; if (s.cash < c) { ui.toast("돈이 모자라요"); return; } GB.state.addCash(-c); s.today.facility += c; s.bag = (s.bag || 0) + RB.bagPlus; GB.state.save(); GB.sfx.play("buy"); ui.toast("가방이 " + GB.state.bagSize() + "칸이 됐어요!"); redraw(); }, "small") : null].filter(Boolean))])); }      // 2칸씩 24칸까지 (0.8.53, 사용자 12-26)

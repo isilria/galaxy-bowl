@@ -92,14 +92,15 @@ GB.trip = (function () {
   // ── 전투 연습 (설정·준비 화면) ──
   function practice(back) {
     if (GB.currentName === "battle2") { ui.toast("지금은 원정 중이에요"); return; }
-    var l = ["owner", "nari"].concat(["rock", "ciel"].filter(function (k) { return S().staff[k].hired; })).slice(0, 3);
+    var l = ["owner", "nari"].concat(["rock", "ciel", "haerang", "wingka"].filter(function (k) { return S().staff[k].hired; })).slice(0, 3);
     GB.go("battle2", { practice: true, nx: NX.on, back: back, map: "pipes1", name: "연습", week: P.power(GB.state.week(), levels(l)), seed: 0, party: l.map(function (k) { return { key: k, rec: H.rec(k) }; }), items: [{ id: "item_honey_potion", star: 2 }] });
   }
 
   // ── 준비 화면 ──
   var pick = { nari: true }, at = "pipes", carry = {}, pv = {}, scene;
   function mate(k) { return k === "owner" || pick[k]; }
-  function party() { return ["owner"].concat(["nari", "rock", "ciel"].filter(mate)); }
+  function party() { return ["owner"].concat(MATES.filter(mate)); }
+  var MATES = ["nari", "rock", "ciel", "haerang", "wingka"];      // 0.9.4 해랑·윙카
   function chip(e) { return E("span", { class: "tr-e", style: "background:" + X.EL[e].dark }, [FX.chip(e, 18), E("b", { text: X.EL[e].name })]); }
   function itemRows() {
     var ids = Object.keys(BD.ITEM).filter(function (id) { return GB.state.itemCount(id) > 0; }), n = ids.reduce(function (a, id) { return a + (carry[id] || 0); }, 0), size = GB.state.bagSize(); if (!ids.length) return [];
@@ -109,7 +110,7 @@ GB.trip = (function () {
     }))];
   }
   // 무기 바꾸기 (사는 곳은 장비 공방)
-  var BASE = { owner: "바로 옆 1칸 · 뒤에서 베면 재료 ★★★", nari: "바로 옆 1칸 · 뒤에서 베면 재료 ★★★", rock: "바로 옆 1칸 · 묵직한 한 방", ciel: (NX.on ? NX.HERO.ciel.rng : 2) + "칸 총 · 빗나가면 나무가 얼어요" };
+  var BASE = { owner: "바로 옆 1칸 · 뒤에서 베면 재료 ★★★", nari: "바로 옆 1칸 · 뒤에서 베면 재료 ★★★", rock: "바로 옆 1칸 · 묵직한 한 방", haerang: "바로 옆 1칸 · 뒤에서 베면 재료 ★★★", wingka: "바로 옆 1칸 · 뒤에서 베면 재료 ★★★", ciel: (NX.on ? NX.HERO.ciel.rng : 2) + "칸 총 · 빗나가면 나무가 얼어요" };
   function gname(q) { return BD.GEAR[q.id].name + (q.lv ? " +" + q.lv : ""); }
   function armRows() {
     return [E("div", { class: "sec", text: "무기 (눌러서 바꾸기)" }), E("div", { class: "list" }, party().map(function (k) {
@@ -135,12 +136,12 @@ GB.trip = (function () {
     if (first && at === "pipes") nodes.push(E("div", { class: "boss-note" }, [E("div", { class: "who", text: "지점장" }), E("div", { text: (Object.keys(s.roomStars).length ? "원정이 넓은 맵 하나로 바뀌었어요. 처음 한 번은 약한 몬스터만 있는 길로 갈게요." : "첫 원정이라 약한 몬스터만 있는 길로 갈게요.") + " 하나씩 알려 드릴게요." })]));
     if (NX.on && !first && !(s.tips.coach || {}).zone) nodes.push(E("div", { class: "boss-note" }, [E("div", { class: "who", text: "지점장" }), E("div", { text: "싸우는 법이 바뀌었어요. 한 칸에 행동력 0.5만 들고, 몬스터가 보는 칸도 지나갈 수 있어요. 적을 누르면 명중 확률이 나오고, 한 번 더 누르면 공격해요. 행동력을 늘리는 신발은 장비 공방에 있어요." })]));
     nodes.push(E("div", { class: "sec", text: "같이 갈 사람 (지점장 + 2명까지)" }));
-    nodes.push(E("div", { class: "party-grid tr-p" }, ["owner", "nari", "rock", "ciel"].map(function (k) {
+    nodes.push(E("div", { class: "party-grid tr-p" }, ["owner"].concat(MATES).map(function (k) {
       var h = X.HERO[k], no = H.canJoin(k), st = R.heroStats(k, H.rec(k), NX.on); if (no && k !== "nari" && k !== "owner" && !s.staff[k].hired) return null;
       var c = E("button", { type: "button", class: "party-card" + (mate(k) ? " on" : "") + (no ? " off" : "") }, [E("b", { class: "tr-n" }, [FX.chip(h.elm, 20), document.createTextNode(h.name + " Lv" + s.party[k].lv)]), no ? E("span", { text: no }) : E("span", { class: "tr-s" }, [["체력", st.max], ["공격", st.atk], ["마력", st.mag]].concat(k === "owner" || s.staff[k].hired ? [["피로", GB.crew.cond(k).fat]] : []).map(function (q) { return E("i", {}, [E("u", { text: q[0] }), E("b", { text: String(q[1]) })]); })), no || k === "owner" || s.staff[k].hired ? null : E("span", { text: "저녁 한 그릇 대접" })].filter(Boolean));
       c.addEventListener("click", function () {
         if (k === "owner" || no) { ui.toast(no || "지점장은 꼭 가요"); return; }
-        if (!pick[k] && ["nari", "rock", "ciel"].filter(function (x) { return pick[x]; }).length >= 2) { ui.toast("동료는 두 명까지예요"); return; } pick[k] = !pick[k]; GB.sfx.play("tap"); repaint();
+        if (!pick[k] && MATES.filter(function (x) { return pick[x]; }).length >= 2) { ui.toast("동료는 두 명까지예요"); return; } pick[k] = !pick[k]; GB.sfx.play("tap"); repaint();
       }); return c;
     }).filter(Boolean)));
     nodes = nodes.concat(armRows());
@@ -194,7 +195,7 @@ GB.trip = (function () {
     title: "", free: true, assetGroup: "hunt", _at: function (v) { if (v) at = v; return at; },
     enter: function () {
       var s = S(), e = s.exp; if (e && e.v !== 2) e = fixOld(e);
-      if (e) s.phase = "원정"; else { if (P.AREA[at].day > s.day) at = "pipes"; Object.keys(carry).forEach(function (id) { carry[id] = Math.min(carry[id], GB.state.itemCount(id)); }); ["nari", "rock", "ciel"].forEach(function (k) { if (H.canJoin(k)) pick[k] = false; }); }
+      if (e) s.phase = "원정"; else { if (P.AREA[at].day > s.day) at = "pipes"; Object.keys(carry).forEach(function (id) { carry[id] = Math.min(carry[id], GB.state.itemCount(id)); }); MATES.forEach(function (k) { if (H.canJoin(k)) pick[k] = false; }); }
       this.panel(); if (e && e.res) show();
     },
     panel: function () { if (S().exp) back(); else prep(); },

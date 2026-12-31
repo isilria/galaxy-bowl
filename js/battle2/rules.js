@@ -56,13 +56,13 @@ GB.rules2 = (function () {
     var h = B.HERO[k], st = heroStats(k, rec, nx), G = st.gear, wp = G.weapon || (nx && NX.HERO[k] ? Object.assign({}, h, NX.HERO[k]) : h);
     return Object.assign(base({ uid: k, key: k, side: 0, id: h.id, name: h.name, race: h.race, lv: rec.lv || 1, hp: Math.min(st.max, hp == null ? st.max : hp), max: st.max, atk: st.atk, def: st.def, mag: st.mag, res: st.res, luk: st.luk, spd: st.spd, mv: st.mv, elm: h.elm, kind: wp.kind || h.kind, re: wp.re || null, kiMax: st.kiMax, ki: 1, wise: st.magics.indexOf("m2") >= 0 ? RULE.wise : 1, magics: st.magics.filter(function (m) { return m !== "m2"; }),
                   wpn: rec.gear && rec.gear.w && G.weapon ? rec.gear.w.id : null, out: rec.gear && rec.gear.a ? GB.wear.outOf(rec.gear.a.id) : null, w: wp.w, min: wp.min || 0, over1: !!wp.over, crack: !!wp.crack, hits: wp.hits || 1, part: wp.part || 1, scar: wp.scar || null, multi: wp.multi || null, lob: !!wp.lob, tame: !!wp.tame, parry: wp.parry || 0, acc: wp.acc || 0, stab: wp.stab || 0, drain: wp.drain || 0, close: !!wp.close, din: wp.din || 0,
-                  rng: wp.rng, shape: wp.shape || "man", el: wp.el, gun: !!wp.gun, critUp: G.crit, elUp: G.up, chill: G.chill, pick: G.pick, cover1: G.cover1, apMax: st.apMax, skills: st.skills, improv: h.race === "terran" }), nx ? { wap: G.weapon && G.weapon.ap || 2, hike: G.hike || 0, swim: G.swim || 0, sneak: G.sneak || 0, shoe: rec.gear && rec.gear.s ? rec.gear.s.id : null } : {});
+                  rng: wp.rng, shape: wp.shape || "man", el: wp.el, gun: !!wp.gun, critUp: G.crit, elUp: G.up, chill: G.chill, pick: G.pick, cover1: G.cover1, apMax: st.apMax, skills: st.skills, improv: h.race === "terran" }), nx ? { wap: G.weapon && G.weapon.ap || 2, hike: G.hike || (h.race === "vespa" ? 1 : 0), swim: G.swim || (h.race === "maren" ? 1 : 0), sneak: G.sneak || 0, shoe: rec.gear && rec.gear.s ? rec.gear.s.id : null } : {});
   }
   // T(S.tune): 본편 원정에서만 쓰는 조절값 { hp, atk 배수, def, res 더하기, one 한 마리에 재료 하나, node { T, B, P } 한 그루에 달린 수(최대), calm 소란 여유 }. 시험판은 비어 있어요
   function monster(kind, i, week, elite, T, nx) {
     T = T || {}; var m = B.MON[kind], a = (T.atk || 1) * m.atk * B.WEEK_ATK[Math.max(0, Math.min(3, week - 1))] * (elite ? 1.5 : 1), hp = Math.round((T.hp || 1) * m.hp * B.WEEK_HP[Math.max(0, Math.min(3, week - 1))] * (elite ? 1.5 : 1));
     return base({ uid: "m" + i, key: kind, side: 1, id: m.id, name: (elite ? "강한 " : "") + m.name, hp: hp, max: hp, atk: a, def: m.def + (T.def || 0), mag: m.mg ? a : m.mag, res: m.res + (T.res || 0), luk: m.luk, spd: m.spd, mv: m.mv + (nx && NX.MV[kind] || 0), elm: m.elm, mg: !!m.mg, kind: "blunt",
-                  rng: m.rng, shape: m.shape, el: m.elm, gun: m.rng > 1, elite: !!elite, fy: 1 });
+                  rng: m.rng, shape: m.shape, el: m.elm, gun: m.rng > 1, elite: !!elite, fy: 1, hike: !!m.hike });
   }
 
   // 무리 넷: 가까운 1은 쉽고, 먼 4는 다음 주차만큼 세요
@@ -112,11 +112,11 @@ GB.rules2 = (function () {
   // ── 땅 ───────────────────────────
   function ht(S, p) { return S.h[key(p.x, p.y)] || 0; }
   function ter(S, p) { var k = key(p.x, p.y); return S.ice[k] ? "ice" : S.burn[k] ? "burn" : S.ter[k] || null; }      // 지금 모습 (언 물, 불붙은 풀숲)
-  var SWIM = { crab: 1, toad: 1, jelly: 1, fish: 1, seal: 1, whale: 1 };          // 물에서 안 느려지는 몬스터
+  var SWIM = { crab: 1, toad: 1, jelly: 1, fish: 1, seal: 1, whale: 1, octo: 1, clam: 1, urchin: 1 };          // 물에서 안 느려지는 몬스터
   function stepCost(S, a, b, u) {           // 옆 칸으로 한 걸음 값 (못 가면 Infinity)
     var dh = ht(S, b) - ht(S, a), t = ter(S, b);
     if (Math.abs(dh) >= 2 || t === "deep") return Infinity;
-    return 1 + (dh > 0 && !(u && u.hike) ? 1 : 0) + (t === "water" && !(u && (u.side && SWIM[u.key] || u.swim)) ? 1 : 0);
+    return 1 + (dh > 0 && !(u && u.hike) ? 1 : 0) + (t === "water" && !(u && (u.side && SWIM[u.key] || u.swim)) ? 1 : 0) + (S.goo && S.goo[key(b.x, b.y)] && !(u && u.side) ? 1 : 0);      // 꿀 웅덩이(0.9.4 꿀단지 개미)
   }
   // ── 무리: 4칸 안(풀숲이면 2칸)에 들어가거나 치면 그 무리가 모두 알아채요 ──
   function sightOf(S, p) { return ter(S, p) === "grass" ? RULE.sightGrass : RULE.sight; }
@@ -403,6 +403,7 @@ GB.rules2 = (function () {
     var up = !spec.weapon && a.elUp && (a.elUp[spec.el] || a.elUp[spec.kind]); if (up) m *= 1 + up; if (spell) m *= a.wise || 1;
     if (spec.weapon && a.gun && D === 1 && !a.side && !a.close) m *= 0.7;                 // 총은 바로 옆에서 약해요
     if (a.buff > 0) m *= 1.2;
+    if (a.side && B.MON[a.key] && B.MON[a.key].high && dh > 0) m *= B.MON[a.key].high;      // 결정 산양: 낮은 데 선 사람을 들이받으면 (0.9.4)
     if (a.pot.atkT > 0) m *= 1 + a.pot.atk;
     var af = B.aff(spec.el, t.elm); if (a.side) af = 1 + (af - 1) * RULE.foeAff; m *= af;                                   // 상성
     var shell = t.side && !spec.crack && B.MON[t.key].shell && dir !== "back";
@@ -459,6 +460,8 @@ GB.rules2 = (function () {
       if (t.sleep && t.hp > 0) { t.sleep = 0; e.woke = true; }
       e.kind = kind; e.dmg = dmg; e.hp = t.hp; e.weak = c.weak;
       ev.push(e);
+      if (t.side && B.MON[t.key].goo && real > 0) goo(S, t, ev);                                  // 꿀단지 개미 (0.9.4)
+      if (t.side && B.MON[t.key].thorn && !a.side && !spec.magic && dist(a, t) <= 1 && real > 0 && a.hp > 0) { ev.push({ t: "text", uid: a.uid, text: "따끔!", c: "#bfeaff" }); hurt(S, a, Math.max(1, Math.round(real * B.MON[t.key].thorn)), "thorn", ev); }      // 서리 성게
       if (spec.drain && a.hp < a.max) { var dn = Math.min(a.max - a.hp, Math.round(real * spec.drain)); if (dn > 0) { a.hp += dn; ev.push({ t: "heal", u: a.uid, n: dn, hp: a.hp }); } }
       if (spec.slow && spec.magic && kind !== "graze" && t.hp > 0) { chill(t, spec.slow); ev.push({ t: "text", uid: t.uid, text: spec.slow > 5 ? "꼼짝 못 해요!" : "걸음 −" + spec.slow, c: B.EL[spec.el].lite }); }
       if (t.hp <= 0) down(S, a, t, { el: opt.el || spec.el, kind: spec.kind, dir: c.dir, crit: isCrit }, ev);
@@ -751,6 +754,25 @@ GB.rules2 = (function () {
   function quirk(m, u) { var s = m.uid + u.uid, h = 7; for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 997; return h / 997 * 1.4; }
   function monSpec(m) { return weaponSpec(m); }
   function sporeNext(m) { return (m.key === "shroom" || !!(B.MON[m.key] || {}).spore) && (m.clock + 1) % 3 === 2; }
+  // 꿀단지 개미가 맞으면 자기 칸과 둘레 네 칸이 3차례 끈적해요 (0.9.4)
+  function goo(S, t, ev) {
+    S.goo = S.goo || {}; var cs = [{ x: t.x, y: t.y }].concat(DIRS.map(function (d) { return { x: t.x + d[0], y: t.y + d[1] }; })).filter(function (c) { return inside(c.x, c.y) && !S.cover[key(c.x, c.y)] && ter(S, c) !== "deep"; });
+    cs.forEach(function (c) { S.goo[key(c.x, c.y)] = 3; }); ev.push({ t: "goo", cells: cs, u: t.uid });
+  }
+  // 모래 두더지: 두 차례에 한 번 땅속으로 숨어 누군가의 바로 옆에서 튀어나와 쳐요 (0.9.4)
+  function planDig(S, m, foes, out) {
+    var spec = monSpec(m), best = null;
+    foes.forEach(function (u) {
+      DIRS.forEach(function (d) {
+        var c = { x: u.x + d[0], y: u.y + d[1] }, k = key(c.x, c.y);
+        if (!inside(c.x, c.y) || S.cover[k] || ter(S, c) === "deep" || at(S, c.x, c.y) || dist(m, c) > 8) return;
+        var cc = calc(S, m, u, c, spec), sc = cc.ev + (cc.ev >= u.hp ? 8 : 0) + quirk(m, u) + (cc.dir === "back" ? 1 : 0);
+        if (!best || sc > best.sc + 1e-9) best = { sc: sc, c: c, u: u, cc: cc };
+      });
+    });
+    if (!best) return null;
+    out.to = best.c; out.path = []; out.dig = true; out.act = "atk"; out.target = best.u.uid; out.dir = best.cc.dir; out.calc = best.cc; return out;
+  }
   function plan(S, m) {
     var foes = alive(S, 0);
     if (m.taunt) { var tt = get(S, m.taunt); if (tt && tt.hp > 0) foes = [tt]; }
@@ -763,6 +785,7 @@ GB.rules2 = (function () {
     if (m.bait) return planTo(r, field(S, [m.bait], m), out, "bait");
     if (B.MON[m.key].shy && m.clock >= 1) return planFlee(S, m, r, foes, out);
     if (B.MON[m.key].roll) return planCurl(S, m, r, foes, out);
+    if (B.MON[m.key].burrow && m.clock % 2 === 1) { var dg = planDig(S, m, foes, out); if (dg) return dg; }
     var spec = monSpec(m), best = null, spore = sporeNext(m);
     Object.keys(r).forEach(function (k) {
       if (r[k].noStop && r[k].d) return;
@@ -872,7 +895,7 @@ GB.rules2 = (function () {
 
   function steam(S, m, t) {            // 두꺼비가 때리면 앞쪽 3칸이 증기로 덮여요
     faceTo(m, t); var cells = lineCells(S, m, m.fx, m.fy, 3);
-    cells.forEach(function (c) { S.fog[key(c.x, c.y)] = 2; });
+    cells.forEach(function (c) { S.fog[key(c.x, c.y)] = 2; if (B.MON[m.key] && B.MON[m.key].ink) (S.ink = S.ink || {})[key(c.x, c.y)] = 1; else if (S.ink) delete S.ink[key(c.x, c.y)]; });
     return cells;
   }
   function monsterAct(S, m, ev) {
@@ -882,6 +905,7 @@ GB.rules2 = (function () {
     m.clock++; m.bait = null;
     if (p.act === "dizzy") { m.dizzy = 0; ev.push({ t: "text", uid: m.uid, text: "빙글빙글…", c: "#ffe08a" }); return; }
     if (p.rolling) { m.fx = p.rdir[0]; m.fy = p.rdir[1]; m.roll = null; ev.push({ t: "face", u: m.uid, fx: m.fx, fy: m.fy }, { t: "text", uid: m.uid, text: "데굴데굴!", c: "#ffb86b" }); }
+    if (p.dig) { m.x = p.to.x; m.y = p.to.y; faceTo(m, get(S, p.target)); ev.push({ t: "dig", u: m.uid, x: m.x, y: m.y, fx: m.fx, fy: m.fy }); }
     // 걸어가기 (경계하던 사람이 보면 쏴요)
     if (p.path.length) {
       var e = { t: "move", u: m.uid, path: [], fx: m.fx, fy: m.fy }; ev.push(e);
@@ -915,7 +939,7 @@ GB.rules2 = (function () {
     } else if (p.act === "atk" && t && t.hp > 0) {
       var ms = monSpec(m); if (p.rolling) ms.mult = B.MON[m.key].rollMult;
       strike(S, m, t, ms, ev);
-      if (B.MON[m.key].fog && m.hp > 0) ev.push({ t: "fog", u: m.uid, cells: steam(S, m, t) });
+      if (B.MON[m.key].fog && m.hp > 0) ev.push({ t: "fog", u: m.uid, cells: steam(S, m, t), ink: !!B.MON[m.key].ink });
     } else {
       var near = alive(S, 0).sort(function (a, b) { return dist(a, m) - dist(b, m); })[0];
       if (near) { faceTo(m, near); ev.push({ t: "face", u: m.uid, fx: m.fx, fy: m.fy }); }
@@ -948,7 +972,8 @@ GB.rules2 = (function () {
     alive(S, 1).forEach(function (m) { m.taunt = null; if (m.slowT > 0) m.slowT--; });
     alive(S, 0).forEach(function (u) { u.dim = 0; if (u.pot.defT > 0) u.pot.defT--; });
     Object.keys(S.cover).forEach(function (k) { var c = S.cover[k]; if (c.turns && --c.turns <= 0) { delete S.cover[k]; ev.push({ t: "unwall", k: k }); } });
-    Object.keys(S.fog).forEach(function (k) { if (--S.fog[k] <= 0) delete S.fog[k]; });
+    Object.keys(S.fog).forEach(function (k) { if (--S.fog[k] <= 0) { delete S.fog[k]; if (S.ink) delete S.ink[k]; } });
+    if (S.goo) Object.keys(S.goo).forEach(function (k) { if (--S.goo[k] <= 0) delete S.goo[k]; });
     if (!S.over) { burnStep(S, ev); erupt(S, ev); check(S, ev); iceStep(S, ev); arrive(S, ev); notice(S, ev); }
     if (!S.over) { S.turn++; S.ending = true; noisy(S, RULE.noise.turn, ev); S.ending = false; startParty(S); ev.push({ t: "phase", side: 0, turn: S.turn, calm: calm }); }
     return ev;

@@ -39,13 +39,14 @@ GB.regUI = (function () {
   }
   function askBox(k, done) { ui.balloon({ cls: "reg-box", title: "단골 부탁: " + R.dish(k).name, closable: false, content: E("div", { class: "b-scroll" }, [askBody(k)]), buttons: [{ label: "부탁 들어줄게요", cls: "wood go", onClick: done }] }); }
   function learnBox(k, done) {
-    var q = X[k], d = R.dish(k), cook = Object.keys(D.STAFF).filter(function (n) { return D.STAFF[n].race === q.race && D.STAFF[n].role === "요리사"; })[0], has = GB.state.hasCook(q.race), free = R.of(k).free;
+    var q = X[k], d = R.dish(k), cr = d.unlock.cook || null, cook = cr && Object.keys(D.STAFF).filter(function (n) { return D.STAFF[n].race === cr && D.STAFF[n].role === "요리사"; })[0], has = !cr || GB.state.hasCook(cr), free = R.of(k).free;      // 0.9.4: 누가 만드는지는 요리의 unlock.cook 으로 (피코·미라 요리는 누구나)
     GB.sfx.play("learn");
     ui.balloon({ cls: "reg-box", title: free ? ui.josa(q.name, "과/와") + " 더 친해졌어요!" : "특별 요리를 배웠어요!", closable: false, content: E("div", { class: "b-scroll" }, [E("div", { class: "reg-ask" }, [pic(d), E("div", { class: "grow" }, [
       E("div", { class: "reg-name", text: d.name }),
       E("div", { class: "facts" }, [E("span", {}, ["값 ", E("b", { text: ui.won(GB.state.price({ dish: d.id, rate: S().prices[d.id] || 1 })) })]), E("span", {}, ["좋아하는 손님 ", E("b", { text: D.RACES[q.race].name })])]),
-      E("div", { class: "place-text", text: free ? "고향에서 만들던 방법을 적어 줬어요. 메뉴에는 그대로 있어요." : has ? "내일부터 메뉴에 올라가요. " + ui.josa(D.STAFF[cook].name, "이/가") + " 만들 수 있어요." : D.RACES[q.race].name + " 요리사를 고용하면 메뉴에 올라가요." }),
-      E("div", { class: "place-text", text: "이제 " + ui.josa(q.name, "이/가") + " 올 때 " + D.RACES[q.race].name + " 친구도 데려와요." })])])]), buttons: [{ label: "좋아요", cls: "wood go", onClick: done }] });
+      E("div", { class: "place-text", text: free ? "고향에서 만들던 방법을 적어 줬어요. 메뉴에는 그대로 있어요." : has ? "내일부터 메뉴에 올라가요." + (cook ? " " + ui.josa(D.STAFF[cook].name, "이/가") + " 만들 수 있어요." : "") : D.RACES[cr].name + " 요리사를 고용하면 메뉴에 올라가요." }),
+      E("div", { class: "place-text", text: "이제 " + ui.josa(q.name, "이/가") + " 올 때 " + D.RACES[q.race].name + " 친구도 데려와요." }),
+      q.perk ? E("div", { class: "place-text", text: q.perk }) : null])])]), buttons: [{ label: "좋아요", cls: "wood go", onClick: done }] });
   }
 
   // ── 단골 수첩 ──

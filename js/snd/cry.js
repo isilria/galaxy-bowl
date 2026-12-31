@@ -26,9 +26,11 @@ GB.sndCry = (function () {
     if (!GB.sndReal.get("assets/snd/cry.mp3", use, function (e) { state = "못 받음 " + (e && (e.name || e.message) || ""); })) state = "아직";
   }
   document.addEventListener("click", function () { if (want && state === "아직") setTimeout(load, 300); }, true);      // 전투 중에 소리를 켜면 그때 받아요
+  // 목소리가 따로 없는 2장·0.9.4 몹은 닮은 몹의 소리를 빌려요 (우리가 고름)
+  var ALIAS = { jelly: "toad", fish: "crab", seal: "dillo", whale: "dillo", bee: "pepper", vine: "shroom", beetle: "crab", queen: "pepper", octo: "toad", haerang: "ciel", wingka: "nari", quail: "rabbit", clam: "snail", mole: "rat", goat: "dillo", urchin: "crab", ant: "pepper" };
   function has(who, what) { return !!pcm && !!N["cry_" + who + "_" + what]; }
   return {
     load: load, use: use, has: has, state: function () { return state; }, names: function () { return Object.keys(MAP); },
-    play: function (who, what, gain) { if (!has(who, what)) return false; GB.sfx.play("cry_" + who + "_" + what, gain); return true; },
+    play: function (who, what, gain) { if (!has(who, what) && ALIAS[who]) who = ALIAS[who]; if (!has(who, what)) return false; GB.sfx.play("cry_" + who + "_" + what, gain); return true; },
   };
 })();

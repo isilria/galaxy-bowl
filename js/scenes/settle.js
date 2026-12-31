@@ -268,7 +268,7 @@ GB.scenes.settle = (function () {
       var revs = s.today.reviews.slice(-3).reverse().map(function (r) {
         return ui.el("div", { class: "list-item col" }, [ui.el("div", { class: "small-text", text: (r.who ? "단골 " + r.who : D.RACES[r.race].name + " 손님") + " · " + (r.dish || "") + (r.angry ? " · 화나서 감" : "") }), ui.el("div", { text: "\"" + r.text + "\"" })]);
       });
-      var done = view.i >= rep.length - 1, judged = (GB.ch.n() === 2 ? GB.chap.over() : sum.last) && !s.chap, ready2 = !judged && !s.ch2told && GB.ch.canGo();      // 28일 뒤에 1장 빚을 다 갚은 날: 도크에게 가서 2장으로
+      if (GB.chap.late) GB.chap.late(); var done = view.i >= rep.length - 1, judged = (GB.ch.n() === 2 ? GB.chap.over() : sum.last) && !s.chap || GB.chap.lateShow && GB.chap.lateShow(), ready2 = !judged && !s.ch2told && GB.ch.canGo();      // 28일 뒤에 1장 빚을 다 갚은 날: 도크에게 가서 2장으로
       ui.setPanel([
         ui.title(GB.ch.dt() + " 장부"),
         ui.segmented([{ label: "오늘", value: "day" }, { label: "이번 주", value: "week" }, { label: GB.ch.n() + "장 전체", value: "all" }], tab, function (v) { tab = v; scene.panel(); }),

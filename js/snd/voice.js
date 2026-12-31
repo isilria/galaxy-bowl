@@ -19,7 +19,9 @@ GB.voice = (function () {
     bandi:  { name: "반디",   f0: 400, rate: 13,   span: 7, tract: 1.22, breath: 0.12, rough: 0,    slur: 0.015, gap: 0.24, glass: 0.24, sway: 0.012 },      // 반짝반짝 빠르게
     terran: { name: "테란 손님",   f0: 240, rate: 10.5, span: 5, tract: 1.08, breath: 0.12, rough: 0.05, slur: 0.022, gap: 0.12, glass: 0,    sway: 0.010 },
     krag:   { name: "크라그 손님", f0: 120, rate: 7.5,  span: 4, tract: 0.88, breath: 0.12, rough: 0.48, slur: 0.028, gap: 0.12, glass: 0,    sway: 0.006 },
-    lumina: { name: "루미나 손님", f0: 370, rate: 9.5,  span: 7, tract: 1.22, breath: 0.24, rough: 0,    slur: 0.026, gap: 0.08, glass: 0.18, sway: 0.020 }
+    lumina: { name: "루미나 손님", f0: 370, rate: 9.5,  span: 7, tract: 1.22, breath: 0.24, rough: 0,    slur: 0.026, gap: 0.08, glass: 0.18, sway: 0.020 },
+    maren:  { name: "마렌 손님",   f0: 285, rate: 8.5,  span: 6, tract: 1.12, breath: 0.22, rough: 0,    slur: 0.034, gap: 0.06, glass: 0.06, sway: 0.032 },      // 0.9.4 물속처럼 출렁
+    vespa:  { name: "베스파 손님", f0: 330, rate: 12.5, span: 5, tract: 1.18, breath: 0.10, rough: 0.18, slur: 0.014, gap: 0.18, glass: 0,    sway: 0.008 }       // 0.9.4 붕붕 빠르게
   };
   var MOOD = { happy: [1.6, 1.25, 1.04], surprised: [3.2, 1.5, 1.08], angry: [-0.8, 0.8, 1], normal: [0, 1, 1] };      // 높이(반음), 높낮이 폭, 빠르기
 

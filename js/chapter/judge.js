@@ -37,6 +37,16 @@ GB.chap = (function () {
     var s = S(); if (s.chap) return s.chap; var c = two() ? measure2() : measure(); if (c.fail) { c.stars = [0, 0, 0]; return c; }
     s.chap = c; if (!s.best || count(c) > s.best.n) s.best = { n: count(c), stars: c.stars.slice() }; GB.state.save(); return c;
   }
+  // 0.9.4 늦은 도장 (사용자 12-26 "계속 영업하다 별 셋 조건을 채우면 도크가 찾아와 빈칸에 도장"): 1장 28일 뒤 정산마다 빈칸을 다시 봐요
+  // 새로 채운 칸이 있으면 s.chap.stars 를 채우고 c.late = { day, idx } 를 적고 seen 을 꺼요. 정산 화면 버튼이 "도크에게 보여 주기"로 바뀌어요
+  function late() {
+    var s = S(), c = s.chap; if (!c || c.fail || c.ch === 2 || two() || s.settledDay !== s.day || s.day <= c.day) return null;
+    var m = measure(); m.stars[1] = Number(s.repaid >= R().debtTotal && s.cash >= cash(c));      // 예전 평가는 그때 기준(₵1,000)으로
+    var idx = [0, 1, 2].filter(function (i) { return m.stars[i] && !c.stars[i]; }); if (!idx.length) return null;
+    var had = c.stars.slice(); idx.forEach(function (i) { c.stars[i] = 1; }); c.late = { day: s.day, idx: idx, had: had }; c.repaid = m.repaid; c.cash = m.cash; c.rep = m.rep; c.seen = false;
+    if (!s.best || count(c) > s.best.n) s.best = { n: count(c), stars: c.stars.slice() }; GB.state.save(); return c.late;
+  }
+  function lateShow() { var s = S(), c = s.chap; return !!(c && c.late && !c.seen && !two()); }
   function seen() { var s = S(); if (s.chap && !s.chap.seen) { s.chap.seen = true; GB.state.save(); } }
 
   // 장부 '1장 전체'에 지금 어디까지 왔는지
@@ -59,5 +69,5 @@ GB.chap = (function () {
       return ui.el("div", { class: "list-item chap-goal" + (g.ok ? " ok" : "") }, [ui.el("i", { text: g.ok ? "★" : "☆" }), ui.el("span", { class: "grow", text: g.name }), ui.el("b", { text: g.text })]);
     }));
   }
-  return { GOAL: GOAL, GOAL2: GOAL2, two: two, short: short, cash: cash, names: names, judge: judge, seen: seen, over: over, count: count, stars: stars, repStar: repStar, low: low, goals: goals, box: box };
+  return { late: late, lateShow: lateShow, GOAL: GOAL, GOAL2: GOAL2, two: two, short: short, cash: cash, names: names, judge: judge, seen: seen, over: over, count: count, stars: stars, repStar: repStar, low: low, goals: goals, box: box };
 })();

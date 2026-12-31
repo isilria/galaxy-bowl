@@ -26,6 +26,8 @@ GB.bart = (function () {
     dodam: { like: "terran", skin: "#f6d3b0", hair: "#3d3350", body: "#fff6e6", trim: "#d9583f" },
     pebble:{ like: "rock", skin: "#c2a98e", hair: "#8f7760", body: "#5f8f8a", trim: "#ffe1a8" },
     bandi: { like: "ciel", skin: "#fff0f6", hair: "#ffc3e2", body: "#f3a35c", trim: "#fff2b0" },
+    haerang: { like: "terran", skin: "#d2f0ea", hair: "#1f5d70", body: "#2f4f7e", trim: "#fffaf2" },      // 0.9.4
+    wingka: { like: "terran", skin: "#ffe6c4", hair: "#c27a2a", body: "#ffd23f", trim: "#2f2a35" },
   };
   function hero(ctx, k, x, y, s, t, o) {
     var c = HERO[k] || HERO.owner, wpn = o.weapon; k = c.like || k;

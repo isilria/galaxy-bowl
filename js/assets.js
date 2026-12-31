@@ -68,7 +68,7 @@ GB.assets = (function () {
     var rec = { img: null, ok: false, tried: 0 };
     cache[id] = rec;
     var exts = GB.config.assetExt;
-    if (/^(scr|room|bg|face|chr|ck|dr|sk|free)_|_wine$|^gear_out_/.test(id)) exts = [".webp"].concat(exts.filter(function (e) { return e !== ".webp"; }));      // 배경·얼굴은 webp로 넣었으니 그것부터
+    if (/^(scr|room|bg|face|chr|ck|dr|sk|free)_|_wine$|^gear_out_|^gear_(shell_guard|frost_spine|honey_glove)$|^dish_(octo_stirfry|quail_skewer|clam_noodle|ember_potato|potato_candy|goat_icecream|roe_bowl|roe_risotto|drop_jelly|drop_gangjeong)$/.test(id)) exts = [".webp"].concat(exts.filter(function (e) { return e !== ".webp"; }));      // 배경·얼굴은 webp로 넣었으니 그것부터
     var alt = GB.xmas && GB.xmas.art(id);      // 크리스마스: 산타 모자를 쓴 얼굴 (없으면 원래 그림)
     (function next(i) {
       if (i >= exts.length) { if (alt) { alt = null; next(0); } else rec.bad = true; return; }      // 끝내 없음

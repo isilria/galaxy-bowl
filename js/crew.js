@@ -80,7 +80,10 @@ GB.crew = (function () {
   function gearOf(k) { var o = {}; (S().gear || []).forEach(function (g) { if (g.on === k) o[GB.bdata.GEAR[g.id].slot] = g; }); return o; }
   function weaponOf(k) { if (!GB.bdata.HERO[k]) return null; var g = gearOf(k).w; return g ? g.id : null; }
   function rec(k) { return Object.assign({}, S().party[k], { gear: gearOf(k) }); }           // 전투 계산에 넘기는 사람 기록
-  function buyGear(id) { var s = S(), G = GB.bdata.GEAR[id], u = s.gear.reduce(function (a, g) { return Math.max(a, g.u); }, 0) + 1; GB.state.addCash(-G.cost); s.today.gear += G.cost; var g = { u: u, id: id, lv: 0, on: null }; s.gear.push(g); s.did.gear = true; GB.state.save(); return g; }
+  function buyGear(id) { var s = S(), G = GB.bdata.GEAR[id], u = s.gear.reduce(function (a, g) { return Math.max(a, g.u); }, 0) + 1; GB.state.addCash(-G.cost); s.today.gear += G.cost; if (G.mat) Object.keys(G.mat).forEach(function (m) { s.stock[m] = Math.max(0, (s.stock[m] || 0) - G.mat[m]); }); var g = { u: u, id: id, lv: 0, on: null }; s.gear.push(g); s.did.gear = true; GB.state.save(); return g; }
+  // 0.9.4: 돈과 함께 재료도 드는 장비(G.mat). 모자란 재료 [{id, need, have}]
+  function matShort(id) { var s = S(), G = GB.bdata.GEAR[id]; return G && G.mat ? Object.keys(G.mat).filter(function (m) { return (s.stock[m] || 0) < G.mat[m]; }).map(function (m) { return { id: m, need: G.mat[m], have: s.stock[m] || 0 }; }) : []; }
+  function matText(id) { var G = GB.bdata.GEAR[id]; return G && G.mat ? Object.keys(G.mat).map(function (m) { return GB.data.ING[m].name + " " + G.mat[m] + "개"; }).join(", ") : ""; }
   // 팔기: 산 값의 65%. 끼고 있던 사람은 벗고(무기는 처음 쓰던 것으로), 강화는 값에 안 들어가요. today.gear 는 산 돈에서 판 돈을 뺀 값, today.sold 는 판 돈(장부에 따로 보이려고)
   function sellPrice(g) { return Math.round(GB.bdata.GEAR[g.id].cost * R().gearSell); }
   function sellGear(g) { var s = S(), i = s.gear.indexOf(g), v; if (i < 0) return 0; v = sellPrice(g); g.on = null; s.gear.splice(i, 1); GB.state.addCash(v); s.today.gear -= v; s.today.sold = (s.today.sold || 0) + v; GB.state.save(); return v; }
@@ -122,5 +125,5 @@ GB.crew = (function () {
 
   return { cond: cond, tire: tire, cheer: cheer, tired: tired, team: team, off: off, closed: closed, skill: skill, speed: speed, cookHere: cookHere, working: working, tripStart: tripStart, restDay: restDay, night: night, morning: morning,
            praise: praise, meal: meal, face: face, blue: blue, people: people, open: open, applicants: applicants, opens: opens, hire: hire, fire: fire, leave: leave, freeStove: freeStove,
-           gearOf: gearOf, weaponOf: weaponOf, rec: rec, buyGear: buyGear, sellPrice: sellPrice, sellGear: sellGear, wear: wear, upMat: upMat, upgrade: upgrade, slips: slips, bills: bills, dueOn: dueOn, payDebt: payDebt, payIn: payIn, owed: owed, interest: interest };
+           matShort: matShort, matText: matText, gearOf: gearOf, weaponOf: weaponOf, rec: rec, buyGear: buyGear, sellPrice: sellPrice, sellGear: sellGear, wear: wear, upMat: upMat, upgrade: upgrade, slips: slips, bills: bills, dueOn: dueOn, payDebt: payDebt, payIn: payIn, owed: owed, interest: interest };
 })();

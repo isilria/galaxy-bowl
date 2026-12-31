@@ -1,5 +1,6 @@
 /* 가게 소리 — 손님, 주문, 먹기, 계산, 일손, 문 열고 닫기, 심야 바, 조리의 자잘한 소리 (0.8.17, 인계서 0-39). 도구는 js/snd/kit.js
-   종족마다 목소리가 달라요: terran 사람(부드러운 목소리), krag 바위(낮고 거친 목소리), lumina 빛(유리 같은 소리) */
+   종족마다 목소리가 달라요: terran 사람(부드러운 목소리), krag 바위(낮고 거친 목소리), lumina 빛(유리 같은 소리)
+   0.9.4: maren 물(보글보글 떨리는 목소리), vespa 벌(붕붕 날개 섞인 목소리). 전에는 루미나·테란 것을 빌렸어요 */
 (function () {
   var K = GB.sndKit, def = K.def, ring = K.ring, tick = K.tick, hiss = K.hiss, rr = K.rr, rl = K.rl, rnd = K.rnd, mar = K.mar, kal = K.kal, glo = K.glo, tune = K.tune, osc = K.osc, line = K.line, hump = K.hump, voice = K.voice, dec = K.dec, metal = K.metal;
   // ── 문과 자리
@@ -26,6 +27,14 @@
   def("eat_terran", { n: 3, gap: 0.7, len: 0.5, db: -28, lo: 1 }, function (d, v) { [0, 0.21].forEach(function (t, i) { voice(d, t, 0.16, { f: line(265 + v * 25, 320 + v * 25, 250), e: hump(0.3, 1), F: [[420, 820, 4, 1], [2000, 1350, 6, 0.8], [2900, 2600, 8, 0.25]] }); bite(d, t + 0.11, i ? 0.5 : 0.8, 1900); }); });      // 냠냠
   def("eat_krag", { n: 3, gap: 0.7, len: 0.5, db: -28, lo: 1 }, function (d) { [0, 0.16, 0.31].forEach(function (t, i) { K.crunch(d, t, 0.07, 9, [700, 2600], 0.8 - i * 0.15); ring(d, t + 0.01, rl(480, 640), 0.012, 0.5, 0.85); }); });      // 와그작
   def("eat_lumina", { n: 3, gap: 0.7, len: 0.5, db: -29, lo: 1 }, function (d, v) { [0, 0.09, 0.2, 0.29].forEach(function (t, i) { ring(d, t, [1760, 2217, 1976, 2637][(i + v) % 4], 0.02, 0.4, 1.2); bite(d, t, 0.25, 4200); }); });      // 사각, 반짝
+  // 0.9.4 마렌·베스파 (소리 모양은 우리가 정함)
+  function bub(d, t, f, g) { osc(d, t, 0.05, line(f * 0.7, f * 1.5), hump(0.15, 1.2), [0.45 * g, 0.08 * g]); }      // 뽀록: 물방울 하나
+  def("eat_maren", { n: 3, gap: 0.7, len: 0.55, db: -28, lo: 1 }, function (d, v) { [0, 0.12, 0.27].forEach(function (t, i) { hiss(d, t, 0.09, "bp", [1300 + v * 120, 900], 1.4, function (k) { return 0.4 * Math.sin(k * Math.PI); }); bub(d, t + 0.05, [620, 780, 700][(i + v) % 3], 1); bub(d, t + 0.08, 980 + v * 60, 0.5); }); });      // 후릅, 뽀록
+  def("eat_vespa", { n: 3, gap: 0.7, len: 0.5, db: -28, lo: 1 }, function (d, v) { [0, 0.07, 0.14, 0.24, 0.31].forEach(function (t, i) { K.crunch(d, t, 0.03, 4, [2400, 5200], 0.45 - i * 0.05); }); osc(d, 0.02, 0.36, function (k) { return 205 + v * 15 + 10 * Math.sin(k * 30); }, hump(0.2, 1), [0.05, 0.03, 0.025, 0.015]); });      // 오독오독, 윙
+  def("happy_maren", { n: 2, gap: 0.5, len: 0.75, db: -21.5 }, function (d, v) { var q = v ? 1.15 : 1; voice(d, 0, 0.5, { f: function (k) { return (300 + 160 * k) * q * (1 + 0.06 * Math.sin(k * 70)); }, e: hump(0.2, 1), breath: 0.2, F: [[420, 600, 4, 1], [900, 1100, 5, 0.8], [2400, 2600, 7, 0.3]] }); [0.3, 0.38, 0.47, 0.55].forEach(function (t, i) { bub(d, t, [820, 1040, 930, 1240][i] * q, 0.7); }); });      // 보로롱~ 보글보글
+  def("happy_vespa", { n: 2, gap: 0.5, len: 0.7, db: -21.5 }, function (d, v) { var q = v ? 1.12 : 1; voice(d, 0, 0.48, { f: line(280 * q, 260 * q, 420 * q, 380 * q), e: hump(0.2, 0.9), am: 120, F: [[520, 760, 4, 1], [1500, 1700, 5, 0.8], [2800, 3000, 7, 0.35]] }); osc(d, 0, 0.5, function (k) { return 230 * q + 60 * k; }, hump(0.3, 1), [0.06, 0.04, 0.03]); });      // 부웅~♪
+  def("angry_maren", { n: 2, gap: 0.5, len: 0.7, db: -20.5 }, function (d, v) { voice(d, 0, 0.55, { f: line(210 + v * 20, 160 + v * 15, 120), e: hump(0.1, 0.9), am: 28, breath: 0.25, F: [[460, 380, 3.5, 1], [900, 780, 4, 0.8], [2200, 2000, 6, 0.3]] }); [0.08, 0.2, 0.33].forEach(function (t) { bub(d, t, rl(300, 420), 0.8); }); });      // 꾸르륵
+  def("angry_vespa", { n: 2, gap: 0.5, len: 0.6, db: -20 }, function (d, v) { osc(d, 0, 0.5, function (k) { return (190 + v * 20) * (1 + 0.04 * Math.sin(k * 90)); }, hump(0.05, 0.8), [0.3, 0.22, 0.18, 0.14, 0.1, 0.07]); hiss(d, 0, 0.45, "bp", [2600, 2200], 1.2, function (k) { return 0.2 * (1 - k); }); });      // 즈즈즛
   def("slurp", { n: 2, gap: 0.8, len: 0.5, db: -28, lo: 1 }, function (d, v) { var a = K.sway(30); hiss(d, 0, 0.42, "bp", [900 + v * 150, 2700], 3.2, function (k) { return Math.min(1, k * 6) * (1 - Math.pow(k, 6)) * (0.35 + 0.8 * a(k * 0.42)); }); for (var i = 0; i < 6; i++) ring(d, 0.04 + i * 0.06, rl(700, 1500), 0.005, 0.18, 1.5); });      // 후루룩
   // ── 기분
   def("happy_terran", { n: 3, gap: 0.5, len: 0.55, db: -21.5 }, function (d, v) { var q = [1, 1.28, 0.8][v]; voice(d, 0, 0.46, { f: line(250 * q, 235 * q, 370 * q, 330 * q), e: hump(0.2, 0.9), F: [[470, 700, 4, 1], [1200, 1150, 5, 0.8], [2500, 2700, 7, 0.4]] }); });      // 음~!

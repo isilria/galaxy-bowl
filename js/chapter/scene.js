@@ -33,8 +33,26 @@
     me("normal", "그리고 레노가 한마디 남겼네. 다음엔 별 셋짜리 가게를 찾으러 다닌다더군. 크흠, 기대하겠네.");
     o.push(["end"]); return o;
   }
+  // 0.9.4 늦은 도장: 28일 뒤에 빈칸을 채우면 도크가 다시 와서 새 칸에만 찍어요 (말은 우리가 지은 것)
+  function linesLate(c) {
+    var o = [["open"]], had = c.late.had || [0, 0, 0], nw = c.late.idx, n = C.count(c), i;
+    function me(m, t) { o.push(["say", m, t]); }
+    for (i = 0; i < 3; i++) if (had[i]) o.push(["had", i]);
+    me("normal", GB.ch.dt(c.late.day) + "일세. 장부를 다시 넘겨 보다가, 비워 둔 칸이 마음에 걸려서 들렀네.");
+    var tx = [["happy", "빚이 다 들어왔군. 늦었어도 약속은 끝까지 지켰네. 별 하나일세!"], ["happy", "금고에 " + GB.ui.josa(won(c.cash), "이/가") + " 있군. 이제야 이 칸이 차는구먼!"], ["happy", "크라그도 테란도 루미나도 이제 다 자네 편이더군. 이 칸도 채워 주지!"]];
+    for (i = 0; i < 3; i++) {
+      if (i) o.push(["turn"]);
+      if (nw.indexOf(i) >= 0) { o.push(["stamp", i]); me(tx[i][0], tx[i][1]); }
+      else if (had[i]) me("normal", ["빚 칸은 지난번에 찍었지.", "금고 칸은 지난번에 찍었지.", "손님 칸은 지난번에 찍었지."][i]);
+      else me("normal", ["빚 칸은 아직 비어 있군.", "금고 칸은 아직일세. " + GB.ui.josa(won(C.cash(c)), "이/가") + " 기준일세.", "손님 칸은 아직일세. " + C.low(c.rep).map(function (r) { return D.RACES[r].name; }).join(", ") + " 손님들이 조금 더 남았네."][i]);
+    }
+    o.push(["turn"]);
+    me("happy", n === 3 ? "이제 빈칸이 하나도 없군. 별 셋일세! 광장 쪽 일이 궁금하면 언제든 말하게." : "아직 빈칸이 남았네만, 오늘 찍은 도장은 자네가 번 걸세. 또 채우면 또 오지.");
+    o.push(["end"]); return o;
+  }
   function lines(c) {
     if (c.ch === 2) return lines2(c);
+    if (c.late && !c.fail) return linesLate(c);
     var pal = GB.reg && S().reg && S().reg.dok && S().reg.dok.st >= 2, o = [["open"]], n = C.count(c), bad = C.low(c.rep).map(function (r) { return D.RACES[r].name; });
     function me(m, t) { o.push(["say", m, t]); }
     me("normal", pal ? "오늘은 저녁을 먹으러 온 게 아닐세. 스물여덟째 날, 관리인으로 왔네." : "스물여덟째 날일세. 약속대로 장부를 보러 왔네.");
@@ -205,6 +223,7 @@
     if (!st || st.over) return; var q = st.L[++st.i]; if (!q) return; st.act = null; var k = q[0];
     if (k === "say") { st.mood = q[1]; st.pop = 0; st.n = 0; st.text = q[2]; type(); GB.sfx.play("say"); }
     else if (k === "end") finish();
+    else if (k === "had") { got(q[1], 1, true); next(); }
     else { st.act = { k: k, i: q[1], t: 0 }; if (k !== "stamp" && k !== "miss") GB.sfx.play("page"); else st.mood = "normal"; wait(); }
   }
   function got(i, v, now) { st.done[i] = v; st.got[i] = { v: v, t: now ? -9 : st.now }; }

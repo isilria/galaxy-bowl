@@ -57,7 +57,7 @@ GB.state = (function () {
   function freshStaff() {
     var o = {}; Object.keys(GB.data.STAFF).forEach(function (k) { if (k !== "owner") o[k] = { hired: false, role: k === "rock" ? "화덕" : GB.data.STAFF[k].role === "서빙" ? "서빙" : "화구" }; }); return o;
   }
-  var PARTY = ["owner", "nari", "rock", "ciel"];
+  var PARTY = ["owner", "nari", "rock", "ciel", "haerang", "wingka"];      // 0.9.4 해랑·윙카도 원정에 (2장 직원)
   function freshParty() {
     var p = {}; PARTY.forEach(function (k) { p[k] = { lv: 1, xp: 0, traits: {} }; }); return p;
   }

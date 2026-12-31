@@ -336,7 +336,7 @@ GB.sfx = (function () {
     hum: hum, bed: bed, warm: warm,
     add: function (m) { for (var k in m) REG[k] = m[k]; }, swap: swap, seg: function (len, fade) { SEG = len * 1000; FADE = fade * 1000; },
     play: function (name, gain) {
-      if (name) name = name.replace(/_maren$/, "_lumina").replace(/_vespa$/, "_terran");      // 2장 종족 목소리는 아직 루미나·테란 것을 빌려요
+      if (name && /_(maren|vespa)$/.test(name) && !(SOUNDS[name] || REG[name])) name = name.replace(/_maren$/, "_lumina").replace(/_vespa$/, "_terran");      // 0.9.4부터 마렌·베스파 목소리가 따로 있어요. 없는 소리만 빌려요
       plays++; if (!vol() || !(SOUNDS[name] || REG[name]) || document.hidden) return;
       if (way() === "tag" ? ready : ctx() && ac.state === "running") { sound(name, gain); return; }
       if (wait.length > 5) wait.shift(); wait.push({ name: name, gain: gain, at: performance.now() });
