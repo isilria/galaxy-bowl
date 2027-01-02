@@ -35,6 +35,8 @@ GB.cookSteps2 = (function () {
   function kelp(c, x, y, w, h, r) { c.save(); c.translate(x, y); c.rotate(r || 0); U.box(c, -w / 2, -h / 2, w, h, h / 2, "#2f7a5c", lw(1), INK); U.line(c, [[-w / 2 + 14, 0], [w / 2 - 14, 0]], lw(0.5), "rgba(160,230,190,.6)"); c.restore(); }
   function shrimp(c, x, y, k, r, s) { c.save(); c.translate(x, y); c.rotate(r || 0); c.scale(s || 1, s || 1); var col = k < 0.6 ? K.mix("#ffd6c8", "#ffe4a0", k / 0.6) : k < 1.05 ? K.mix("#ffe4a0", "#e8a040", (k - 0.6) / 0.45) : K.mix("#e8a040", "#6a3a1a", clamp((k - 1.05) / 0.3, 0, 1)); U.box(c, -58, -20, 104, 40, 20, col, lw(1.1), INK); for (var i = 0; i < 3; i++) U.line(c, [[-30 + i * 22, -18], [-34 + i * 22, 18]], lw(0.5), "rgba(67,40,26,.35)"); U.ell(c, 58, 0, 18, 14, "#ff8f7a", lw(0.9), INK); if (k < 0.3) { c.globalAlpha = 0.5; U.ell(c, -10, 0, 60, 26, "#9ff7ff"); } c.restore(); }
   function mushroom(c, x, y, p, sp) { var r = 34 + p * 18; U.box(c, x - 12, y - 4, 24, 40, 8, "#f3ead8", lw(0.9), INK); U.ell(c, x, y - 8, r, r * 0.7, sp ? "#c9a7e8" : "#b38ad8", lw(1), INK); U.ell(c, x - r * 0.35, y - 16, 8, 6, "#fff"); U.ell(c, x + r * 0.3, y - 4, 6, 5, "#fff"); }
+  function bar(c, x, y, w, v, lo, hi, col) { U.box(c, x - w / 2, y - 16, w, 32, 14, "rgba(255,255,255,.22)", lw(0.9), INK); U.box(c, x - w / 2 + w * lo, y - 16, w * (hi - lo), 32, 10, "rgba(155,224,168,.75)"); U.box(c, x - w / 2 + w * clamp(v, 0, 1) - 6, y - 26, 12, 52, 6, col || "#ffd95a", lw(0.8), INK); }
+  function gauge(c, x, y, h, v, lo, hi, col) { U.box(c, x - 14, y - h, 28, h, 12, "rgba(255,255,255,.22)", lw(0.8), INK); U.box(c, x - 14, y - h * hi, 28, h * (hi - lo), 8, "rgba(155,224,168,.75)"); U.box(c, x - 20, y - h * clamp(v, 0, 1) - 4, 40, 8, 4, col || "#ffd95a", lw(0.6), INK); }
   function hex(c, x, y, r, fill, l) { c.beginPath(); for (var i = 0; i < 6; i++) { var a = i * TAU / 6 + Math.PI / 6; c.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); } c.closePath(); c.fillStyle = fill; c.fill(); if (l !== 0) { c.lineWidth = l || lw(1); c.strokeStyle = INK; c.stroke(); } }
   var DRAW = {
     icefish: function (c, o) { for (var i = 0; i < 5; i++) fishSlice(c, -90 + i * 45, 10 - Math.abs(i - 2) * 10, -0.5 + i * 0.25); kelp(c, 0, 60, 200, 26, 0); },
@@ -150,17 +152,69 @@ GB.cookSteps2 = (function () {
     m.under = function (c, t) { K.shade(c, b.x, floorY + 30, 70, 20, 0.25); var sx = 1 + b.sq - (1 - round) * 0.25, sy = 1 - b.sq + (1 - round) * 0.1; U.ell(c, b.x, b.y, 62 * sx, 54 * sy, "#fff0c0", lw(1.2), INK); for (var i = 0; i < Math.min(m.u, 10) * 3; i++) U.ell(c, b.x + Math.cos(i * 2.3) * 40, b.y + Math.sin(i * 1.7) * 34, 4, 4, "#f0b02a"); if (st === "pollen") { U.ell(c, C.x + 230, C.y - 60, 110, 70, "#c98a3a", lw(1.2), INK); U.ell(c, C.x + 230, C.y - 70, 90, 50, "#ffe14a"); drawAmt(c, m, X, "pollen", T.fit("pollen", m.u, want(X, "pollen")) === 1); } };
   };
 
-  // 8. 여왕벌 꿀 산미 절임: 벌집 칸에 꿀이 차오르면 넘치기 전에 톡 눌러 밀랍 뚜껑 → 산성 열매를 단지에 퐁당(양)
+  // 8. 여왕벌 꿀 산미 절임 (0.9.8, 사용자 01-02 "꿀 절임은 좀 더 특색 있게" → 안 셋 중 "1번"): ① 꽃 쪽으로 곧은 구간을 맞춰 8자 춤 세 번(벌들이 산미 꽃꿀을 가져와요)
+  //    → ② 벌들이 나른 산성 열매의 별 자리를 포크로 콕콕(열매가 빙글 돌아요), 열매 수 = 양, [됐어요] → ③ 뚜껑 닫고 압력 바가 초록일 때 톡 열어 가스 빼기 넷. 숫자는 우리가 정함 (인계서 0-79)
   S.s2_cap = function (m, o, X) {
-    begin(m, X); var C = K.B, H = [], st = "cap", r = 62; [[0, 0], [1, 0], [-1, 0], [0.5, -0.87], [-0.5, -0.87], [0.5, 0.87], [-0.5, 0.87]].forEach(function (q, i) { H.push({ x: C.x - 60 + q[0] * r * 1.8, y: C.y - 10 + q[1] * r * 1.8, v: rnd(0, 0.3), sp: rnd(0.16, 0.3), cap: 0 }); });
-    m.press = function (p) { if (st === "jar") { if (onBtn(p)) { end(m, X, "pickle", "", "acid"); return true; } if (hyp(p.x - (C.x - 60), p.y - C.y) < 250) { m.u++; sfx("pop"); K.burst(p.x, p.y, 6, "#b8e04a", 0.5); if (m.u >= 5) end(m, X, "pickle", "", "acid"); } return true; }
-      var q = H.filter(function (z) { return !z.cap && hyp(z.x - p.x, z.y - p.y) < K.near(r); })[0]; if (!q) return true; capIt(q); return true; };
-    function capIt(q, over) { q.cap = 1; var s = over ? 0.35 : q.v >= 0.85 ? 1 : q.v >= 0.6 ? 0.65 : 0.4; m.qs.push(s); if (s === 1) { sfx("good"); K.word("꼭!", q.x, q.y - 70, "#ffd95a", 0.8); } else if (!over) meh(q.x, q.y - 70, "덜 찼어요"); if (H.every(function (z) { return z.cap; })) st = "jar"; }
-    m.update = function (dt) { if (st !== "cap") return; H.forEach(function (q) { if (q.cap) return; q.v += q.sp * dt; if (q.v >= 1.12) { meh(q.x, q.y - 70, "넘쳤어요!"); K.burst(q.x, q.y + 40, 6, "#ffb52e", 0.5, { g: 0.6 }); capIt(q, 1); } }); };
+    begin(m, X); var C = K.B, J = GB.config && GB.config.cookJump || 0, st = ["dance", "prick", "gas"][J] || "dance", HV = { x: C.x - 60, y: C.y }, path = null, dances = 0, flower = 0, bees = [], nectar = 0;
+    var fr = null, spin = 0, marks = 0, fq = [], gasN = 0, pr = 0, prSp = 0.3, clk = 0;
+    function newFlower() { flower = rnd(0, Math.PI); }
+    function newFruit() { fr = { a: 0, star: [0, 1, 2].map(function (i) { return { a: i * TAU / 3 + rnd(-0.3, 0.3), hit: false }; }), q: [] }; spin = 0.9 + m.u * 0.25; }
+    newFlower(); if (st === "prick") newFruit(); if (st === "gas") prSp = rnd(0.22, 0.34);
+    function next() { if (st === "dance") { st = "prick"; newFruit(); sfx("whoosh"); } else if (st === "prick") { st = "gas"; fr = null; prSp = rnd(0.22, 0.34); sfx("whoosh"); } }
+    m.press = function (p) {
+      if (st === "dance") { path = [{ x: p.x, y: p.y }]; return true; }
+      if (st === "prick") {
+        if (onBtn(p)) { next(); return true; }
+        if (!fr) return true; var R = 110, best = null, bd = 1e9; fr.star.forEach(function (s) { if (s.hit) return; var x = C.x - 60 + Math.cos(fr.a + s.a) * R * 0.6, y = C.y + Math.sin(fr.a + s.a) * R * 0.6, d = hyp(p.x - x, p.y - y); if (d < bd) { bd = d; best = s; } });
+        if (!best || hyp(p.x - (C.x - 60), p.y - C.y) > 140) return true; sfx("tap"); K.hit(0.2, 0.02);
+        if (bd < K.near(26)) { best.hit = true; fr.q.push(bd < 14 ? 1 : 0.8); K.word("콕!", p.x, p.y - 50, "#ffd95a", 0.7); } else { fr.q.push(0.4); meh(p.x, p.y - 50, "열매가 터졌어요"); best.hit = true; }
+        if (fr.star.every(function (s) { return s.hit; })) { m.qs.push(avg(fr.q)); m.u++; sfx("pop"); K.burst(C.x - 60, C.y + 120, 8, "#b8e04a", 0.6); if (m.u >= 6) next(); else newFruit(); }
+        return true;
+      }
+      if (hyp(p.x - (C.x - 60), p.y - (C.y - 110)) < K.near(120)) { var s = pr >= 0.7 && pr <= 0.9 ? 1 : pr >= 0.5 ? 0.6 : 0.4; m.qs.push(s); sfx(s === 1 ? "pop" : "put"); if (s === 1) good(C.x - 60, C.y - 230, "푸슉~"); else meh(C.x - 60, C.y - 230, pr < 0.5 ? "아직 가스가 적어요" : "향이 조금 날아갔어요"); pr = 0; gasN++; prSp = rnd(0.22, 0.36); if (gasN >= 4) end(m, X, "pickle", "8자 춤이 비뚤었거나 열매가 터졌거나 가스를 못 뺐어요", "acid"); }
+      return true;
+    };
+    m.move = function (p) { if (st === "dance" && path) { var L = path[path.length - 1]; if (hyp(p.x - L.x, p.y - L.y) > 10) path.push({ x: p.x, y: p.y }); } };
+    m.up = function () {
+      if (st !== "dance" || !path) return; var P = path; path = null; if (P.length < 14) return;
+      var mx = avg(P.map(function (q) { return q.x; })), my = avg(P.map(function (q) { return q.y; })), sxx = 0, syy = 0, sxy = 0, turn = 0, net = 0, len = 0;
+      P.forEach(function (q) { var dx = q.x - mx, dy = q.y - my; sxx += dx * dx; syy += dy * dy; sxy += dx * dy; });
+      for (var i = 2; i < P.length; i++) { var a1 = Math.atan2(P[i - 1].y - P[i - 2].y, P[i - 1].x - P[i - 2].x), a2 = Math.atan2(P[i].y - P[i - 1].y, P[i].x - P[i - 1].x), d = a2 - a1; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; turn += Math.abs(d); net += d; len += hyp(P[i].x - P[i - 1].x, P[i].y - P[i - 1].y); }
+      var ax = 0.5 * Math.atan2(2 * sxy, sxx - syy), l1 = (sxx + syy) / 2 + Math.sqrt(Math.pow((sxx - syy) / 2, 2) + sxy * sxy), l2 = (sxx + syy) / 2 - Math.sqrt(Math.pow((sxx - syy) / 2, 2) + sxy * sxy), ratio = Math.sqrt(l1 / Math.max(l2, 1));
+      if (len < 450 || turn < TAU * 1.3 || Math.abs(net) > Math.PI * 1.2 || ratio < 1.4) { meh(C.x, C.y - 230, Math.abs(net) > Math.PI * 1.2 ? "빙글 원이에요. 8자로!" : "8자를 크게 그려요"); return; }
+      var diff = Math.abs(((ax - flower) % Math.PI + Math.PI * 1.5) % Math.PI - Math.PI / 2), s = diff < 0.21 ? 1 : diff < 0.44 ? 0.75 : 0.45;
+      m.qs.push(s); dances++; sfx(s === 1 ? "good" : "put"); if (s === 1) good(C.x, C.y - 230, "붕붕! 다 알아들었어요"); else meh(C.x, C.y - 230, s > 0.5 ? "방향이 조금 달라요" : "엉뚱한 쪽이에요");
+      for (var k = 0; k < Math.round(3 + s * 5); k++) bees.push({ t: -k * 0.12, a: flower + rnd(-0.25, 0.25) + (s < 1 ? (Math.random() < 0.5 ? 1 : -1) * diff : 0), go: 1 });
+      nectar = Math.min(1, nectar + s / 3); newFlower();
+    };
+    m.update = function (dt) {
+      clk += dt; bees.forEach(function (b) { b.t += dt; }); bees = bees.filter(function (b) { return b.t < 2.2; });
+      if (st === "dance" && dances >= 3 && !bees.length) next();
+      if (st === "prick" && fr) fr.a += dt * spin;
+      if (st === "gas") { pr += dt * prSp; if (pr >= 1) { m.qs.push(0.35); meh(C.x - 60, C.y - 230, "펑! 뚜껑이 튀었어요"); K.burst(C.x - 60, C.y - 110, 14, ["#ffd26a", "#b8e04a"], 0.9, { up: true }); K.buzz(20); pr = 0; gasN++; if (gasN >= 4) end(m, X, "pickle", "8자 춤이 비뚤었거나 열매가 터졌거나 가스를 못 뺐어요", "acid"); } }
+    };
     m.win = function () { m.qs = [1]; m.u = 3; end(m, X, "pickle", "", "acid"); };
-    m.hint = function () { return st === "cap" ? "꿀이 칸에 가득 찰 때 톡 눌러 밀랍으로 덮어요. 넘치면 안 돼요" : amtHint(X, "acid", "열매를 단지에 톡톡 넣고"); };
-    m.under = function (c, t) { if (st === "cap") H.forEach(function (q) { hex(c, q.x, q.y, r, "#f6e2b0"); c.save(); c.beginPath(); for (var i = 0; i < 6; i++) { var a = i * TAU / 6 + Math.PI / 6; c.lineTo(q.x + Math.cos(a) * r, q.y + Math.sin(a) * r); } c.closePath(); c.clip(); U.box(c, q.x - r, q.y + r - r * 2 * Math.min(q.v, 1), r * 2, r * 2, 0, q.v > 0.85 ? "#ffb52e" : "#ffd26a"); c.restore(); if (q.cap) hex(c, q.x, q.y, r * 0.8, "#fff2c8", lw(0.8)); });
-      else { c.save(); c.translate(C.x - 60, C.y); DRAW.pickle(c); for (var i = 0; i < Math.min(m.u, 8); i++) U.ell(c, -40 + (i % 3) * 40, 60 - Math.floor(i / 3) * 30, 18, 18, "#a8e05a", lw(0.6), INK); c.restore(); drawAmt(c, m, X, "acid", T.fit("acid", m.u, want(X, "acid")) === 1); } };
+    m.peek = function () { return { st: st, flower: flower, fr: fr, pr: pr, bees: bees.length, dances: dances, HV: HV }; };      // 시험용(tests/v098/pickle.js)
+    m.hint = function () { return st === "dance" ? "손가락으로 8자 춤! 가운데 곧은 길을 꽃 쪽으로 맞춰요 (" + dances + " / 3)" : st === "prick" ? amtHint(X, "acid", "빙글 도는 열매의 별 자리를 포크로 콕콕 찌르고") + " (열매 " + m.u + ")" : "압력 바가 초록일 때 뚜껑을 톡 눌러 가스를 빼요 (" + gasN + " / 4)"; };
+    m.under = function (c, t) {
+      if (st === "dance") {
+        var fx = HV.x + Math.cos(flower) * 230, fy = HV.y + Math.sin(flower) * 190, fx2 = HV.x - Math.cos(flower) * 230, fy2 = HV.y - Math.sin(flower) * 190;
+        [[fx, fy], [fx2, fy2]].forEach(function (q, i) { if (i) { c.save(); c.globalAlpha = 0.35; } for (var k = 0; k < 6; k++) U.ell(c, q[0] + Math.cos(k * 1.05) * 24, q[1] + Math.sin(k * 1.05) * 24, 16, 16, "#f6a8d8", lw(0.6), INK); U.ell(c, q[0], q[1], 14, 14, "#ffcc4a", lw(0.6), INK); if (i) c.restore(); });
+        c.setLineDash && c.setLineDash([14, 12]); U.line(c, [[fx2, fy2], [fx, fy]], lw(0.6), "rgba(255,255,255,.45)"); c.setLineDash && c.setLineDash([]);
+        hex(c, HV.x, HV.y, 70, "#f6d27a", lw(1.2)); for (var h = 0; h < 6; h++) { var ha = h * TAU / 6; hex(c, HV.x + Math.cos(ha) * 60, HV.y + Math.sin(ha) * 60, 30, "#ffd26a", lw(0.6)); }
+        bees.forEach(function (b) { if (b.t < 0) return; var k = b.t < 1.1 ? b.t / 1.1 : 2 - b.t / 1.1, x = HV.x + Math.cos(b.a) * 230 * k, y = HV.y + Math.sin(b.a) * 190 * k + Math.sin(b.t * 20) * 6; U.ell(c, x, y, 12, 9, "#ffcc2a", lw(0.6), INK); U.ell(c, x - 3, y - 8, 8, 5, "rgba(255,255,255,.8)"); });
+        bar(c, C.x, C.y - 250, 260, nectar, 0.9, 1);
+      } else if (st === "prick") {
+        c.save(); c.translate(C.x + 200, C.y + 40); c.scale(0.7, 0.7); DRAW.pickle(c); c.restore(); for (var i = 0; i < Math.min(m.u, 8); i++) U.ell(c, C.x + 170 + (i % 3) * 28, C.y + 70 - Math.floor(i / 3) * 24, 13, 13, "#a8e05a", lw(0.5), INK);
+        if (fr) { U.ell(c, C.x - 60, C.y, 110, 110, "#a8e05a", lw(1.4), INK); U.ell(c, C.x - 90, C.y - 35, 30, 20, "#e8ffb0"); fr.star.forEach(function (s) { var x = C.x - 60 + Math.cos(fr.a + s.a) * 66, y = C.y + Math.sin(fr.a + s.a) * 66; if (s.hit) U.ell(c, x, y, 8, 8, "#5a8a2a"); else { c.save(); c.translate(x, y); c.rotate(fr.a); c.beginPath(); for (var k2 = 0; k2 < 10; k2++) { var r2 = k2 % 2 ? 7 : 17, a2 = k2 * Math.PI / 5; c.lineTo(Math.cos(a2) * r2, Math.sin(a2) * r2); } c.closePath(); c.fillStyle = "#fff6b0"; c.fill(); c.lineWidth = lw(0.6); c.strokeStyle = INK; c.stroke(); c.restore(); } }); }
+        drawAmt(c, m, X, "acid", T.fit("acid", m.u, want(X, "acid")) === 1);
+      } else {
+        c.save(); c.translate(C.x - 60, C.y + 40); c.scale(1.2, 1.2); DRAW.pickle(c); c.restore(); var lift = pr > 0.75 ? Math.sin(t * 40) * 6 * (pr - 0.75) * 4 : 0; U.box(c, C.x - 170, C.y - 130 - lift, 220, 44, 16, "#c98a3a", lw(1.2), INK);
+        for (var b2 = 0; b2 < 3 + Math.floor(pr * 8); b2++) U.ell(c, C.x - 110 + (b2 * 37) % 100, C.y + 100 - ((t * 60 + b2 * 40) % 160), 6, 6, "rgba(255,255,255,.6)", lw(0.3), INK);
+        gauge(c, C.x + 170, C.y + 160, 300, pr, 0.7, 0.9);
+      }
+    };
+    m.over = function (c, t) { if (st === "dance" && path && path.length > 1) U.line(c, path.map(function (q) { return [q.x, q.y]; }), lw(0.9), "rgba(255,230,120,.9)"); };
   };
 
   // 9. 서리 고래 통구이: 칼집을 한쪽으로 셋, 반대쪽으로 셋 쭉 → 화덕에서 마르면(갈라짐) 국자로 육즙을 끼얹고, 금빛일 때 [꺼내기]

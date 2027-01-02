@@ -32,8 +32,8 @@ const GOOD = {
     else if (s.st === "roast") { const fl = s.flare, danger = [fl.x, fl.at]; for (const q of s.P) { if (danger.some(x => Math.abs(q.x - x) < 100)) { const slots = [-250, -150, -50, 50, 150, 250].map(v => C.x + v).filter(x => danger.every(d => Math.abs(x - d) > 130) && s.P.every(o => o === q || Math.abs(o.x - x) > 90)); if (slots.length) { f.go(["d", { x: q.x, y: C.y }], ["m", { x: (q.x + slots[0]) / 2, y: C.y }], ["m", { x: slots[0], y: C.y }], ["u", { x: slots[0], y: C.y }]); return; } } const bt = q.up ? 1 : 0; if (q.side[bt] >= 0.85 && q.side[1 - bt] < 0.85 && i % 4 === 0) { tap(m, { x: q.x, y: C.y }); return; } } }
     else { const q = s.P[s.pk]; if (!s.probe) m.press({ x: q.x, y: C.y }); else if (s.probe.d >= 0.7) m.up({ x: q.x, y: C.y }); } }; },
   dish_potato_candy: () => { const f = finger(); let down = false, a = 0; return (m, t, i, s) => { if (f.busy()) return f.step(m);
-    if (s.st === "stir") { if (!down) { m.press(P(150, 0)); down = true; } a += 0.25; m.move(P(Math.cos(a) * 150, Math.sin(a) * 110)); }
-    else if (s.st === "pull") { if (down) { m.up(P(0, 0)); down = false; } f.go(...line(P(0, 80), P(0, -220), 6)); }
+    if (s.st === "syrup") { if (s.col >= 0.9) { if (down) { m.up(P(0, 0)); down = false; } tap(m, s.KN); return; } if (!down) { m.press(P(200, 0)); down = true; } a += 0.22; m.move(P(Math.cos(a) * 200, Math.sin(a) * 160)); }
+    else if (s.st === "pull") { if (down) { m.up(P(0, 0)); down = false; } f.go(...line(P(0, 80), P(0, 80 - s.TG[s.pulls]), 6)); }
     else if (s.dip && Math.abs(s.dip.t - s.dip.at) < 0.05) tap(m, P(0, 0)); }; },
   dish_goat_icecream: () => { const f = finger(); let k = 0, down = false; return (m, t, i, s) => { if (f.busy()) return f.step(m);
     if (s.st === "spread") { if (!down) { m.press(P(-230, -150)); down = true; } const gx = k % 8, gy = Math.floor(k / 8) % 5; m.move(P(-210 + gx * 60, -130 + gy * 64)); k++; }

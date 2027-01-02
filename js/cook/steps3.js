@@ -186,36 +186,46 @@
     m.over = function (c, t) { if (st === "wrap" && !dr && !m.done) K.arrow(c, C.x, C.y + 150, 1, 0, t); };
   };
 
-  // 5. 고구마 맛탕: ① 시럽 젓기 → ② 꿀 실 뽑기 셋 → ③ 찬물에 퐁당, 겉이 굳어 반짝(바삭 소리)할 때 톡 건지기 셋
+  // 5. 고구마 맛탕 (0.9.8, 사용자 01-02 "맛탕은 좋아보이고"): ① 시럽은 젓지 말고 냄비 가장자리만 빙글 돌려 흔들기(가운데를 건드리면 설탕이 굳어요), 호박색이면 불 끄기
+  //    → ② 꿀 실 뽑기 셋, 조각마다 목표 길이가 달라요 → ③ 찬물에 퐁당, 반짝 굳는 순간 톡 셋. 숫자는 우리가 정함 (인계서 0-79)
   S.s3_candy = function (m, o, X) {
-    begin(m, X); clock(m); var C = K.B, ST = ["stir", "pull", "dip"], st = ST[JUMP] || "stir", col = 0, scorch = 0, ang = null, laps = 0, lap = 0, pulls = 0, drag = null, dips = 0, dip = null, wait = 0;
+    begin(m, X); clock(m); var C = K.B, ST = ["syrup", "pull", "dip"], st = ST[JUMP] || "syrup", col = 0, ang = null, rim = 0, crys = 0, cr = 0, pulls = 0, drag = null, dips = 0, dip = null, wait = 0, TG = [rnd(190, 230), rnd(300, 340), rnd(240, 280)];
+    var KN = { x: C.x + 270, y: C.y + 190 };
     function newDip() { dip = { t: 0, at: rnd(1.1, 2.0), y: -200 }; sfx("blup", 0.7); }
     if (st === "dip") newDip();
+    function toPull(s) { m.qs.push(s); st = "pull"; sfx("whoosh"); }
     m.press = function (p) {
-      if (st === "stir") { ang = Math.atan2(p.y - C.y, p.x - C.x); return true; }
+      if (st === "syrup") { if (hyp(p.x - KN.x, p.y - KN.y) < K.near(80)) { if (col < 0.3) return true; var s = col >= 0.85 && col <= 1.0 ? 1 : col >= 0.7 && col <= 1.08 ? 0.7 : 0.4; m.qs.push(clamp(1 - crys * 0.2, 0.4, 1)); if (s === 1) good(C.x, C.y - 220, "반짝 호박색!"); else meh(C.x, C.y - 220, col < 0.85 ? "아직 연해요" : "조금 탔어요"); sfx("tap"); toPull(s); return true; } ang = Math.atan2(p.y - C.y, p.x - C.x); return true; }
       if (st === "pull") { drag = { y0: p.y, y: p.y }; return true; }
-      if (dip && dip.t > 0.35) { var e = dip.t - dip.at, s = Math.abs(e) < 0.22 ? 1 : e > -0.5 && e < 0.6 ? 0.7 : 0.4; m.qs.push(s); sfx(s === 1 ? "pop" : "put"); if (s === 1) good(C.x, C.y - 220, "바삭!"); else meh(C.x, C.y - 220, e < 0 ? "아직 끈적해요" : "시럽이 녹았어요"); dips++; dip = null; if (dips >= 3) end(m, X, "candy", "시럽이 탔거나 찬물에서 늦게 건졌어요"); else wait = 0.35; }
+      if (dip && dip.t > 0.35) { var e = dip.t - dip.at, s2 = Math.abs(e) < 0.22 ? 1 : e > -0.5 && e < 0.6 ? 0.7 : 0.4; m.qs.push(s2); sfx(s2 === 1 ? "pop" : "put"); if (s2 === 1) good(C.x, C.y - 220, "바삭!"); else meh(C.x, C.y - 220, e < 0 ? "아직 끈적해요" : "시럽이 녹았어요"); dips++; dip = null; if (dips >= 3) end(m, X, "candy", "시럽을 저어 굳었거나 꿀 실이 안 맞거나 찬물에서 늦게 건졌어요"); else wait = 0.35; }
       return true;
     };
-    m.move = function (p) { if (st === "stir" && ang != null) { var a = Math.atan2(p.y - C.y, p.x - C.x), d = a - ang; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; ang = a; lap += Math.abs(d); scorch = Math.max(0, scorch - Math.abs(d) * 0.12); if (lap > TAU) { lap -= TAU; laps++; sfx("stir", 0.5); } } if (drag) drag.y = p.y; };
-    m.up = function () { ang = null; if (st === "pull" && drag) { var L = drag.y0 - drag.y; drag = null; if (L < 60) return; var s = L > 240 && L < 380 ? 1 : L > 160 ? 0.7 : 0.4; if (L >= 380) { s = 0.45; meh(C.x, C.y - 220, "툭 끊겼어요"); } else if (s === 1) good(C.x, C.y - 220, "쭈욱~"); else K.word("짧아요", C.x, C.y - 220, "#fff", 0.75); m.qs.push(s); pulls++; sfx("blup", 0.6); if (pulls >= 3) { st = "dip"; sfx("whoosh"); newDip(); } } };
+    m.move = function (p) {
+      if (st === "syrup" && ang != null) { var r = hyp(p.x - C.x, (p.y - C.y) * 1.2); if (r < 150) { if (cr <= 0) { crys++; cr = 0.8; meh(C.x, C.y - 220, "저으면 설탕이 굳어요!"); K.buzz(12); } ang = Math.atan2(p.y - C.y, p.x - C.x); return; } var a = Math.atan2(p.y - C.y, p.x - C.x), d = a - ang; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; ang = a; if (r > 170) rim = Math.min(1, rim + Math.abs(d) * 0.35); }
+      if (drag) drag.y = p.y;
+    };
+    m.up = function () { ang = null; if (st === "pull" && drag) { var L = drag.y0 - drag.y; drag = null; if (L < 60) return; var tg = TG[pulls], s = Math.abs(L - tg) < 40 ? 1 : Math.abs(L - tg) < 90 ? 0.7 : 0.4; if (L >= 420) { s = 0.45; meh(C.x, C.y - 220, "툭 끊겼어요"); } else if (s === 1) good(C.x, C.y - 220, "쭈욱~ 딱!"); else K.word(L < tg ? "짧아요" : "길어요", C.x, C.y - 220, "#fff", 0.75); m.qs.push(s); pulls++; sfx("blup", 0.6); if (pulls >= 3) { st = "dip"; sfx("whoosh"); newDip(); } } };
     m.update = function (dt) {
-      m.clk += dt;
-      if (st === "stir") { col += dt * 0.13; scorch += dt * (ang == null ? 0.35 : 0.05); if (scorch > 1) { scorch = 0.4; m.qs.push(0.4); meh(C.x, C.y - 220, "눌어붙어요!"); } if (col >= 1) { m.qs.push(laps >= 5 ? 1 : 0.7); st = "pull"; sfx("whoosh"); } }
-      if (st === "dip" && dip) { dip.t += dt; dip.y = Math.min(40, dip.y + dt * 900); if (Math.abs(dip.t - dip.at) < dt) { sfx("pop", 0.5); K.burst(C.x, C.y + 20, 10, ["#fff6da", "#ffe08a"], 0.6, { star: true }); } if (dip.t > dip.at + 0.9) { m.qs.push(0.4); meh(C.x, C.y - 220, "시럽이 녹았어요"); dips++; dip = null; if (dips >= 3) end(m, X, "candy", "시럽이 탔거나 찬물에서 늦게 건졌어요"); else wait = 0.35; } }
+      m.clk += dt; cr -= dt;
+      if (st === "syrup") { rim = Math.max(0, rim - dt * 0.5); col += dt * (rim > 0.3 ? 0.13 : 0.05); if (col > 1.15) { m.qs.push(0.4); meh(C.x, C.y - 220, "시럽이 탔어요"); toPull(0.4); } }
+      if (st === "dip" && dip) { dip.t += dt; dip.y = Math.min(40, dip.y + dt * 900); if (Math.abs(dip.t - dip.at) < dt) { sfx("pop", 0.5); K.burst(C.x, C.y + 20, 10, ["#fff6da", "#ffe08a"], 0.6, { star: true }); } if (dip.t > dip.at + 0.9) { m.qs.push(0.4); meh(C.x, C.y - 220, "시럽이 녹았어요"); dips++; dip = null; if (dips >= 3) end(m, X, "candy", "시럽을 저어 굳었거나 꿀 실이 안 맞거나 찬물에서 늦게 건졌어요"); else wait = 0.35; } }
       if (st === "dip" && !dip && wait > 0) { wait -= dt; if (wait <= 0 && !m.done) newDip(); }
     };
     m.win = function () { m.qs = [1]; end(m, X, "candy", ""); };
-    m.peek = function () { return { st: st, col: col, dip: dip }; };      // 시험용(tests/v097/hands.js)
-    m.hint = function () { return st === "stir" ? "냄비를 동그랗게 계속 저어 호박색이 될 때까지 (" + Math.round(col * 100) + "%)" : st === "pull" ? "고구마를 끌어 꿀 실을 뽑고, 끊기기 전에 손을 떼요 (" + pulls + " / 3)" : "찬물 속 고구마가 반짝 굳는 순간 톡 건져요 (" + dips + " / 3)"; };
+    m.peek = function () { return { st: st, col: col, dip: dip, TG: TG, pulls: pulls, rim: rim, KN: KN }; };      // 시험용(tests/v097/hands.js)
+    m.hint = function () { return st === "syrup" ? (col >= 0.85 ? "호박색이에요! 오른쪽 아래 불을 톡 꺼요" : "가운데는 건드리지 말고 냄비 가장자리만 빙글 돌려 흔들어요 (" + Math.round(col * 100) + "%)") : st === "pull" ? "고구마를 끌어 꿀 실을 초록 길이만큼 뽑고 손을 떼요 (" + pulls + " / 3)" : "찬물 속 고구마가 반짝 굳는 순간 톡 건져요 (" + dips + " / 3)"; };
     m.under = function (c, t) {
-      if (st === "stir") { U.ell(c, C.x, C.y + 10, 230, 170, "#8a8f9c", lw(1.4), INK); U.ell(c, C.x, C.y, 200, 145, K.mix("#fff2c0", "#d88a2a", col)); if (scorch > 0.5) U.ell(c, C.x, C.y + 60, 120 * scorch, 30 * scorch, "rgba(60,30,10,.6)"); bar(c, C.x, C.y - 220, 300, scorch, 0, 0.5, "#ff7a5a"); }
-      else if (st === "pull") { c.save(); c.translate(C.x, C.y + 60); DRAW.candy(c); c.restore(); if (drag) { var L = Math.max(0, drag.y0 - drag.y); U.line(c, [[C.x, C.y + 40], [C.x, C.y + 40 - L]], lw(L > 380 ? 0.2 : 0.5), "#ffcc4a"); c.save(); c.translate(C.x, C.y + 40 - L); U.box(c, -30, -24, 60, 48, 12, "#f0a03a", lw(1), INK); c.restore(); U.box(c, C.x + 200, C.y + 40 - 380, 30, 380 - 160, 10, "rgba(255,255,255,.18)", lw(0.6), INK); U.box(c, C.x + 200, C.y + 40 - 380, 30, 140, 10, "rgba(155,224,168,.6)"); } }
-      else { U.ell(c, C.x, C.y + 40, 240, 160, "#e8e2d8", lw(1.4), INK); U.ell(c, C.x, C.y + 30, 210, 135, "rgba(170,215,240,.85)"); for (var i = 0; i < 5; i++) U.ell(c, C.x - 150 + i * 75, C.y + 60 + Math.sin(i * 2) * 30, 26, 18, "rgba(235,250,255,.7)", lw(0.5), INK);
+      if (st === "syrup") { U.ell(c, C.x, C.y + 10, 250, 190, "#8a8f9c", lw(1.4), INK); U.ell(c, C.x, C.y, 215, 160, K.mix("#fff2c0", "#d88a2a", clamp(col, 0, 1))); if (col > 1) U.ell(c, C.x, C.y, 215, 160, "rgba(60,30,10," + clamp((col - 1) * 3, 0, 0.5) + ")"); c.setLineDash && c.setLineDash([10, 10]); U.ell(c, C.x, C.y, 150, 125, "rgba(0,0,0,0)", lw(0.6), "#ff7a5a"); c.setLineDash && c.setLineDash([]);
+        for (var i = 0; i < crys * 6; i++) U.box(c, C.x + Math.cos(i * 2.3) * (i * 17 % 110) - 5, C.y + Math.sin(i * 2.3) * (i * 11 % 80) - 5, 10, 10, 2, "rgba(255,255,255,.85)");
+        var sw = Math.sin(t * 8) * 10 * rim; U.ell(c, C.x + sw, C.y + 30, 120, 30, "rgba(255,255,255,.25)"); bar(c, C.x, C.y - 230, 300, clamp(col / 1.15, 0, 1), 0.85 / 1.15, 1 / 1.15);
+        U.ell(c, KN.x, KN.y, 44, 44, col >= 0.85 ? "#ffd95a" : "#e0562a", lw(1.2), INK); U.box(c, KN.x - 6, KN.y - 32, 12, 30, 6, "#fff", lw(0.6), INK); }
+      else if (st === "pull") { c.save(); c.translate(C.x, C.y + 60); DRAW.candy(c); c.restore(); var tg = TG[Math.min(pulls, 2)]; U.box(c, C.x + 200, C.y + 40 - 420, 30, 420, 10, "rgba(255,255,255,.18)", lw(0.6), INK); U.box(c, C.x + 200, C.y + 40 - tg - 40, 30, 80, 10, "rgba(155,224,168,.75)");
+        if (drag) { var L = Math.max(0, drag.y0 - drag.y); U.line(c, [[C.x, C.y + 40], [C.x, C.y + 40 - L]], lw(L > 420 ? 0.2 : 0.5), "#ffcc4a"); c.save(); c.translate(C.x, C.y + 40 - L); U.box(c, -30, -24, 60, 48, 12, "#f0a03a", lw(1), INK); c.restore(); U.box(c, C.x + 194, C.y + 40 - L - 4, 42, 8, 4, "#ffd95a", lw(0.6), INK); } }
+      else { U.ell(c, C.x, C.y + 40, 240, 160, "#e8e2d8", lw(1.4), INK); U.ell(c, C.x, C.y + 30, 210, 135, "rgba(170,215,240,.85)"); for (var i2 = 0; i2 < 5; i2++) U.ell(c, C.x - 150 + i2 * 75, C.y + 60 + Math.sin(i2 * 2) * 30, 26, 18, "rgba(235,250,255,.7)", lw(0.5), INK);
         if (dip) { var k = clamp(dip.t / dip.at, 0, 1.3), sh = dip.t > dip.at ? clamp(1 - (dip.t - dip.at) / 0.9, 0, 1) : k; c.save(); c.translate(C.x, C.y + dip.y); U.box(c, -50, -38, 100, 76, 16, "#f0a03a", lw(1.1), INK); U.box(c, 30, -38, 20, 76, 8, "#8a3a6e"); c.globalAlpha = sh; U.box(c, -44, -32, 50, 20, 8, "rgba(255,255,255,.75)"); c.restore(); }
         for (var j = 0; j < dips; j++) { c.save(); c.translate(C.x - 250 + j * 70, C.y - 200); U.box(c, -26, -20, 52, 40, 10, "#f0a03a", lw(0.9), INK); c.restore(); } }
     };
-    m.over = function (c, t) { if (st === "pull" && !drag && !m.done) K.arrow(c, C.x, C.y - 40, 0, -1, t); };
+    m.over = function (c, t) { if (st === "pull" && !drag && !m.done) K.arrow(c, C.x, C.y - 40, 0, -1, t); else if (st === "syrup" && ang == null && !m.done && col < 0.85) K.arrow(c, C.x + 200, C.y - 60, 0, 1, t); };
   };
 
   // 6. 산양유 롤 아이스크림: ① 차가운 철판에 펴 바르기 → ② 결정 과일을 헤라로 탁탁 다지기, 조각이 점선 밖으로 튀지 않게 가운데를 노려 여덟 번 → ③ 헤라로 밀어 돌돌 말기 넷
@@ -394,7 +404,7 @@
     dish_quail_skewer: three("s3_quail", "알 까서 꿰고 돌려 튀기기", "꼬치를 접시로 옮겨요"),
     dish_clam_noodle: three("s3_noodle", "해감하고 밀어 썰기", "칼국수를 그릇으로 옮겨요"),
     dish_ember_potato: three("s3_ember", "싸고 굽고 찔러 보기", "군고구마를 접시로 옮겨요"),
-    dish_potato_candy: three("s3_candy", "시럽·꿀 실·찬물 바삭", "맛탕을 접시로 옮겨요"),
+    dish_potato_candy: three("s3_candy", "냄비 돌려 시럽·꿀 실·찬물 바삭", "맛탕을 접시로 옮겨요"),
     dish_goat_icecream: three("s3_cream", "펴고 과일 다져 돌돌 말기", "아이스크림을 접시로 옮겨요"),
     dish_roe_bowl: three("s3_roebowl", "가시 눕혀 알 떠서 얹기", "덮밥을 접시로 옮겨요"),
     dish_roe_risotto: three("s3_risotto", "볶고 붓고 출렁 흔들기", "리조또를 접시로 옮겨요"),

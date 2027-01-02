@@ -51,7 +51,7 @@ GB.cookRecipes = (function () {
   R.dish_spore_sour = two("s2_puff", "포자 퐁퐁 터뜨리고 즙 똑똑", "볶음을 접시로 옮겨요");
   R.dish_acid_sweet_meat = two("s2_pound", "양손 망치질, 탕수 소스 붓기", "탕수 고기를 접시로 옮겨요");
   R.dish_pollen_dumpling = two("s2_bounce", "통통 튕겨 동그랗게", "경단을 접시로 옮겨요");
-  R.dish_queen_pickle = two("s2_cap", "벌집 칸 밀랍 덮기", "절임 단지를 접시로 옮겨요");
+  R.dish_queen_pickle = two("s2_cap", "8자 춤·열매 콕콕·가스 빼기", "절임 단지를 접시로 옮겨요");
   R.dish_whale_roast = two("s2_roast", "칼집 내고 육즙 끼얹어 굽기", "통구이를 접시로 옮겨요");
   R.dish_queen_cake = two("s2_stack", "층 쌓고 꿀 왕관 달기", "케이크를 접시로 옮겨요");
   function steps(id) { return (R[id] || BREW[id] || R.dish_float_friedrice).map(function (x) { return { kind: x[0], name: x[1], opt: x[2] || {} }; }); }
