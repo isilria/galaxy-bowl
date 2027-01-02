@@ -396,10 +396,10 @@ GB.makeShop = function (show) {      // show: 시작 화면 뒤에서 저절로 
   function oneMore(g, sat) {
     var mw = !show && GB.evt ? GB.evt.again(g) : null;      // 광부의 날: 크라그 손님은 짠 요리를 한 접시 더
     if (g.reg || g.again || g.dashed || g.state !== "eating" || sat < 0.75 || rt.phase !== "open" || rt.t > LEN() || (!mw && Math.random() >= (rt.late ? GB.late.AGAIN : 0.22))) return false;
-    var had = g.ticket.dish.kind, pick = chooseDish(g, mw || function (d) { return rt.late ? (d.kind === "skewer") !== (had === "skewer") : d.kind === "drink" && d.taste[g.race] > 0; });
+    var had = g.ticket.dish.kind, pick = chooseDish(g, mw || function (d) { var an = GB.night.anju || function (k) { return k === "skewer"; }; return rt.late ? an(d.kind) !== an(had) : d.kind === "drink" && d.taste[g.race] > 0; });
     if (!pick.best || pick.best.taste === 0) return false;
     g.again = true; g.warned = false; g.patience = g.patienceMax; newTicket(g, pick, null);
-    g.bubble = { text: pick.best.d.kind === "skewer" ? "안주도 하나요!" : "한 잔 더요!", t: 2.6 }; return true;
+    g.bubble = { text: (GB.night.anju ? GB.night.anju(pick.best.d.kind) : pick.best.d.kind === "skewer") ? "안주도 하나요!" : "한 잔 더요!", t: 2.6 }; return true;
   }
   function rep(race, n) { var s = GB.state.get(); if (n > 0 && GB.ch2) n *= GB.ch2.repMul(race); if (n > 0 && !show && GB.evt) n *= GB.evt.repMul(race); s.today.repDelta[race] = (s.today.repDelta[race] || 0) + n; }      // 축제 날 그 종족 평판은 두 배로 올라요
 

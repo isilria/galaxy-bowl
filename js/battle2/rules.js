@@ -753,6 +753,30 @@ GB.rules2 = (function () {
   // 몬스터마다 조금씩 다른 취향 (운이 아니라 정해진 값)
   function quirk(m, u) { var s = m.uid + u.uid, h = 7; for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 997; return h / 997 * 1.4; }
   function monSpec(m) { return weaponSpec(m); }
+  // 0.9.5 불꽃 도마뱀왕: 세 차례에 한 번 목도리를 펴고 앞쪽 부채꼴(1칸, 3칸, 3칸)로 불을 뿜어요
+  function breathNext(m) { return !!(B.MON[m.key] || {}).breath && (m.clock + 1) % 3 === 2; }
+  function cone(S, p, d) {
+    var out = [], sx = -d[1], sy = d[0];
+    for (var n = 1; n <= 3; n++) for (var w = -(n > 1 ? 1 : 0); w <= (n > 1 ? 1 : 0); w++) { var c = { x: p.x + d[0] * n + sx * w, y: p.y + d[1] * n + sy * w }; if (inside(c.x, c.y) && !(S.cover[key(c.x, c.y)] && S.cover[key(c.x, c.y)].kind === "full")) out.push(c); }
+    return out;
+  }
+  function breathSpec(m) { var sp = weaponSpec(m); sp.magic = true; sp.el = "fire"; sp.weapon = false; sp.gun = false; sp.rng = 9; sp.min = 0; sp.mult = 0.75; sp.name = "불 뿜기"; sp.breath = true; return sp; }
+  function planBreath(S, m, r, foes, out) {
+    var best = null;
+    Object.keys(r).forEach(function (k) {
+      if (r[k].noStop && r[k].d) return;
+      var p = un(k);
+      DIRS.forEach(function (d) {
+        var cs = cone(S, p, d), hit = foes.filter(function (u) { return cs.some(function (c) { return c.x === u.x && c.y === u.y; }); });
+        if (!hit.length) return;
+        var sc = hit.length * 4 - r[k].d * 0.05 + quirk(m, hit[0]);
+        if (!best || sc > best.sc + 1e-9) best = { sc: sc, k: k, d: d, hit: hit, cs: cs };
+      });
+    });
+    if (!best) return null;
+    out.to = un(best.k); out.path = pathTo(r, best.k); out.act = "breath"; out.rdir = best.d; out.cells = best.cs; out.target = best.hit[0].uid; out.calc = calc(S, m, best.hit[0], out.to, breathSpec(m)); out.dir = out.calc.dir; out.hits = best.hit.map(function (u) { return u.uid; });
+    return out;
+  }
   function sporeNext(m) { return (m.key === "shroom" || !!(B.MON[m.key] || {}).spore) && (m.clock + 1) % 3 === 2; }
   // 꿀단지 개미가 맞으면 자기 칸과 둘레 네 칸이 3차례 끈적해요 (0.9.4)
   function goo(S, t, ev) {
@@ -786,6 +810,7 @@ GB.rules2 = (function () {
     if (B.MON[m.key].shy && m.clock >= 1) return planFlee(S, m, r, foes, out);
     if (B.MON[m.key].roll) return planCurl(S, m, r, foes, out);
     if (B.MON[m.key].burrow && m.clock % 2 === 1) { var dg = planDig(S, m, foes, out); if (dg) return dg; }
+    if (breathNext(m)) { var br = planBreath(S, m, r, foes, out); if (br) return br; }
     var spec = monSpec(m), best = null, spore = sporeNext(m);
     Object.keys(r).forEach(function (k) {
       if (r[k].noStop && r[k].d) return;
@@ -884,6 +909,7 @@ GB.rules2 = (function () {
       if (B.MON[m.key].roll) { if (m.roll) rollLine(S, m, m, [m.roll.x, m.roll.y], B.MON[m.key].roll).cells.concat(alive(S, 0).filter(function (u) { return rollLine(S, m, m, [m.roll.x, m.roll.y], 5).hit === u; })).forEach(function (c) { out[key(c.x, c.y)] = true; }); return; }
       if (B.MON[m.key].shy && m.clock >= 1) return;
       var r = reach(S, m, mvOf(m)), sp = monSpec(m);
+      if (breathNext(m)) Object.keys(r).forEach(function (k) { if (r[k].noStop && r[k].d) return; var p = un(k); DIRS.forEach(function (d) { cone(S, p, d).forEach(function (c) { out[key(c.x, c.y)] = true; }); }); });
       Object.keys(r).forEach(function (k) {
         if (r[k].noStop && r[k].d) return;
         var p = un(k);
@@ -928,6 +954,10 @@ GB.rules2 = (function () {
     if (p.act === "spore" && t && t.hp > 0) {
       faceTo(m, t); ev.push({ t: "spore", u: m.uid, x: m.x, y: m.y });
       if (t.meal && t.meal.noSleep) ev.push({ t: "text", uid: t.uid, text: "졸지 않아요", c: "#ffe08a" }); else { t.sleep = 1; ev.push({ t: "sleep", u: t.uid }); }
+    } else if (p.act === "breath") {
+      m.fx = p.rdir[0]; m.fy = p.rdir[1]; var cs = cone(S, m, p.rdir); ev.push({ t: "face", u: m.uid, fx: m.fx, fy: m.fy }, { t: "breath", u: m.uid, cells: cs });
+      alive(S, 0).filter(function (u) { return cs.some(function (c) { return c.x === u.x && c.y === u.y; }); }).forEach(function (u) { if (m.hp > 0 && u.hp > 0) strike(S, m, u, breathSpec(m), ev); });
+      react(S, cs, "fire", ev);
     } else if (p.act === "flee") {
       m.hp = 0; m.gone = true; ev.push({ t: "flee", u: m.uid });
     } else if (p.act === "curl") {
@@ -939,6 +969,7 @@ GB.rules2 = (function () {
     } else if (p.act === "atk" && t && t.hp > 0) {
       var ms = monSpec(m); if (p.rolling) ms.mult = B.MON[m.key].rollMult;
       strike(S, m, t, ms, ev);
+      if (B.MON[m.key].grab && m.hp > 0 && t.hp > 0 && dist(m, t) === 1 && m.clock % 2 === 1 && !t.pin) { t.pin = 1; ev.push({ t: "grab", u: m.uid, v: t.uid }); }      // 0.9.5 철갑 대왕게: 두 번에 한 번 큰 집게로 꽉
       if (B.MON[m.key].fog && m.hp > 0) ev.push({ t: "fog", u: m.uid, cells: steam(S, m, t), ink: !!B.MON[m.key].ink });
     } else {
       var near = alive(S, 0).sort(function (a, b) { return dist(a, m) - dist(b, m); })[0];
@@ -953,6 +984,7 @@ GB.rules2 = (function () {
     alive(S, 0).forEach(function (u) {
       u.ap = u.apMax; u.moved = 0; u.acted = false; u.free = 0; u.ki = Math.min(u.kiMax, u.ki + 1); u.guard = 1; u.still = false; u.over = false; u.protect = null;
       if (u.slowT > 0) u.slowT--;
+      if (u.pin) { u.pin = 0; u.still = true; u.pinned = true; } else u.pinned = false;      // 집게에 잡힌 사람은 이번 차례에 못 걸어요 (치기·마법은 돼요)
       if (u.sleep) { u.sleep--; u.ap = 0; u.acted = true; u.dozing = true; } else u.dozing = false;
       var ml = u.meal; if (ml && S.turn > 1) { if (ml.regen && u.hp < u.max) u.hp = Math.min(u.max, u.hp + ml.regen); if (ml.mvT && S.turn > ml.mvT) { u.mv -= 1; ml.mvT = 0; } }      // 스탭밀: 차례마다 회복, 처음 몇 차례만 걸음 +1
     });
@@ -975,7 +1007,7 @@ GB.rules2 = (function () {
     Object.keys(S.fog).forEach(function (k) { if (--S.fog[k] <= 0) { delete S.fog[k]; if (S.ink) delete S.ink[k]; } });
     if (S.goo) Object.keys(S.goo).forEach(function (k) { if (--S.goo[k] <= 0) delete S.goo[k]; });
     if (!S.over) { burnStep(S, ev); erupt(S, ev); check(S, ev); iceStep(S, ev); arrive(S, ev); notice(S, ev); }
-    if (!S.over) { S.turn++; S.ending = true; noisy(S, RULE.noise.turn, ev); S.ending = false; startParty(S); ev.push({ t: "phase", side: 0, turn: S.turn, calm: calm }); }
+    if (!S.over) { S.turn++; S.ending = true; noisy(S, RULE.noise.turn, ev); S.ending = false; startParty(S); ev.push({ t: "phase", side: 0, turn: S.turn, calm: calm }); alive(S, 0).forEach(function (u) { if (u.pinned) ev.push({ t: "text", uid: u.uid, text: "집게에 잡혀 못 걸어요", c: "#ffb86b" }); }); }
     return ev;
   }
   function doneAll(S) { return alive(S, 0).every(function (u) { return (u.ap <= 0 || S.nx && u.acted && u.ap < unit(u)) && !(quiet(S) && stepsLeft(S, u) > 0) || u.sleep; }); }

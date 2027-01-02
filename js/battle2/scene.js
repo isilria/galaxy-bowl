@@ -54,7 +54,7 @@ GB.scenes.battle2 = (function () {
       case "move": return far(e) ? 0.02 : 0.11 * e.path.length + 0.04; case "moves": return 0.075 * Math.max.apply(null, e.list.map(function (m) { return m.path.length; })) + 0.05; case "lost": return 0.3;
       case "pose": return e.d; case "magic": return 0.72 + 0.14 * BD.SKILL[e.id].ki; case "clearfog": return 0.1;
       case "hit": if (e.ex) return e.done ? 0.02 : 0.2; if (e.mg) return 0.2; e.P = HT.plan(e, R.get(b.S, e.a)); return e.P.d; case "crate": e.P = HT.plan(e, R.get(b.S, e.u)); return e.P.d; case "scar": return e.dead ? 0.8 : 0.5;
-      case "ko": return 0.45; case "phase": return e.calm ? 0.25 : 0.62; case "spore": return 0.5; case "fog": return 0.4; case "dig": return 0.62; case "goo": return 0.3; case "skill": return CAST[e.id] ? 0.46 : 0.32;
+      case "ko": return 0.45; case "phase": return e.calm ? 0.25 : 0.62; case "spore": return 0.5; case "breath": return 0.8; case "grab": return 0.5; case "fog": return 0.4; case "dig": return 0.62; case "goo": return 0.3; case "skill": return CAST[e.id] ? 0.46 : 0.32;
       case "heal": return 0.42; case "text": return 0.18; case "tink": return 0.22; case "aware": return 0.5; case "gather": return 0.5; case "geyser": return 0.75; case "boom": return 0.55; case "burn": return 0.36; case "clear": return 0.5; case "item": return 0.42; case "flee": return 0.5; case "curl": return 0.4; case "crash": return 0.5; case "wall": case "bait": return 0.3; case "push": return 0.14; case "sleep": return 0.35; case "noise": return 0.1; case "steps": return 0.9; case "arrive": return 0.7; case "ignite": case "freeze": return 0.4; case "melt": case "douse": return 0.25; case "ash": return 0.12; case "over": return 0.7;
       default: return 0.04;
     }
@@ -113,6 +113,8 @@ GB.scenes.battle2 = (function () {
       case "dig": e.sx = v.x; e.sy = v.y; pop(e.u, "땅속으로!", "#ffb86b", true); GB.sfx.play("whoosh", 0.6); logLine(J(nm(e.u), "이/가") + " 땅속으로 숨었다가 튀어나왔어요"); break;
       case "goo": e.cells.forEach(function (c) { b.goo[R.key(c.x, c.y)] = 3; }); GB.sfx.play("squish", 0.7); pop(e.u, "꿀이 터졌어요!", "#ffd060", true); break;
       case "spore": b.puffs.push({ x: e.x, y: e.y, t: 0, c: "#d9a6f2", r: 1.5 }); GB.sfx.play("spore"); break;
+      case "breath": e.cells.forEach(function (c, i) { b.puffs.push({ x: c.x, y: c.y, t: -0.08 * i, c: i % 2 ? "#ffd84f" : "#ff7a2e", r: 1.05 }, { x: c.x, y: c.y, t: -0.08 * i - 0.05, c: "#ffb52e", r: 0.6, spark: true }); }); b.quake = 0.18; pop(e.u, "불 뿜기!", "#ffb86b", true); GB.sfx.play("hit_fire"); GB.sfx.play("m_fire", 0.8); logLine(J(nm(e.u), "이/가") + " 목도리를 펴고 앞쪽에 불을 뿜었어요"); break;
+      case "grab": pop(e.v, "꽉 집혔어요!", "#ffb86b", true); GB.sfx.play("hit_rock"); logLine(J(nm(e.v), "이/가") + " 큰 집게에 잡혔어요. 다음 차례에 못 걸어요"); break;
       case "sleep": v.sleep = true; GB.sfx.play("yawn", 0.8); pop(e.u, "💤 잠들었어요", "#e6c8ff"); logLine(J(nm(e.u), "이/가") + " 포자에 잠들었어요"); break;
       case "fog": e.cells.forEach(function (c) { b.fog[R.key(c.x, c.y)] = 2; if (e.ink) b.ink[R.key(c.x, c.y)] = 1; }); GB.sfx.play(e.ink ? "squish" : "steam", 0.8); break;
       case "gather": v.fx = e.fx; v.fy = e.fy; b.shakeG = { k: e.k, v: 1 }; if (!hard(e)) GB.sfx.play("rustle"); break;
@@ -181,7 +183,7 @@ GB.scenes.battle2 = (function () {
       else if (e.t === "pose") { e.pp = p; v.act = { k: "p", p: p, pose: e.P.k, bare: e.P.k === "magic", aim: e.P.k === "snipe" ? poseAim(v) : null }; if (p > 0.3 && !e.snd) { e.snd = true; if (e.P.k !== "mon") GB.sfx.play({ sword: "pose_blade", gun: "gun_up", snipe: "gun_up", fist: "pose_fist", whip: "whip", magic: "pose_magic" }[e.P.k], 0.9); } }
       else if (e.t === "magic") { v.act = e.held && p < 0.28 ? { k: "p", pose: "magic", p: 0.7, bare: true } : { k: "t", p: Math.min(1, p * 1.3), bare: !!e.held }; e.pp = p; var big = BD.SKILL[e.id].ki > 2, pb = e.id === "meteor" ? 0.62 : 0.5, own = SP.has(e.id, "h"), sec = rate() / (e.d || 1); if (!e.cst && SP.has(e.id, "c") && p >= (e.held ? 0.28 : 0) - SP.lead(e.id, "c") * sec) { e.cst = true; SP.play(e.id, "c"); } if (own && !e.hsd && p >= pb - SP.lead(e.id, "h") * sec) { e.hsd = true; SP.play(e.id, "h"); } if (p > pb && !e.boomed) { e.boomed = true; if (big) { b.quake = 0.4; if (!own) GB.sfx.play("boom", 0.7); if (navigator.vibrate) navigator.vibrate(30); } if (!own && (BD.SKILL[e.id].mult || BD.SKILL[e.id].wall)) GB.sfx.play(BD.SKILL[e.id].wall ? "wall" : BD.SKILL[e.id].re === "ice" ? "m_ice" : "m_" + e.el); } }
       else if (e.t === "skill" && CAST[e.id]) v.act = { k: "t", p: p };
-      else if (e.t === "spore" || e.t === "curl") v.act = { k: e.t, p: p };
+      else if (e.t === "spore" || e.t === "curl" || e.t === "breath") v.act = { k: e.t, p: p };
       else if (e.t === "ko") v.act = { k: "h", p: p * 0.7 };
       else if (e.t === "crash") v.act = null;
     }
@@ -1049,6 +1051,7 @@ GB.scenes.battle2 = (function () {
       for (var i = 0; i < 5; i++) { X += m.roll.x; Y += m.roll.y; var q = { x: X, y: Y }; if (X < 0 || Y < 0 || X >= g.W || Y >= g.H || b.cover[R.key(X, Y)] || R.ht(S, q) > hh || R.ter(S, q) === "deep") break; hh = R.ht(S, q); mark(q, "rgba(255,120,80," + (0.24 + 0.1 * Math.sin(t * 5)).toFixed(2) + ")", 3, "#ff8f6b", 2); }
     });
     var its = live ? (b.hyp || b.intents || []) : [];
+    its.forEach(function (it) { if (it.act === "breath" && it.cells) it.cells.forEach(function (c) { mark(c, "rgba(255,130,50,.30)", 3); }); });
     its.forEach(function (it) { if (it.act !== "spore") return; for (var dx = -1; dx <= 1; dx++) for (var dy = -1; dy <= 1; dy++) mark({ x: it.to.x + dx, y: it.to.y + dy }, "rgba(200,130,240,.26)", 3); });
 
     // 칸 위에 서 있는 것들
@@ -1112,7 +1115,7 @@ GB.scenes.battle2 = (function () {
     // 예고: 누구를 어느 쪽에서
     var hits = {};
     its.forEach(function (it) {
-      var tagOf = { curl: "몸 말기", crash: "굴러가요", flee: "달아나요", dizzy: "어지러움", bait: "미끼로" }[it.act];
+      var tagOf = { curl: "몸 말기", crash: "굴러가요", flee: "달아나요", dizzy: "어지러움", bait: "미끼로", breath: "불 뿜기" }[it.act];
       if (tagOf) { var zz = xy(it.to.x, it.to.y); txt(ctx, tagOf, zz.x, zz.y, Math.max(13, s * 0.22), "#ffe08a"); }
       if (!it.target) return;
       var tu = R.get(S, it.target), pos = tu.uid === b.sel && p && p.k && b.hyp ? R.un(p.k) : tu, z = xy(pos.x, pos.y), a = xy(it.to.x, it.to.y), up = s * 0.2;

@@ -51,11 +51,12 @@ GB.spr = (function () {
   var SCALE = 0.52;      // 1단위 = 바닥 칸 너비의 0.52배 (3D 방을 만들 때도 이 비율)
 
   // ── 전투 ───────────────────────────
+  var BIG = { kingcrab: 1.15, lizard: 1.3 };      // 0.9.5 1장 우두머리는 조금 크게
   var HERO = { owner: 1, nari: 1, rock: 1, ciel: 1, haerang: 1, wingka: 1 };      // 0.9.4 해랑·윙카
   var AT = { hero: [0.16, 0.32, 0.43, 0.5, 0.6, 0.76, 0.9], mon: [0.12, 0.26, 0.36, 0.42, 0.5, 0.62, 0.78, 0.92] }, HIT = { hero: 0.5, mon: 0.42 };
   function near(a, t) { var b = 0; a.forEach(function (q, i) { if (Math.abs(q - t) < Math.abs(a[b] - t)) b = i; }); return b; }
   var hand = {}, KIND = { gear_laser_sword: "sword", gear_beam_whip: "whip", gear_beam_knuckle: "knuckle", gear_heat_pistol: "pistol", gear_cryo_rifle: "cryo", gear_sniper_rifle: "sniper",
-    gear_beam_longsword: "longsword", gear_beam_scythe: "scythe", gear_beam_dagger: "dagger", gear_beam_spear: "spear", gear_beam_hammer: "hammer", gear_beam_shotgun: "shotgun", gear_beam_rapid: "rapid", gear_wind_bow: "bow", gear_beam_launcher: "launcher", gear_shadow_gun: "shadow" };      // 새 전투: 손이 화면 어디 있나 (총구 불꽃과 채찍이 거기서 나와요)
+    gear_beam_longsword: "longsword", gear_beam_scythe: "scythe", gear_beam_dagger: "dagger", gear_beam_spear: "spear", gear_beam_hammer: "hammer", gear_crab_hammer: "hammer", gear_beam_shotgun: "shotgun", gear_beam_rapid: "rapid", gear_wind_bow: "bow", gear_beam_launcher: "launcher", gear_shadow_gun: "shadow" };      // 새 전투: 손이 화면 어디 있나 (총구 불꽃과 채찍이 거기서 나와요)
   var GUN = /^(pistol|cryo|sniper|frost|shotgun|rapid|bow|launcher|shadow)$/, mir = 1;      // mir = 그림이 좌우로 뒤집혔나 (낫 날이 휘두르는 쪽을 보게)
   function gunOf(who, w) { return w ? GUN.test(KIND[w] || "") : who === "ciel"; }
   /* 새 무기 열 가지는 3D로 빚은 그림 한 장(assets/spr/arms.webp, 자리는 js/battle2/arms-art.js). 돌려 놓은 좌표에서 손을 (0, 0)으로 그려요. grow = 빛 날이 뻗어 나온 만큼 */
@@ -108,14 +109,15 @@ GB.spr = (function () {
       else if (a.k === "a") f = "a_" + v + "_" + near(AT.mon, a.c ? swing2(p, HIT.mon, a.c) : swing(p, HIT.mon));
       else if (a.k === "h") f = "h_" + v + "_" + (p < 0.4 ? 0 : p < 0.75 ? 1 : 2);
       else if (a.k === "spore" && S["spore_" + fd + "_0"]) f = "spore_" + v + "_" + Math.min(7, Math.floor(p * 8));
+      else if (a.k === "breath" && S["breath_" + fd + "_0"]) f = "breath_" + v + "_" + Math.min(7, Math.floor(p * 8));      // 0.9.5 불꽃 도마뱀왕 불 뿜기
       else f = o.sleep ? "r_" + v + "_0" : "r_" + v + "_" + i4;
       if (o.sleep) sy = 1 + 0.02 * Math.sin(t * 1.7);
     }
     var hold = hero && !o.bare && !still && !(who === "rock" && !w) && !a.bare;
-    function wpn(c, m, k) { var up = a.k === "t" || a.k === "j", bx = m[8], by = m[9]; if (/^[rm]/.test(f) && set === "b" && v !== "s" && !gunOf(who, w)) { bx = v === "d" ? -0.5 : 0.5; by = -0.8; } if (a.k === "p" && a.pose !== "snipe") { var ga = POSEA[a.pose] || POSEA.sword; ga = ga[v === "ne" ? 1 : 0]; if (a.pose === "magic" && gunOf(who, w)) ga = -1.57; bx = Math.cos(ga); by = Math.sin(ga); } else if (a.aim != null && KIND[w] !== "whip" && KIND[w] !== "knuckle") { bx = Math.cos(a.aim) * (flip ? -1 : 1); by = Math.sin(a.aim); } droop = tired ? (v === "ne" ? 0.2 : 0.62) : 0; mir = flip ? -1 : 1; held(c, who, w, m[6] * k, m[7] * k, up ? -0.3 : bx, up ? -0.95 : by, 100 * k, a.k === "a" || a.k === "p" ? a : null); droop = 0; if (base0) mark(c, base0, u.uid, t); }      // 두 팔을 들 때와 우리를 보고 설 때는 날이 보이게 위로
+    function wpn(c, m, k) { var up = a.k === "t" || a.k === "j", bx = m[8], by = m[9]; if (/^[rm]/.test(f) && set === "b" && v !== "s" && !gunOf(who, w)) { bx = v === "d" ? -0.5 : 0.5; by = -0.8; } if (a.k === "p" && a.pose !== "snipe") { var ga = POSEA[a.pose] || POSEA.sword; ga = ga[v === "ne" ? 1 : 0]; if (a.pose === "magic" && gunOf(who, w)) ga = -1.57; bx = Math.cos(ga); by = Math.sin(ga); } else if (a.aim != null && KIND[w] !== "whip" && KIND[w] !== "knuckle") { bx = Math.cos(a.aim) * (flip ? -1 : 1); by = Math.sin(a.aim); } droop = tired ? (v === "ne" ? 0.2 : 0.62) : 0; mir = flip ? -1 : 1; held(c, who, w, m[6] * k, m[7] * k, up ? -0.3 : bx, up ? -0.95 : by, 100 * k * (o.wscale || 1), a.k === "a" || a.k === "p" ? a : null); droop = 0; if (base0) mark(c, base0, u.uid, t); }      // 두 팔을 들 때와 우리를 보고 설 때는 날이 보이게 위로
     var base0 = GB.b2data && (a.k === "a" || a.k === "p") && u.uid && ctx.getTransform ? ctx.getTransform() : null;
-    var ok = draw(ctx, art, set, f, x, y, s * 0.58, { flip: flip, sy: sy, flash: o.flash,
-      back: a.k === "p" && !hold ? function (c, m, k) { if (base0 && m.length > 7) { tip.x = end.x = m[6] * k; tip.y = end.y = m[7] * k; mark(c, base0, u.uid, t); } } : hold && function (c, m, k) { if (m.length > 9 && m[10]) wpn(c, m, k); }, front: hold && function (c, m, k) { if (m.length > 9 && !m[10]) wpn(c, m, k); } });
+    var ok = draw(ctx, art, set, f, x, y, s * 0.58 * (BIG[art] || 1), { flip: flip, sy: sy, flash: o.flash,
+      back: a.k === "p" && !hold ? function (c, m, k) { if (base0 && m.length > 7) { tip.x = end.x = m[6] * k; tip.y = end.y = m[7] * k; mark(c, base0, u.uid, t); } } : hold && function (c, m, k) { if (m.length > 9 && (m[10] || o.wback && !a.k)) wpn(c, m, k); }, front: hold && function (c, m, k) { if (m.length > 9 && !m[10] && !(o.wback && !a.k)) wpn(c, m, k); } });      // wback: 서 있을 때 무기를 몸 뒤로 (손이 손잡이를 덮어 쥔 것처럼, 장비 공방)
     if (ok && tired) weary(ctx, frame(who, "w", f), x, y, s, t + seed * 0.37, flip, v === "se", !!a.k);
     if (ok && hero && a.k === "a" && !a.c && !gunOf(who, w) && p > 0.24 && p < 0.52) arc(ctx, x, y - s * 0.38, s, set === "d" ? (flip ? -1 : 1) : o.vx, set === "d" ? (v === "ne" ? -0.5 : 0.5) : o.vy, (p - 0.24) / 0.28, w, who);
     return ok;

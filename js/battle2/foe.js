@@ -19,7 +19,7 @@ GB.b2foe = (function () {
   function now(u, X) {                       // 지금 어떤지, 다음 차례에 뭘 할지
     var it = X.intent(u), t = it && it.target && R.get(X.S, it.target); if (!u.awake) return "아직 우리를 못 알아챘어요.";
     if (u.sleep > 0) return "자는 중이에요."; if (u.dizzy) return "어지러워서 이번 차례에는 못 움직여요."; if (!it) return "";
-    if (it.act === "spore" && t) return "다음 차례: " + t.name + "에게 졸음 포자를 뿌려요."; if (it.act === "atk" && t) return "다음 차례: " + GB.ui.josa(t.name, "을/를") + " " + (it.dir ? DIR[it.dir] + " " : "") + "쳐요. 피해 " + Math.round(it.calc.base) + "쯤.";
+    if (it.act === "spore" && t) return "다음 차례: " + t.name + "에게 졸음 포자를 뿌려요."; if (it.act === "breath") return "다음 차례: 앞쪽 부채꼴로 불을 뿜어요. 주황 칸에서 비키세요."; if (it.act === "atk" && t) return "다음 차례: " + GB.ui.josa(t.name, "을/를") + " " + (it.dir ? DIR[it.dir] + " " : "") + "쳐요. 피해 " + Math.round(it.calc.base) + "쯤.";
     return { curl: "다음 차례: 몸을 말아요. 그다음에 굴러와요.", crash: "다음 차례: 굴러가다 부딪혀요.", flee: "다음 차례: 달아나요!", move: "다음 차례: 다가와요.", bait: "다음 차례: 미끼 쪽으로 가요." }[it.act] || "";
   }
   function open(u, X) {

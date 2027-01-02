@@ -27,7 +27,7 @@ GB.sndCry = (function () {
   }
   document.addEventListener("click", function () { if (want && state === "아직") setTimeout(load, 300); }, true);      // 전투 중에 소리를 켜면 그때 받아요
   // 목소리가 따로 없는 2장·0.9.4 몹은 닮은 몹의 소리를 빌려요 (우리가 고름)
-  var ALIAS = { jelly: "toad", fish: "crab", seal: "dillo", whale: "dillo", bee: "pepper", vine: "shroom", beetle: "crab", queen: "pepper", octo: "toad", haerang: "ciel", wingka: "nari", quail: "rabbit", clam: "snail", mole: "rat", goat: "dillo", urchin: "crab", ant: "pepper" };
+  var ALIAS = { jelly: "toad", fish: "crab", seal: "dillo", whale: "dillo", bee: "pepper", vine: "shroom", beetle: "crab", queen: "pepper", octo: "toad", haerang: "ciel", wingka: "nari", quail: "rabbit", clam: "snail", mole: "rat", goat: "dillo", urchin: "crab", ant: "pepper", kingcrab: "crab", lizard: "pepper" };
   function has(who, what) { return !!pcm && !!N["cry_" + who + "_" + what]; }
   return {
     load: load, use: use, has: has, state: function () { return state; }, names: function () { return Object.keys(MAP); },

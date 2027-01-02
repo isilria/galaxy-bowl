@@ -55,14 +55,14 @@ GB.scenes.gear = (function () {
   // 입은 모습 미리 보기 (사기 창). 그림이 올 때까지는 원래 옷
   function look(id) {
     var cv = GB.ui.el("canvas", { class: "g-look" }), n = 0, iv; cv.width = 300; cv.height = 340;
-    function paint() { if (n > 3 && !cv.isConnected) { clearInterval(iv); return; } n++; var c = cv.getContext("2d"); if (!c) return; c.clearRect(0, 0, 300, 340); GB.bart.unit(c, { id: BD.HERO[who].id, key: who, side: 0, out: BD.GEAR[id].out }, 150, 302, 232, n / 10, { vx: 0, vy: 1, act: { bare: 1 } }); }
+    function paint() { if (n > 3 && !cv.isConnected) { clearInterval(iv); return; } n++; var c = cv.getContext("2d"); if (!c) return; c.clearRect(0, 0, 300, 340); GB.bart.unit(c, { id: BD.HERO[who].id, key: who, side: 0, out: BD.GEAR[id].out }, 150, 302, 232, n / 10, { vx: 0, vy: 1, iso: true, act: { bare: 1 } }); }
     paint(); iv = setInterval(paint, 100); return cv;
   }
   function row(id, name, text, fn, right, tag) {
     var ui = GB.ui, x = ui.el("button", { type: "button", class: "list-item who-row" }, [GB.bart.icon(id, 42), ui.el("span", { class: "grow" }, [ui.el("b", {}, [tag ? ui.el("i", { class: "g-tag" + (/총|활|포/.test(tag) ? " gun" : ""), text: tag }) : null, document.createTextNode(name)].filter(Boolean)), ui.el("div", { text: text })]), right ? ui.el("b", { text: right }) : null]);
     x.addEventListener("click", fn); return x;
   }
-  var EMPTY = { w: "⚔", a: "🦺", s: "👟", x: "✨" }, BOSS = { w: "충격봉", a: "갑각 조끼", x: "행운 열쇠고리" };
+  var EMPTY = { w: "⚔", a: "🦺", s: "👟", x: "✨" }, BOSS = { w: "철갑 집게 망치", a: "불꽃 비늘 조끼", x: "대왕게 행운 열쇠고리" };
   function peopleRow() {           // 사람: 얼굴 단추
     var ui = GB.ui;
     return ui.el("div", { class: "g-who" }, people().map(function (k) { var b = ui.el("button", { type: "button", class: k === who ? "on" : "", "aria-label": BD.HERO[k].name }, [GB.bart.icon("", 44, k), k === who ? ui.el("span", { text: BD.HERO[k].name }) : null].filter(Boolean)); b.addEventListener("click", function () { if (who === k) return; who = k; GB.sfx.play("tap"); redraw(); }); return b; }));
@@ -103,7 +103,7 @@ GB.scenes.gear = (function () {
       if (tab === "x") { var RB = GB.state.RULES, now = GB.state.bagSize(), cost = GB.state.bagCost(); sec("원정 가방"); box.push(ui.el("div", { class: "list" }, [ui.el("div", { class: "list-item" + (cost && s.cash < cost ? " poor" : "") }, [ui.el("span", { class: "gi empty", text: "🎒" }), ui.el("span", { class: "grow" }, [ui.el("b", { text: cost ? "가방 넓히기" : "가방이 제일 커요" }), ui.el("div", { text: cost ? now + "칸 → " + (now + RB.bagPlus) + "칸 (" + RB.bagMax + "칸까지)" : now + "칸" })]), cost ? ui.button(ui.won(cost), function () { var c = GB.state.bagCost(); if (!c) return; if (s.cash < c) { ui.toast("돈이 모자라요"); return; } GB.state.addCash(-c); s.today.facility += c; s.bag = (s.bag || 0) + RB.bagPlus; GB.state.save(); GB.sfx.play("buy"); ui.toast("가방이 " + GB.state.bagSize() + "칸이 됐어요!"); redraw(); }, "small") : null].filter(Boolean))])); }      // 2칸씩 24칸까지 (0.8.53, 사용자 12-26)
       box.push(ui.el("div", { class: "boss-note" }, [ui.el("div", { class: "who", text: "지점장" }), ui.el("div", { text: ad.text })]));
       if (tab === "s") box.push(ui.text("싸울 때 한 칸 걷는 데 행동력이 0.5 들어요. 행동력 +1이면 두 칸을 더 걸어요."));
-      else box.push(ui.text(ui.josa(BOSS[tab], "은/는") + " 우두머리가 나타나면 우두머리 재료로 만들 수 있어요."));
+      else box.push(ui.text(ui.josa(BOSS[tab], "은/는") + " 소금 바다·붉은 모래 사막 4주차 우두머리에게서 얻는 재료로 만들어요."));
       nodes.push(ui.el("div", { class: "g-box" }, box));
       var p = document.getElementById("panel"), y = p.scrollTop, k = who + tab; ui.setPanel(nodes); var top = p.querySelector(".g-box").offsetTop - p.querySelector(".g-tabs").offsetHeight; p.scrollTop = scene._keep === k ? y : Math.min(y, Math.max(0, top)); scene._keep = k;      // 탭을 바꾸면 그 탭 맨 위부터
     },
@@ -119,7 +119,7 @@ GB.scenes.gear = (function () {
     },
     draw: function (c, w, h, t) {
       var A = GB.sart, s = Math.min(w * 0.66, h * 0.74), x = w / 2, y = h * 0.95, g = C.gearOf(who); spots = [];
-      A.ell(c, x, y, s * 0.42, s * 0.1, "rgba(255,226,160,.55)"); GB.bart.unit(c, { id: BD.HERO[who].id, key: who, side: 0 }, x, y, s, t, { vx: 0, vy: 1 });
+      A.ell(c, x, y, s * 0.42, s * 0.1, "rgba(255,226,160,.55)"); GB.bart.unit(c, { id: BD.HERO[who].id, key: who, side: 0 }, x, y, s, t, { vx: 0, vy: 1, iso: true, wscale: 0.88 });      // 0.9.5 전투와 같은 마름모 그림(d)으로: 무기 크기와 쥐는 손이 전투와 같아요
       ["w", "a", "x", "s"].forEach(function (sl, i) {
         var q = Math.min(76, w * 0.17, s * 0.5 - 24), X = i % 2 ? x + s * 0.5 + q * 0.3 : x - s * 0.5 - q * 0.3, Y = y - s * [0.74, 0.74, 0.24, 0.24][i], it = g[sl]; X = Math.max(q * 0.6, Math.min(w - q * 0.6, X));
         if (sl === tab) A.box(c, X - q / 2 - 5, Y - q / 2 - 5, q + 10, q + 10, 18, "#f0913f", 0); A.box(c, X - q / 2, Y - q / 2, q, q, 14, it ? "#fff8ea" : sl === tab ? "#f3dfc0" : "rgba(255,248,234,.5)", 3, "#7a4a2a"); if (it) GB.bart.gear(c, it.id, X, Y, q * 0.8);
