@@ -22,6 +22,8 @@ GB.config.lab = /[?&]lab=1/.test(window.location.search);
 GB.config.labBattle = /[?&]lab=battle/.test(window.location.search);
 // 심야 메뉴 연습판: ?lab=night (js/night/). 음료·칵테일·꼬치 만드는 손맛만 해 봐요. 본편에서는 가게를 한 번 옮긴 뒤 저녁을 마치면 열 수 있어요
 GB.config.labNight = /[?&]lab=night/.test(window.location.search);
+// 조리 단계 건너뛰기: ?jump=1 / 2 (0.9.7 새 요리 열 가지의 둘째·셋째 단계부터, 연습판에서 보기용)
+GB.config.cookJump = +((/[?&]jump=(\d)/.exec(window.location.search) || [])[1] || 0);
 // 장보기 시험판: ?lab=market (2장 12일차, 레시피북 진열, 시장 화면으로 바로). 저장 자리가 따로예요
 GB.config.labMarket = /[?&]lab=market/.test(window.location.search); GB.config.labMarketSide = /lab=market-book/.test(window.location.search) ? "book" : "";
 GB.config.weekKey = GB.config.tryDay ? "galaxyBowl.tryweek.v0" : "galaxyBowl.week.v0";
