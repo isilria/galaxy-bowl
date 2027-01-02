@@ -68,5 +68,6 @@ window.addEventListener("DOMContentLoaded", function () {
     var lb = document.createElement("script"); lb.src = "js/lab-battle.js?v=" + GB.config.version; lb.onload = function () { GB.go("labBattle"); }; lb.onerror = function () { GB.go("title"); }; document.head.appendChild(lb); return;
   }
   if (GB.config.labNight) { GB.go("labNight"); return; }      // 심야 메뉴 연습판
+  if (GB.config.labMarket) { GB.state.reset(); var ms = GB.state.get(); ms.ch = 2; ms.day = 40; ms.cash = 28404; ms.shopStage = 3; ms.ch2 = { books: { sea: 30 }, inter: null, rival: null, sold: {} }; GB.state.save(); GB.go("market"); return; }      // 장보기 시험판
   GB.go("title");
 });

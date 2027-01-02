@@ -107,7 +107,7 @@ GB.ch2 = (function () {
     var r = rival(); if (r && r.day === S().day) return "황금 포크가 " + GB.ui.josa(D.DISH[r.dish].name, "을/를") + " 반값에 팔아서 그 요리 주문이 줄었어요. 다른 요리를 입간판에 적어 보면 어떨까요?";
     return null;
   }
-  return { BOOKS: BOOKS, INTER: INTER, FEST: FEST, on: on, bookOf: bookOf, shelf: shelf, buyBook: buyBook, bookRows: bookRows, interior: interior, building: building, build: build, interRows: interRows,
+  return { BOOKS: BOOKS, INTER: INTER, FEST: FEST, on: on, bookOf: bookOf, shelf: shelf, buyBook: buyBook, hasBook: function (k) { return on() && !!q().books[k]; }, bookRows: bookRows, interior: interior, building: building, build: build, interRows: interRows,
     fest: fest, boost: boost, repMul: repMul, rival: rival, rivalCut: rivalCut, order: order, morning: morning, news: news, report: report, fill: fill };
 })();
 

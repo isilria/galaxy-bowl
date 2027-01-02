@@ -22,8 +22,10 @@ GB.config.lab = /[?&]lab=1/.test(window.location.search);
 GB.config.labBattle = /[?&]lab=battle/.test(window.location.search);
 // 심야 메뉴 연습판: ?lab=night (js/night/). 음료·칵테일·꼬치 만드는 손맛만 해 봐요. 본편에서는 가게를 한 번 옮긴 뒤 저녁을 마치면 열 수 있어요
 GB.config.labNight = /[?&]lab=night/.test(window.location.search);
+// 장보기 시험판: ?lab=market (2장 12일차, 레시피북 진열, 시장 화면으로 바로). 저장 자리가 따로예요
+GB.config.labMarket = /[?&]lab=market/.test(window.location.search);
 GB.config.weekKey = GB.config.tryDay ? "galaxyBowl.tryweek.v0" : "galaxyBowl.week.v0";
-if (GB.config.lab || GB.config.labBattle || GB.config.labNight) GB.config.saveKey = "galaxyBowl.lab.v0";
+if (GB.config.lab || GB.config.labBattle || GB.config.labNight || GB.config.labMarket) GB.config.saveKey = "galaxyBowl.lab.v0";
 
 // 캔버스 글꼴 (CSS의 --font-body / --font-title 과 같은 순서)
 GB.FONT_BODY = '"SebangGothic", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif';
