@@ -28,7 +28,7 @@ GB.scenes.market = {
     this.cart = {}; ui.toast("장바구니 재료 " + n + "개를 샀어요 (−" + ui.won(cost) + ")", 1300);
     GB.state.save(); GB.layout.refreshHud(); this.panel(); GB.stage.requestDraw();
   },
-  enter: function () { var d = GB.state.get().day; if (this.cartDay !== d) { this.cart = {}; this.cartDay = d; this.tab = "cart"; } this.side = "ing"; this.press = null; this.box = null; this.flash = null; this.panel(); },
+  enter: function () { var d = GB.state.get().day; if (this.cartDay !== d) { this.cart = {}; this.cartDay = d; this.tab = "cart"; } this.side = GB.config.labMarketSide || "ing"; this.press = null; this.box = null; this.flash = null; this.panel(); },
   // ── 꾹 누르면: 이 재료로 만드는 요리 ──
   // 요리 그림. 넓은 여백 없이 꽉 차게
   pic: function (id) {
