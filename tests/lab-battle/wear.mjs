@@ -6,7 +6,7 @@ class Img{ set src(v){ this._s=v; got.push(v); const f=v.split('?')[0]; this.ok=
 const noop=()=>{}, ctx=new Proxy({},{get:(t,k)=>k==='drawImage'?(im,...a)=>drawn.push([im._s,a]):k==='getTransform'?()=>({a:1,b:0,c:0,d:1,e:0,f:0,inverse(){return this}}):k in t?t[k]:noop,set:(t,k,v)=>{t[k]=v;return true}});
 const gear=[], GB={config:{assetDir:'assets/',assetExt:['.png','.webp']},stage:{requestDraw:noop},assets:{load:()=>({ok:false}),roundRect:noop},state:{get:()=>({gear,staff:{rock:{hired:true},ciel:{hired:true}}})}};
 const W={GB,Image:Img,setTimeout,console,fetch:u=>{got.push(u);const f=path.join(root,u.split('?')[0]);return Promise.resolve({ok:fs.existsSync(f),json:async()=>JSON.parse(fs.readFileSync(f,'utf8'))})}}; W.window=W; vm.createContext(W);
-for(const f of ['js/battle/data.js','js/battle/wear.js','js/sprites-data.js','js/sprites.js','js/battle2/data.js','js/battle2/dex.js','js/battle2/art-list.js','js/battle2/rules.js']) vm.runInContext(fs.readFileSync(path.join(root,f),'utf8'),W,{filename:f});
+for(const f of ['js/battle/data.js','js/battle/wear.js','js/sprites-data.js','js/chapter/art3.js','js/sprites.js','js/battle2/data.js','js/battle2/dex.js','js/battle2/art-list.js','js/battle2/rules.js']) vm.runInContext(fs.readFileSync(path.join(root,f),'utf8'),W,{filename:f});
 GB.crew={gearOf:k=>{const o={};gear.forEach(g=>{if(g.on===k)o[GB.bdata.GEAR[g.id].slot]=g});return o},weaponOf:()=>null};
 const all=o=>Object.values(o).flatMap(v=>v&&typeof v==='object'?(Array.isArray(v.h)&&v.theme?[v]:all(v)):[]), map=all(GB.b2data)[0]; const enter=(rec)=>GB.rules2.create({map,party:[{key:'nari',rec}],week:1,seed:4}).units[0];
 const wait=()=>new Promise(r=>setTimeout(r,30)), R=GB.rules2, B=GB.b2dex;
@@ -15,7 +15,7 @@ for(const k of GB.wear.LIST){ const id='gear_out_'+k, d=B.GEAR[id]; ok(d&&d.slot
   ok(enter({lv:3,gear:{a:{id,lv:0}}}).out===k,k+' 전투에 들고 가기'); }
 ok(enter({lv:1,gear:{a:{id:'gear_vest',lv:0}}}).out===null,'조끼는 모습이 그대로');
 const acts=[{},{k:'m',p:.4},{k:'a',p:.4},{k:'a',p:.4,c:.3},{k:'h',p:.2},{k:'t',p:.2},{k:'j',p:0},...['sword','whip','fist','gun','snipe','magic'].map(pose=>({k:'p',pose,p:.5}))];
-let n=0; for(const who of ['owner','nari','rock','ciel']) for(const out of (process.argv[2]||GB.wear.LIST.join()).split(',')){ const u={key:who,uid:who,side:0,out}; got.length=0;
+let n=0; for(const who of (process.env.WHO||'owner,nari,rock,ciel').split(',')) for(const out of (process.argv[2]||GB.wear.LIST.join()).split(',')){ const u={key:who,uid:who,side:0,out}; got.length=0;
   const draw=(o)=>{drawn.length=0; return GB.spr.battle(ctx,u,0,0,100,1,Object.assign({vx:1,vy:0,iso:true,out,weapon:null},o))};
   draw({}); await wait(); await wait(); GB.spr.need(u,'w'); GB.spr.need(u,'p'); await wait();
   ok(got.filter(q=>/out\//.test(q)).every(q=>q.includes('/'+who+'_'+out)),who+' '+out+' 다른 옷을 받음');
