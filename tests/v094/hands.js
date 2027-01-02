@@ -30,7 +30,7 @@ const BOT = {
 console.log("자료");
 const D = GB.data; ok(D.NEW094 && D.NEW094.length === 10, "새 요리 열 가지가 들어갔어요");
 D.NEW094.forEach(id => { const d = D.DISH[id]; ok(Object.keys(d.need).every(k => D.ING[k]) && d.taste.maren != null && GB.cookRecipes.dishes[id] && GB.dishTell.TEXT[id], d.name + ": 재료·입맛·조리 차례·설명"); });
-console.log("손동작");
+console.log("손동작: 0.9.7에서 세 단계로 바뀌어 tests/v097/hands.js 에서 봐요"); if (0)
 Object.keys(BOT).forEach(id => { const r = run(id, BOT[id]); ok(r.m.done && !r.errs && r.d, D.DISH[id].name + ": 끝남 " + (r.m.done ? "(" + r.m.res + ", " + (r.m.q0 || 0).toFixed(2) + ")" : "안 끝남 " + (r.m.hint && r.m.hint())) + (r.errs ? " 오류 " + r.errs : "")); });
 Object.keys(BOT).forEach(id => { const r = run(id, (m) => { if (!m.done) m.win(); }); ok(r.m.done && r.m.q0 > 0.95, D.DISH[id].name + ": 바로 끝내기(시험 단추)"); });
 console.log(fails ? "실패 " + fails : "모두 통과"); process.exit(fails ? 1 : 0);
