@@ -1,0 +1,20 @@
+// 시장 왼쪽 탭 [재료 | 조리법] (0.9.7): 탭 누르기, 조리법 탭에서 레시피북 사기, 재료 탭 상자 누르기는 그대로. node tests/market/tabs.js
+const path = require("path"), root = process.env.ROOT || path.join(__dirname, "..", ".."), w = require("../chapter/node-env")(root, 3), GB = w.GB;
+let bad = 0; const ok = (n, v, x) => { console.log((v ? "✓ " : "✗ ") + n, x === undefined ? "" : JSON.stringify(x)); if (!v) bad++; };
+GB.state.reset(); const s = GB.state.get(), M = GB.scenes.market; s.ch = 2; s.day = 43; s.cash = 1000; s.shopStage = 3; s.ch2 = { books: { sea: 30 }, inter: null, rival: null, sold: {} };
+M.enter(); M.layoutCells(900, 600);
+ok("레시피북이 있으면 탭이 생김", !!M.tabs, M.tabs);
+ok("새 책(벌집 간식)이 들어와 '새' 표시", M.fresh());
+ok("재료 상자는 탭 아래에서 시작", M.cells.every(c => c.y - c.h / 2 >= M.tabs.y + M.tabs.h));
+const T = M.tabs; M.tap(T.x + T.w * 0.75, T.y + T.h / 2); ok("조리법 탭 누르면 바뀜", M.side === "book");
+ok("조리법 탭을 보면 '새' 표시 사라짐", !M.fresh());
+M.layoutCells(900, 600); ok("카드 둘", M.cards.length === 2, M.cards.map(c => c.k));
+ok("조리법 탭에선 상자가 안 잡힘", M.cellAt(M.cells[0].x, M.cells[0].y) === null);
+let asked = null; GB.ui.confirm = (t, m, y, fn) => { asked = t; fn(); };
+const hive = M.cards.filter(c => c.k === "hive")[0]; M.tap(hive.x + hive.w - 30, hive.y + hive.h - 30);
+ok("벌집 간식 사기: 확인 창 → 배움, 돈 −350", asked && GB.ch2.hasBook("hive") && s.cash === 650, { asked, cash: s.cash });
+M.tap(T.x + T.w * 0.25, T.y + T.h / 2); ok("재료 탭으로 돌아옴", M.side === "ing"); M.layoutCells(900, 600);
+M.tap(M.cells[0].x, M.cells[0].y); ok("재료 상자 누르면 장바구니에 담김", M.cart[M.cells[0].g.id] === 1, M.cart);
+let e = null; try { M.panel(); } catch (x) { e = String(x); } ok("오른쪽 판 그리기(레시피북 줄 없음)", !e, e);
+s.ch = 1; s.day = 5; M.enter(); M.layoutCells(900, 600); ok("1장(레시피북 없음)엔 탭 없음, 상자는 맨 위부터", !M.tabs && M.side === "ing");
+console.log(bad ? "실패 " + bad : "모두 통과"); process.exit(bad ? 1 : 0);
